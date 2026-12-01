@@ -133,6 +133,7 @@ void effect_levelHookW3HauntedHouse(Camera *actor) {
     s32 mode;
 
     state = actor->CharPtr;
+#if VERSION >= VERSION_US
     if (state->unk102 != 0 && state->stunned == 0) {
         effect_setZonesDisabledForTransport(actor, TRUE);
         if (actor->Mode != 0x100 && actor->cmdRunning == 0) {
@@ -197,6 +198,39 @@ void effect_levelHookW3HauntedHouse(Camera *actor) {
     } else {
         actor->AvailableModes &= ~0x10;
     }
+#else
+    if (state->unk102 != 0 && state->stunned == 0) {
+        if (actor->Mode != 0x100) {
+            if (camera_pushMode(actor, 0x80, 0, 0, CAMERA_MODE_TRANSPORT) != 0) {
+                actor->AvailableModes |= 0x300000;
+                actor->AvailableModes &= ~6;
+                actor->DistIndex = 1;
+                actor->DistMask = 3;
+                camera_loadDistancePreset(actor);
+            }
+            actor->height = 29.0f;
+            actor->idealHeight = 29.0f;
+            actor->IdealTripodMagnitude = 200.0f;
+            actor->YOffsetTget = -19.0f;
+        }
+    } else if (actor->CharContext == 59) {
+        if (actor->Mode != 0x100 && actor->cmdRunning == 0) {
+            if (camera_pushMode(actor, 8, 0, 0, CAMERA_MODE_TRANSPORT) != 0) {
+                actor->AvailableModes |= 0x300000;
+                actor->AvailableModes &= ~4;
+                actor->DistIndex = 1;
+                actor->DistMask = 3;
+                camera_loadDistancePreset(actor);
+                actor->Tightness = 0;
+            }
+        }
+    } else {
+        mode = actor->Mode;
+        if ((mode == 8 || mode == 0x80) && actor->cmdRunning == 0) {
+            camera_popMode(actor, CAMERA_MODE_TRANSPORT);
+        }
+    }
+#endif
 }
 
 #if VERSION >= VERSION_US

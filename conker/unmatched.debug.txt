@@ -139,7 +139,6 @@ game/Effects/Blood/blood:blood_spawnGreggGore
 game/Effects/Blood/blood:blood_spawnZombieGore
 game/Effects/Blood/blood:blood_startBleeding
 game/Effects/BloodDrip/blooddrip:blood_spawnGroundBurst
-game/Effects/BoneFollower/bonefollower:effect_updateFollowerGroup
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_drawFlame
 game/Effects/ColourFrameBuffer/colourframebuffer:colourfb_drawScreenEffects
 game/Effects/ColourFrameBuffer/colourframebuffer:func_debug_15164458
@@ -154,8 +153,6 @@ game/Effects/LampParticle/lampparticle:light_spawnLampParticle
 game/Effects/LandingBurst/landingburst:effect_startJointEmitterTask
 game/Effects/ModelEffect/modeleffect:effect_drawModelEffect
 game/Effects/ObjectList/objectlist:effect_drawObjectGroup
-game/Effects/PulseEffect/pulseeffect:effect_spawnPulseEffect
-game/Effects/PulseEffect/pulseeffect:effect_updatePulseEffect
 game/Effects/Sight/SightBeam/sightbeam:sight_spawnBeam
 game/Effects/Sight/SightBeam/sightbeam:sight_spawnEmitter
 game/Effects/Sight/SightBeam/sightbeam:sight_spawnExtension
@@ -165,7 +162,6 @@ game/Effects/Sight/effects_sight:sight_spawnZoomSight
 game/Effects/StatCounter/statcounter:effect_showStatCounter
 game/Effects/StatCounter/statcounter:effect_updateStatCounter
 game/Effects/StatCounter/statcounter:func_151BEEE0
-game/Effects/SwayObject/swayobject:effect_levelHookW3HauntedHouse
 game/Effects/SwingingLamp/swinginglamp:light_drawLampLitModel
 game/Effects/TintedObject/tintedobject:effect_updateRideableActor
 game/Effects/Trail/CharacterTrail/charactertrail:trail_characterTrailSoundCallback
@@ -392,7 +388,6 @@ game/Effects/ActorEmitterTick/actoremittertick:.data
 game/Effects/ActorTasks/actortasks:.data
 game/Effects/Blood/blood:.data
 game/Effects/BloodDrip/blooddrip:.data
-game/Effects/BoneFollower/bonefollower:.data
 game/Effects/CharacterFlameThrower/characterflamethrower:.data
 game/Effects/ColourFrameBuffer/colourframebuffer:.data
 game/Effects/ContactEffects/contacteffects:.data
@@ -408,7 +403,6 @@ game/Effects/ObjBurst/objburst:.data
 game/Effects/ObjectList/objectlist:.data
 game/Effects/OwnerSpark/ownerspark:.data
 game/Effects/ParticleCallbacks/particlecallbacks:.data
-game/Effects/PulseEffect/pulseeffect:.data
 game/Effects/RaySpinner/rayspinner:.data
 game/Effects/RotatingZone/rotatingzone:.data
 game/Effects/Sfx/effects_sfx_w1_bee_cavern:.data
