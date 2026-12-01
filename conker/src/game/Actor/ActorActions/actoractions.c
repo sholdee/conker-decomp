@@ -77,9 +77,15 @@ void actor_equipContext3BWeapon(Actor *actor) {
 void actor_castAimRay(Actor *actor, f32 maxDist) {
     ActorCtl *ctl = actor->mv;
 
+#if VERSION >= VERSION_US
     collision_castRay(actor, ctl->aimEye.x, ctl->aimEye.y, ctl->aimEye.z,
                   ctl->aimDir.x, ctl->aimDir.y, ctl->aimDir.z, &ctl->rayHit,
                   maxDist, 0, 0, 0, -1, 0, 0);
+#else
+    collision_castRay(actor, ctl->aimEye.x, ctl->aimEye.y, ctl->aimEye.z,
+                  ctl->aimDir.x, ctl->aimDir.y, ctl->aimDir.z, &ctl->rayHit,
+                  maxDist, 0, 0, 0, -1, 0);
+#endif
     actor_markRayTargetSniped(actor);
 }
 

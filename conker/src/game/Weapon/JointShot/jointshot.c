@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/collision.h"
 #include "conker/cont.h"
@@ -26,8 +27,12 @@ static const Vec3f D_800AAB80[5][2] = {
 
 /* Fires this side's shot from its joint points (or, without a skeleton, from beside the object): posts
  * a cont_spawnRumble event for its camera, side effects, then weapon_spawnProjectile along `aim` (from the joints when jointAim). */
+#if VERSION >= VERSION_US
 WeaponProjectile *weapon_fireJointShot(Actor *obj, u8 side, u8 jointAim, ModelAttachment *attachment, s16 node, u8 fxOwner,
                                s32 fxList) {
+#else
+WeaponProjectile *weapon_fireJointShot(Actor *obj, u8 side, u8 jointAim, ModelAttachment *attachment, u8 fxOwner, s32 fxList) {
+#endif
     Vec3f origin;
     Vec3f aim;
     Vec3f shotPos;
@@ -96,7 +101,11 @@ WeaponProjectile *weapon_fireJointShot(Actor *obj, u8 side, u8 jointAim, ModelAt
             return NULL;
         }
         /* No skeleton: start 34 units to the side of the aim direction (in the xz plane), 49 units up. */
+#if VERSION >= VERSION_US
         if ((fabsf(aim.x) > 9.999999747e-05f) || (fabsf(aim.z) > 9.999999747e-05f)) {
+#else
+        if (aim.x || aim.z) {
+#endif
             f32 invLen;
 
             /* matching: a block-scope declaration; its -g3 scope steers the schedule */
@@ -129,7 +138,11 @@ WeaponProjectile *weapon_fireJointShot(Actor *obj, u8 side, u8 jointAim, ModelAt
         event.updateKind = -1;
         cont_spawnRumble(&event, 0, 0xFF, 1);
     }
+#if VERSION >= VERSION_US
     if ((obj->ob_matrix_ptr != NULL) && ((obj->cullMask & 0xF) != 0xF)) {
+#else
+    if (obj->ob_matrix_ptr != NULL) {
+#endif
         s32 mask;
         u32 i;
 
@@ -144,13 +157,24 @@ WeaponProjectile *weapon_fireJointShot(Actor *obj, u8 side, u8 jointAim, ModelAt
             mask |= 1 << i;
         }
         if (jointAim || !(math_random() & mask)) {
+#if VERSION >= VERSION_US
             weapon_spawnJointBeam(obj, side, &origin, node, fxOwner, fxList);
+#else
+            weapon_spawnJointBeam(obj, side, &origin, attachment, fxOwner, fxList);
+#endif
         }
     }
+#if VERSION >= VERSION_US
     return weapon_spawnProjectile(&shotPos, &aim, altOrigin, altDir, 1, 0, 300.0f, 0.003333333414f,
                          math_randomFloat() * 10.0f + 25.0f, math_randomFloat() * 150.0f + 400.0f, 50.0f,
                          (math_random() % 156U) + 100, obj, jointAim ? 0 : 1, jointAim ? 0 : 1, jointAim ? 0 : 1, 8, jointAim ? 0 : 1, 1, 0, 0x1A, 0.0f, 0xFF,
                          -1, 0, fxOwner, fxList);
+#else
+    return weapon_spawnProjectile(&shotPos, &aim, altOrigin, altDir, 0, 300.0f, 0.003333333414f,
+                         math_randomFloat() * 10.0f + 25.0f, math_randomFloat() * 150.0f + 400.0f, 50.0f,
+                         (math_random() % 156U) + 100, obj, jointAim ? 0 : 1, jointAim ? 0 : 1, jointAim ? 0 : 1, 8, jointAim ? 0 : 1, 1, 0, 0x1A, 0.0f, 0xFF,
+                         -1, 0, fxOwner, fxList);
+#endif
 }
 
 /* Handler-table entry: the side-0 point of weapon_getJointPos. */
@@ -213,7 +237,11 @@ void weapon_fireJointShotProjectile(Actor *obj, u8 side, u8 fxOwner, s32 fxList)
             }
             particle_spawnShortLightFlash(&origin, fxOwner, fxList);
             particle_spawnBoneDirParticle(&start, &dir, matrix, obj, 1.0f, fxOwner, fxList);
+#if VERSION >= VERSION_US
             weapon_spawnJointBeam(obj, side, &origin, -1, fxOwner, fxList);
+#else
+            weapon_spawnJointBeam(obj, side, &origin, NULL, fxOwner, fxList);
+#endif
             {
                 ShotSource *source;
                 Vec3f end;
@@ -246,8 +274,13 @@ void weapon_fireJointShotProjectile(Actor *obj, u8 side, u8 fxOwner, s32 fxList)
 
                                 shot = *src;
                                 shot.origin = end;
+#if VERSION >= VERSION_US
                                 effect_spawnProjectile(&origin, NULL, NULL, NULL, 0, &shot, 54.00000381f, 0.01851851679f, 500.0f, obj, 0,
                                               (src->hitType >= 2) ? 0 : 1, 1, 0, 0x1A, -1, 0, 1, fxOwner, fxList);
+#else
+                                effect_spawnProjectile(&origin, NULL, NULL, NULL, &shot, 54.00000381f, 0.01851851679f, 500.0f, obj, 0,
+                                              (src->hitType >= 2) ? 0 : 1, 1, 0, 0x1A, -1, fxOwner, fxList);
+#endif
                             }
                         }
                     }
@@ -259,7 +292,11 @@ void weapon_fireJointShotProjectile(Actor *obj, u8 side, u8 fxOwner, s32 fxList)
 
 /* Spawns a effect_spawnBoneBeamParticle effect at `pos` between this side's gJointShotMuzzles/gJointShotBeamEnds points, with random
  * size, count and angle. */
+#if VERSION >= VERSION_US
 void weapon_spawnJointBeam(Actor *obj, u8 side, Vec3f *pos, s16 node, u8 fxOwner, s32 fxList) {
+#else
+void weapon_spawnJointBeam(Actor *obj, u8 side, Vec3f *pos, ModelAttachment *attachment, u8 fxOwner, s32 fxList) {
+#endif
     ParticleSize values;
     f32 angle;
     u32 random1;
@@ -270,9 +307,15 @@ void weapon_spawnJointBeam(Actor *obj, u8 side, Vec3f *pos, s16 node, u8 fxOwner
     random0 = math_random();
     random1 = math_random();
     angle = math_randomFloat();
+#if VERSION >= VERSION_US
     effect_spawnBoneBeamParticle(obj, (u32)gJointShotMatrixOffsets[side] >> 6, &gJointShotMuzzles[side], &gJointShotBeamEnds[side], &values,
                   (random0 % 4U) + 6, (random1 % 1U) + 255, (angle * 270.0f) + 359.0f, pos, 255, 0, node, fxOwner,
                   fxList);
+#else
+    effect_spawnBoneBeamParticle(obj, (u32)gJointShotMatrixOffsets[side] >> 6, &gJointShotMuzzles[side], &gJointShotBeamEnds[side],
+                  attachment, &values, (random0 % 4U) + 6, (random1 % 1U) + 255, (angle * 270.0f) + 359.0f, pos, 255, 0,
+                  fxOwner, fxList);
+#endif
 }
 
 /* Spawns model particle 15 on `owner` when it starts the hover (anim 0xE9, actor_updatePlayerControls); its update
@@ -297,7 +340,11 @@ void weapon_spawnHoverModel(Actor *owner, u8 fxOwner, s32 fxList) {
     spawn.pos = *origin;
     spawn.vel = *origin;
     spawn.rotVel = *origin;
+#if VERSION >= VERSION_US
     spawn.flags = 0x11900;
+#else
+    spawn.flags = 0x11B00;
+#endif
     spawn.lifetime = 300;
     spawn.model = 15;
     spawn.variant = 0;
@@ -310,12 +357,19 @@ void weapon_spawnHoverModel(Actor *owner, u8 fxOwner, s32 fxList) {
     spawn.wallHitFn = 0;
     spawn.destroyFn = 0;
     spawn.squashFn = 0;
+#if VERSION >= VERSION_US
     spawn.matrixFn = 5;
+#else
+    spawn.matrixFn = 6;
+#endif
     spawn.drawFn = -1;
     spawn.lightMode = 1;
     spawn.gravity = 0.0f;
     spawn.owner = owner;
     spawn.ownerId = owner->unique_id;
+#if VERSION == VERSION_DEBUG
+    spawn.unk71 = 0;
+#endif
     spawn.fadeStart = 1;
     spawn.fadeRate = 0xFF;
     spawn.sound = 0;

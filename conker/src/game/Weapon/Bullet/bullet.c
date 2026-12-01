@@ -8,6 +8,7 @@
 #include "conker/game.h"
 #include "conker/light.h"
 #include "conker/particle.h"
+#include "conker/script.h"
 #include "conker/save.h"
 #include "conker/sound.h"
 #include "conker/view.h"
@@ -470,11 +471,15 @@ s32 weapon_updateBullet(Bullet *bullet) {
     LightEffect *trail;
 
     state = &bullet->state;
+#if VERSION >= VERSION_US
     if (state->lifetime < gFrameDelta) {
         step = state->speed * state->lifetime;
     } else {
         step = state->speed * gFrameDelta;
     }
+#else
+    step = state->speed * gFrameDelta;
+#endif
     delta.x = state->ray.dir.x * step;
     delta.y = state->ray.dir.y * step;
     delta.z = state->ray.dir.z * step;
@@ -488,8 +493,13 @@ s32 weapon_updateBullet(Bullet *bullet) {
     }
     if (step) {
     fence: // matching: an unused label splits IDO's basic block here
+#if VERSION >= VERSION_US
         collision_castRay(state->owner, bullet->head.pos.x, bullet->head.pos.y, bullet->head.pos.z, delta.x, delta.y, delta.z,
                       &hit, step, 1, 0, 1, 3, &state->ignore, state->mode);
+#else
+        collision_castRay(state->owner, bullet->head.pos.x, bullet->head.pos.y, bullet->head.pos.z, delta.x, delta.y, delta.z,
+                      &hit, step, 1, 0, 1, 3, &state->ignore);
+#endif
 
         if (hit.hitType >= 2) {
             actor_playImpactSound(1, hit.pos.x, hit.pos.y, hit.pos.z, 0);
@@ -576,18 +586,32 @@ void weapon_runImpactAttack(Vec3f *pos, Vec3f *dir, Actor *owner, u8 impactType,
     }
 
     switch (impactType) {
-    case 1:
-        particle_runAttackAlongDir(pos, dir, owner, surface, 36);
+    case BULLET_IMPACT_1:
+#if VERSION >= VERSION_US
+        particle_runAttackAlongDir(pos, dir, owner, surface, HIT_24);
+#else
+        particle_runAttackAlongDir(pos, dir, owner, surface);
+#endif
         return;
-    case 2:
-        particle_runAttackAlongDir(pos, dir, owner, surface, 37);
+#if VERSION >= VERSION_US
+    case BULLET_IMPACT_2:
+        particle_runAttackAlongDir(pos, dir, owner, surface, HIT_25);
         return;
-    case 3:
-        particle_runAttackPairAt(pos, dir, owner, 0, surface, 22, 38, 0);
+#endif
+    case BULLET_IMPACT_3:
+#if VERSION >= VERSION_US
+        particle_runAttackPairAt(pos, dir, owner, 0, surface, HIT_16, HIT_26, 0);
+#else
+        particle_runAttackPairAt(pos, dir, owner, 0, surface, HIT_16, HIT_26);
+#endif
         return;
-    case 0:
+    case BULLET_IMPACT_0:
     default:
-        particle_runAttackPairAt(pos, dir, owner, 0, surface, 22, 21, 0);
+#if VERSION >= VERSION_US
+        particle_runAttackPairAt(pos, dir, owner, 0, surface, HIT_16, HIT_15, 0);
+#else
+        particle_runAttackPairAt(pos, dir, owner, 0, surface, HIT_16, HIT_15);
+#endif
         return;
     }
 }
@@ -658,9 +682,15 @@ s32 weapon_filterBulletTarget(Actor *obj, Actor *self, IgnoreList *ignore) {
  * then re-aims from start at whatever it hit. On a miss, ray describes a point 5000 units along the
  * direction. Returns FALSE only when re-aiming fails.
  */
+#if VERSION >= VERSION_US
 s32 weapon_traceBullet(RayHit *ray, Vec3f *start, Vec3f *dir, Vec3f *aimPos, Vec3f *aimDir,
                   Actor *shooter, IgnoreList *ignore, Vec3f *passPos, f32 *passDist,
                   CollisionHit *pass, s32 mode) {
+#else
+s32 weapon_traceBullet(RayHit *ray, Vec3f *start, Vec3f *dir, Vec3f *aimPos, Vec3f *aimDir,
+                  Actor *shooter, IgnoreList *ignore, Vec3f *passPos, f32 *passDist,
+                  CollisionHit *pass) {
+#endif
     u8 trace;
     u8 hit;
     Vec3f *src;
@@ -671,8 +701,13 @@ s32 weapon_traceBullet(RayHit *ray, Vec3f *start, Vec3f *dir, Vec3f *aimPos, Vec
     if (aimPos != NULL && aimDir != NULL) {
         ray->origin = *aimPos;
         ray->dir = *aimDir;
+#if VERSION >= VERSION_US
         weapon_castPiercingRay(shooter, &ray->origin, &ray->dir, ray, 0.0f, 0, 0, 1, 3, ignore, passPos,
                       passDist, pass, mode);
+#else
+        weapon_castPiercingRay(shooter, &ray->origin, &ray->dir, ray, 0.0f, 0, 0, 1, 3, ignore, passPos,
+                      passDist, pass);
+#endif
 
         if (ray->hitType == 0) {
             if (start->x != ray->origin.x || start->y != ray->origin.y || start->z != ray->origin.z) {
@@ -698,8 +733,13 @@ s32 weapon_traceBullet(RayHit *ray, Vec3f *start, Vec3f *dir, Vec3f *aimPos, Vec
     }
 
     if (trace) {
+#if VERSION >= VERSION_US
         weapon_castPiercingRay(shooter, &ray->origin, &ray->dir, ray, 0.0f, 0, 1, 1, 3, ignore, passPos,
                       passDist, pass, mode);
+#else
+        weapon_castPiercingRay(shooter, &ray->origin, &ray->dir, ray, 0.0f, 0, 1, 1, 3, ignore, passPos,
+                      passDist, pass);
+#endif
         if (ray->hitType != 0) {
             hit = TRUE;
         }
@@ -734,9 +774,15 @@ s32 weapon_traceBullet(RayHit *ray, Vec3f *start, Vec3f *dir, Vec3f *aimPos, Vec
  * Ray cast that continues through pass-through surfaces; the first one it passes is reported in
  * passPos/passDist/pass. ray->dist is the total distance travelled.
  */
+#if VERSION >= VERSION_US
 void weapon_castPiercingRay(Actor *shooter, Vec3f *start, Vec3f *dir, RayHit *ray, f32 maxDist,
                    s32 skipWorld, s32 skipObjs, s32 skipModels, s8 filter, IgnoreList *ignore, Vec3f *passPos,
                    f32 *passDist, CollisionHit *pass, s32 mode) {
+#else
+void weapon_castPiercingRay(Actor *shooter, Vec3f *start, Vec3f *dir, RayHit *ray, f32 maxDist,
+                   s32 skipWorld, s32 skipObjs, s32 skipModels, s8 filter, IgnoreList *ignore, Vec3f *passPos,
+                   f32 *passDist, CollisionHit *pass) {
+#endif
     WorldObject *part;
     Vec3f pos;
     f32 dist;
@@ -747,8 +793,13 @@ void weapon_castPiercingRay(Actor *shooter, Vec3f *start, Vec3f *dir, RayHit *ra
     pos = *start;
 
     do {
+#if VERSION >= VERSION_US
         collision_castRay(shooter, pos.x, pos.y, pos.z, dir->x, dir->y, dir->z, ray, maxDist, skipWorld,
                       skipObjs, skipModels, filter, ignore, mode);
+#else
+        collision_castRay(shooter, pos.x, pos.y, pos.z, dir->x, dir->y, dir->z, ray, maxDist, skipWorld,
+                      skipObjs, skipModels, filter, ignore);
+#endif
         dist += ray->dist;
         if (ray->surface != NULL) {
             WorldObject *p = ray->surface;

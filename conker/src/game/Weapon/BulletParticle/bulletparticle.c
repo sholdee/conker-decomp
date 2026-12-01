@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 // matching: weapon_spawnBulletSprite's spill slot needs math_random declared returning s32, not u8
 #include "conker/blood.h"
 #include "conker/collision.h"
@@ -166,8 +167,13 @@ SpriteParticle *weapon_spawnBulletSprite(Bullet *bullet) {
     spawn.scaleStart = 1;
     spawn.gravity = 0.0f;
     spawn.scaleRate = 1.0f;
+#if VERSION >= VERSION_US
     spawn.flags = ((math_random() & 1) ? 0x40 : 0) | ((math_random() & 1) ? 0x80 : 0) | 0x8000 | 0x4000 |
                   0x40000 | 0x800000;
+#else
+    spawn.flags = ((math_random() & 1) ? 0x40 : 0) | ((math_random() & 1) ? 0x80 : 0) | 0x8000 | 0x4000 |
+                  0x40000;
+#endif
     spawn.primColorMode = 6;
     spawn.envColorMode = 5;
     spawn.updateFunc = -1;

@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 
 #include "conker/actor.h"
 #include "conker/attach.h"
@@ -10,12 +11,17 @@
 #include "conker/gfx.h"
 #include "conker/particle.h"
 #include "conker/prop.h"
+#include "conker/script.h"
 
 
 
 /* Casts a ray from origin along dir against the world and every active object (except self and those in
    ignoreMask or rejected by filter), recording the nearest hit closer than maxDist in out. */
+#if VERSION >= VERSION_US
 void collision_castRay(Actor *self, f32 originX, f32 originY, f32 originZ, f32 dirX, f32 dirY, f32 dirZ, RayHit *out, f32 maxDist, s32 skipWorld, s32 skipObjs, s32 skipModels, s8 filter, void *filterArg, s32 ignoreMask) {
+#else
+void collision_castRay(Actor *self, f32 originX, f32 originY, f32 originZ, f32 dirX, f32 dirY, f32 dirZ, RayHit *out, f32 maxDist, s32 skipWorld, s32 skipObjs, s32 skipModels, s8 filter, void *filterArg) {
+#endif
     s32 surf;
     f32 hitX;
     f32 hitY;
@@ -88,9 +94,11 @@ void collision_castRay(Actor *self, f32 originX, f32 originY, f32 originZ, f32 d
     }
     if (skipObjs == 0) {
         for (i = 0; i < 25; i++) {
+#if VERSION >= VERSION_US
             if ((1 << i) & ignoreMask) {
                 continue;
             }
+#endif
             if (skip == i) {
                 continue;
             }
@@ -206,7 +214,7 @@ void collision_applyShotPartHit(Actor *obj, u16 part, u8 skip) {
    hit, otherwise hit reactions, sounds and effects on the object that was hit. Returns 0 for no hit,
    1 for a world hit and 2 for an object hit. */
 s32 collision_applyRayHit(Actor *self, RayHit *hit, s32 kind) {
-    s32 sound;
+    s32 hitId;
     f32 yaw;
     f32 pitch;
     u8 playImpact;
@@ -297,10 +305,10 @@ s32 collision_applyRayHit(Actor *self, RayHit *hit, s32 kind) {
         return 2;
     }
     longShot = 0;
-    sound = gProjectileHitValues[kind];
+    hitId = gProjectileHitValues[kind];
     if (kind == 7) {
         if (level == LEVEL_WMP_BEACH) {
-            sound = 0x27;
+            hitId = HIT_27;
         }
     }
     math_getHeadingElevation(&hit->dir, &yaw, &pitch);
@@ -329,10 +337,10 @@ s32 collision_applyRayHit(Actor *self, RayHit *hit, s32 kind) {
                     actor_playUntrackedSound((math_random() & 7) + 0x2E3, obj);
                 }
                 blood_spawnFatalHit(obj, 0xFF, 1);
-                sound = 0x20;
+                hitId = HIT_20;
                 if (obj->character_type == MODEL_ZOMBIE_DARK_SUIT || obj->character_type == MODEL_ZOMBIE_PURPLE_DRESS) {
                     if (obj->taskint[2] != 0) {
-                        sound = 0x3D;
+                        hitId = HIT_3D;
                     }
                 }
                 actor_playSound(0xAA, obj);
@@ -375,7 +383,7 @@ s32 collision_applyRayHit(Actor *self, RayHit *hit, s32 kind) {
             source.scale_y = obj->scale_y;
             attach_attachInPlace(&source, obj, spawnEffect, hit->bone, 1, 0);
             if (hit->part == 10) {
-                sound = 0x20;
+                hitId = HIT_20;
             }
         }
     }
@@ -386,7 +394,7 @@ s32 collision_applyRayHit(Actor *self, RayHit *hit, s32 kind) {
         effect_spawnRayHitDebris(&hit->pos, 0xFF, 1);
     }
     if (noHealth == 0) {
-        actor_hitScripted(obj, sound | 0x80000, (yaw - 90.0f) * 182.04444885f, self - movement_obj);
+        actor_hitScripted(obj, hitId | 0x80000, (yaw - 90.0f) * 182.04444885f, self - movement_obj);
     }
     return 2;
 }

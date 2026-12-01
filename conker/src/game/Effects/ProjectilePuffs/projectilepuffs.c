@@ -60,9 +60,15 @@ struct ProjectileParticle {
 
 /* Spawns a projectile at `pos`, aimed along `aim` (or from `altOrigin` at `target` when both are set). `knownHit`
  * is a ray already cast (see weapon_setupProjectileRay). */
+#if VERSION >= VERSION_US
 void effect_spawnProjectile(Vec3f *pos, Vec3f *aim, Vec3f *altOrigin, Vec3f *target, u8 targetIsDir, RayHit *knownHit, f32 speed,
                    f32 distScale, f32 defaultRemaining, Actor *owner, u8 castRay, u8 endFlash, u8 collide, u8 hitModels, s32 arg14,
                    s8 filter, s32 sound, u8 recast, u8 fxOwner, s32 fxList) {
+#else
+void effect_spawnProjectile(Vec3f *pos, Vec3f *aim, Vec3f *altOrigin, Vec3f *target, RayHit *knownHit, f32 speed,
+                   f32 distScale, f32 defaultRemaining, Actor *owner, u8 castRay, u8 endFlash, u8 collide, u8 hitModels, s32 arg14,
+                   s8 filter, u8 fxOwner, s32 fxList) {
+#endif
     ProjectileState state;
     ParticleSpawn spawn;
     ProjectileParticle *obj;

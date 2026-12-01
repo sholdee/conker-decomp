@@ -1956,7 +1956,11 @@ void (*gFlameSoundStopProcs[])(void *) = { (void (*)(void *))flamethrower_stopFl
 s32 (*gFlameUpdateProcs[])(void *) = { (s32 (*)(void *))flamethrower_checkOwnerAlive };
 
 /* Spawns a flame effect with `extraSize` extra state bytes; setup->flags & 1 also attaches a light. */
+#if VERSION >= VERSION_US
 CharacterFlamethrowerActor *flamethrower_spawnFlame(s32 extraSize, CharacterFlamethrowerSetup *setup, u8 fxOwner, s32 fxList) {
+#else
+CharacterFlamethrowerActor *flamethrower_spawnFlame(CharacterFlamethrowerSetup *setup, s32 extraSize, u8 fxOwner, s32 fxList) {
+#endif
     CharacterFlamethrowerActor *result;
     EffectTemplate spawn;
     CharacterFlamethrowerFlame initial;

@@ -645,7 +645,17 @@ void collision_allocMapTriTables(void) {
     s32 count;
     s32 map;
 
+#if VERSION >= VERSION_US
     gMapTriTables[gCurMap] = gTriArenaCursor = (u8 *)ALIGN4(gTriArenaCursor);
+#else
+    gTriArenaCursor = (u8 *)ALIGN4(gTriArenaCursor);
+    count = gMapTriCollected;
+    if (gTriArenaEnd < gTriArenaCursor + count * (sizeof(MeshTri) + sizeof(XZRange) + sizeof(YRange))) {
+        gDebugStatusCode = 0xC00004A;
+        debug_fatalTrap();
+    }
+    gMapTriTables[gCurMap] = gTriArenaCursor;
+#endif
     count = gMapTriCollected;
     map = gCurMap;
     gTriArenaCursor += count * sizeof(MeshTri);

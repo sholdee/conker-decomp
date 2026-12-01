@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/collision.h"
 #include "conker/effect.h"
@@ -51,7 +52,11 @@ void weapon_spawnForwardProjectile(Actor *actor, u8 fxOwner, s32 fxList) {
         f32 z = direction.z;
 
         mtx = NULL;
+#if VERSION >= VERSION_US
         if (0.0001f < fabsf(x) || 0.0001f < fabsf(z)) {
+#else
+        if (x || z) {
+#endif
             f32 length = sqrtf(x * x + z * z);
             f32 inverse = 1.0f / length;
 
@@ -65,11 +70,22 @@ void weapon_spawnForwardProjectile(Actor *actor, u8 fxOwner, s32 fxList) {
         position.y = actor->ypos + 49.0f;
         position.z = actor->zpos + 34.0f * sideZ;
     }
+#if VERSION >= VERSION_US
     weapon_spawnProjectile(&position, &direction, 0, 0, 0, 0, 300.0f, 0.003333333414f,
                   math_randomFloat() * 10.0f + 25.0f, math_randomFloat() * 200.0f + 400.0f, 50.0f,
                   (math_random() % 156U) + 100, actor, 1, 1, 0, 0, 1, 1, 0, 0x35, 0.0f, 0xFF, -1, 0,
                   fxOwner, fxList);
+#else
+    weapon_spawnProjectile(&position, &direction, 0, 0, 0, 300.0f, 0.003333333414f,
+                  math_randomFloat() * 10.0f + 25.0f, math_randomFloat() * 200.0f + 400.0f, 50.0f,
+                  (math_random() % 156U) + 100, actor, 1, 1, 0, 0, 1, 1, 0, 0x1A, 0.0f, 0xFF, -1, 0,
+                  fxOwner, fxList);
+#endif
+#if VERSION >= VERSION_US
     if (actor->ob_matrix_ptr != NULL && (actor->cullMask & 0xF) != 0xF) {
+#else
+    if (actor->ob_matrix_ptr != NULL) {
+#endif
         particle_spawnShortLightFlash(&position, fxOwner, fxList);
         particle_spawnBoneDirParticle(&origin, &delta, mtx, actor, 1.0f, fxOwner, fxList);
         if (math_random() & 1) {
@@ -100,6 +116,11 @@ void weapon_spawnBoneBeam(Actor *actor, u8 bone, const Vec3f *start, const Vec3f
     motion.width = math_randomFloat() * 5.9f + 14.1f;
     random[0] = math_random();
     random[1] = math_random();
+#if VERSION >= VERSION_US
     effect_spawnBoneBeamParticle(actor, bone, start, end, &motion, (random[0] & 3) + 6, 0xFF, math_randomFloat() * 270.0f + 359.0f,
                   position, 0xFF, 0, -1, fxOwner, fxList);
+#else
+    effect_spawnBoneBeamParticle(actor, bone, start, end, NULL, &motion, (random[0] & 3) + 6, 0xFF, math_randomFloat() * 270.0f + 359.0f,
+                  position, 0xFF, 0, fxOwner, fxList);
+#endif
 }
