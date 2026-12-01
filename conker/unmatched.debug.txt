@@ -31,12 +31,9 @@ debug_1520BDD0
 debug_16008BC0
 debugger/Debugger/DebuggerCont/debuggercont
 game/Actor/ClearActors/clearactors
-game/Actor/DefaultSize/defaultsize
 game/Actor/Follower/follower
 game/Actor/MountControl/mountcontrol
 game/Actor/ObjectSize/objectsize
-game/Anim/AnimPlayback/animplayback
-game/Attach/AttachProjectile/attachprojectile
 game/Attach/FlashingLight/flashinglight
 game/Audio/LevelMusic/levelmusic
 game/Audio/Mp3Player/mp3player
@@ -44,7 +41,6 @@ game/Audio/Mp3Voice/mp3voice
 game/Beam/BeamMotion/beammotion
 game/Beam/BeamQuad/beamquad
 game/Bone/BoneChain/bonechain
-game/Bone/BoneChannels/bonechannels
 game/Bone/BoneCommands/bonecommands
 game/Bone/BoneLookAt/bonelookat
 game/Boot/GameMain/gamemain
@@ -52,7 +48,6 @@ game/Camera/AimAtObject/aimatobject
 game/Camera/AimCamera/aimcamera
 game/Camera/CameraCommands/cameracommands
 game/Camera/CameraMessages/cameramessages
-game/Camera/CameraStub/camerastub
 game/Camera/CameraViews/cameraviews
 game/Camera/DistanceReset/distancereset
 game/Camera/GroupFraming/groupframing
@@ -62,7 +57,6 @@ game/Camera/HeightEasing/heighteasing
 game/Camera/LevelCamSetupArena/levelcamsetuparena
 game/Camera/LevelCamSetupBarnOutside/levelcamsetupbarnoutside
 game/Camera/LevelCamSetupHorrorIntro/levelcamsetuphorrorintro
-game/Camera/LevelCamSetupRaptor/levelcamsetupraptor
 game/Camera/LevelHookArena/levelhookarena
 game/Camera/LevelHookBarnInside/levelhookbarninside
 game/Camera/LevelHookBullPaddock/levelhookbullpaddock
@@ -87,30 +81,23 @@ game/Camera/ViewMatrix/viewmatrix
 game/Camera/YawBehind/yawbehind
 game/Camera/YawFollow/yawfollow
 game/Camera/ZRowCopy/zrowcopy
-game/Collision/ObjectRay/objectray
 game/Collision/QuadTree/quadtree
-game/Collision/WobbleQuad/wobblequad
 game/Cutscene/Sequence/sequence
-game/Effects/ActorEmitterTick/actoremittertick
-game/Effects/ActorEventStub/actoreventstub
 game/Effects/ActorExplosion/actorexplosion
 game/Effects/ActorImpact/actorimpact
 game/Effects/ActorSoundBurst/actorsoundburst
 game/Effects/BloodSpray/bloodspray
 game/Effects/BonePointFx/bonepointfx
-game/Effects/BurnDamage/burndamage
 game/Effects/DebrisEffect/debriseffect
 game/Effects/DebrisThrow/debristhrow
 game/Effects/DistantBolts/distantbolts
 game/Effects/ImpactSplash/impactsplash
 game/Effects/LampParticle/lampparticle
 game/Effects/LevelHook12/levelhook12
-game/Effects/LevelHookHeist/levelhookheist
 game/Effects/ObjectReset/objectreset
 game/Effects/ParticleCallbacks/particlecallbacks
 game/Effects/PipeExplode/pipeexplode
 game/Effects/PlayerMarker/playermarker
-game/Effects/SegmentTrail/segmenttrail
 game/Effects/SplashBurst/splashburst
 game/Effects/Trail/CharacterTrail/charactertrail
 game/Effects/Trail/MotionTrail/motiontrail
@@ -123,7 +110,6 @@ game/Effects/TriggerSwap/triggerswap
 game/Effects/TumblingPiece/tumblingpiece
 game/Face/ScriptedExpression/scriptedexpression
 game/Flare/FlareReset/flarereset
-game/Game/FrameStub/framestub
 game/Game/LevelChange/levelchange
 game/Game/LevelInit/levelinit
 game/Game/LevelStart/levelstart
@@ -136,11 +122,7 @@ game/Level/LevelSetupHorrorIntro/levelsetuphorrorintro
 game/Level/LevelSetupLab/levelsetuplab
 game/Level/LevelSetupReset/levelsetupreset
 game/Level/LevelSetupW3HauntedHouse/levelsetupw3hauntedhouse
-game/Lighting/PlayerLight/playerlight
-game/Model/ActorQuad/actorquad
 game/Model/ObjParts/objparts
-game/Model/VertexColour/vertexcolour
-game/Os/ContInit/continit
 game/Particle/AnchorEmitter/anchoremitter
 game/Particle/BillboardBurst/billboardburst
 game/Particle/BoneGlow/boneglow
@@ -156,7 +138,6 @@ game/Player/HudBlockInit/hudblockinit
 game/Player/SpawnPoint/spawnpoint
 game/Prop/Pickup/pickup
 game/Prop/PropUpdates/propupdates
-game/Prop/RippleMesh/ripplemesh
 game/Prop/TextureAnim/textureanim
 game/Script/EffectCmd/effectcmd
 game/Script/TaskCmd/taskcmd
@@ -272,7 +253,6 @@ game/Actor/HoverUpdates/hoverupdates:actor_updateFlyer
 game/Actor/HoverUpdates/hoverupdates:func_150B17DC
 game/Actor/HoverUpdates/hoverupdates:func_150B19E0
 game/Actor/KillRespawn/killrespawn:actor_applyHeadShot
-game/Actor/KillRespawn/killrespawn:actor_applyPartHit
 game/Actor/KillRespawn/killrespawn:actor_finishDeath
 game/Actor/KillRespawn/killrespawn:actor_getTrackPoint
 game/Actor/KillRespawn/killrespawn:actor_kill
@@ -338,6 +318,8 @@ game/Aim/AimUpdate/aimupdate:aim_updatePoints
 game/Aim/AimUpdate/aimupdate:func_15036CE8
 game/Anim/AnimInstance/animinstance:anim_createInstance
 game/Anim/AnimInstance/animinstance:anim_updateInstance
+game/Anim/AnimPlayback/animplayback:anim_advance
+game/Anim/AnimPlayback/animplayback:anim_advanceObjects
 game/Anim/IdleAnim/idleanim:anim_advanceIdlePhase
 game/Anim/IdleAnim/idleanim:anim_isIdleWatched
 game/Anim/IdleAnim/idleanim:anim_pickIdleSequence
@@ -513,6 +495,8 @@ game/Collision/Spawn/spawn:collision_initModelData
 game/Collision/Spawn/spawn:collision_spawnObject
 game/Collision/Spawn/spawn:collision_updateModelUnload
 game/Collision/Spawn/spawn:func_150829D8
+game/Collision/WobbleQuad/wobblequad:collision_buildTransformedUprightQuad
+game/Collision/WobbleQuad/wobblequad:collision_updateWobble
 game/Cont/PadInit/padinit:cont_init
 game/Cont/PadRead/padread:cont_readPads
 game/Cont/PadRead/padread:cont_runEepromRequest
@@ -558,10 +542,10 @@ game/Effects/ActorAttachments/actorattachments:effect_attachWatcherAndRopeRider
 game/Effects/ActorAttachments/actorattachments:effect_handleGlowToggleMessage
 game/Effects/ActorAttachments/actorattachments:effect_newAttachment
 game/Effects/ActorAttachments/actorattachments:effect_spawnAttachments
-game/Effects/ActorDamageFx/actordamagefx:effect_selectPlayerFootEffect
 game/Effects/ActorDamageFx/actordamagefx:effect_spawnKind11FootprintAndSplash
 game/Effects/ActorDamageFx/actordamagefx:effect_spawnKind6FootprintAndSplash
 game/Effects/ActorEffects/actoreffects:effect_timedHandlerMessage
+game/Effects/ActorEmitterTick/actoremittertick:effect_actorEmitterMessage
 game/Effects/ActorTasks/actortasks:effect_detachTaskFlicker
 game/Effects/ActorTasks/actortasks:effect_emitterTaskMessage
 game/Effects/ActorTasks/actortasks:effect_fadeTrailByLife
@@ -640,6 +624,8 @@ game/Effects/BoneStreak/bonestreak:effect_spawnBone25StreakBurst
 game/Effects/BounceRecords/bouncerecords:effect_bindBounceRecordFrames
 game/Effects/BounceRecords/bouncerecords:effect_randomizeBounceRecordSpeeds
 game/Effects/BreakUp/breakup:effect_spawnBreakUp
+game/Effects/BurnDamage/burndamage:effect_anchorEmitterMessage
+game/Effects/BurnDamage/burndamage:effect_updateBurnDamage
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_activateFlameZone
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_activateJetZone
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_attackAlongFlame
@@ -902,6 +888,8 @@ game/Effects/RingEffect/ringeffect:effect_newRingEffect
 game/Effects/RingEffect/ringeffect:effect_ringEmitBurst
 game/Effects/RingEffect/ringeffect:effect_ringHitActors
 game/Effects/RingEffect/ringeffect:effect_updateRingEffect
+game/Effects/SegmentTrail/segmenttrail:effect_fadeSegmentTrailByLife
+game/Effects/SegmentTrail/segmenttrail:effect_spawnSegmentTrail
 game/Effects/Sfx/effects_sfx_w1_bee_cavern:effect_emitterSpawnerMessage
 game/Effects/Sight/SightBeam/sightbeam:func_debug_151CC2A0
 game/Effects/Sight/SightBeam/sightbeam:sight_breakBeam
@@ -950,7 +938,6 @@ game/Effects/StatCounter/statcounter:effect_updateStatPickup
 game/Effects/StatCounter/statcounter:func_151BEEE0
 game/Effects/StatCounter/statcounter:hud_counterMessage
 game/Effects/SurfaceSound/surfacesound:effect_updateSurfaceSound
-game/Effects/SwayObject/swayobject:effect_getLegBonePoint
 game/Effects/SwayObject/swayobject:effect_levelHookW3HauntedHouse
 game/Effects/SwayObject/swayobject:effect_setZonesDisabledForTransport
 game/Effects/SwayObject/swayobject:effect_updateSway
@@ -1209,6 +1196,7 @@ game/Lighting/AmbientZone/ambientzone:func_1515FB94
 game/Lighting/AmbientZone/ambientzone:func_1515FBC4
 game/Lighting/AmbientZone/ambientzone:func_1515FC34
 game/Lighting/AmbientZone/ambientzone:light_killActorInZone
+game/Lighting/PlayerLight/playerlight:light_easePlayerLight
 game/Lighting/PointLight/pointlight:light_allocPointLight
 game/Lighting/PointLight/pointlight:light_clearPlayerMasks
 game/Lighting/PointLight/pointlight:light_createPointLight
@@ -1224,6 +1212,7 @@ game/Math/MathUtil/mathutil:math_gfxLoadTextureFrame
 game/Math/MathUtil/mathutil:math_projectToScreen
 game/Math/MathUtil/mathutil:math_shakeIfPlayerInZone
 game/Math/MathUtil/mathutil:math_transformOffset
+game/Model/ActorQuad/actorquad:model_drawActorQuad
 game/Model/ModelLoad/modelload:model_freeTextures
 game/Model/ModelLoad/modelload:model_getAnimGroupLeader
 game/Model/ModelLoad/modelload:model_load
@@ -1286,6 +1275,8 @@ game/Mp/Race/race:mp_updateFlyThroughCamera
 game/Mp/Race/race:mp_updateRaceCameras
 game/Mp/Race/race:mp_updateRaceOverCamera
 game/Mp/Race/race:mp_updateRacer
+game/Os/ContInit/continit:__osPackRequestData2
+game/Os/ContInit/continit:osContInit2
 game/Particle/ActorEmitter/actoremitter:particle_buildActorEmitterQuad
 game/Particle/ActorEmitter/actoremitter:particle_followEmitterSound
 game/Particle/ActorEmitter/actoremitter:particle_newActorEmitter
@@ -1661,7 +1652,6 @@ game/Script/ObjScript/objscript:script_targetUniqueId
 game/Script/ObjScript/objscript:script_testProperty
 game/Script/ObjScript/objscript:script_turnToWaypoint
 game/Script/ObjectCmd/objectcmd:script_worldObjectCommand
-game/Script/ObjectCmd/objectcmd:script_worldObjectQuery
 game/Script/TaskSet/taskset:func_1509C414
 game/Script/TaskSet/taskset:script_autoSave
 game/Script/TaskSet/taskset:script_canAutoSave
@@ -1894,6 +1884,7 @@ debugger/Debugger/CrashScreen/crashscreen:.data
 game/Actor/ActorActions/actoractions:.data
 game/Actor/ActorBody/actorbody:.data
 game/Actor/ActorMotion/actormotion:.data
+game/Actor/DefaultSize/defaultsize:.data
 game/Actor/HoverUpdates/hoverupdates:.data
 game/Actor/KillRespawn/killrespawn:.data
 game/Actor/Movement/movement:.data
@@ -1901,10 +1892,12 @@ game/Actor/MovementHit/movementhit:.data
 game/Actor/ObjectUpdate/objectupdate:.data
 game/Aim/AimUpdate/aimupdate:.data
 game/Anim/AnimInstance/animinstance:.data
+game/Anim/AnimPlayback/animplayback:.data
 game/Anim/BoneMatrices/bonematrices:.data
 game/Anim/IdleAnim/idleanim:.data
 game/Anim/VertexMorph/vertexmorph:.data
 game/Attach/AttachModel/attachmodel:.data
+game/Attach/AttachProjectile/attachprojectile:.data
 game/Attach/Attachment/attachment:.data
 game/Attach/BonePoint/bonepoint:.data
 game/Attach/TextureScroll/texturescroll:.data
@@ -1921,14 +1914,17 @@ game/Beam/ModelBeam/modelbeam:.data
 game/Beam/Strip/strip:.data
 game/Beam/Tracer/tracer:.data
 game/Beam/WavyBeam/wavybeam:.data
+game/Bone/BoneChannels/bonechannels:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
 game/Camera/CameraPoses/cameraposes:.data
+game/Camera/CameraStub/camerastub:.data
 game/Camera/CameraWobble/camerawobble:.data
 game/Camera/FreeFlyCamera/freeflycamera:.data
 game/Camera/LevelCamSetup/levelcamsetup:.data
 game/Camera/LevelCamSetup01/levelcamsetup01:.data
 game/Camera/LevelCamSetup10/levelcamsetup10:.data
 game/Camera/LevelCamSetup24/levelcamsetup24:.data
+game/Camera/LevelCamSetupRaptor/levelcamsetupraptor:.data
 game/Camera/LevelHookBankEntrance/levelhookbankentrance:.data
 game/Camera/ViewEnvelope/viewenvelope:.data
 game/Camera/YawSpring/yawspring:.data
@@ -1938,6 +1934,7 @@ game/Collision/Floor/floor:.data
 game/Collision/GroundQuery/groundquery:.data
 game/Collision/HitSphere/hitsphere:.data
 game/Collision/MapBackground/mapbackground:.data
+game/Collision/ObjectRay/objectray:.data
 game/Collision/PartSets/partsets:.data
 game/Collision/Probe/probe:.data
 game/Collision/PropBoxQuery/propboxquery:.data
@@ -1945,6 +1942,7 @@ game/Collision/PropTris/proptris:.data
 game/Collision/RayCast/raycast:.data
 game/Collision/Spawn/spawn:.data
 game/Collision/WallCollide/wallcollide:.data
+game/Collision/WobbleQuad/wobblequad:.data
 game/Cont/PadInit/padinit:.data
 game/Cont/PadRead/padread:.data
 game/Cont/Rumble/rumble:.data
@@ -1955,6 +1953,8 @@ game/Debug/TaskMenu/taskmenu:.data
 game/Effects/ActorAttachments/actorattachments:.data
 game/Effects/ActorDamageFx/actordamagefx:.data
 game/Effects/ActorEffects/actoreffects:.data
+game/Effects/ActorEmitterTick/actoremittertick:.data
+game/Effects/ActorEventStub/actoreventstub:.data
 game/Effects/ActorTasks/actortasks:.data
 game/Effects/AmbientPulse/ambientpulse:.data
 game/Effects/AreaSpray/areaspray:.data
@@ -1972,6 +1972,7 @@ game/Effects/BoneRing/bonering:.data
 game/Effects/BoneStreak/bonestreak:.data
 game/Effects/BounceRecords/bouncerecords:.data
 game/Effects/BreakUp/breakup:.data
+game/Effects/BurnDamage/burndamage:.data
 game/Effects/CharacterFlameThrower/characterflamethrower:.data
 game/Effects/CharacterWatcher/characterwatcher:.data
 game/Effects/ColourFrameBuffer/colourframebuffer:.data
@@ -1997,6 +1998,7 @@ game/Effects/ImpactSets/impactsets:.data
 game/Effects/JointDecal/jointdecal:.data
 game/Effects/LandingBurst/landingburst:.data
 game/Effects/LevelActorHooks/levelactorhooks:.data
+game/Effects/LevelHookHeist/levelhookheist:.data
 game/Effects/Light/light:.data
 game/Effects/MaterialImpact/materialimpact:.data
 game/Effects/MaterialScroll/materialscroll:.data
@@ -2015,6 +2017,7 @@ game/Effects/Rain/rain:.data
 game/Effects/RaySpinner/rayspinner:.data
 game/Effects/RingEffect/ringeffect:.data
 game/Effects/RotatingZone/rotatingzone:.data
+game/Effects/SegmentTrail/segmenttrail:.data
 game/Effects/Sfx/effects_sfx_w1_bee_cavern:.data
 game/Effects/Sight/SightBeam/sightbeam:.data
 game/Effects/Sight/effects_sight:.data
@@ -2047,6 +2050,7 @@ game/Event/TimedEvent/timedevent:.data
 game/Face/Expression/expression:.data
 game/Flare/Glow/glow:.data
 game/Flare/LensFlare/lensflare:.data
+game/Game/FrameStub/framestub:.data
 game/Game/MainLoop/mainloop:.data
 game/Gfx/CullDl/culldl:.data
 game/Gfx/CullLevelDl/cullleveldl:.data
@@ -2066,15 +2070,19 @@ game/Level/ObjectTables/objecttables:.data
 game/Level/SpawnTable/spawntable:.data
 game/Level/ZoneSpawn/zonespawn:.data
 game/Lighting/AmbientZone/ambientzone:.data
+game/Lighting/PlayerLight/playerlight:.data
 game/Lighting/PointLight/pointlight:.data
 game/Math/MathUtil/mathutil:.data
 game/Math/MtxRotScaleF/mtxrotscalef:.data
 game/Math/RotateAroundY/rotatearoundy:.data
 game/Math/SinCos/sincos:.data
+game/Model/ActorQuad/actorquad:.data
 game/Model/ModelLoad/modelload:.data
 game/Model/Reflection/reflection:.data
+game/Model/VertexColour/vertexcolour:.data
 game/Mp/MpGame/mpgame:.data
 game/Mp/Race/race:.data
+game/Os/ContInit/continit:.data
 game/Particle/ActorEmitter/actoremitter:.data
 game/Particle/ActorEmitterData/actoremitterdata:.data
 game/Particle/AreaFlash/areaflash:.data
@@ -2146,6 +2154,7 @@ game/Prop/Pendulum/pendulum:.data
 game/Prop/PropLinks/proplinks:.data
 game/Prop/PropMotions/propmotions:.data
 game/Prop/PropMover/propmover:.data
+game/Prop/RippleMesh/ripplemesh:.data
 game/Prop/Scenery/scenery:.data
 game/Prop/WaveChain/wavechain:.data
 game/Rom/RomTable/romtable:.data
