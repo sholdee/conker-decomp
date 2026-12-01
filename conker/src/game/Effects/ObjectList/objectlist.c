@@ -378,7 +378,7 @@ void effect_runTypeGlobalHooks(void) {
     s32 unused;
 
     entry = gObjectTypes;
-    end = (ObjType *)((u32)entry + 101 * sizeof(ObjType));
+    end = (ObjType *)((u32)entry + OBJ_TYPE_65 * sizeof(ObjType));
     unused = 0;
     // matching: a loop with break plus the dead `unused` (saved s1) give the target's base-relative end
     // and sltu exit; for/while/do-while forms fold `end` to a constant address
@@ -411,11 +411,15 @@ void effect_updateObjects(void) {
     s32 list;
     s32 type;
     EffectHeader *node;
+#if VERSION < VERSION_US
+    EffectHeader *next; /* the debug build walks the lists without the walk cursors */
+#endif
 
     for (list = 0; list != 2; list++) {
-        for (type = 0; type != 101; type++) {
+        for (type = 0; type != OBJ_TYPE_65; type++) {
             if (gObjectTypes[type].update != NULL) {
                 node = gObjectLists[list][type];
+#if VERSION >= VERSION_US
                 gObjectWalkDepth++;
                 while (node != NULL) {
                     gObjectWalkNext[gObjectWalkDepth] = node->next;
@@ -423,6 +427,12 @@ void effect_updateObjects(void) {
                     node = gObjectWalkNext[gObjectWalkDepth];
                 }
                 gObjectWalkDepth--;
+#else
+                for (; node != NULL; node = next) {
+                    next = node->next;
+                    gObjectTypes[type].update(node);
+                }
+#endif
             }
         }
     }
@@ -433,11 +443,15 @@ void effect_preUpdateObjects(void) {
     s32 list;
     s32 type;
     EffectHeader *node;
+#if VERSION < VERSION_US
+    EffectHeader *next; /* the debug build walks the lists without the walk cursors */
+#endif
 
     for (list = 0; list != 2; list++) {
-        for (type = 0; type != 101; type++) {
+        for (type = 0; type != OBJ_TYPE_65; type++) {
             if (gObjectTypes[type].preUpdate != NULL) {
                 node = gObjectLists[list][type];
+#if VERSION >= VERSION_US
                 gObjectWalkDepth++;
                 while (node != NULL) {
                     gObjectWalkNext[gObjectWalkDepth] = node->next;
@@ -445,6 +459,12 @@ void effect_preUpdateObjects(void) {
                     node = gObjectWalkNext[gObjectWalkDepth];
                 }
                 gObjectWalkDepth--;
+#else
+                for (; node != NULL; node = next) {
+                    next = node->next;
+                    gObjectTypes[type].preUpdate(node);
+                }
+#endif
             }
         }
     }
@@ -602,17 +622,27 @@ Gfx *effect_drawObjectGroup(Gfx *gfx, s32 group, s16 view, s32 list) {
 }
 
 /* Allocates a `size`-byte object (heap_alloc) and links it into gObjectLists[list][type]. */
+#if VERSION >= VERSION_US
 void *effect_newObject(type, list, size, align, owner, mode)
+#else
+void *effect_newObject(type, list, size, align, owner) /* debug has no `mode`: its objects are heap mode 1 */
+#endif
     s32 type;
     s32 list;
     s32 size;
     s32 align;
     u8 owner;
+#if VERSION >= VERSION_US
     u8 mode;
+#endif
 {
     EffectHeader *obj;
 
+#if VERSION >= VERSION_US
     obj = (EffectHeader *)heap_alloc(size, 1, align, 0, mode);
+#else
+    obj = (EffectHeader *)heap_alloc(size, 1, align, 0, 1);
+#endif
     if (obj != NULL) {
         obj->kind = list;
         effect_linkObject(obj, type);
@@ -625,7 +655,11 @@ void *effect_newObject(type, list, size, align, owner, mode)
 void effect_spawnSpriteFx(SpriteFxTemplate *src, u8 owner, s32 list) {
     SpriteFx *fx;
 
+#if VERSION >= VERSION_US
     fx = effect_newObject(3, list, sizeof(SpriteFx), 0, owner, 1);
+#else
+    fx = effect_newObject(3, list, sizeof(SpriteFx), 0, owner);
+#endif
     if (fx != NULL) {
         bcopy(src, &fx->anim, 0x18);
         fx->alpha = 0xFF;
@@ -715,7 +749,11 @@ BillboardParticle *effect_spawnBillboard(src, altType, extra, onDeath, owner, li
 {
     BillboardParticle *particle;
 
-    particle = effect_newObject((altType == 0) ? 5 : 0x42, list, extra + 0x50, 0, owner, 1);
+#if VERSION >= VERSION_US
+    particle = effect_newObject((altType == 0) ? OBJ_TYPE_05 : OBJ_TYPE_42, list, extra + 0x50, 0, owner, 1);
+#else
+    particle = effect_newObject((altType == 0) ? OBJ_TYPE_05 : OBJ_TYPE_42, list, extra + 0x50, 0, owner);
+#endif
     if (particle == NULL) {
         return particle;
     }
@@ -1011,7 +1049,11 @@ QuadFx *effect_spawnQuadFx(src, owner, list)
 {
     QuadFx *fx;
 
+#if VERSION >= VERSION_US
     fx = effect_newObject(0xE, list, sizeof(QuadFx), 1, owner, 1);
+#else
+    fx = effect_newObject(0xE, list, sizeof(QuadFx), 1, owner);
+#endif
     if (fx == NULL) {
         return NULL;
     }
@@ -1191,7 +1233,11 @@ void effect_spawnModelFx(src, owner, list)
     ModelFx *fx;
 
     if (src->displayList != NULL) {
+#if VERSION >= VERSION_US
         fx = effect_newObject(0x10, list, sizeof(ModelFx), 1, owner, 1);
+#else
+        fx = effect_newObject(0x10, list, sizeof(ModelFx), 1, owner);
+#endif
         if (fx != NULL) {
             bcopy(src, &fx->data, sizeof(ModelFxData));
         }
@@ -1225,7 +1271,11 @@ Gfx *effect_drawModelFx(Gfx *gfx, ModelFx *fx, s32 view) {
     }
 
     update = 0;
+#if VERSION >= VERSION_US
     gfx = math_gfxSetOtherMode(gfx, 0x8ACA0, renderMode, &update);
+#else
+    gfx = math_gfxSetOtherMode(gfx, 0x82CA0, renderMode, &update); /* G_TT_NONE: no TLUT */
+#endif
 
     if (fx->data.combineMode == 1) {
         gDPSetCombine(gfx++, 0x123824, 0xFF73FFFF);
@@ -1289,7 +1339,11 @@ void effect_rebaseDisplayList(DLCommand *dl, s32 base) {
     opcode = cmd->opcode;
     do {
         i++;
+#if VERSION >= VERSION_US
         if (IS_RELOCATABLE(cmd)) {
+#else
+        if (cmd->opcode == G_VTX) { /* the debug build does not relocate G_MV_NORMALS */
+#endif
             cmd->addr = cmd->addr & 0xFFFFFF;
             cmd->addr += base;
         }
@@ -1338,6 +1392,9 @@ void effect_broadcastEvent(s32 event, u8 eventType) {
 void effect_sendEventToTypeRange(s32 first, s32 last, s32 event, u8 eventType) {
     s32 type;
     EffectHeader *node;
+#if VERSION < VERSION_US
+    EffectHeader *next; /* the debug build walks the lists without the walk cursors */
+#endif
 
     math_clampRange(&first, &last, 2, OBJ_TYPE_COUNT);
     for (type = first; type < last; type++) {
@@ -1345,6 +1402,7 @@ void effect_sendEventToTypeRange(s32 first, s32 last, s32 event, u8 eventType) {
         for (list = 0; list != 2; list++) {
             if (gObjectTypes[type].handleEvent != NULL) {
                 node = gObjectLists[list][type];
+#if VERSION >= VERSION_US
                 gObjectWalkDepth++;
                 while (node != NULL) {
                     gObjectWalkNext[gObjectWalkDepth] = node->next;
@@ -1353,8 +1411,16 @@ void effect_sendEventToTypeRange(s32 first, s32 last, s32 event, u8 eventType) {
                     node = gObjectWalkNext[gObjectWalkDepth];
                 }
                 gObjectWalkDepth--;
+#else
+                for (; node != NULL; node = next) {
+                    next = node->next;
+                    effect_handleOwnerEvent(node, (u8 *)event, eventType);
+                    gObjectTypes[type].handleEvent(node, event, eventType);
+                }
+#endif
             } else {
                 node = gObjectLists[list][type];
+#if VERSION >= VERSION_US
                 gObjectWalkDepth++;
                 while (node != NULL) {
                     gObjectWalkNext[gObjectWalkDepth] = node->next;
@@ -1362,6 +1428,12 @@ void effect_sendEventToTypeRange(s32 first, s32 last, s32 event, u8 eventType) {
                     node = gObjectWalkNext[gObjectWalkDepth];
                 }
                 gObjectWalkDepth--;
+#else
+                for (; node != NULL; node = next) {
+                    next = node->next;
+                    effect_handleOwnerEvent(node, (u8 *)event, eventType);
+                }
+#endif
             }
         }
     }
@@ -1370,6 +1442,9 @@ void effect_sendEventToTypeRange(s32 first, s32 last, s32 event, u8 eventType) {
 /* Sends an event to every object of the `count` types listed in `types`. */
 void effect_sendEventToTypes(const s32 *types, s32 count, s32 event, u8 eventType) {
     const s32 *type;
+#if VERSION < VERSION_US
+    EffectHeader *next; /* the debug build walks the lists without the walk cursors */
+#endif
     s32 i;
     s32 list;
     EffectHeader *node;
@@ -1378,6 +1453,7 @@ void effect_sendEventToTypes(const s32 *types, s32 count, s32 event, u8 eventTyp
         for (list = 0; list != 2; list++) {
             if (gObjectTypes[*type].handleEvent != NULL) {
                 node = gObjectLists[list][*type];
+#if VERSION >= VERSION_US
                 gObjectWalkDepth++;
                 while (node != NULL) {
                     gObjectWalkNext[gObjectWalkDepth] = node->next;
@@ -1386,8 +1462,16 @@ void effect_sendEventToTypes(const s32 *types, s32 count, s32 event, u8 eventTyp
                     node = gObjectWalkNext[gObjectWalkDepth];
                 }
                 gObjectWalkDepth--;
+#else
+                for (; node != NULL; node = next) {
+                    next = node->next;
+                    effect_handleOwnerEvent(node, (u8 *)event, eventType);
+                    gObjectTypes[*type].handleEvent(node, event, eventType);
+                }
+#endif
             } else {
                 node = gObjectLists[list][*type];
+#if VERSION >= VERSION_US
                 gObjectWalkDepth++;
                 while (node != NULL) {
                     gObjectWalkNext[gObjectWalkDepth] = node->next;
@@ -1395,6 +1479,12 @@ void effect_sendEventToTypes(const s32 *types, s32 count, s32 event, u8 eventTyp
                     node = gObjectWalkNext[gObjectWalkDepth];
                 }
                 gObjectWalkDepth--;
+#else
+                for (; node != NULL; node = next) {
+                    next = node->next;
+                    effect_handleOwnerEvent(node, (u8 *)event, eventType);
+                }
+#endif
             }
         }
         type++;
@@ -1405,6 +1495,9 @@ void effect_sendEventToTypes(const s32 *types, s32 count, s32 event, u8 eventTyp
 void effect_sendEventToType(s32 type, s32 event, u8 eventType) {
     s32 list;
     EffectHeader *node;
+#if VERSION < VERSION_US
+    EffectHeader *next; /* the debug build walks the lists without the walk cursors */
+#endif
 
     if (type >= OBJ_TYPE_COUNT) {
         type = OBJ_TYPE_COUNT - 1;
@@ -1412,6 +1505,7 @@ void effect_sendEventToType(s32 type, s32 event, u8 eventType) {
     for (list = 0; list != 2; list++) {
         if (gObjectTypes[type].handleEvent != NULL) {
             node = gObjectLists[list][type];
+#if VERSION >= VERSION_US
             gObjectWalkDepth++;
             while (node != NULL) {
                 gObjectWalkNext[gObjectWalkDepth] = node->next;
@@ -1420,8 +1514,16 @@ void effect_sendEventToType(s32 type, s32 event, u8 eventType) {
                 node = gObjectWalkNext[gObjectWalkDepth];
             }
             gObjectWalkDepth--;
+#else
+            for (; node != NULL; node = next) {
+                next = node->next;
+                effect_handleOwnerEvent(node, (u8 *)event, eventType);
+                gObjectTypes[type].handleEvent(node, event, eventType);
+            }
+#endif
         } else {
             node = gObjectLists[list][type];
+#if VERSION >= VERSION_US
             gObjectWalkDepth++;
             while (node != NULL) {
                 gObjectWalkNext[gObjectWalkDepth] = node->next;
@@ -1429,6 +1531,12 @@ void effect_sendEventToType(s32 type, s32 event, u8 eventType) {
                 node = gObjectWalkNext[gObjectWalkDepth];
             }
             gObjectWalkDepth--;
+#else
+            for (; node != NULL; node = next) {
+                next = node->next;
+                effect_handleOwnerEvent(node, (u8 *)event, eventType);
+            }
+#endif
         }
     }
 }
