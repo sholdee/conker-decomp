@@ -5,7 +5,7 @@
 // src: src/game/Game/MainLoop/mainloop.c:game_updateFrame (cutscene_dispatchEvents, then effect_updateObjects)
 // src: src/game/Cutscene/SeqEvents/seqevents.c:cutscene_handleEvent2 (0x47, 0x65 sub-command 20), cutscene_handleEvent1
 //      (0x24, 0x3A: particle_throwSplashes; 0x10: blood_sprayFromBone), cutscene_handleEvent2 (0x5F cases 8 and 14:
-//      particle_spawnBlast, cutscene_spawnDebrisBurst),
+//      particle_spawnBlast, cutscene_spawnDebrisBurst; 0x4D, 0x4E: blood_spawnDebris),
 //      cutscene_dispatchEvent (pos)
 // src: src/game/Actor/ObjectUpdate/objectupdate.c (ob_matrix_ptr in gBonePools[gDrawBufferIndex])
 
@@ -18,6 +18,7 @@ import { throwSplashes } from '../../runtime/particles/splash.ts';
 import { sprayFromBone } from '../../runtime/particles/blood.ts';
 import { cutsceneDebrisBurst } from '../../runtime/particles/model.ts';
 import { spawnBlast } from '../../runtime/particles/blast.ts';
+import { cutsceneBloodDebris } from '../../runtime/particles/blooddebris.ts';
 import type { Vec3 } from '../../runtime/particles/objects.ts';
 import { sampleFrame } from './playback.ts';
 import { evalTrack } from './evaluate.ts';
@@ -26,7 +27,7 @@ import { evalTrack } from './evaluate.ts';
 const SCENE_TAG = 0;
 
 /** The spawn functions the playback runs (the others are counted as not ported). */
-export const PORTED_SPAWNS = new Set(['particle_startObjDustEmitter', 'particle_throwSplashes', 'blood_sprayFromBone', 'cutscene_spawnDebrisBurst', 'particle_spawnBlast']);
+export const PORTED_SPAWNS = new Set(['particle_startObjDustEmitter', 'particle_throwSplashes', 'blood_sprayFromBone', 'cutscene_spawnDebrisBurst', 'particle_spawnBlast', 'blood_spawnDebris']);
 
 /** The scene the particles see at one tick: the actor bones and the floor of that game frame. */
 export type HostAt = (tick: number) => ParticleHost;
@@ -139,6 +140,13 @@ export class CutsceneParticles {
         const id = (e.a5 & 0xffff) >= 0xe9 ? 0 : e.a5;
         const scale = e.a6 !== 0 ? Math.fround(e.a6 * Math.fround(0.009999999776)) : 1;
         cutsceneDebrisBurst(w, [Math.fround(pos[0]), Math.fround(pos[1]), Math.fround(pos[2])], id, scale, SCENE_TAG, 1);
+        return;
+      }
+      case 'blood_spawnDebris': {
+        // 0x4D, 0x4E: blood_spawnDebris(&debris, 1, sceneTag, 1) at the dispatcher's pos; the count's random number first.
+        const pos = this.eventPos(e, tick);
+        if (!pos) return;
+        cutsceneBloodDebris(w, e.command, [Math.fround(pos[0]), Math.fround(pos[1]), Math.fround(pos[2])], SCENE_TAG, 1);
         return;
       }
       case 'particle_startObjDustEmitter': {

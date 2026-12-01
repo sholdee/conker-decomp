@@ -52,10 +52,11 @@ type Drawn = SpriteParticle | QuadSprite | MotionTrail | QuadParticle | FallingT
 const FALLING_TRAIL_TEXTURE = 66;
 
 /** The objects of `w` that this layer draws, in the order the game draws them: by group, then list, then type, each list
- *  from its head. (The model particles have their own layer, render/modelparticles3d.ts. The light effects draw nothing.) */
+ *  from its head. (The model particles have their own layer, render/modelparticles3d.ts. The light effects and the blood
+ *  trails draw nothing.) */
 export function drawOrder(w: ParticleWorld): Drawn[] {
   const out: Drawn[] = [];
-  const drawn = (o: EffectObject): o is Drawn => o.kind !== 'timed' && o.kind !== 'model' && o.kind !== 'light';
+  const drawn = (o: EffectObject): o is Drawn => o.kind !== 'timed' && o.kind !== 'model' && o.kind !== 'light' && o.kind !== 'bloodTrail';
   for (const g of GROUP_ORDER) {
     const [first, last] = GROUPS[g];
     for (let list = 0; list < 2; list++) for (let type = first; type < last; type++) for (const o of w.lists[list][type] ?? []) if (!o.dead && drawn(o)) out.push(o);

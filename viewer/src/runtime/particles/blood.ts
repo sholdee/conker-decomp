@@ -2,10 +2,11 @@
 // is splashes (motion trails) and steam particles of effect kind 0. docs/formats/runtime.md, "Particles".
 //
 // src: src/game/Effects/BloodSpray/bloodspray.c (gBloodBonePoints, blood_sprayFromBone)
-// src: src/game/Effects/Blood/blood.c:blood_spray
+// src: src/game/Effects/Blood/blood.c (blood_spray, blood_spawnTrail, blood_updateTrail, gBloodTrailEmitters)
 
 import { BLOOD_BONE_POINTS } from '../../gen/particles.ts';
-import type { Vec3 } from './objects.ts';
+import type { BloodTrail, Vec3 } from './objects.ts';
+import { emitDebrisDrop } from './blooddebris.ts';
 import { transformOffset } from './dust.ts';
 import { dirFromBinAngles } from './splash.ts';
 import { spawnSplash, spawnSteamParticle } from './steam.ts';
@@ -68,3 +69,75 @@ export function bloodSpray(w: ParticleWorld, from: Vec3, to: Vec3, radius: numbe
     spawnSteamParticle(w, from, spread, 0, f(f(speed * f(0.1469999999)) + f(-0.302000016)), (randA % 52) + 31, (randB % 101) + 155, size, 0, 1, 1, 0, null, 1, 0, owner, list);
   }
 }
+
+/** BloodTrail.flags (blood.c). */
+export const BLOOD_TRAIL = { LIFETIME: 1, SKIP_FRAME: 2, CALLBACK: 4 } as const;
+
+/** BloodTrailDesc (include/effects.h): what blood_spawnTrail copies into the trail. */
+export type BloodTrailDesc = Pick<BloodTrail, 'point' | 'radius' | 'rate' | 'lifetime' | 'flags' | 'emitter' | 'callback'>;
+
+/**
+ * blood_spawnTrail: a blood trail (type 0x2A) that follows `desc.point` (the same array: it sees every move of the
+ * followed object), starting from where the point is now and skipping its first update's drops.
+ */
+export function spawnBloodTrail(w: ParticleWorld, desc: BloodTrailDesc, owner: number, list: number): BloodTrail {
+  return w.link<BloodTrail>({
+    kind: 'bloodTrail',
+    type: 0x2a,
+    list,
+    owner,
+    dead: false,
+    serial: 0,
+    ...desc,
+    flags: desc.flags | BLOOD_TRAIL.SKIP_FRAME,
+    previous: [desc.point[0], desc.point[1], desc.point[2]],
+    inverseDiameter: f(1 / f(desc.radius + desc.radius)),
+    accumulator: 0,
+    size: 0,
+  });
+}
+
+/**
+ * blood_updateTrail: unless it skips this update, the accumulator grows by (1 + distance / diameter) * gFrameDelta *
+ * rate, where distance is how far the point moved since the last update (at most 7). For each whole unit above 1 it
+ * emits a drop through gBloodTrailEmitters[emitter] at a random point of the move (fraction), offset by a random amount
+ * in [-radius, radius] on each axis, with the move (previous minus current). Then the point becomes the previous one,
+ * and with flag 1 the lifetime counts down (the trail ends below 0). The random numbers for each drop: the fraction, the
+ * x, y and z offsets, then the emitter's. The owner callback (flag 4, effect_isBloodTrailOwnerActive) and the emitters
+ * other than 1 (blood_emitDebrisDrop) are counted, not run. Returns true when the trail ends.
+ */
+export function updateBloodTrail(w: ParticleWorld, t: BloodTrail): boolean {
+  const pos: Vec3 = [t.point[0], t.point[1], t.point[2]];
+  if (t.flags & BLOOD_TRAIL.CALLBACK && t.callback !== -1) w.notPorted(`gBloodTrailCallbacks[${t.callback}]`);
+  if (t.flags & BLOOD_TRAIL.SKIP_FRAME) t.flags &= ~BLOOD_TRAIL.SKIP_FRAME;
+  else {
+    const dx = f(t.previous[0] - pos[0]);
+    const dy = f(t.previous[1] - pos[1]);
+    const dz = f(t.previous[2] - pos[2]);
+    const distance = f(Math.sqrt(f(f(f(dx * dx) + f(dy * dy)) + f(dz * dz))));
+    const scale = f(f(t.inverseDiameter * distance) + 1);
+    t.accumulator = f(t.accumulator + f(f(scale * w.delta) * t.rate));
+    if (t.accumulator > 7) t.accumulator = 7;
+    while (t.accumulator > 1) {
+      const diameter = f(t.radius + t.radius);
+      const fraction = w.randomFloat();
+      // every gBloodTrailEmitters entry is a function (0 is the empty blood_emitNoTrailDrop)
+      const rx = w.randomFloat();
+      const ry = w.randomFloat();
+      const x = f(f(f(pos[0] + f(dx * fraction)) + t.radius) - f(rx * diameter));
+      const y = f(f(f(pos[1] + f(dy * fraction)) + t.radius) - f(ry * diameter));
+      const z = f(f(f(pos[2] + f(dz * fraction)) + t.radius) - f(w.randomFloat() * diameter));
+      if (t.emitter === 1) emitDebrisDrop(w, x, y, z, dx, dy, dz, t);
+      else if (t.emitter !== 0) w.notPorted(`gBloodTrailEmitters[${t.emitter}]`);
+      t.accumulator = f(t.accumulator - 1);
+    }
+  }
+  t.previous = pos;
+  if (t.flags & BLOOD_TRAIL.LIFETIME) {
+    t.lifetime = s16(t.lifetime - w.ticks);
+    if (t.lifetime < 0) return true;
+  }
+  return false;
+}
+
+const s16 = (x: number) => (x << 16) >> 16;

@@ -323,8 +323,49 @@ export interface ModelParticle extends ObjectHeader {
   maxLights: number;
   lightMask: number;
   floor: FloorHit;
+  /** ModelParticle.hitFlags: 1 floor hit (collision set 1, or 2 with flag 1), 2 a hit on set 3, 4 wall hit, 8 and
+   *  0x10 a fast floor or wall hit (with flag 0x10, the squash). */
+  hitFlags: number;
   /** GrowFadeData after the particle (particle_spawnGrowFade). */
   grow?: GrowFadeData;
+  /** DebrisData after the particle (blood_spawnDebris). */
+  debris?: DebrisData;
+}
+
+/** DebrisData (include/conker/blood.h): a blood_spawnDebris piece's landing and its blood trail. */
+export interface DebrisData {
+  /** A landing with vel.y above this stops the piece. */
+  stopSpeed: number;
+  trail: BloodTrail | null;
+  /** Scatter particle_scatterChannelParticles puffs on the landing (not ported: no cutscene event sets it). */
+  landPuffs: number;
+  landPuffFlag: number;
+  landPuffLifeBase: number;
+  landPuffLifeRange: number;
+}
+
+/**
+ * A blood trail (type 0x2A: blood_spawnTrail): it follows a point and, by the distance the point moved, emits drops
+ * along the way through gBloodTrailEmitters[emitter]. It draws nothing itself.
+ */
+export interface BloodTrail extends ObjectHeader {
+  kind: 'bloodTrail';
+  /** The followed point: the same array as the followed object's position (the C's x, y and z pointers). */
+  point: Vec3;
+  radius: number;
+  rate: number;
+  /** s16: counted down with flag 1. */
+  lifetime: number;
+  /** 1 lifetime, 2 skip the next update's drops, 4 run the callback. */
+  flags: number;
+  emitter: number;
+  callback: number;
+  previous: Vec3;
+  /** 1 / (radius * 2). */
+  inverseDiameter: number;
+  accumulator: number;
+  /** The extra data: the size of the debris piece (DebrisBloodTrail.size, emitter 1). */
+  size: number;
 }
 
 /** GrowFadeData (burstconfigs.c): particle_updateGrowFade's clock and curves. */
@@ -394,7 +435,7 @@ export interface LightEffect extends ObjectHeader {
   color: [number, number, number];
 }
 
-export type EffectObject = TimedEffect | SpriteParticle | QuadSprite | MotionTrail | QuadParticle | ModelParticle | FallingTrail | LightEffect;
+export type EffectObject = TimedEffect | SpriteParticle | QuadSprite | MotionTrail | QuadParticle | ModelParticle | FallingTrail | LightEffect | BloodTrail;
 
 /** What the simulation needs of the scene. The cutscene playback answers from its actors and the level collision. */
 export interface ParticleHost {
