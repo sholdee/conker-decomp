@@ -4,6 +4,7 @@
 #include <ultra64.h>
 #include "structs.h"
 #include "effects.h"
+#include "version.h"
 
 /*
  * Subsystem "trail": prototypes of the non-static functions and declarations of the globals
@@ -804,7 +805,11 @@ s32 trail_fadeIn(MotionTrail *trail);
 void trail_destroyEffectObj(EffectObj *obj);
 
 /* game/Effects/Trail/FallingTrail/fallingtrail.c */
+#if VERSION >= VERSION_US
 FallingTrail *trail_spawnFallingTrail(EffectTemplate *header, s32 extraSize, TrailBurstParams *data, CollisionHit *hit, u8 owner, s32 list);
+#else
+FallingTrail *trail_spawnFallingTrail(EffectTemplate *header, TrailBurstParams *data, CollisionHit *hit, s32 extraSize, u8 owner, s32 list);
+#endif
 s32 trail_moveFallingTrail(FallingTrail *trail);
 s32 trail_fadeFallingTrail(FallingTrail *trail);
 Gfx *trail_drawFallingTrail(FallingTrail *trail, Gfx *gfx, s16 view);

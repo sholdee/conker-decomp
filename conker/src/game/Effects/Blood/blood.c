@@ -126,9 +126,14 @@ s32 blood_getProfile(Actor *actor) {
     case MODEL_CONKER_LOD2:
     case MODEL_CONKER_LOD3:
     case MODEL_CONKER_LOD4:
+#if VERSION >= VERSION_US
         return 0;
     default:
         return BLOOD_PROFILE_NONE;
+#else
+    default:
+        return 0;
+#endif
     }
 }
 
@@ -2077,7 +2082,11 @@ void blood_spawnSoldierAndVillagerGore(Actor *actor, Vec3f *origin, u8 extraSpra
         burst.rotVel.y = 0.0f;
         burst.rotVel.z = 0.0f;
         burst.gravity = 0.0f;
+#if VERSION >= VERSION_US
         burst.flags = 0x101900;
+#else
+        burst.flags = 0x1B00;
+#endif
         burst.lifetime = 100;
         burst.variant = 5;
         burst.zone = 0;
@@ -2089,7 +2098,11 @@ void blood_spawnSoldierAndVillagerGore(Actor *actor, Vec3f *origin, u8 extraSpra
         burst.wallHitFn = 0;
         burst.destroyFn = 0;
         burst.squashFn = 0;
+#if VERSION >= VERSION_US
         burst.matrixFn = 5;
+#else
+        burst.matrixFn = 6;
+#endif
         burst.lightMode = 1;
         burst.owner = actor;
         burst.ownerId = actor->unique_id;
@@ -2109,9 +2122,11 @@ void blood_spawnSoldierAndVillagerGore(Actor *actor, Vec3f *origin, u8 extraSpra
     if (actor->ob_matrix_ptr == NULL) {
         return;
     }
+#if VERSION >= VERSION_US
     if ((actor->cullMask & 0xF) == 0xF) {
         return;
     }
+#endif
     blood_spawnSplash(origin, owner, list);
     {
         f32 bonePos[3];
@@ -2147,7 +2162,11 @@ void blood_spawnSoldierAndVillagerGore(Actor *actor, Vec3f *origin, u8 extraSpra
         packet.ownerId = actor->unique_id;
         packet.fadeStart = 12;
         packet.fadeRate = 21;
+#if VERSION >= VERSION_US
         packet.flags = 0x1039E9;
+#else
+        packet.flags = 0x3BE9;
+#endif
         packet.updateFn = 13;
         packet.matrixFn = 2;
         packet.floorHitFn = 9;
@@ -2190,7 +2209,11 @@ void blood_spawnSoldierAndVillagerGore(Actor *actor, Vec3f *origin, u8 extraSpra
         spray.ownerId = actor->unique_id;
         spray.fadeStart = 12;
         spray.fadeRate = 21;
+#if VERSION >= VERSION_US
         spray.flags = 0x1039E9;
+#else
+        spray.flags = 0x3BE9;
+#endif
         spray.updateFn = 13;
         spray.matrixFn = 2;
         spray.floorHitFn = 11;
@@ -2290,7 +2313,11 @@ void blood_spawnTedizGore(Actor *actor, Vec3f *origin, f32 scale, CollisionHit *
         spawn.rotVel.y = 0.0f;
         spawn.rotVel.z = 0.0f;
         spawn.gravity = 0.0f;
+#if VERSION >= VERSION_US
         spawn.flags = 0x101900;
+#else
+        spawn.flags = 0x1B00;
+#endif
         spawn.lifetime = 100;
         spawn.variant = 5;
         spawn.zone = 0;
@@ -2302,7 +2329,11 @@ void blood_spawnTedizGore(Actor *actor, Vec3f *origin, f32 scale, CollisionHit *
         spawn.wallHitFn = 0;
         spawn.destroyFn = 0;
         spawn.squashFn = 0;
+#if VERSION >= VERSION_US
         spawn.matrixFn = 5;
+#else
+        spawn.matrixFn = 6;
+#endif
         spawn.lightMode = 1;
         spawn.owner = actor;
         spawn.scale.x = 1.0f;
@@ -2322,7 +2353,11 @@ void blood_spawnTedizGore(Actor *actor, Vec3f *origin, f32 scale, CollisionHit *
             }
         }
     }
+#if VERSION >= VERSION_US
     if (actor->ob_matrix_ptr != 0 && (actor->cullMask & 0xF) != 0xF) {
+#else
+    if (actor->ob_matrix_ptr != 0) {
+#endif
         s32 count;
         u8 mask2;
         u8 j;
@@ -2361,7 +2396,11 @@ void blood_spawnTedizGore(Actor *actor, Vec3f *origin, f32 scale, CollisionHit *
         spawn2.ownerId = actor->unique_id;
         spawn2.fadeStart = 12;
         spawn2.fadeRate = 21;
+#if VERSION >= VERSION_US
         spawn2.flags = 0x1039E9;
+#else
+        spawn2.flags = 0x3BE9;
+#endif
         spawn2.updateFn = 13;
         spawn2.matrixFn = 2;
         spawn2.floorHitFn = 9;
@@ -2422,7 +2461,11 @@ void blood_spawnDefaultGore(Actor *actor, Vec3f *origin, CollisionHit *hit, u8 o
         burst.rotVel.y = 0.0f;
         burst.rotVel.z = 0.0f;
         burst.gravity = 0.0f;
+#if VERSION >= VERSION_US
         burst.flags = 0x101900;
+#else
+        burst.flags = 0x1B00;
+#endif
         burst.lifetime = 400;
         burst.variant = 5;
         burst.zone = 0;
@@ -2434,7 +2477,11 @@ void blood_spawnDefaultGore(Actor *actor, Vec3f *origin, CollisionHit *hit, u8 o
         burst.wallHitFn = 0;
         burst.destroyFn = 0;
         burst.squashFn = 0;
+#if VERSION >= VERSION_US
         burst.matrixFn = 5;
+#else
+        burst.matrixFn = 6;
+#endif
         burst.lightMode = 1;
         burst.owner = actor;
         burst.ownerId = actor->unique_id;
@@ -2454,9 +2501,11 @@ void blood_spawnDefaultGore(Actor *actor, Vec3f *origin, CollisionHit *hit, u8 o
     if (actor->ob_matrix_ptr == NULL) {
         return;
     }
+#if VERSION >= VERSION_US
     if ((actor->cullMask & 0xF) == 0xF) {
         return;
     }
+#endif
     blood_spawnSplash(origin, owner, list);
     {
         f32 bonePos[3];
@@ -2491,7 +2540,11 @@ void blood_spawnDefaultGore(Actor *actor, Vec3f *origin, CollisionHit *hit, u8 o
         packet.ownerId = actor->unique_id;
         packet.fadeStart = 12;
         packet.fadeRate = 21;
+#if VERSION >= VERSION_US
         packet.flags = 0x1039E9;
+#else
+        packet.flags = 0x3BE9;
+#endif
         packet.updateFn = 13;
         packet.matrixFn = 2;
         packet.floorHitFn = 9;
@@ -2613,10 +2666,12 @@ void blood_spawnSmallSplash(Vec3f *position, u8 owner, s32 list) {
 /* Gore for profile 4 actors: just a splash. */
 void blood_spawnSplashOnlyGore(Actor *actor, Vec3f *origin, CollisionHit *hit, u8 owner, s32 list) {
     blood_spawnSplash(origin, owner, list);
+#if VERSION >= VERSION_US
     if (actor->ob_matrix_ptr != 0) { // matching: dead test, IDO still emits the ob_matrix_ptr load
         if (actor) {
         }
     }
+#endif
 }
 
 const s32 gBloodSplashIds[2] = { 0x39, 0x65 };
@@ -2687,7 +2742,11 @@ void blood_spawnConkerGore(Actor *actor, Vec3f *origin, CollisionHit *hit, u8 ow
         spawn.rotVel.y = 0.0f;
         spawn.rotVel.z = 0.0f;
         spawn.gravity = 0.0f;
+#if VERSION >= VERSION_US
         spawn.flags = 0x101900;
+#else
+        spawn.flags = 0x1B00;
+#endif
         spawn.lifetime = 100;
         spawn.variant = 5;
         spawn.zone = 0;
@@ -2699,7 +2758,11 @@ void blood_spawnConkerGore(Actor *actor, Vec3f *origin, CollisionHit *hit, u8 ow
         spawn.wallHitFn = 0;
         spawn.destroyFn = 0;
         spawn.squashFn = 0;
+#if VERSION >= VERSION_US
         spawn.matrixFn = 5;
+#else
+        spawn.matrixFn = 6;
+#endif
         spawn.lightMode = 1;
         spawn.owner = actor;
         spawn.ownerId = actor->unique_id;
@@ -2716,7 +2779,11 @@ void blood_spawnConkerGore(Actor *actor, Vec3f *origin, CollisionHit *hit, u8 ow
             }
         }
     }
+#if VERSION >= VERSION_US
     if (actor->ob_matrix_ptr != 0 && (actor->cullMask & 0xF) != 0xF) {
+#else
+    if (actor->ob_matrix_ptr != 0) {
+#endif
         Vec3f bonePos;
         Vec3f boneScale;
         ParticleSpawn spawn2;
@@ -2749,7 +2816,11 @@ void blood_spawnConkerGore(Actor *actor, Vec3f *origin, CollisionHit *hit, u8 ow
         spawn2.ownerId = actor->unique_id;
         spawn2.fadeStart = 12;
         spawn2.fadeRate = 21;
+#if VERSION >= VERSION_US
         spawn2.flags = 0x1039E9;
+#else
+        spawn2.flags = 0x3BE9;
+#endif
         spawn2.updateFn = 13;
         spawn2.matrixFn = 2;
         spawn2.floorHitFn = 9;
@@ -2811,7 +2882,11 @@ void blood_spawnZombieGore(Actor *actor, Vec3f *origin, u8 variant, CollisionHit
         burst.rotVel.y = 0.0f;
         burst.rotVel.z = 0.0f;
         burst.gravity = 0.0f;
+#if VERSION >= VERSION_US
         burst.flags = 0x101900;
+#else
+        burst.flags = 0x1B00;
+#endif
         burst.lifetime = 100;
         burst.variant = 5;
         burst.zone = 0;
@@ -2823,7 +2898,11 @@ void blood_spawnZombieGore(Actor *actor, Vec3f *origin, u8 variant, CollisionHit
         burst.wallHitFn = 0;
         burst.destroyFn = 0;
         burst.squashFn = 0;
+#if VERSION >= VERSION_US
         burst.matrixFn = 5;
+#else
+        burst.matrixFn = 6;
+#endif
         burst.lightMode = 1;
         burst.owner = actor;
         burst.ownerId = actor->unique_id;
@@ -2843,9 +2922,11 @@ void blood_spawnZombieGore(Actor *actor, Vec3f *origin, u8 variant, CollisionHit
     if (actor->ob_matrix_ptr == NULL) {
         return;
     }
+#if VERSION >= VERSION_US
     if ((actor->cullMask & 0xF) == 0xF) {
         return;
     }
+#endif
     blood_spawnSplash(origin, owner, list);
     {
         f32 bonePos[3];
@@ -2880,7 +2961,11 @@ void blood_spawnZombieGore(Actor *actor, Vec3f *origin, u8 variant, CollisionHit
         packet.ownerId = actor->unique_id;
         packet.fadeStart = 12;
         packet.fadeRate = 21;
+#if VERSION >= VERSION_US
         packet.flags = 0x1039E9;
+#else
+        packet.flags = 0x3BE9;
+#endif
         packet.updateFn = 13;
         packet.matrixFn = 2;
         packet.floorHitFn = 9;
@@ -2961,7 +3046,11 @@ void blood_spawnGreggGore(Actor *actor, Vec3f *origin, CollisionHit *hit, u8 own
     spawn.rotVel.y = 0.0f;
     spawn.rotVel.z = 0.0f;
     spawn.gravity = 0.0f;
+#if VERSION >= VERSION_US
     spawn.flags = 0x101900;
+#else
+    spawn.flags = 0x1B00;
+#endif
     spawn.lifetime = 100;
     spawn.variant = 5;
     spawn.zone = 0;
@@ -2973,7 +3062,11 @@ void blood_spawnGreggGore(Actor *actor, Vec3f *origin, CollisionHit *hit, u8 own
     spawn.wallHitFn = 0;
     spawn.destroyFn = 0;
     spawn.squashFn = 0;
+#if VERSION >= VERSION_US
     spawn.matrixFn = 5;
+#else
+    spawn.matrixFn = 6;
+#endif
     spawn.lightMode = 1;
     spawn.owner = actor;
     spawn.ownerId = actor->unique_id;
@@ -2993,9 +3086,11 @@ void blood_spawnGreggGore(Actor *actor, Vec3f *origin, CollisionHit *hit, u8 own
     if (actor->ob_matrix_ptr == NULL) {
         return;
     }
+#if VERSION >= VERSION_US
     if ((actor->cullMask & 0xF) == 0xF) {
         return;
     }
+#endif
     model_decomposeBoneMatrix(BONE_MATRIX(actor, 12), &bonePos[0], &bonePos[1], &bonePos[2],
                   &boneRot.x, &boneRot.y, &boneRot.z,
                   &boneScale[0], &boneScale[1], &boneScale[2]);
@@ -3020,7 +3115,11 @@ void blood_spawnGreggGore(Actor *actor, Vec3f *origin, CollisionHit *hit, u8 own
     drop.ownerId = actor->unique_id;
     drop.fadeStart = 12;
     drop.fadeRate = 21;
+#if VERSION >= VERSION_US
     drop.flags = 0x1039E9;
+#else
+    drop.flags = 0x3BE9;
+#endif
     drop.updateFn = 13;
     drop.matrixFn = 2;
     drop.floorHitFn = 9;

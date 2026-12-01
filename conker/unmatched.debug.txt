@@ -336,10 +336,8 @@ game/Effects/AreaSpray/areaspray:effect_spawnActorBeam
 game/Effects/AttachedBurst/attachedburst:effect_spawnAttachedBursts
 game/Effects/AttachedBurst/attachedburst:effect_updateAttachedBurst
 game/Effects/Blood/blood:blood_getBloodPoint
-game/Effects/Blood/blood:blood_getProfile
 game/Effects/Blood/blood:blood_spawnActorImpact
 game/Effects/Blood/blood:blood_spawnBoneHit
-game/Effects/Blood/blood:blood_spawnConkerGore
 game/Effects/Blood/blood:blood_spawnDeathEffects
 game/Effects/Blood/blood:blood_spawnDefaultGore
 game/Effects/Blood/blood:blood_spawnDrip
@@ -349,10 +347,7 @@ game/Effects/Blood/blood:blood_spawnHitEffects
 game/Effects/Blood/blood:blood_spawnImpact
 game/Effects/Blood/blood:blood_spawnProfileBurst
 game/Effects/Blood/blood:blood_spawnSmallSplash
-game/Effects/Blood/blood:blood_spawnSoldierAndVillagerGore
 game/Effects/Blood/blood:blood_spawnSplash
-game/Effects/Blood/blood:blood_spawnSplashOnlyGore
-game/Effects/Blood/blood:blood_spawnTedizGore
 game/Effects/Blood/blood:blood_spawnZombieGore
 game/Effects/Blood/blood:blood_startBleeding
 game/Effects/Blood/blood:blood_transformPoints
@@ -684,7 +679,6 @@ game/Particle/BurstConfigs/burstconfigs:particle_spawnGrowFade
 game/Particle/BurstConfigs/burstconfigs:particle_spawnPuffSpray
 game/Particle/BurstConfigs/burstconfigs:particle_spawnSimplePuffSpray
 game/Particle/BurstConfigs/burstconfigs:particle_spawnSurfacePuffSpray
-game/Particle/BurstConfigs/burstconfigs:particle_spawnTrailBurst
 game/Particle/ColorEmitter/coloremitter:particle_startColorEmitter
 game/Particle/ColorEmitter/coloremitter:particle_updateColorEmitter
 game/Particle/Drips/drips:particle_newDripEmitter
