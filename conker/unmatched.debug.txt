@@ -402,7 +402,6 @@ game/Effects/CharacterWatcher/characterwatcher:effect_newCharacterWatcher
 game/Effects/CharacterWatcher/characterwatcher:effect_pickWatcherMode
 game/Effects/ColourFrameBuffer/colourframebuffer:colourfb_createScreenEffect
 game/Effects/ColourFrameBuffer/colourframebuffer:colourfb_drawScreenEffects
-game/Effects/ColourFrameBuffer/colourframebuffer:colourfb_readTunables
 game/Effects/ColourFrameBuffer/colourframebuffer:func_debug_15164458
 game/Effects/ContactEffects/contacteffects:effect_bleedAndCollapseBones1To15
 game/Effects/ContactEffects/contacteffects:effect_hitReactBloodSpray
@@ -848,7 +847,6 @@ game/Save/FrontEnd/frontend:func_151DE81C
 game/Save/FrontEnd/frontend:save_addPartnerPlayers
 game/Save/FrontEnd/frontend:save_checkMatchOver
 game/Save/FrontEnd/frontend:save_drawOptionMenu
-game/Save/FrontEnd/frontend:save_endRound
 game/Save/FrontEnd/frontend:save_initMenu
 game/Save/FrontEnd/frontend:save_recordHit
 game/Save/FrontEnd/frontend:save_setupMatch
@@ -872,10 +870,6 @@ game/Save/FrontEnd/frontend:save_updateTeamPage
 game/Save/SaveData/savedata:save_beginScan
 game/Save/SaveData/savedata:save_eraseSlot
 game/Save/SaveData/savedata:save_readFile
-game/Save/SaveData/savedata:save_readModeSettings
-game/Save/SaveData/savedata:save_readSettings
-game/Save/SaveData/savedata:save_writeModeSettings
-game/Save/SaveData/savedata:save_writeSettings
 game/Save/SaveData/savedata:save_writeSlot
 game/Screen/Fade/fade:screen_spawnFade
 game/Screen/Mosaic/mosaic:screen_spawnMosaic
@@ -935,7 +929,6 @@ game/Swarm/SwarmCentre/swarmcentre:swarm_updateMember
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
 game/Text/AmountText/amounttext:text_spawnAmount
 game/Text/ContextText/contexttext:text_openContextText
-game/Text/ContextText/contexttext:text_updateContextText
 game/Text/FontDraw/fontdraw:text_drawString
 game/Text/TextBoxCreate/textboxcreate:text_createBox
 game/Text/TextQueue/textqueue:text_drawQueue
@@ -1027,7 +1020,6 @@ init/Audio/Tune/tune:music_freeStoppedTunes
 init/Audio/Tune/tune:music_pauseAll
 init/Audio/Tune/tune:music_update
 init/Audio/Tune/tune:music_updateChannel
-init/Audio/Tune/tune:music_updateSeq33
 init/Audio/Tune/tune:music_updateSeq34
 init/Audio/Tune/tune:music_updateSeq35
 init/Audio/Tune/tune:music_updateSeq88

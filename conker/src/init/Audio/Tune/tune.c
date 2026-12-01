@@ -574,7 +574,11 @@ s32 music_updateSeq33(s32 state, u8 channel, f32 x, f32 y, f32 z) {
         if (state != volume) {
             audio_setChannelsFade(channel, 3, volume);
         }
+#if VERSION >= VERSION_US
         if (zone_isActorOutsideId(0, 0x4041) == 0) {
+#else
+        if (zone_isActorOutsideId(0, 0x4042) == 0) {
+#endif
             distance = 1290.0f - y;
             if (1290.0f < y) {
                 volume = 32;

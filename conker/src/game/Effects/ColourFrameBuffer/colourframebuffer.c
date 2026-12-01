@@ -7,6 +7,7 @@
 #include "conker/screen.h"
 #include "conker/sight.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* Update and draw handlers per screen effect kind (EffectDesc.updateIndex, drawIndex). Declared without
  * a prototype: each handler takes the effect as its own type. */
@@ -97,13 +98,17 @@ void colourfb_dispatchMessage(ScreenEffect *effect, s32 data, u8 event) {
     }
 }
 
-/* Update handler: reads the effect's position, size and pixelation from the debug tunables. */
+/*
+ * Update handler: reads the effect's position, size and pixelation from the debug tunables. The last argument of
+ * each is its line in the original file, which was 16 lines shorter above this function in debug.
+ */
 s32 colourfb_readTunables(ColourFrameBufferEffect *effect) {
     ColourFrameBufferData *data;
     s32 tunable;
 
     data = &effect->data;
     tunable = 0;
+#if VERSION >= VERSION_US
     data->pos[0] = math_debugTunable(tunable++, "pos s", -2000, 2000, 0,
                                 "../Effects/ColourFrameBuffer/colourframebuffer.c", 452) * 0.001000000047f;
     data->pos[1] = math_debugTunable(tunable++, "pos t", -2000, 2000, 0,
@@ -114,6 +119,18 @@ s32 colourfb_readTunables(ColourFrameBufferEffect *effect) {
                                  "../Effects/ColourFrameBuffer/colourframebuffer.c", 467) * 0.001000000047f;
     data->pixelation = math_debugTunable(tunable, "pixelation", 0, 0x10000, 0x10000,
                                      "../Effects/ColourFrameBuffer/colourframebuffer.c", 473);
+#else
+    data->pos[0] = math_debugTunable(tunable++, "pos s", -2000, 2000, 0,
+                                "../Effects/ColourFrameBuffer/colourframebuffer.c", 436) * 0.001000000047f;
+    data->pos[1] = math_debugTunable(tunable++, "pos t", -2000, 2000, 0,
+                                "../Effects/ColourFrameBuffer/colourframebuffer.c", 441) * 0.001000000047f;
+    data->size[0] = math_debugTunable(tunable++, "size s", 0, 2000, 500,
+                                 "../Effects/ColourFrameBuffer/colourframebuffer.c", 446) * 0.001000000047f;
+    data->size[1] = math_debugTunable(tunable++, "size t", 0, 2000, 500,
+                                 "../Effects/ColourFrameBuffer/colourframebuffer.c", 451) * 0.001000000047f;
+    data->pixelation = math_debugTunable(tunable, "pixelation", 0, 0x10000, 0x10000,
+                                     "../Effects/ColourFrameBuffer/colourframebuffer.c", 457);
+#endif
     return 1;
 }
 

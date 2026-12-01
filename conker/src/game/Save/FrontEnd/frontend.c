@@ -3253,7 +3253,11 @@ void save_endRound(void) {
     gFrontEndTimer = 0;
     count = 0;
     resultCue = gModeEntries[gMenuState->selection].resultCue;
+#if VERSION >= VERSION_US
     gMatchHudFlags &= 0xF369;
+#else
+    gMatchHudFlags &= 0xF36D;
+#endif
     if (gModeEntries[gMenuState->selection].teamSetup >= 0) {
         for (i = 0; i < 4; i++) {
             if (gPlayerRanks[i] == 1) {

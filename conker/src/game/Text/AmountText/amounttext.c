@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "attachmodel.h"
 #include "effects.h"
 #include "conker/collision.h"
 #include "conker/effect.h"
@@ -108,7 +109,7 @@ void text_spawnAmount(Actor *owner, u8 arg1, s32 arg2) {
     params.preDrawFunc = 1;
     params.postDrawFunc = -1;
     params.lifetime = 150;
-    params.model = 0xA5;
+    params.model = ATTACH_MODEL_0A5;
     params.bank = 0x17;
     params.render.otherModeH = 0;
     params.render.setGeometryMode = 0x220405;

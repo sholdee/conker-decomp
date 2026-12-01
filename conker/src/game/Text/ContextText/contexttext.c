@@ -27,6 +27,7 @@ static TriggerZone *gContextTextZone; /* zone to disable once the text box close
 #include "conker/zone.h"
 #include "libc/string.h"
 #include "rombank.h"
+#include "version.h"
 
 /* Byte-wide character in a text resource that separates two pages (see text_splitPages). */
 #define TEXT_PAGE_BREAK 0xBD
@@ -228,7 +229,11 @@ void text_updateContextText(void) {
     if (gContextTextOpen && gContextTextBox->state == 0) {
         text_closeContextText();
         if (level != LEVEL_W1_TRAINING && level != LEVEL_W1_TRAINING_CAVE) {
-            gSeenTextBits[8] |= 0x10;
+    #if VERSION >= VERSION_US
+        gSeenTextBits[8] |= 0x10;
+#else
+        gSeenTextBits[8] |= 0x20;
+#endif
         }
         if (gContextTextZone != NULL) {
             gContextTextZone->inactive = TRUE;

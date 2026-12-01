@@ -26,6 +26,7 @@ SaveSlotInfo gSaveSlots[3]; // the three save slots
 #include "conker/sched.h"
 #include "conker/script.h"
 #include "conker/zone.h"
+#include "version.h"
 
 /*
  * EEPROM save data. The EEPROM is addressed in 8-byte blocks:
@@ -106,7 +107,11 @@ void save_readFile(s32 eepromSlot) {
     block = eepromSlot * 16 + 4;
     func_151DD3A0(&gSiMesgQueue, block, gEepromBuffer, 0x80);
     p = gEepromBuffer;
+#if VERSION >= VERSION_US
     sum = 0xCC;
+#else
+    sum = 0xCA;
+#endif
     for (i = 2; i < 0x80; i++) { sum += p[i] << (i & 3); }
     p += 2;
     if (sum != *(u16 *)gEepromBuffer) {
@@ -277,7 +282,11 @@ void save_writeSlot(s32 saveSlot) {
             mask >>= 1;
         }
     }
+#if VERSION >= VERSION_US
     sum = 0xCC;
+#else
+    sum = 0xCA;
+#endif
     for (i = 2; i < 0x80; i++) { sum += gEepromBuffer[i] << (i & 3); }
     *(u16 *)gEepromBuffer = sum;
     osWritebackDCacheAll();
@@ -346,8 +355,16 @@ void save_readModeSettings(void) {
     s32 i;
     u16 sum;
 
+#if VERSION >= VERSION_US
     func_151DD3A0(&gSiMesgQueue, 0x44, gModeSettingsRecord, 0x70);
+#else
+    func_151DD3A0(&gSiMesgQueue, 0x40, gModeSettingsRecord, 0x68);
+#endif
+#if VERSION >= VERSION_US
     sum = 0xCC;
+#else
+    sum = 0xCA;
+#endif
     for (i = 2; i < 0x68; i++) { sum += gModeSettingsRecord[i] << (i & 3); }
     if (*(u16 *)gModeSettingsRecord != sum) {
         save_resetModeSettings();
@@ -359,11 +376,19 @@ void save_writeModeSettings(void) {
     volatile s32 ret; // matching: the dead save_writeEeprom result is stored to the stack (plain, IDO drops the store and the slot)
     s32 i;
 
+#if VERSION >= VERSION_US
     sum = 0xCC;
+#else
+    sum = 0xCA;
+#endif
     for (i = 2; i < 0x68; i++) { sum += gModeSettingsRecord[i] << (i & 3); }
     *(u16 *)gModeSettingsRecord = sum;
     if (gResetPending == 0) {
+#if VERSION >= VERSION_US
         ret = save_writeEeprom(&gSiMesgQueue, 0x44, gModeSettingsRecord, 0x70);
+#else
+        ret = save_writeEeprom(&gSiMesgQueue, 0x40, gModeSettingsRecord, 0x68);
+#endif
     }
 }
 /*
@@ -376,7 +401,11 @@ void save_readSettings(void) {
     s8 saved;
 
     func_151DD3A0(&gSiMesgQueue, 0, gEepromBuffer, 0x20);
+#if VERSION >= VERSION_US
     sum = 0xCC;
+#else
+    sum = 0xCA;
+#endif
     for (i = 2; i < 0x1E; i++) { sum += gEepromBuffer[i] << (i & 3); }
     saved = gSettings[0x10];
     if (sum != *(u16 *)gEepromBuffer) {
@@ -397,7 +426,11 @@ void save_writeSettings(void) {
     s32 i;
 
     for (i = 0; i < 0x1C; i++) { gEepromBuffer[i + 2] = gSettings[i]; }
+#if VERSION >= VERSION_US
     sum = 0xCC;
+#else
+    sum = 0xCA;
+#endif
     for (i = 2; i < 0x1E; i++) { sum += gEepromBuffer[i] << (i & 3); }
     *(u16 *)gEepromBuffer = sum;
     if (gResetPending == 0) {
