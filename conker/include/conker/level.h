@@ -2,6 +2,7 @@
 #define CONKER_LEVEL_H
 
 #include <ultra64.h>
+#include "version.h"
 #include "assetids.h"
 #include "structs.h"
 #include "effects.h"
@@ -301,7 +302,11 @@ void level_startAmbientColourCycle(s32 unused);
 void level_attachDripEmitter(Actor *obj);
 
 /* game/Level/GroundParticles/groundparticles.c */
+#if VERSION >= VERSION_US
 void level_spawnLightAlphaModel(LightEffect *effect);
+#else
+ModelParticle *level_spawnLightAlphaModel(LightEffect *effect);
+#endif
 
 /* game/Level/EffectKind/effectkind.c */
 u8 level_getEffectKind(void);

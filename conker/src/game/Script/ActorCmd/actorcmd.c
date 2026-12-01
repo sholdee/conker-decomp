@@ -65,9 +65,13 @@ s32 script_removeActor(s32 objId, ScriptCmd *cmd) {
     if (obj == NULL) {
         return 0;
     }
+#if VERSION >= VERSION_US
     if (objId < gSpawnRecordCount) {
         gSpawnRecords[objId].removed = 1;
     }
+#else
+    gSpawnRecords[objId].removed = 1;
+#endif
     if (gScriptCmdWordCount == 2) {
         if (cmd->arg.w == 0) {
             actor_remove(obj, 0);

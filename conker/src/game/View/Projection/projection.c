@@ -95,11 +95,19 @@ void view_widenFov(s32 viewIndex, f32 fovXDelta, f32 fovYDelta, f32 scale, f32 n
 /* view_widenFov with the default near plane, also remembered in gFovChanges (unk0 = scale, unk4/unk8 = FOV
  * deltas) so view_reapplyFovChanges can re-apply it. */
 void view_recordFovChange(s32 viewIndex, f32 fovXDelta, f32 fovYDelta, f32 scale) {
+#if VERSION >= VERSION_US
     view_widenFov(viewIndex, fovXDelta, fovYDelta, scale, 0.0f);
     gFovChanges[viewIndex].x = scale;
     gFovChanges[viewIndex].y = fovXDelta;
     gFovChanges[viewIndex].z = fovYDelta;
     gFovChangePending = TRUE;
+#else
+    /* debug widens the view of both draw buffers at once */
+    gDrawBufferIndex ^= 1;
+    view_widenFov(viewIndex, fovXDelta, fovYDelta, scale, 0.0f);
+    gDrawBufferIndex ^= 1;
+    view_widenFov(viewIndex, fovXDelta, fovYDelta, scale, 0.0f);
+#endif
 }
 
 #if VERSION >= VERSION_US
@@ -126,11 +134,21 @@ void view_setClipPlanes(s32 viewIndex, f32 near, f32 far) {
     if (far == 0.0f) {
         far = gDefaultFar;
     }
+#if VERSION >= VERSION_US
     view_buildProjection(viewIndex, &gViews[viewIndex].perspNorm, gViews[viewIndex].frustumFovY,
                   gViews[viewIndex].frustumFovX, near, far, gViews[viewIndex].perspScale);
     gViewClips[viewIndex].near = near;
     gViewClips[viewIndex].far = far;
     gClipChangePending = TRUE;
+#else
+    /* debug builds the projection of both draw buffers at once */
+    gDrawBufferIndex ^= 1;
+    view_buildProjection(viewIndex, &gViews[viewIndex].perspNorm, gViews[viewIndex].frustumFovY,
+                  gViews[viewIndex].frustumFovX, near, far, gViews[viewIndex].perspScale);
+    gDrawBufferIndex ^= 1;
+    view_buildProjection(viewIndex, &gViews[viewIndex].perspNorm, gViews[viewIndex].frustumFovY,
+                  gViews[viewIndex].frustumFovX, near, far, gViews[viewIndex].perspScale);
+#endif
 }
 
 #if VERSION >= VERSION_US

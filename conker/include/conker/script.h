@@ -1040,7 +1040,11 @@ s32 script_countTasks(void);
 s32 script_areTaskDepsDone(s32 index);
 void func_1509CC94(s32 index);
 void script_markTaskDepsDone(s32 index);
+#if VERSION >= VERSION_US
 s32 script_markRelatedTasksDone(s32 index);
+#else
+void script_markRelatedTasksDone(s32 index);
+#endif
 void script_propagateTasksDone(s32 index);
 void script_markTasksDone(const u16 *list, void (*callback)(s32));
 s32 script_loadResourceTable(s32 category, s32 *countOut);
@@ -1111,8 +1115,8 @@ enum MiscCmd {
 };
 
 /* The opcodes of the script queries of class 15 (script_miscQuery). These stay numbers: 8 (returns 0), 15 (an
- * unnamed bit of gMatchFlags) and 21 (the same body as MISC_QUERY_SPRING_VALUE). EU adds query 20, an actor count,
- * and moves the spring-value query to 22. */
+ * unnamed bit of gMatchFlags) and 21 (19 in debug: the same body as MISC_QUERY_SPRING_VALUE). Debug has no object
+ * queries 18 and 19. EU adds query 20, an actor count, and moves the spring-value query to 22. */
 enum MiscQuery {
     MISC_QUERY_ROTATING_ZONE_ANGLE = 0,       // effect_getAngleAroundRotatingZonePivot(a[0], a[1])
     MISC_QUERY_DISTANCE_2D = 1,               // the distance from (a[0], a[1]) to (a[2], a[3])
@@ -1130,13 +1134,17 @@ enum MiscQuery {
     MISC_QUERY_MP_IS_FLY_THROUGH_ENDING = 14, // mp_isFlyThroughEnding()
     MISC_QUERY_SETTING = 16,                  // gSettings[a[0]]
     MISC_QUERY_MP_TEAM_KILLS = 17,            // mp_getTeamKills(a[0])
+#if VERSION >= VERSION_US
     MISC_QUERY_OBJECT_XZ = 18,                // (xpos << 16) | (zpos & 0xFFFF) of object a[0], 0 when it is missing
     MISC_QUERY_OBJECT_Y = 19,                 // (s16)ypos of object a[0], 0 when it is missing
+#endif
 #if VERSION == VERSION_EU
     MISC_QUERY_CHARACTER_COUNT = 20,          // the number of actors whose character type is a[0]
     MISC_QUERY_SPRING_VALUE = 22              // gScriptSpringValues[a[0]] (16.16), the value that commands 25 and 26 move
-#else
+#elif VERSION >= VERSION_US
     MISC_QUERY_SPRING_VALUE = 20              // gScriptSpringValues[a[0]] (16.16), the value that commands 25 and 26 move
+#else
+    MISC_QUERY_SPRING_VALUE = 18              // gScriptSpringValues[a[0]] (16.16), the value that commands 25 and 26 move
 #endif
 };
 

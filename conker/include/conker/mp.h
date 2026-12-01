@@ -139,8 +139,13 @@ void mp_clampRacerAngle(s32 index, Actor *obj);
 void mp_alignRacerToTrack(s32 index, Actor *obj);
 void mp_bindRacer(s32 index, s32 actorIndex);
 void mp_setRacerLateral(s32 index, s32 lateral);
+#if VERSION >= VERSION_US
 s32 mp_endRace(Racer *racer, Actor *obj, s32 mode);
 s32 mp_crossFinishLine(s32 index, s32 mode);
+#else
+void mp_endRace(Racer *racer, Actor *obj, s32 mode);
+void mp_crossFinishLine(s32 index, s32 mode);
+#endif
 s32 mp_getRacerLateral(s32 index);
 s32 mp_getRacerDistance(s32 index);
 s32 mp_getRacerSpeed(s32 index);

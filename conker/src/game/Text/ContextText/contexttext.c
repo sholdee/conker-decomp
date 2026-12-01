@@ -2,7 +2,9 @@
 #include "structs.h"
 #include "version.h"
 
-/* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). */
+/* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). The debug
+ * build defines them in another order (the addresses its code uses). */
+#if VERSION >= VERSION_US
 u8 gContextTextId;
 u8 gContextTextOpen;
 TextResource *gContextText; // current text
@@ -16,10 +18,22 @@ f32 gContextTextAngle;
 u8 gContextSoundNext;
 u8 gContextSoundCount;
 u16 *gContextSounds;          // MP3 track ids played one per page (0 = none)
-#if VERSION >= VERSION_US
 static TriggerZone *gContextTextZone; /* zone to disable once the text box closes */
 #else
-TriggerZone *gContextTextZone; /* zone to disable once the text box closes (debug's text_resetContextText clears it) */
+u8 gContextTextId;
+u8 gContextTextOpen;
+u8 gContextSoundNext;
+TextResource *gContextText;
+TriggerZone *gContextTextZone; /* debug's text_resetContextText clears it */
+TextBoxConfig gContextTextBoxConfig;
+TextResource *gContextHeaderText;
+u8 *gContextCombinedText;
+TextBox *gContextTextBox;
+f32 gContextTextScreenX;
+f32 gContextTextScreenY;
+f32 gContextTextAngle;
+u8 gContextSoundCount;
+u16 *gContextSounds;
 #endif
 
 #include "conker/actor.h"

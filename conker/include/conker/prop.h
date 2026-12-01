@@ -102,6 +102,11 @@ void prop_scatterPieces(Vec3f *origin, void *floor, u8 owner, s32 list);
 s32 prop_onPieceFloorHit(struct Piece *piece, f32 x, f32 y, f32 z, f32 floorHeight, CollisionTri *surface);
 
 /* game/Prop/Pendulum/pendulum.c */
+#if VERSION == VERSION_DEBUG
+extern s32 D_800D98C0;
+extern s32 D_800D98C4;
+extern s32 D_800D98C8;
+#endif
 extern EffectHeader *gLevelSprayEffects[4]; /* level spray effects (game/Level/LevelSetupDogFish/levelsetupdogfish.c), destroyed by prop_destroyLevelSprays */
 void prop_swingPendulum(WorldObject *pendulum);
 void prop_rampTextureScroll(WorldObject *obj);
