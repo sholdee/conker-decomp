@@ -263,6 +263,9 @@ void actor_pushOutCylinder(Actor *actor, Actor *other, f32 x, f32 y, f32 z, f32 
 void actor_resolveCollisions(Actor *actor, s32 selfIdx);
 u8 actor_findTargetInCone(Actor *actor, u16 *outAngle, u8 pitch, u8 skipIdx, u8 halfCone);
 s8 actor_findPlayerAhead(Actor *actor, s32 unused, u16 cone, f32 time);
+#if VERSION == VERSION_DEBUG
+u8 func_debug_1505E4D8(Actor *actor, u16 *outAngle);
+#endif
 f32 actor_getDistSqTo(Actor *actor, u8 otherIdx, u16 *outAngle, f32 *outDistSqXZ, f32 *outDy, s32 unused);
 void actor_stopAnim(Actor *actor);
 void actor_saveBlendAnim(AnimInstance *state);

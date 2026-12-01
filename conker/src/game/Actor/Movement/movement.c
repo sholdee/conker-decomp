@@ -586,6 +586,11 @@ void actor_dropLiftedObject(Actor *obj) {
 #endif
 
 void actor_applyTaskAttrib(Actor *obj) {
+#if VERSION < VERSION_US
+    Actor *other;
+    u8 index;
+
+#endif
     if (obj->task_attrib & 0x10) {
         obj->count5 = 0xFF;
         obj->norun = 0xFF;
@@ -597,9 +602,22 @@ void actor_applyTaskAttrib(Actor *obj) {
 
     if (obj->task_attrib & 2) {
         if (obj->lifting != 0) {
+#if VERSION >= VERSION_US
             actor_dropLiftedObject(obj);
+#else
+            index = obj->lifting - 100;
+            other = &movement_obj[index];
+            if (other->carried >= 100 && (other->character_type == MODEL_FLAG_GREEN || other->character_type == MODEL_FLAG_RED)) {
+                gEventParam = 3;
+                event_setHeldObjectState();
+            }
+            event_dropHeldObject();
+            obj->task_attrib &= ~2;
+#endif
         }
+#if VERSION >= VERSION_US
         obj->task_attrib &= ~2;
+#endif
     }
 }
 
@@ -2787,7 +2805,9 @@ void func_15052260(Actor *actor) {
     } else {
         blend = 1.0f;
     }
+#if VERSION >= VERSION_US
     actor->fallStartY = actor->ypos;
+#endif
 
     if (ctrl->grabState < 4) {
         actor->xpos += (ctrl->holdX - actor->xpos) * blend;
@@ -2796,11 +2816,19 @@ void func_15052260(Actor *actor) {
         actor_playAnim(actor, 20, 1.0f, 6.0f, 0.0f, 0.0f, 0);
         actor->yspd = -10.0f;
     } else {
+#if VERSION >= VERSION_US
         if ((s32)actor->shad == 0) {
             ctrl->grabState = 0;
         } else {
             actor_playAnim(actor, 56, 1.0f, 6.0f, 0.0f, 0.0f, 0);
         }
+#else
+        if ((s32)actor->shad == 0) {
+            ctrl->grabState = 0;
+            actor->count5 = 0;
+        }
+        actor_playAnim(actor, 56, 1.0f, 6.0f, 0.0f, 0.0f, 0);
+#endif
         actor_applyGravity(actor);
     }
     actor->ygrav = 6.199999809f;
@@ -2955,6 +2983,7 @@ void actor_leanIntoTurn(Actor *obj, s16 prevAngle) {
             divisor = 40;
         }
         if (obj->unk226 == 0xFF) {
+#if VERSION >= VERSION_US
             direction = turnRate >> 8;
             if ((obj->unk87 ^ direction) & 0x80) {
                 turnRate = 0;
@@ -2962,6 +2991,10 @@ void actor_leanIntoTurn(Actor *obj, s16 prevAngle) {
             blend = 0.3000000119f;
             divisor = 4;
             obj->unk87 = direction;
+#else
+            divisor = 3;
+            blend = 0.3000000119f;
+#endif
         }
         rate = obj->moveTurnRate;
         if (rate != 0) {
@@ -3211,9 +3244,11 @@ void actor_startRiderJump(Actor *mount, f32 yVelocity, f32 gravity, s32 mountWal
 
     rider = &movement_obj[mount->owner];
     if ((rider->norun == 0) && (rider->stunned == 0)) {
+#if VERSION >= VERSION_US
         if ((rider->mv != NULL) && (rider->mv->grabState != 0)) {
             return;
         }
+#endif
         rider->imune = 0xFF;
         rider->yspd = yVelocity;
         rider->ygrav = gravity;
@@ -4187,6 +4222,7 @@ void actor_startOverEdge(Actor *obj) {
 void actor_updateOverEdge(Actor *obj) {
     obj->mv->over_edge += gFrameSteps;
     if (obj->mv->over_edge >= 141) {
+#if VERSION >= VERSION_US
         gEliminatedPlayers |= 1 << (obj - movement_obj);
         if (gEliminatedPlayers != 0) {
             obj->imune = 0xFF;
@@ -4203,6 +4239,7 @@ void actor_updateOverEdge(Actor *obj) {
             obj->ygrav = 0.0f;
             return;
         }
+#endif
         event_finishDeathOutsideCutscene();
     }
     obj->energy = 0;
