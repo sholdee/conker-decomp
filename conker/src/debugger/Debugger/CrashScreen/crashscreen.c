@@ -36,11 +36,6 @@
 #define DEBUGGER_CLEAR  2 /* clear the framebuffer before drawing */
 #define DEBUGGER_EXIT   4 /* leave the debugger */
 
-/* debugger_printValue modes */
-#define PRINT_HEX   0
-#define PRINT_DEC   1
-#define PRINT_FLOAT 2
-
 /* Screens (gDebuggerScreen) indexing the draw (gDebuggerDrawFuncs) and input (gDebuggerInputFuncs) tables. */
 #define SCREEN_PRESS_BUTTON 0
 #define SCREEN_MAIN_MENU    1
