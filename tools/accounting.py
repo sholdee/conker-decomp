@@ -92,7 +92,10 @@ def functions():
     insns, syms = disassembly()
     out = []
     for start, end, o in objects():
-        cuts = sorted({start} | {a for a, n in syms.items() if start < a < end and not n.startswith(".")})
+        # (another version's asm labels an address that its code reaches as data, inside a function, with a
+        # D_<version>_ name: that is not a function)
+        cuts = sorted({start} | {a for a, n in syms.items() if start < a < end and not n.startswith(".")
+                                 and not (VERSION != "us" and n.startswith(f"D_{VERSION}_"))})
         for i, a in enumerate(cuts):
             b = cuts[i + 1] if i + 1 < len(cuts) else end
             ins = [(x,) + insns[x] for x in range(a, b, 4) if x in insns]
@@ -252,21 +255,35 @@ def main():
             listed.setdefault(f, []).append((rule, ev))
 
     problems, pads = source_asm(M)
-    unmatched, us_funcs, base_names = set(), {}, {}
+    unmatched, us_funcs, base_names, fparts, us_proofs = set(), {}, {}, {}, {}
     if VERSION != "us":
         # another version: its ROM asm must be exactly the objects of its list (tools/unmatched.py)
         lp = M / f"unmatched.{VERSION}.txt"
-        unmatched = {l.split("#", 1)[0].strip() for l in lp.read_text().splitlines()} - {""}
-        linked = set()
+        sys.path.insert(0, str(Path(__file__).resolve().parent))   # the trusted copy next to this script
+        import unmatched as um
+        try:
+            whole, fparts, data_objs = um.parse(lp.read_text(), lp.name)
+        except um.ListError as e:
+            problems.append(str(e))
+            whole, fparts, data_objs = [], {}, []
+        unmatched = set(whole)
+        linked, linked_secs = set(), set()
+        in_map = False   # the map lists the discarded input sections first: only the memory map is linked
         for line in open(M / build_dir() / f"conker.{VERSION}.map"):
-            m = re.match(r"^ \.\w+\s+0x[0-9a-f]+\s+0x([0-9a-f]+) (\S+)", line)
-            if m and int(m.group(1), 16):
-                linked.add(m.group(2))
-        # the US functions of each object, from the manifest next to this script (CI: the trusted one)
+            in_map = in_map or line.startswith("Linker script and memory map")
+            m = re.match(r"^ (\.\w+)\s+0x[0-9a-f]+\s+0x([0-9a-f]+) (\S+)", line)
+            if m and int(m.group(2), 16) and in_map:
+                linked.add(m.group(3))
+                linked_secs.add((m.group(3), m.group(1)))
+        # the US functions of each object, from the manifest next to this script (CI: the trusted one), and the
+        # proof of each US hand-written function: a .s file that this version shares is the same source, so
+        # its US proof holds here too (rule k, say, needs its US neighbours, which this version may not share)
         for line in (Path(__file__).resolve().parent / "accounting.tsv").read_text().splitlines():
             f = line.split("\t")
             if len(f) > 6 and not line.startswith("#"):
                 us_funcs.setdefault(re.sub(r"^build/src/|\.[cs]\.o$", "", f[6]), set()).add(f[0])
+                if f[4] == "hasm" and f[5]:
+                    us_proofs[(re.sub(r"^build/src/|\.s\.o$", "", f[6]), f[0])] = set(f[5].split(","))
         # a file that tools/mvfile.py really moved (listcheck.moves) has its base name in that manifest
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import listcheck
@@ -286,6 +303,36 @@ def main():
             shared = [o for o in (f"{build_dir()}/src/{n}.c.o", f"{build_dir()}/src/{n}.s.o") if o in linked]
             if shared:
                 problems.append(f"unmatched.{VERSION}.txt lists {n}, but the build links the shared {shared[0]}")
+        # an object with listed functions links the C copy that tools/unmatched.py writes: the trusted generator
+        # must write the same copy from the tree's source and list, and each asm file that the copy includes
+        # must hold the listed function alone
+        for n, fs in sorted(fparts.items()):
+            o = f"{build_dir()}/src/{n}.c.o"
+            if o not in linked:
+                problems.append(f"unmatched.{VERSION}.txt lists functions of {n}, but the build does not link {o}")
+            gen = M / build_dir() / "gen" / "src" / f"{n}.c"
+            try:
+                want = um.gen_copy(VERSION, n, fs, M)
+            except um.ListError as e:
+                problems.append(f"unmatched.{VERSION}.txt: {e}")
+                continue
+            if not gen.is_file() or gen.is_symlink() or gen.read_text() != want:
+                problems.append(f"{gen.relative_to(M)} is not the C copy that tools/unmatched.py writes for {n}")
+            for path in re.findall(r'#pragma GLOBAL_ASM\("([^"]+)"\)', want):
+                fn = Path(path).stem
+                text = (M / path).read_text() if (M / path).is_file() and not (M / path).is_symlink() else ""
+                labels = [x for x in re.findall(r"^\s*(?:glabel|jlabel|dlabel|\.globl)\s+([\w.$]+)", text, re.M)
+                          if not x.startswith(".L") and not x.startswith(f"D_{VERSION}_")]
+                if labels != [fn] or fn not in fs or path != um.asm_path(VERSION, n, fn) or \
+                        re.search(r"^\s*\.(section|data|rodata|bss|incbin|include)\b", text, re.M):
+                    problems.append(f"{path}: the asm of a listed function must hold that function alone (holds "
+                                    f"{', '.join(labels) or 'no function'})")
+        # an object whose data is the ROM's links no data of its own
+        for n in sorted(data_objs):
+            for o in (f"{build_dir()}/src/{n}.c.o", f"{build_dir()}/src/{n}.s.o"):
+                own = sorted(sec for obj, sec in linked_secs if obj == o and sec in (".data", ".rodata", ".bss"))
+                if own:
+                    problems.append(f"unmatched.{VERSION}.txt lists {n}:.data, but the build links {o}({own[0]})")
 
     rows, byseg = [], collections.defaultdict(collections.Counter)
     proven = {}
@@ -335,6 +382,9 @@ def main():
             kind = "pad"
             if any((op, args) not in (("nop", ""), ("sll", "zero,zero,0x0")) for _, op, args in ins):
                 problems.append(f"padding block contains code: {name}")
+        elif o.endswith(".c.o") and VERSION != "us" and name in fparts.get(o[len(src_prefix):-len(".c.o")], ()):
+            kind = "asm"   # a listed function: the ROM's asm in the C copy of tools/unmatched.py
+            byseg["fn"][seg] = byseg["fn"].get(seg, 0) + 4 * len(ins)
         elif o.endswith(".c.o"):
             kind = "c"
         elif o.endswith(".s.o") and o.startswith(src_prefix):
@@ -355,15 +405,23 @@ def main():
         else:
             continue
         rules = set(run_rules[run_of[start]]) if kind == "hasm" else set()
-        rules |= {r for r, _ in listed.get(name, [])}
+        own = VERSION != "us" and o.endswith(f"_{VERSION}.s.o")   # this version's own hand-written file
+        # a proof row `<version>:<function>` is for that version's own file; a plain row for the shared one
+        rules |= {r for r, _ in listed.get(f"{VERSION}:{name}" if own else name, [])}
+        if kind == "hasm" and VERSION != "us" and not own:
+            rules |= us_proofs.get((o[len(src_prefix):-len(".s.o")], name), set())
         rows.append([name, start, 4 * len(ins), seg, kind, rules, o])
         if kind == "hasm" and rules - {"s"}:
             proven[name] = True
 
     # a proof row must name a hand-written function: a row left behind by a rename silently stops counting
     hasm_names = {r[0] for r in rows if r[4] == "hasm"}
-    for name in sorted(set(listed) - hasm_names if VERSION == "us" else ()):  # another version uses only some
+    for name in sorted({n for n in listed if ":" not in n} - hasm_names if VERSION == "us" else ()):  # another
+        # version uses only some; `<version>:<function>` rows are for that version's own files
         problems.append(f"tools/hasm_proofs.tsv: {name} is not a hand-written function (renamed or moved to C?)")
+    own_names = {r[0] for r in rows if r[4] == "hasm" and r[6].endswith(f"_{VERSION}.s.o")}
+    for name in sorted(n for n in listed if n.startswith(f"{VERSION}:") and n.split(":", 1)[1] not in own_names):
+        problems.append(f"tools/hasm_proofs.tsv: {name} is not a hand-written function of a {VERSION} file")
 
     # k: same object as a proven function across a non-16-aligned boundary (both directions, to a fixpoint)
     rows.sort(key=lambda r: r[1])
@@ -411,7 +469,9 @@ def main():
         if VERSION == "us":
             other = f"other {c['asm'] + c['hasm_NONE']:,d}"
         else:
-            other = f"{VERSION.upper()} asm (not yet matched) {c['asm']:,d} ({c['asm_n']})  other {c['hasm_NONE']:,d}"
+            fn = byseg["fn"].get(seg, 0)
+            other = (f"{VERSION.upper()} asm (not yet matched) {c['asm']:,d} ({c['asm_n']}; listed functions "
+                     f"{fn:,d})  other {c['hasm_NONE']:,d}")
         print(f"{seg:9s} {tot:9,d} B  C {c['c']:9,d} ({c['c_n']} funcs)  hasm proven {c['hasm_proven']:7,d} "
               f"({c['hasm_proven_n']})  hasm search {c['hasm_search']:5,d} ({c['hasm_search_n']})  "
               f"nop pad {c['pad']:3d}  {other}")

@@ -24,9 +24,13 @@ back to asm needs the maintainer (CONTRIBUTING.md, "Versions").
 
 Plain Python with no third-party module: CI runs it from the base branch, outside the toolchain image.
 """
+import bisect
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # unmatched.py next to this script (CI: the trusted one)
+import unmatched  # noqa: E402  (plain Python, like this script)
 
 HEX = r"0x[0-9A-Fa-f]+"
 # The only line forms that the segment list of a yaml may have (after a trailing comment is cut off). The
@@ -166,7 +170,80 @@ def moves(base, head):
         there = any((head / "src" / f"{new}{x}").exists() for x in (".c", ".s"))
         if gone and there:
             out[old] = new
+    # a version's own hand-written file (src/<path>_<v>.s) that moved with its US file
+    for old, new in list(out.items()):
+        for p in (head / "src").glob(f"{new}_*.s"):
+            v = p.name[len(Path(new).name) + 1:-2]
+            if re.fullmatch(r"[a-z]+", v) and not (head / "src" / f"{old}_{v}.s").exists():
+                out[f"{old}_{v}"] = f"{new}_{v}"
     return out, bu, hu
+
+
+def func_addrs(tree, ver):
+    """{name: address} of the functions of symbol_addrs.<ver>.txt in a tree ({} without the file)."""
+    p = tree / f"symbol_addrs.{ver}.txt"
+    if not p.exists():
+        return {}
+    out = {}
+    for line in read(p).splitlines():
+        m = re.match(r"^\s*(\w+)\s*=\s*(0x[0-9A-Fa-f]+);.*\btype:func\b", line)
+        if m:
+            if m.group(1) in out:
+                sys.exit(f"{p.name}: {m.group(1)} twice")
+            out[m.group(1)] = int(m.group(2), 16)
+    return out
+
+
+def func_renames(base, head, ver):
+    """{old: new} for the functions that were really renamed (tools/rename.py): the base's symbol_addrs has the
+    old name at an address where the change's has the new one, and the change's has the old name nowhere."""
+    b, h = func_addrs(base, ver), func_addrs(head, ver)
+    at = {}
+    for n, a in h.items():
+        at.setdefault(a, []).append(n)
+    out = {}
+    for n, a in b.items():
+        new = [x for x in at.get(a, []) if x not in b]
+        if n not in h and len(new) == 1:
+            out[n] = new[0]
+    return out
+
+
+def listed_bytes(tree, ver, code, funcs, bad, label):
+    """{(object, function): code bytes} of the listed functions: from the function's address (symbol_addrs, or
+    the address in a func_<ver>_ name) to the next function or the object's end."""
+    segs, _ = segments(read(tree / f"conker.{ver}.yaml"), f"{label}conker.{ver}.yaml")
+    vram = {}
+    text = read(tree / f"conker.{ver}.yaml")
+    for name, start, _ in segs:   # each code segment's vram - rom
+        m = re.search(rf"^  - name:\s+{name}\n(?:    .*\n)*?    vram:\s+(0x[0-9A-Fa-f]+)", text, re.M)
+        if m and start is not None:
+            vram[name] = int(m.group(1), 16) - start
+    addrs = func_addrs(tree, ver)
+    for fs in funcs.values():
+        for f in fs:
+            m = re.fullmatch(rf"func_{ver}_([0-9A-F]{{8}})", f)
+            if m:
+                addrs.setdefault(f, int(m.group(1), 16))
+    starts = sorted(set(addrs.values()))
+    out = {}
+    for o, fs in funcs.items():
+        if o not in code:
+            bad.append(f"{ver}: {label}unmatched.{ver}.txt lists functions of {o}, which has no code entry")
+            continue
+        a, size, _ = code[o]
+        seg = next((n for n, st, subs in segs if any(x[2] == o and x[1] in ("c", "hasm", "asm") for x in subs)), None)
+        lo, hi = a + vram.get(seg, 0), a + size + vram.get(seg, 0)
+        for f in fs:
+            if f not in addrs:
+                continue   # a US function that this version does not have: no code here
+            if not lo <= addrs[f] < hi:
+                bad.append(f"{ver}: {label}unmatched.{ver}.txt lists {o}:{f}, which symbol_addrs.{ver}.txt does not "
+                           "put in that object")
+                continue
+            i = bisect.bisect_right(starts, addrs[f])
+            out[(o, f)] = min(starts[i] if i < len(starts) else hi, hi) - addrs[f]
+    return out
 
 
 def main():
@@ -193,12 +270,29 @@ def main():
             bad.append(f"{ver}: the code segments' bytes change: {h_tot} (base {b_tot})")
         # a move counts in this version only if the new name is new to its yaml too
         moved = {o: n for o, n in us_moved.items() if n not in b_code}
-        old_list, new_list = set(names(read(bl))), names(read(lp))
-        for n in new_list:
-            if n not in old_list and not any(moved.get(o) == n for o in old_list):
+        try:
+            bw, bf, bd = unmatched.parse(read(bl), f"base {bl.name}")
+            hw, hf, hd = unmatched.parse(read(lp), lp.name)
+        except unmatched.ListError as e:
+            bad.append(f"{ver}: {e}")
+            continue
+        mv = lambda o: moved.get(o, o)
+        renamed = func_renames(base, head, ver)
+        was_whole = {mv(o) for o in bw}
+        for n in hw:
+            if n not in was_whole:
                 bad.append(f"{ver}: unmatched.{ver}.txt adds {n}")
-        b_sh = shared(b_code, old_list)
-        h_sh = shared(h_code, set(new_list))
+        base_funcs = {(mv(o), renamed.get(f, f)) for o, fs in bf.items() for f in fs}
+        for o, fs in hf.items():
+            for f in fs:
+                if (o, f) not in base_funcs and o not in was_whole:
+                    bad.append(f"{ver}: unmatched.{ver}.txt adds {o}:{f}")
+        base_data = {mv(o) for o in bd}
+        for o in hd:
+            if o not in base_data and o not in was_whole:
+                bad.append(f"{ver}: unmatched.{ver}.txt adds {o}:.data")
+        b_sh = shared(b_code, set(bw))
+        h_sh = shared(h_code, set(hw))
         for n, (size, typ) in sorted(b_sh.items()):
             m = moved.get(n, n)
             if m not in h_sh:
@@ -208,9 +302,13 @@ def main():
                 bad.append(f"{ver}: {n} shares {h_sh[m][0]} code bytes, the base {size}")
             if h_sh[m][1] != typ and not (bu.get(n, (0, 0, None))[2] == typ and hu.get(m, (0, 0, None))[2] == h_sh[m][1]):
                 bad.append(f"{ver}: {n} changes from {typ} to {h_sh[m][1]}, but the US yaml does not")
-        bt, ht = sum(x[0] for x in b_sh.values()), sum(x[0] for x in h_sh.values())
+        # the listed functions of shared objects are not shared code: their sizes, from each tree's names
+        bfs, hfs = listed_bytes(base, ver, b_code, bf, bad, "base "), listed_bytes(head, ver, h_code, hf, bad, "")
+        bt = sum(x[0] for x in b_sh.values()) - sum(v for k, v in bfs.items() if k[0] in b_sh)
+        ht = sum(x[0] for x in h_sh.values()) - sum(v for k, v in hfs.items() if k[0] in h_sh)
+        nb, nh = len(bw) + sum(map(len, bf.values())) + len(bd), len(hw) + sum(map(len, hf.values())) + len(hd)
         print(f"{ver}: shared objects {len(h_sh)} (base {len(b_sh)}), shared code bytes {ht:,d} (base {bt:,d}), "
-              f"listed {len(new_list)} (base {len(old_list)})")
+              f"listed {nh} (base {nb})")
         if ht < bt:
             bad.append(f"{ver}: the shared code bytes go down")
     if bad:
