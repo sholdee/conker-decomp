@@ -72,9 +72,11 @@ void beam_updateBoltRain(BoltRainObj *obj) {
     state = &obj->state;
     if (state->timer >= 0) {
         state->timer -= gFrameTicks;
+#if VERSION >= VERSION_US
         if (state->timer < 0) {
             sound_stopByCallback(sound_stopWhenSilentCallback, state->region, 0);
         }
+#endif
         if (math_isZoneHiddenFromViews(state->zone) == 0) {
             state->pending += (0.1970000118f + math_randomFloat() * 0.3f) * gFrameDelta;
             if (state->pending > 1.0f) {
@@ -128,8 +130,7 @@ void beam_updateBoltRain(BoltRainObj *obj) {
     }
 }
 
-#if VERSION >= VERSION_US
-/* Message handler: on 0x38 while the region is idle, restarts the rain for 300 frames (EU 250) with its sound. */
+/* Message handler: on 0x38 while the region is idle, restarts the rain for 300 frames (EU 250), with its sound (not in debug). */
 void beam_boltRainMessage(BoltRainObj *obj, s32 data, u8 msg) {
     BoltRainState *state = &obj->state;
 
@@ -139,13 +140,14 @@ void beam_boltRainMessage(BoltRainObj *obj, s32 data, u8 msg) {
 #else
         state->timer = 300;
 #endif
+#if VERSION >= VERSION_US
         // matching: the (s32) copy keeps IDO from sharing one register for region across the call
         sound_stopByCallback(sound_stopWhenSilentCallback, (void *)(s32)state->region, 0);
         sound_addDynamicSound(0x236, state->region->x, state->region->y, state->region->z, 0x4000, 1500, 1000,
                       sound_stopWhenSilentCallback, state->region, 0, 8, 0);
+#endif
     }
 }
-#endif
 
 /* While the timer runs, chains lightning between random points on two different edges of the quad. */
 void beam_updateBoltArc(BoltArcObj *obj) {

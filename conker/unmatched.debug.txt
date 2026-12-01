@@ -92,8 +92,6 @@ game/Beam/AimedBeam/aimedbeam:beam_spawnGlow
 game/Beam/AimedBeam/aimedbeam:beam_spawnMuzzleBurst
 game/Beam/BoltChain/boltchain:beam_drawBolt
 game/Beam/BoltRain/boltrain:beam_findBoltArcEffect
-game/Beam/BoltRain/boltrain:beam_updateBoltRain
-game/Beam/BoltRain/boltrain:func_debug_151016E8
 game/Beam/CastBeam/castbeam:beam_updateCastBeam
 game/Bone/BoneChain/bonechain:bone_updateChain
 game/Bone/BoneChain/bonechain:bone_updateChainPoseFlags
@@ -182,7 +180,6 @@ game/Effects/Light/light:light_updateBeam
 game/Effects/ModelEffect/modeleffect:effect_drawModelEffect
 game/Effects/ModelEffect/modeleffect:effect_newModelEffect
 game/Effects/ObjectList/objectlist:effect_drawObjectGroup
-game/Effects/OwnerEffect/ownereffect:func_debug_150FCC6C
 game/Effects/ProjectilePuffs/projectilepuffs:effect_spawnProjectile
 game/Effects/ProjectilePuffs/projectilepuffs:effect_updateProjectile
 game/Effects/PulseEffect/pulseeffect:effect_spawnPulseEffect
@@ -392,7 +389,6 @@ game/Audio/Mp3Frame/mp3frame:.data
 game/Audio/Mp3Player/mp3player:.data
 game/Beam/AimedBeam/aimedbeam:.data
 game/Beam/BoltChain/boltchain:.data
-game/Beam/BoltRain/boltrain:.data
 game/Beam/CastBeam/castbeam:.data
 game/Beam/WavyBeam/wavybeam:.data
 game/Bone/BoneChain/bonechain:.data
@@ -461,7 +457,6 @@ game/Effects/Sight/effects_sight:.data
 game/Effects/StatCounter/statcounter:.data
 game/Effects/SwingingLamp/swinginglamp:.data
 game/Effects/TextLines/textlines:.data
-game/Effects/TimedEffect/timedeffect:.data
 game/Effects/TintedObject/tintedobject:.data
 game/Effects/Trail/AnchoredTrail/anchoredtrail:.data
 game/Effects/Trail/CharacterTrail/charactertrail:.data
