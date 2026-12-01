@@ -331,6 +331,35 @@ reads (0x80 such bytes also follow `gIdleThread`, `gAudioThread` and `gPreNmiThr
 or the US `gSchedThread`; the debug build has them after its scheduler thread too), and leaves 0x140 bytes for the pre-NMI stack below `gPreNmiQueue`. The 8 bytes
 after it, at 0x8003BFC8, are padding, as in US.
 
+Six pieces have no known owner, so they stay extracted. Five of them are unreferenced in every built version
+(US, EU, debug), including as a neighbour's array tail: likely dead data; owner unknown; the ECTS split may
+show it. No code refers to any of the six by symbol or by address. Except for one table, every access to the
+symbols before and after a gap stays inside that symbol: the indices are constant or bounded, and no memset,
+bcopy, bzero or DMA length runs into the gap.
+
+The exception is `gTimerUnitWraps`, just before the `"%d\n"` piece. Its index is a 4-bit field set from a
+script argument, with no bound in the code. Indices 10 to 15 would reach the piece, so the piece could be the
+table's tail, and timercmd is a candidate owner. The task scripts of US, EU, debug and ECTS each start 8
+timers, all with units 1 to 4, so no script reads past the table. This piece is likely dead data, possibly an
+unused tail of `gTimerUnitWraps`.
+
+Each piece has several candidate owners, and the bytes match the same way for each of them: the objects on both
+sides of the gap, the objects between them in link order that have no section of that kind, and an object with
+data only. IDO can put an array after a few scalars at the next 16-byte boundary, so the object just before a
+gap is not ruled out.
+
+| Piece (US) | Size | Before | After | Accesses of the neighbours |
+|---|---:|---|---|---|
+| `.bss` 0x80035510 | 0x400 | xprintf `D_80035500` (s16) | pimgr `D_80035910` (piThread) | `D_80035500 = 0` only; the thread as a whole |
+| `.rodata` 0x22CFF0, `"%d\n"` | 0x10 | timercmd `gTimerUnitWraps[6]` | bonemtxstate `.data` | `[unit]`, not bounded in the code; indices 10 to 15 would reach the gap. The task scripts of all four ROMs use units 1 to 4 |
+| `.rodata` 0x22D630, zeros | 0x10 | delayedburst `gLineEmitterStarted` (u8) | launcher `gLauncherBone` (u8) | byte loads and stores |
+| `.bss` 0x800D9A30 | 0x10 | emissionsource `gEmissionSourceZones[2]` | boneburst `gHauntedHouseHiddenZone` | `[0]`, `[1]`, `[random & 1]` |
+| `.bss` 0x800D9A60 | 0x40 (debug 0x30) | castbeam `gLastBeamDir` (Vec3f) | areaspray `gSprayAreas[3]` | fields; `[0]` to `[2]` |
+| `.bss` 0x800E09E0 | 0x20 | bonefollower `gAnchorSets[20]` | rumble `gRumbleSuppressed` (debug: steam) | `[anchorSet]`; every template (US, EU, debug) and ownerspark use sets 0 to 19 |
+
+The debug build has the same gaps between the same neighbours, with two differences. The castbeam gap is
+0x30 bytes. Debug's rumble has no `.bss`, so the gap after bonefollower ends at steam.
+
 `conker/unmatched.eu.txt` is empty: follower, seqevents and scheduler were the last objects, and their data is
 in source with them. EU's data is 256 bytes longer than the US data, and all of it is in source.
 
