@@ -5,6 +5,7 @@
 //
 // src: src/game/Cutscene/SeqEvents/seqevents.c:cutscene_handleEvent3 (type 11: mp3_startTrack, type 8:
 //      music_playTune / music_stopTune, types 6 and 10: sound_addDynamicSound);
+//      src/init/Audio/DynamicSound/dynamicsound.c:sound_startVoice (the 1-based sound id, the bus override);
 //      src/init/Audio/Tune/tune.c:music_stopTune (id 0: every playing tune, else that tune)
 
 import { GameSynth } from '../../audio/synth.ts';
@@ -130,10 +131,13 @@ export class CutsceneAudio {
     if (o.sounds) {
       for (const s of this.v.timeline.sounds) {
         if (s.start <= from || s.start > to) continue;
-        // sound_addDynamicSound(value, position, volume, ...): played here without its 3D position.
+        // sound_addDynamicSound(value, position, volume, ...): played here without its 3D position. The id is 1-based
+        // (soundBankIndex: audio_playSound plays soundArray[id - 1]); snd->volume = (vol * 0x7FFF) >> 8.
+        if (s.bankIndex === null) continue;
         const tag = s.type === 10 ? CutsceneAudio.nextTag++ : undefined;
         if (tag !== undefined) this.loops.push({ tag, end: s.end ?? end });
-        this.play(() => this.synth.playSound(s.sound, { volume: Math.round((s.volume / 255) * 0x7fff), pitch: Math.pow(2, s.cents / 1200) }, tag));
+        const index = s.bankIndex;
+        this.play(() => this.synth.playSound(index, { volume: (s.volume * 0x7fff) >> 8, pitch: Math.pow(2, s.cents / 1200), bus: s.bus }, tag));
       }
     }
   }

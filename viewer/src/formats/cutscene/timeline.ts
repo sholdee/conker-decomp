@@ -98,14 +98,31 @@ export interface VoiceClip {
 
 export interface SoundCue {
   track: number;
-  /** sound_addDynamicSound id. */
+  /** sound_addDynamicSound id: a 1-based game sound id (soundBankIndex). */
   sound: number;
+  /** The sound in the bank's instrument 0 (`snd/<k>`, the game synth's playSound index), or null for no sound. */
+  bankIndex: number | null;
   start: number;
   end?: number;
   /** Type 6 plays to its end; type 10 stops at its end event (or the scene's end). */
   type: 6 | 10;
   volume: number;
   cents: number;
+  /** The voice's fx bus: type 6 sets the record's bus override (0x400 bus 0, 0x800 with unk4 2: bus 1); type 10 none. */
+  bus?: 0 | 1;
+}
+
+/** Sound ids the voice code rejects: 0 is no sound, and sound_startVoice plays no id >= 1763. src: dynamicsound.c:sound_startVoice */
+export const SOUND_ID_LIMIT = 1763;
+
+/**
+ * The instrument-0 sound of a game sound id: sound_startVoice passes the id to audio_playSound, which plays
+ * soundArray[id - 1] (audio_allocSoundState(bank, soundId - 1)). Null for 0 and for ids sound_startVoice drops.
+ * src: src/init/Audio/DynamicSound/dynamicsound.c:sound_startVoice; src/libultra/audio/n_sndplayer.c:audio_playSound
+ */
+export function soundBankIndex(id: number): number | null {
+  const s = id & 0x7fff;
+  return s === 0 || s >= SOUND_ID_LIMIT ? null : s - 1;
 }
 
 export interface MusicCue {
@@ -306,7 +323,9 @@ export function buildTimeline(file: SeqFile, ctx: TimelineContext): CutsceneTime
         const nx = evs.find((n) => n.index > e.index && n.type === 11 && (n.a4 === 3 || n.a4 === 0));
         voice.push({ track: i, mp3: e.value, asset: voiceId(e.value), exists: ctx.has(voiceId(e.value)), start: e.time, until: nx?.time, volume: vol255(e.a6) });
       } else if ((e.type === 6 || (e.type === 10 && e.a4 === 0))) {
-        sounds.push({ track: i, sound: e.value, start: e.time, end: e.end, type: e.type as 6 | 10, volume: vol255(e.a6), cents: e.a5 * 50 });
+        // src: seqevents.c:cutscene_handleEvent3 (types 6 and 10): sflags 0x800 (bus 1) for type 6 with unk4 2, else 0x400 (bus 0)
+        const bus = e.type === 6 ? (e.a4 === 2 ? 1 : 0) : undefined;
+        sounds.push({ track: i, sound: e.value, bankIndex: soundBankIndex(e.value), start: e.time, end: e.end, type: e.type as 6 | 10, volume: vol255(e.a6), cents: e.a5 * 50, bus });
       } else if (e.type === 8) {
         music.push({ track: i, tune: e.value, time: e.time, action: e.a4, label: e.label });
       } else if (e.type === 5 && e.value === 0x65 && e.a4 === 0 && (e.a5 === 17 || e.a5 === 18 || e.a5 === 21)) {
@@ -445,8 +464,12 @@ function describe(e: TimedEvent, evs: TimedEvent[], file: SeqFile, endTime: numb
     case 10: {
       if (e.type === 10 && e.a4 !== 0) return base('sound', `sound ${e.value} ${['', 'end', 'fade-in end', 'fade-out start'][e.a4] ?? `mark ${e.a4}`}`);
       const f = next(e.type, { value: e.value, a4: 1 });
-      return base('sound', `sound ${e.value}`, `volume ${vol255(e.a6)}, ${e.a5 * 50} cents${e.type === 6 ? ', plays to its end' + (e.a4 === 2 ? ', bus 1' : '') : ''}`, {
+      // The id is 1-based: instrument 0's sound id - 1 (soundBankIndex), the snd/<k> asset.
+      const k = soundBankIndex(e.value);
+      const snd = k === null ? undefined : `snd/${k}`;
+      return base('sound', `sound ${e.value}`, `volume ${vol255(e.a6)}, ${e.a5 * 50} cents${e.type === 6 ? ', plays to its end' + (e.a4 === 2 ? ', bus 1' : '') : ''}${k === null ? ', no sound (id 0 or >= 1763)' : ''}`, {
         end: e.type === 10 ? (f.event ? f.time : endTime) : undefined,
+        refs: snd && ctx.has(snd) ? [{ id: snd, rel: 'sound' }] : undefined,
       });
     }
     case 8: {
