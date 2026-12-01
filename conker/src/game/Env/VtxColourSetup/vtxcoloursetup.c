@@ -125,8 +125,7 @@ void env_recordEnvColours(Gfx *dl) {
 void env_clearAttachModelRefs(void) {
     s32 i;
 
-    // matching: IDO peels the 3 left over from 0x1E3 / 4 before the unrolled loop
-    for (i = 0; i < 0x1E3; i++) {
+    for (i = 0; i < ATTACH_MODEL_COUNT; i++) {
         gAttachModelRefCounts[i] = 0;
     }
 }

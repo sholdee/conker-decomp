@@ -1186,7 +1186,7 @@ segments:
       - [0x22D4A0, .rodata, game/Level/LevelSetupBrontoCavern/levelsetupbrontocavern]
       - [0x22D4D0, .rodata, game/Level/LevelSetupDogFish/levelsetupdogfish]
       - [0x22D5A0, .rodata, game/Level/LevelSetupCogLand/levelsetupcogland]
-      - [0x22D620, rodata]  # 0x10 bytes that no US object has
+      - [0x22D620, .rodata, game/Level/LevelSetupDinoArena/levelsetupdinoarena]
       - [0x22D630, .rodata, game/Level/LevelSetupPooCabin/levelsetuppoocabin]
       - [0x22D6C0, .rodata, game/Level/LevelSetup18/levelsetup18]
       - [0x22D6E0, .rodata, game/Level/LevelSetupLab/levelsetuplab]
