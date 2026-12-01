@@ -334,253 +334,373 @@ s32 script_actorQuery(s32 objId, s32 opcode, ScriptCmd *cmd);
  * Each name says what the case does, with the Actor and ActorCtl (mv) field names. The bit suffixes are bit
  * numbers. Notes: 0x17 off destroys every trail emitter of the game (trail_destroyAllEmitters, whose owner test
  * always passes); 0x1D also sets count5; 0x2F sub-op 0 scales the actor itself, not the owned object; 0x70 takes the
- * bits in a[0] and set/clear in a[1], the reverse of 0x01, 0x36 and 0x40. These stay numbers, because the field
- * has no meaning that the code shows or the case has no single meaning: 0x58 (unk140 is written and never read),
- * 0x6B (bits a[1] of unk101, which mixes unrelated bits), 0x75 (bits of unk2F8, a mixed word) and 0x78 (a switch
- * on a[0] with six unrelated actions). 0x0D (the case of 0x0C), and 0x52 and 0x5E (one empty case) also stay
- * numbers: a case shared with another value, or an empty one, has no name of its own.
+ * bits in a[0] and set/clear in a[1], the reverse of 0x01, 0x36 and 0x40. These have neutral names
+ * (ACTOR_CMD_<US value>), because the field has no meaning that the code shows or the case has no single meaning:
+ * 0x58 (unk140 is written and never read), 0x6B (bits a[1] of unk101, which mixes unrelated bits), 0x75 (bits of
+ * unk2F8, a mixed word) and 0x78 (a switch on a[0] with six unrelated actions). 0x0D (the case of 0x0C), and 0x52
+ * and 0x5E (one empty case) also have neutral names: a case shared with another value, or an empty one, has no
+ * name of its own.
+ * The values follow from the order; the numbers in the comments are US's. The jump table of debug's
+ * script_actorCommand has no 0x2C, 0x6B, 0x88, 0x8B, 0x8D and 0x8E: debug's values are 1 lower from 0x2D, 2 lower
+ * from 0x6C, 3 lower from 0x89 and 4 lower for 0x8C.
  */
 enum ActorCmd {
-    ACTOR_CMD_CHANGE_TASK_ATTRIB = 0x01,                // a[0] != 0 sets, else clears, the bits a[1] of task_attrib
-    ACTOR_CMD_SET_TASK_ATTRIB_BIT_3 = 0x02,             // task_attrib |= 8
-    ACTOR_CMD_CLEAR_TASK_ATTRIB_BIT_3 = 0x03,           // task_attrib &= ~8
-    ACTOR_CMD_SET_TASK_ATTRIB_BIT_4 = 0x04,             // task_attrib |= 0x10 (actor_applyTaskAttrib clears it)
-    ACTOR_CMD_SET_TASK_ATTRIB_BIT_0 = 0x05,             // task_attrib |= 1
-    ACTOR_CMD_SET_TASK_ATTRIB_BIT_2_CLEAR_BIT_0 = 0x06, // task_attrib |= 4, then &= ~1
-    ACTOR_CMD_DROP_LIFTED_OBJECT = 0x07,                // actor_dropLiftedObject
-    ACTOR_CMD_SET_POSITION = 0x08,                      // xpos, ypos, zpos = a[0..2]; 0x7FFFFFFF keeps that coordinate
-    ACTOR_CMD_SET_POSITION_TO_NODE = 0x09,              // the position of path node a[0] (mp_findNodeById), if found
-    ACTOR_CMD_CLEAR_TASK_ATTRIB_BIT_2 = 0x0A,           // task_attrib &= ~4
-    ACTOR_CMD_SET_CARRIED = 0x0B,                       // carried = a[0]
-    ACTOR_CMD_SET_SPEED = 0x0C,                         // speed = a[0] (16.16)
-    ACTOR_CMD_SET_Y_SPEED = 0x0E,                       // yspd = a[0] (16.16)
-    ACTOR_CMD_SET_GRAVITY = 0x0F,                       // ygrav = a[0] (16.16)
-    ACTOR_CMD_SET_ANGLE_DEGREES = 0x10,                 // angle = langle = a[0] (16.16 degrees) as a binary angle, - 0x4000
-    ACTOR_CMD_SET_ANGLE = 0x11,                         // angle = langle = a[0] / 256
-    ACTOR_CMD_SET_FANGLE = 0x12,                        // fangle = a[0] / 256
-    ACTOR_CMD_SET_IMMUNE = 0x13,                        // imune = a[0]
-    ACTOR_CMD_SWITCH_SCRIPT = 0x14,                     // intelwalk = a[0] and restarts that script (scriptCmd, scriptTimer = 0)
-    ACTOR_CMD_SET_VTILT = 0x15,                         // vtilt = a[0] (16.16)
-    ACTOR_CMD_SET_SPEEDUP = 0x16,                       // speedup = a[0] (16.16)
-    ACTOR_CMD_SET_TRAIL = 0x17,                         // a[0] != 0: trail_getActorEmitter; else trail_destroyAllEmitters (all of them)
-    ACTOR_CMD_SET_INTEL_ACCEL = 0x18,                   // intel_accel = a[0]
-    ACTOR_CMD_SET_TARGET = 0x19,                        // targetIndex = a[0] when < 0, else the slot of object a[0]
-    ACTOR_CMD_SET_WIDEN_AMOUNT = 0x1A,                  // widenAmount = a[0]
-    ACTOR_CMD_CHANGE_HIDDEN_BONES = 0x1B,               // a[0] == 1 sets, else clears, the bits a[1] of hiddenBones
-    ACTOR_CMD_SCALE_TO = 0x1C,                          // targetScaleXz, targetScaleY, scaleStep = a[0..2] (16.16)
-    ACTOR_CMD_SET_NORUN_NOJUMP = 0x1D,                  // norun = nojump = count5 = 0xFF when a[0] != 0, else 0
-    ACTOR_CMD_CHANGE_ACTIVE_FLAGS_BIT_7 = 0x1E,         // a[0] != 0 sets, else clears, activeFlags bit 0x80
-    ACTOR_CMD_SET_PLAYER_SPAWN_INDEX = 0x1F,            // player_setSpawnIndex(a[0] & 0xFFF)
-    ACTOR_CMD_SET_ENERGY = 0x20,                        // energy = a[0]; with 4 words also gHudBlockCount = gHudBlockTarget
-    ACTOR_CMD_SET_PLAYER_STAT = 0x21,                   // player_setStat(objId, a[0], a[1])
-    ACTOR_CMD_SET_TASK_FLOATS = 0x22,                   // taskFloat[j] = a[j] (16.16) for each argument, unless 0x78000000
-    ACTOR_CMD_SET_TASKINTS = 0x23,                      // taskint[j] = a[j] for each argument, unless 0x7FFFFFFF
-    ACTOR_CMD_SET_PISSED_STATE = 0x24,                  // a[0] 0 sober, 1 pissed_up, 2 pissed_up and pissed_hangover (query 0xAF)
-    ACTOR_CMD_SET_PISSED_UP = 0x25,                     // mv->pissed_up = a[0], mv->pissed_walk = 0xA6
-    ACTOR_CMD_LOCK_CONTEXT_A = 0x26,                    // text_lockObjectText(objId, 0, a[0], 0)
-    ACTOR_CMD_LOCK_CONTEXT_B = 0x27,                    // text_lockObjectText(objId, 1, a[0], 0); 3 words and a[0] == 0: CONTEXT_B_NONE
-    ACTOR_CMD_SET_CONTEXT_Z = 0x28,                     // mv->context_z = a[0]
-    ACTOR_CMD_SET_SCRIPT_VAR = 0x29,                    // scriptVar = a[0]
-    ACTOR_CMD_HIT = 0x2A,                               // actor_hitScripted(a[0], a[1], no source)
-    ACTOR_CMD_HIT_FROM = 0x2B,                          // actor_hitScripted(a[0], a[1], source slot a[2])
-    ACTOR_CMD_RUN_ATTACK_AT = 0x2C,                     // actor_runAttackAt(a[1], a[2], a[3], a[0], a[4], a[5])
-    ACTOR_CMD_SET_WAYPOINT = 0x2D,                      // waypoint = a[0]
-    ACTOR_CMD_SET_PAD_BUTTONS = 0x2E,                   // gButtonsPressed[a[0]] = gPadTable[a[0]]->button = a[1]
-    ACTOR_CMD_COMMAND_OWNED_OBJECT = 0x2F,              // owned object a[0], sub-op a[1]: 0 scale (of this actor), 1 anim, 2 script a[2]
-    ACTOR_CMD_SET_STUNNED = 0x30,                       // stunned = a[0]
-    ACTOR_CMD_SET_HIT_ROUTE = 0x31,                     // intelhitroute = a[0]
-    ACTOR_CMD_SET_LAST_ATTACKER = 0x32,                 // lastAttacker = a[0]
-    ACTOR_CMD_SET_SCRIPT_SPEEDUP = 0x33,                // gScriptSpeedups[a[0]] = a[1] (16.16)
-    ACTOR_CMD_PLACE_NEAR_CAMERA = 0x34,                 // 1800 ahead of the camera eye, +-400 random, kept in box a[0..3], y floor + a[4]
-    ACTOR_CMD_START_SCRIPT = 0x35,                      // runs script a[0] from its start; intelwalk stays (compare 0x14)
-    ACTOR_CMD_CHANGE_WATER_ATTRIBS = 0x36,              // a[0] != 0 sets, else clears, the bits a[1] of mv->water_attribs
-    ACTOR_CMD_SET_FAMILY = 0x37,                        // family = a[0]
-    ACTOR_CMD_SET_INTELWALK = 0x38,                     // intelwalk = a[0], no restart
-    ACTOR_CMD_SET_WAYPOINT_STEP = 0x39,                 // waypointStep = a[0]
-    ACTOR_CMD_SET_SCALE = 0x3A,                         // actor_setScale(a[0], a[0]) (16.16)
-    ACTOR_CMD_ADD_WALK_ATTRIB = 0x3B,                   // mv->walk_attrib |= a[0]; with 4 words mv->lockAngle = a[1]
-    ACTOR_CMD_SET_INJURED = 0x3C,                       // mv->injured = a[0] != 0
-    ACTOR_CMD_SET_PART_VISIBILITY = 0x3D,               // a[0] 0: show only the parts a[1] (and part 0); 1: show a[1]; else hide a[1]
-    ACTOR_CMD_BREAK_INTO_PARTS = 0x3E,                  // model_breakIntoParts(a[0], a[1])
-    ACTOR_CMD_SET_NOJUMP = 0x3F,                        // nojump = a[0]
-    ACTOR_CMD_CHANGE_NOSHOVE = 0x40,                    // a[0] != 0 sets, else clears, the bits a[1] of noshove
-    ACTOR_CMD_SET_FALL_START_Y = 0x41,                  // fallStartY = a[0]
-    ACTOR_CMD_SET_ANIM_SPEED = 0x42,                    // intel_animspd = a[0] >> 8, animSpeedFrac = a[0] & 0xFF
-    ACTOR_CMD_SET_WAYPOINT_POS = 0x43,                  // gSpawnPaths[listpos][a[0] + 1] = (a[1], a[2], a[3])
-    ACTOR_CMD_SET_WAYPOINT_TO_NODE = 0x44,              // gSpawnPaths[listpos][a[0] + 1] = the position of path node a[1]
-    ACTOR_CMD_SET_INST_CONTEXT = 0x45,                  // mv->inst_context = a[0]
-    ACTOR_CMD_SET_NEAR_SCRIPT = 0x46,                   // nearScript, nearRange, nearCone = a[0..2]
-    ACTOR_CMD_SET_IND_CNT = 0x47,                       // mv->ind_cnt = a[0]
-    ACTOR_CMD_SET_DOING_HIT = 0x48,                     // doing_hit = a[0], doingHitTimer = a[1]
-    ACTOR_CMD_SET_FORCED_LOD = 0x49,                    // forced_lod = a[0]
-    ACTOR_CMD_SET_DEFAULT_EXPRESSION = 0x4A,            // face_setDefaultExpression(a[0])
-    ACTOR_CMD_CREATE_PART_SET = 0x4B,                   // collision_createPartSet(a[0])
-    ACTOR_CMD_REMOVE_PART_SET = 0x4C,                   // collision_removePartSet(a[0])
-    ACTOR_CMD_SET_ATTACHMENT_HOOK_STATE = 0x4D,         // attach_find(a[0], a[1])->hookState = a[2]
-    ACTOR_CMD_ATTACH_TO_OBJECT = 0x4E,                  // attach_char = slot of object a[0] + 1, basemtx = a[1]
-    ACTOR_CMD_SET_UNIQUE_ID = 0x4F,                     // unique_id = a[0]
-    ACTOR_CMD_SET_CULL_MASK = 0x50,                     // cullMask = (cullMask & ~a[1]) | a[0]
-    ACTOR_CMD_SET_CHASED = 0x51,                        // mv->chased = a[0]
-    ACTOR_CMD_SET_NORUN = 0x53,                         // norun = a[0]
-    ACTOR_CMD_RUN_FADE_COMMAND = 0x54,                  // actor_fadeCommand: 3 words (1, a[0]), else (2, a[0], a[1])
-    ACTOR_CMD_PRESS_B_BUTTON = 0x55,                    // B_BUTTON pressed and held on this actor's own pad (index < 4)
-    ACTOR_CMD_SET_ATTACH_CHAR = 0x56,                   // attach_char = a[0]
-    ACTOR_CMD_SET_SCRIPT_TIMER = 0x57,                  // scriptTimer = a[0]
-    ACTOR_CMD_SET_VISIBLE_WITH = 0x59,                  // visibleWith[a[1]] = a[0]
-    ACTOR_CMD_RESPAWN_AT_SPAWN_POINT = 0x5A,            // player_respawnAt(-1)
-    ACTOR_CMD_SET_PATH_GOAL = 0x5B,                     // pathGoal = path node a[0] (0xFF when a[0] < 0)
-    ACTOR_CMD_SET_PATH_NODE = 0x5C,                     // pathNode = path node a[0] (0xFF when a[0] < 0)
-    ACTOR_CMD_SET_PATH_AVOID = 0x5D,                    // pathAvoid = path node a[0] (0xFF when a[0] < 0)
-    ACTOR_CMD_LIMIT_STICK_SPEED = 0x5F,                 // stickspeed = a[0] if a[0] is lower
-    ACTOR_CMD_SET_PATH_GOAL_AND_SCRIPT = 0x60,          // pathGoal = node a[0], pathNode = 0xFF, clears 0x800; runs script a[1]
-    ACTOR_CMD_PRESS_BUTTONS = 0x61,                     // mv->pressedButtons = a[0] (-1: 0x8000); some values also hold mv->buttons
-    ACTOR_CMD_ADD_SCORE = 0x62,                         // player stat 10 (score += a[0]); gSavedScore = the score
-    ACTOR_CMD_SET_SCORE = 0x63,                         // player stat 9 (score = a[0]); gSavedScore = the score
-    ACTOR_CMD_SET_LIVES = 0x64,                         // player stat 2 (lives = a[0]; 0x33 in single player with D_800E9D00 & 0x200)
-    ACTOR_CMD_ADD_LIVES = 0x65,                         // player stat 3 (lives += a[0], at most 100)
-    ACTOR_CMD_SET_TEXT_ANCHOR = 0x66,                   // text_setAnchor(a[0]): the next queued text is drawn above the actor
-    ACTOR_CMD_SET_TEXT_QUADRANT = 0x67,                 // in split screen: text_setPosition of quadrant a[0] (2 x 2)
-    ACTOR_CMD_SET_CULL_DISTANCE = 0x68,                 // cullDistance = a[0]
-    ACTOR_CMD_ADD_IDLE_REQUEST = 0x69,                  // gIdleRequestFlags |= a[0]
-    ACTOR_CMD_SET_HIDDEN = 0x6A,                        // a[0] != 0 sets, else clears, unk101 bit 0: culled in every view (script_setHidden)
-    ACTOR_CMD_EQUIP_WEAPON = 0x6C,                      // a[0] 9: actor_equipContext9Weapon, 0x3B: actor_equipContext3BWeapon; else nothing
-    ACTOR_CMD_UNEQUIP_WEAPON = 0x6D,                    // a[0] 9: actor_unequipContext9Weapon; else nothing
-    ACTOR_CMD_SET_EYE_CODE = 0x6E,                      // eyeCode[a[0]] = a[1] + 10
-    ACTOR_CMD_SET_SWAP_TEXTURE = 0x6F,                  // swapTexture[a[0]] = a[1]
-    ACTOR_CMD_CHANGE_TANK_FLAGS = 0x70,                 // a[1] != 0 sets, else clears, the bits a[0] of mv->tankFlags (the order of 0x01, 0x36, 0x40 reversed)
-    ACTOR_CMD_PLACE_RANDOMLY_AROUND = 0x71,             // around (a[0], a[1]) at a random distance a[2]..a[3] and angle a[4]..a[5]
-    ACTOR_CMD_SET_TARGET_INDEX = 0x72,                  // targetIndex (mv's when there is one) = a[0], a raw slot (compare 0x19)
-    ACTOR_CMD_SET_TYPE = 0x73,                          // type = a[0] (enum ActorType)
-    ACTOR_CMD_SET_PROP = 0x74,                          // mv->prop = a[0]
-    ACTOR_CMD_SET_AMMO_COUNT = 0x76,                    // mv->ammo_count = a[0]
-    ACTOR_CMD_SET_AIM_FIXED_POINT = 0x77,               // gAimFixedPoint = a[0..2]
-    ACTOR_CMD_SET_MATRIX_PHYSICS = 0x79,                // mv->matrix_physics = a[0] != 0
-    ACTOR_CMD_LIFT_OBJECT = 0x7A,                       // lifts object a[0]: lifting = its slot + 100, actor_attachToHost
-    ACTOR_CMD_SET_TOUCH_RADIUS_SCALE = 0x7B,            // mv->touchRadiusScale = a[0]
-    ACTOR_CMD_SET_ARRIVE_RANGE = 0x7C,                  // arriveRange = a[0]
-    ACTOR_CMD_SET_RADAR_COLOR = 0x7D,                   // radarColor = a[0] + 1
-    ACTOR_CMD_SET_DEFAULT_CONTEXT = 0x7E,               // mv->defaultContext = a[0]
-    ACTOR_CMD_SET_SPAWN_FLAGS = 0x7F,                   // listpos_ptr->flags = a[0] (the spawn record)
-    ACTOR_CMD_RESPAWN_IN_PLACE = 0x80,                  // actor_respawnInPlace(a[0], a[1], a[2] / 100)
-    ACTOR_CMD_SET_TOUCHING_CHAR = 0x81,                 // touching_char = a[0]
-    ACTOR_CMD_RESPAWN = 0x82,                           // actor_respawn, with gMatchFlags cleared around it
-    ACTOR_CMD_SET_STUN_END_SCRIPT = 0x83,               // stunEndScript = a[0]
-    ACTOR_CMD_SET_TRANSPORT = 0x84,                     // mv->transport = a[0]
-    ACTOR_CMD_FINISH_DEATH = 0x85,                      // actor_finishDeath
-    ACTOR_CMD_SET_SIGHT_RANGE = 0x86,                   // sightRange = a[0]
-    ACTOR_CMD_KILL_CAUSE_15 = 0x87,                     // actor_kill(cause 15)
-    ACTOR_CMD_KILL_CAUSE_9 = 0x88,                      // actor_kill(cause 9)
-    ACTOR_CMD_SET_ALERT_COOLDOWN = 0x89,                // alertCooldown = a[0]
-    ACTOR_CMD_SET_FOG = 0x8A,                           // fogMode, fogLevel, fogRate, fogColor, fogFade = a[0..4]
-    ACTOR_CMD_START_VIEW_FADE = 0x8B,                   // screen_startViewFade(a[0..4]) of this player's view
-    ACTOR_CMD_SET_WEAPON_STATUS = 0x8C,                 // mv->weapon_status = a[0]
-    ACTOR_CMD_REMOVE_OWNED_DRAWTYPE_5 = 0x8D,           // removes the actors this one owns that have drawtype 5
-    ACTOR_CMD_SET_FLOOR_Y = 0x8E                        // floorY = a[0]
+    ACTOR_CMD_CHANGE_TASK_ATTRIB = 0x01,         // a[0] != 0 sets, else clears, the bits a[1] of task_attrib
+    ACTOR_CMD_SET_TASK_ATTRIB_BIT_3,             // 0x02: task_attrib |= 8
+    ACTOR_CMD_CLEAR_TASK_ATTRIB_BIT_3,           // 0x03: task_attrib &= ~8
+    ACTOR_CMD_SET_TASK_ATTRIB_BIT_4,             // 0x04: task_attrib |= 0x10 (actor_applyTaskAttrib clears it)
+    ACTOR_CMD_SET_TASK_ATTRIB_BIT_0,             // 0x05: task_attrib |= 1
+    ACTOR_CMD_SET_TASK_ATTRIB_BIT_2_CLEAR_BIT_0, // 0x06: task_attrib |= 4, then &= ~1
+    ACTOR_CMD_DROP_LIFTED_OBJECT,                // 0x07: actor_dropLiftedObject
+    ACTOR_CMD_SET_POSITION,                      // 0x08: xpos, ypos, zpos = a[0..2]; 0x7FFFFFFF keeps that coordinate
+    ACTOR_CMD_SET_POSITION_TO_NODE,              // 0x09: the position of path node a[0] (mp_findNodeById), if found
+    ACTOR_CMD_CLEAR_TASK_ATTRIB_BIT_2,           // 0x0A: task_attrib &= ~4
+    ACTOR_CMD_SET_CARRIED,                       // 0x0B: carried = a[0]
+    ACTOR_CMD_SET_SPEED,                         // 0x0C: speed = a[0] (16.16)
+    ACTOR_CMD_0D,                                // 0x0D: the case of 0x0C
+    ACTOR_CMD_SET_Y_SPEED,                       // 0x0E: yspd = a[0] (16.16)
+    ACTOR_CMD_SET_GRAVITY,                       // 0x0F: ygrav = a[0] (16.16)
+    ACTOR_CMD_SET_ANGLE_DEGREES,                 // 0x10: angle = langle = a[0] (16.16 degrees) as a binary angle, - 0x4000
+    ACTOR_CMD_SET_ANGLE,                         // 0x11: angle = langle = a[0] / 256
+    ACTOR_CMD_SET_FANGLE,                        // 0x12: fangle = a[0] / 256
+    ACTOR_CMD_SET_IMMUNE,                        // 0x13: imune = a[0]
+    ACTOR_CMD_SWITCH_SCRIPT,                     // 0x14: intelwalk = a[0] and restarts that script (scriptCmd, scriptTimer = 0)
+    ACTOR_CMD_SET_VTILT,                         // 0x15: vtilt = a[0] (16.16)
+    ACTOR_CMD_SET_SPEEDUP,                       // 0x16: speedup = a[0] (16.16)
+    ACTOR_CMD_SET_TRAIL,                         // 0x17: a[0] != 0: trail_getActorEmitter; else trail_destroyAllEmitters (all of them)
+    ACTOR_CMD_SET_INTEL_ACCEL,                   // 0x18: intel_accel = a[0]
+    ACTOR_CMD_SET_TARGET,                        // 0x19: targetIndex = a[0] when < 0, else the slot of object a[0]
+    ACTOR_CMD_SET_WIDEN_AMOUNT,                  // 0x1A: widenAmount = a[0]
+    ACTOR_CMD_CHANGE_HIDDEN_BONES,               // 0x1B: a[0] == 1 sets, else clears, the bits a[1] of hiddenBones
+    ACTOR_CMD_SCALE_TO,                          // 0x1C: targetScaleXz, targetScaleY, scaleStep = a[0..2] (16.16)
+    ACTOR_CMD_SET_NORUN_NOJUMP,                  // 0x1D: norun = nojump = count5 = 0xFF when a[0] != 0, else 0
+    ACTOR_CMD_CHANGE_ACTIVE_FLAGS_BIT_7,         // 0x1E: a[0] != 0 sets, else clears, activeFlags bit 0x80
+    ACTOR_CMD_SET_PLAYER_SPAWN_INDEX,            // 0x1F: player_setSpawnIndex(a[0] & 0xFFF)
+    ACTOR_CMD_SET_ENERGY,                        // 0x20: energy = a[0]; with 4 words also gHudBlockCount = gHudBlockTarget
+    ACTOR_CMD_SET_PLAYER_STAT,                   // 0x21: player_setStat(objId, a[0], a[1])
+    ACTOR_CMD_SET_TASK_FLOATS,                   // 0x22: taskFloat[j] = a[j] (16.16) for each argument, unless 0x78000000
+    ACTOR_CMD_SET_TASKINTS,                      // 0x23: taskint[j] = a[j] for each argument, unless 0x7FFFFFFF
+    ACTOR_CMD_SET_PISSED_STATE,                  // 0x24: a[0] 0 sober, 1 pissed_up, 2 pissed_up and pissed_hangover (query 0xAF)
+    ACTOR_CMD_SET_PISSED_UP,                     // 0x25: mv->pissed_up = a[0], mv->pissed_walk = 0xA6
+    ACTOR_CMD_LOCK_CONTEXT_A,                    // 0x26: text_lockObjectText(objId, 0, a[0], 0)
+    ACTOR_CMD_LOCK_CONTEXT_B,                    // 0x27: text_lockObjectText(objId, 1, a[0], 0); 3 words and a[0] == 0: CONTEXT_B_NONE
+    ACTOR_CMD_SET_CONTEXT_Z,                     // 0x28: mv->context_z = a[0]
+    ACTOR_CMD_SET_SCRIPT_VAR,                    // 0x29: scriptVar = a[0]
+    ACTOR_CMD_HIT,                               // 0x2A: actor_hitScripted(a[0], a[1], no source)
+    ACTOR_CMD_HIT_FROM,                          // 0x2B: actor_hitScripted(a[0], a[1], source slot a[2])
+#if VERSION >= VERSION_US
+    ACTOR_CMD_RUN_ATTACK_AT,                     // 0x2C: actor_runAttackAt(a[1], a[2], a[3], a[0], a[4], a[5])
+#endif
+    ACTOR_CMD_SET_WAYPOINT,                      // 0x2D: waypoint = a[0]
+    ACTOR_CMD_SET_PAD_BUTTONS,                   // 0x2E: gButtonsPressed[a[0]] = gPadTable[a[0]]->button = a[1]
+    ACTOR_CMD_COMMAND_OWNED_OBJECT,              // 0x2F: owned object a[0], sub-op a[1]: 0 scale (of this actor), 1 anim, 2 script a[2]
+    ACTOR_CMD_SET_STUNNED,                       // 0x30: stunned = a[0]
+    ACTOR_CMD_SET_HIT_ROUTE,                     // 0x31: intelhitroute = a[0]
+    ACTOR_CMD_SET_LAST_ATTACKER,                 // 0x32: lastAttacker = a[0]
+    ACTOR_CMD_SET_SCRIPT_SPEEDUP,                // 0x33: gScriptSpeedups[a[0]] = a[1] (16.16)
+    ACTOR_CMD_PLACE_NEAR_CAMERA,                 // 0x34: 1800 ahead of the camera eye, +-400 random, kept in box a[0..3], y floor + a[4]
+    ACTOR_CMD_START_SCRIPT,                      // 0x35: runs script a[0] from its start; intelwalk stays (compare 0x14)
+    ACTOR_CMD_CHANGE_WATER_ATTRIBS,              // 0x36: a[0] != 0 sets, else clears, the bits a[1] of mv->water_attribs
+    ACTOR_CMD_SET_FAMILY,                        // 0x37: family = a[0]
+    ACTOR_CMD_SET_INTELWALK,                     // 0x38: intelwalk = a[0], no restart
+    ACTOR_CMD_SET_WAYPOINT_STEP,                 // 0x39: waypointStep = a[0]
+    ACTOR_CMD_SET_SCALE,                         // 0x3A: actor_setScale(a[0], a[0]) (16.16)
+    ACTOR_CMD_ADD_WALK_ATTRIB,                   // 0x3B: mv->walk_attrib |= a[0]; with 4 words mv->lockAngle = a[1]
+    ACTOR_CMD_SET_INJURED,                       // 0x3C: mv->injured = a[0] != 0
+    ACTOR_CMD_SET_PART_VISIBILITY,               // 0x3D: a[0] 0: show only the parts a[1] (and part 0); 1: show a[1]; else hide a[1]
+    ACTOR_CMD_BREAK_INTO_PARTS,                  // 0x3E: model_breakIntoParts(a[0], a[1])
+    ACTOR_CMD_SET_NOJUMP,                        // 0x3F: nojump = a[0]
+    ACTOR_CMD_CHANGE_NOSHOVE,                    // 0x40: a[0] != 0 sets, else clears, the bits a[1] of noshove
+    ACTOR_CMD_SET_FALL_START_Y,                  // 0x41: fallStartY = a[0]
+    ACTOR_CMD_SET_ANIM_SPEED,                    // 0x42: intel_animspd = a[0] >> 8, animSpeedFrac = a[0] & 0xFF
+    ACTOR_CMD_SET_WAYPOINT_POS,                  // 0x43: gSpawnPaths[listpos][a[0] + 1] = (a[1], a[2], a[3])
+    ACTOR_CMD_SET_WAYPOINT_TO_NODE,              // 0x44: gSpawnPaths[listpos][a[0] + 1] = the position of path node a[1]
+    ACTOR_CMD_SET_INST_CONTEXT,                  // 0x45: mv->inst_context = a[0]
+    ACTOR_CMD_SET_NEAR_SCRIPT,                   // 0x46: nearScript, nearRange, nearCone = a[0..2]
+    ACTOR_CMD_SET_IND_CNT,                       // 0x47: mv->ind_cnt = a[0]
+    ACTOR_CMD_SET_DOING_HIT,                     // 0x48: doing_hit = a[0], doingHitTimer = a[1]
+    ACTOR_CMD_SET_FORCED_LOD,                    // 0x49: forced_lod = a[0]
+    ACTOR_CMD_SET_DEFAULT_EXPRESSION,            // 0x4A: face_setDefaultExpression(a[0])
+    ACTOR_CMD_CREATE_PART_SET,                   // 0x4B: collision_createPartSet(a[0])
+    ACTOR_CMD_REMOVE_PART_SET,                   // 0x4C: collision_removePartSet(a[0])
+    ACTOR_CMD_SET_ATTACHMENT_HOOK_STATE,         // 0x4D: attach_find(a[0], a[1])->hookState = a[2]
+    ACTOR_CMD_ATTACH_TO_OBJECT,                  // 0x4E: attach_char = slot of object a[0] + 1, basemtx = a[1]
+    ACTOR_CMD_SET_UNIQUE_ID,                     // 0x4F: unique_id = a[0]
+    ACTOR_CMD_SET_CULL_MASK,                     // 0x50: cullMask = (cullMask & ~a[1]) | a[0]
+    ACTOR_CMD_SET_CHASED,                        // 0x51: mv->chased = a[0]
+    ACTOR_CMD_52,                                // 0x52: an empty case
+    ACTOR_CMD_SET_NORUN,                         // 0x53: norun = a[0]
+    ACTOR_CMD_RUN_FADE_COMMAND,                  // 0x54: actor_fadeCommand: 3 words (1, a[0]), else (2, a[0], a[1])
+    ACTOR_CMD_PRESS_B_BUTTON,                    // 0x55: B_BUTTON pressed and held on this actor's own pad (index < 4)
+    ACTOR_CMD_SET_ATTACH_CHAR,                   // 0x56: attach_char = a[0]
+    ACTOR_CMD_SET_SCRIPT_TIMER,                  // 0x57: scriptTimer = a[0]
+    ACTOR_CMD_58,                                // 0x58: unk140 = a[0] (written, never read)
+    ACTOR_CMD_SET_VISIBLE_WITH,                  // 0x59: visibleWith[a[1]] = a[0]
+    ACTOR_CMD_RESPAWN_AT_SPAWN_POINT,            // 0x5A: player_respawnAt(-1)
+    ACTOR_CMD_SET_PATH_GOAL,                     // 0x5B: pathGoal = path node a[0] (0xFF when a[0] < 0)
+    ACTOR_CMD_SET_PATH_NODE,                     // 0x5C: pathNode = path node a[0] (0xFF when a[0] < 0)
+    ACTOR_CMD_SET_PATH_AVOID,                    // 0x5D: pathAvoid = path node a[0] (0xFF when a[0] < 0)
+    ACTOR_CMD_5E,                                // 0x5E: an empty case
+    ACTOR_CMD_LIMIT_STICK_SPEED,                 // 0x5F: stickspeed = a[0] if a[0] is lower
+    ACTOR_CMD_SET_PATH_GOAL_AND_SCRIPT,          // 0x60: pathGoal = node a[0], pathNode = 0xFF, clears 0x800; runs script a[1]
+    ACTOR_CMD_PRESS_BUTTONS,                     // 0x61: mv->pressedButtons = a[0] (-1: 0x8000); some values also hold mv->buttons
+    ACTOR_CMD_ADD_SCORE,                         // 0x62: player stat 10 (score += a[0]); gSavedScore = the score
+    ACTOR_CMD_SET_SCORE,                         // 0x63: player stat 9 (score = a[0]); gSavedScore = the score
+    ACTOR_CMD_SET_LIVES,                         // 0x64: player stat 2 (lives = a[0]; 0x33 in single player with D_800E9D00 & 0x200)
+    ACTOR_CMD_ADD_LIVES,                         // 0x65: player stat 3 (lives += a[0], at most 100)
+    ACTOR_CMD_SET_TEXT_ANCHOR,                   // 0x66: text_setAnchor(a[0]): the next queued text is drawn above the actor
+    ACTOR_CMD_SET_TEXT_QUADRANT,                 // 0x67: in split screen: text_setPosition of quadrant a[0] (2 x 2)
+    ACTOR_CMD_SET_CULL_DISTANCE,                 // 0x68: cullDistance = a[0]
+    ACTOR_CMD_ADD_IDLE_REQUEST,                  // 0x69: gIdleRequestFlags |= a[0]
+    ACTOR_CMD_SET_HIDDEN,                        // 0x6A: a[0] != 0 sets, else clears, unk101 bit 0: culled in every view (script_setHidden)
+#if VERSION >= VERSION_US
+    ACTOR_CMD_6B,                                // 0x6B: a[0] == 1 sets, else clears, the bits a[1] of unk101
+#endif
+    ACTOR_CMD_EQUIP_WEAPON,                      // 0x6C: a[0] 9: actor_equipContext9Weapon, 0x3B: actor_equipContext3BWeapon; else nothing
+    ACTOR_CMD_UNEQUIP_WEAPON,                    // 0x6D: a[0] 9: actor_unequipContext9Weapon; else nothing
+    ACTOR_CMD_SET_EYE_CODE,                      // 0x6E: eyeCode[a[0]] = a[1] + 10
+    ACTOR_CMD_SET_SWAP_TEXTURE,                  // 0x6F: swapTexture[a[0]] = a[1]
+    ACTOR_CMD_CHANGE_TANK_FLAGS,                 // 0x70: a[1] != 0 sets, else clears, the bits a[0] of mv->tankFlags (the order of 0x01, 0x36, 0x40 reversed)
+    ACTOR_CMD_PLACE_RANDOMLY_AROUND,             // 0x71: around (a[0], a[1]) at a random distance a[2]..a[3] and angle a[4]..a[5]
+    ACTOR_CMD_SET_TARGET_INDEX,                  // 0x72: targetIndex (mv's when there is one) = a[0], a raw slot (compare 0x19)
+    ACTOR_CMD_SET_TYPE,                          // 0x73: type = a[0] (enum ActorType)
+    ACTOR_CMD_SET_PROP,                          // 0x74: mv->prop = a[0]
+    ACTOR_CMD_75,                                // 0x75: a[0] != 0 sets, else clears, the bits a[1] of unk2F8
+    ACTOR_CMD_SET_AMMO_COUNT,                    // 0x76: mv->ammo_count = a[0]
+    ACTOR_CMD_SET_AIM_FIXED_POINT,               // 0x77: gAimFixedPoint = a[0..2]
+    ACTOR_CMD_78,                                // 0x78: a switch on a[0] with six unrelated actions
+    ACTOR_CMD_SET_MATRIX_PHYSICS,                // 0x79: mv->matrix_physics = a[0] != 0
+    ACTOR_CMD_LIFT_OBJECT,                       // 0x7A: lifts object a[0]: lifting = its slot + 100, actor_attachToHost
+    ACTOR_CMD_SET_TOUCH_RADIUS_SCALE,            // 0x7B: mv->touchRadiusScale = a[0]
+    ACTOR_CMD_SET_ARRIVE_RANGE,                  // 0x7C: arriveRange = a[0]
+    ACTOR_CMD_SET_RADAR_COLOR,                   // 0x7D: radarColor = a[0] + 1
+    ACTOR_CMD_SET_DEFAULT_CONTEXT,               // 0x7E: mv->defaultContext = a[0]
+    ACTOR_CMD_SET_SPAWN_FLAGS,                   // 0x7F: listpos_ptr->flags = a[0] (the spawn record)
+    ACTOR_CMD_RESPAWN_IN_PLACE,                  // 0x80: actor_respawnInPlace(a[0], a[1], a[2] / 100)
+    ACTOR_CMD_SET_TOUCHING_CHAR,                 // 0x81: touching_char = a[0]
+    ACTOR_CMD_RESPAWN,                           // 0x82: actor_respawn, with gMatchFlags cleared around it
+    ACTOR_CMD_SET_STUN_END_SCRIPT,               // 0x83: stunEndScript = a[0]
+    ACTOR_CMD_SET_TRANSPORT,                     // 0x84: mv->transport = a[0]
+    ACTOR_CMD_FINISH_DEATH,                      // 0x85: actor_finishDeath
+    ACTOR_CMD_SET_SIGHT_RANGE,                   // 0x86: sightRange = a[0]
+    ACTOR_CMD_KILL_CAUSE_15,                     // 0x87: actor_kill(cause 15)
+#if VERSION >= VERSION_US
+    ACTOR_CMD_KILL_CAUSE_9,                      // 0x88: actor_kill(cause 9)
+#endif
+    ACTOR_CMD_SET_ALERT_COOLDOWN,                // 0x89: alertCooldown = a[0]
+    ACTOR_CMD_SET_FOG,                           // 0x8A: fogMode, fogLevel, fogRate, fogColor, fogFade = a[0..4]
+#if VERSION >= VERSION_US
+    ACTOR_CMD_START_VIEW_FADE,                   // 0x8B: screen_startViewFade(a[0..4]) of this player's view
+#endif
+    ACTOR_CMD_SET_WEAPON_STATUS,                 // 0x8C: mv->weapon_status = a[0]
+#if VERSION >= VERSION_US
+    ACTOR_CMD_REMOVE_OWNED_DRAWTYPE_5,           // 0x8D: removes the actors this one owns that have drawtype 5
+    ACTOR_CMD_SET_FLOOR_Y,                       // 0x8E: floorY = a[0]
+#endif
+    ACTOR_CMD_END                                // one past the last command (the range of the switch of script_actorCommand)
 };
 
 /*
  * The opcodes of the script queries of class 2 (script_actorQuery). They continue the numbering of the commands.
  * Queries 0x99, 0x9C, 0xBD, 0xCD, 0xCE and 0xE7 do not check that the object a[0] exists. 0xC7 returns 0x800,
- * not 1, when it is true. These stay numbers, because the field has no name or the result has no clear meaning:
- * 0xA2 (mv->unk57), 0xD3 (groups context_b values into 0-3), 0xD9 and 0xF3 (one body, unkA9 == 2) and 0xF2. 0xF2
- * returns movement_obj[lifting].listpos | 0x2000, but lifting is slot + 100, so it reads past the slot it means
- * (an original bug).
+ * not 1, when it is true. These have neutral names (ACTOR_QUERY_<US value>), because the field has no name or
+ * the result has no clear meaning: 0xA2 (mv->unk57), 0xD3 (groups context_b values into 0-3), 0xD9 and 0xF3 (one
+ * body, unkA9 == 2) and 0xF2. 0xF2 returns movement_obj[lifting].listpos | 0x2000, but lifting is slot + 100, so it
+ * reads past the slot it means (an original bug).
+ * The values follow from the order; the numbers in the comments are US's. Debug has 6 commands fewer (enum
+ * ActorCmd), so the jump table of its script_actorQuery starts at 0x8B and each query is 6 lower; it has no 0xF1,
+ * 0xF2 and 0xF3.
  */
 enum ActorQuery {
-    ACTOR_QUERY_INTELWALK = 0x91,                 // intelwalk
-    ACTOR_QUERY_SCRIPT_TIMER = 0x92,              // scriptTimer
-    ACTOR_QUERY_ENERGY = 0x93,                    // energy
-    ACTOR_QUERY_IS_CARRIED = 0x94,                // carried != 0
-    ACTOR_QUERY_IS_LIFTING = 0x95,                // whether it lifts object a[0]
-    ACTOR_QUERY_IS_IN_WATER = 0x96,               // inwater == 1
-    ACTOR_QUERY_POS_XZ = 0x97,                    // (xpos << 16) | (zpos & 0xFFFF)
-    ACTOR_QUERY_POS_Y = 0x98,                     // (s16)ypos
-    ACTOR_QUERY_IS_NEAR = 0x99,                   // XZ distance to object a[0] < a[1]
-    ACTOR_QUERY_DISTANCE = 0x9A,                  // XZ distance to object a[0], 32000 when it is missing
-    ACTOR_QUERY_DISTANCE_TO_POINT = 0x9B,         // XZ distance to (a[0], a[1])
-    ACTOR_QUERY_ANGLE_TO = 0x9C,                  // the angle to object a[0], 16.16 degrees
-    ACTOR_QUERY_ANGLE_TO_POINT = 0x9D,            // the angle to (a[0], a[1]), 16.16 degrees (its offset sign differs from 0x9C)
-    ACTOR_QUERY_IS_NEAR_POINT = 0x9E,             // XZ distance to (a[0], a[1]) < a[2]
-    ACTOR_QUERY_SPEEDUP = 0x9F,                   // speedup
-    ACTOR_QUERY_MOVE_MODE = 0xA0,                 // moveMode (enum MoveMode)
-    ACTOR_QUERY_NEAR_SCRIPT = 0xA1,               // nearScript
-    ACTOR_QUERY_TASK_ATTRIB_BIT_6 = 0xA3,         // task_attrib & 0x40
-    ACTOR_QUERY_LANGLE = 0xA4,                    // langle
-    ACTOR_QUERY_PLAYER_STAT = 0xA5,               // player_getStat(objId, a[0])
-    ACTOR_QUERY_HAS_FALLEN_150 = 0xA6,            // fallStartY - ypos > 150
-    ACTOR_QUERY_PLAYER_SPAWN_INDEX = 0xA7,        // player_getSpawnIndex | 0xD000
-    ACTOR_QUERY_IS_STUNNED = 0xA8,                // stunned != 0
-    ACTOR_QUERY_RT_CONTEXT_A = 0xA9,              // mv->rt_context_a
-    ACTOR_QUERY_RT_CONTEXT_B = 0xAA,              // mv->rt_context_b (no check of mv; compare 0xD4)
-    ACTOR_QUERY_RT_CONTEXT_Z = 0xAB,              // mv->rt_context_z
-    ACTOR_QUERY_FIND_ZONE = 0xAC,                 // the first of the zones a[...] that the actor is in, | 0x4000; 0 when none
-    ACTOR_QUERY_SCRIPT_VAR = 0xAD,                // scriptVar
-    ACTOR_QUERY_SPEED = 0xAE,                     // speed
-    ACTOR_QUERY_PISSED_STATE = 0xAF,              // 2 pissed_hangover, 1 pissed_up, else 0 (the states of command 0x24)
-    ACTOR_QUERY_IS_MISSING = 0xB0,                // actor_findOnPath finds no actor
-    ACTOR_QUERY_IS_MISSING_OR_FADING = 0xB1,      // no actor, or ACTOR_TYPE_FADING_OUT / ACTOR_TYPE_FROZEN_UNTIL_REMOVAL
-    ACTOR_QUERY_TASKINT = 0xB2,                   // taskint[a[0]]
-    ACTOR_QUERY_THETA = 0xB3,                     // theta (16.16)
-    ACTOR_QUERY_LAST_ATTACKER = 0xB4,             // lastAttacker (slot | 0x80)
-    ACTOR_QUERY_LAST_ATTACKER_TYPE = 0xB5,        // the type of the last attacker, 0xFFFF when none
-    ACTOR_QUERY_TAKE_LAST_ATTACKER = 0xB6,        // gLastAttackers[slot], and clears its bit 7 (fresh)
-    ACTOR_QUERY_FIND_SPAWN = 0xB7,                // collision_findSpawnById(objId)
-    ACTOR_QUERY_LOOK_YAW = 0xB8,                  // lookYaw
-    ACTOR_QUERY_PATH_POINT_XZ = 0xB9,             // gSpawnPaths[listpos][a[0]], (x << 16) | (z & 0xFFFF)
-    ACTOR_QUERY_PATH_POINT_Y = 0xBA,              // gSpawnPaths[listpos][a[0]].y
-    ACTOR_QUERY_ATTACHED_TO_SPAWN = 0xBB,         // the listpos of the object it is attached to, -1 when none
-    ACTOR_QUERY_LIFTING = 0xBC,                   // lifting (slot + 100, 0 = none)
-    ACTOR_QUERY_DISTANCE_UNCHECKED = 0xBD,        // as 0x9A, without the check of object a[0]
-    ACTOR_QUERY_Y_SPEED = 0xBE,                   // yspd
-    ACTOR_QUERY_SHAD = 0xBF,                      // shad (16.16)
-    ACTOR_QUERY_IND_CNT = 0xC0,                   // mv->ind_cnt
-    ACTOR_QUERY_TRANSPORT = 0xC1,                 // mv->transport
-    ACTOR_QUERY_UNIQUE_ID = 0xC2,                 // unique_id
-    ACTOR_QUERY_MVMT_CONTROL = 0xC3,              // mvmt_control
-    ACTOR_QUERY_TASK_ATTRIB = 0xC4,               // task_attrib
-    ACTOR_QUERY_NORUN = 0xC5,                     // norun
-    ACTOR_QUERY_SCORE = 0xC6,                     // player stat 6 (score); 0 for other actors
-    ACTOR_QUERY_IS_AT_PATH_GOAL = 0xC7,           // 1 without a goal, else task_attrib & 0x800 (the arrival bit)
-    ACTOR_QUERY_PATH_DISTANCE = 0xC8,             // pathDistance + the distance to pathNode, or the straight distance to the goal
-    ACTOR_QUERY_PATH_LAYER = 0xC9,                // path_getLayerAt(ypos)
-    ACTOR_QUERY_PATH_NODE_OR_NEAREST_NODE = 0xCA, // the id of pathNode, or of the nearest node when it is unset
-    ACTOR_QUERY_LINE_OF_SIGHT_DISTANCE = 0xCB,    // 3D distance to object a[0] when nothing blocks the ray, else 0
-    ACTOR_QUERY_FIND_NEUTRAL_ZONE_11 = 0xCC,      // the index of the ZONE_TYPE_NEUTRAL zone of subtype 11 here, -1 when none
-    ACTOR_QUERY_ANGLE_OFF_FACING = 0xCD,          // theta - the bearing to object a[0], -180..180 (a[1] == 1: absolute)
-    ACTOR_QUERY_PITCH_TO = 0xCE,                  // the pitch to object a[0], -180..180 (a[1] == 1: absolute)
-    ACTOR_QUERY_NEAREST_GOAL_NODE = 0xCF,         // the id of the nearest of the a[0] path nodes a[1..] (path_search), -1 when none
-    ACTOR_QUERY_DISTANCE_TO_NODE = 0xD0,          // XZ distance to path node a[0], 30000 without a position
-    ACTOR_QUERY_TAKE_RESPAWNED = 0xD1,            // unk22C & 0x100 (set by actor_respawn), and clears it
-    ACTOR_QUERY_TAKE_MOVED_TO_SPAWN = 0xD2,       // unk22C & 0x200 (set by player_moveToSpawn), and clears it
-    ACTOR_QUERY_RT_CONTEXT_B_CHECKED = 0xD4,      // mv->rt_context_b, 0 without mv
-    ACTOR_QUERY_IS_FREE_FOR_ALL = 0xD5,           // save_isFreeForAll()
-    ACTOR_QUERY_IS_MATCH_OVER = 0xD6,             // save_checkMatchOver()
-    ACTOR_QUERY_HAS_FALLEN_600_NO_WATER = 0xD7,   // fallStartY - ypos > 600 and no water (waterHeight == -10000)
-    ACTOR_QUERY_IN_WATER = 0xD8,                  // inwater (compare 0x96)
-    ACTOR_QUERY_FLOOR_Y = 0xDA,                   // floorY
-    ACTOR_QUERY_PATH_NODE_OR_GOAL_ID = 0xDB,      // a[0] == 1: the id of pathNode, else of pathGoal; 0xFF when unset
-    ACTOR_QUERY_BEING_SNIPED_CHAR = 0xDC,         // mv->being_s_char | 0x80 while mv->being_sniped, else 0
-    ACTOR_QUERY_DOOR_WALK_TIME = 0xDD,            // mv->door_walkf_time, 0 without mv
-    ACTOR_QUERY_SLOT = 0xDE,                      // the movement_obj slot
-    ACTOR_QUERY_AMMO_COUNT = 0xDF,                // mv->ammo_count, 0 without mv
-    ACTOR_QUERY_SCALE_Y = 0xE0,                   // scale_y (16.16)
-    ACTOR_QUERY_IMMUNE = 0xE1,                    // imune
-    ACTOR_QUERY_MATRIX_PHYSICS = 0xE2,            // mv->matrix_physics
-    ACTOR_QUERY_LAST_DEATH_KIND = 0xE3,           // gLastDeathKind
-    ACTOR_QUERY_RESPAWN_PENDING = 0xE4,           // gRespawnPending
-    ACTOR_QUERY_TOUCHING_CHAR = 0xE5,             // touching_char (slot + 1)
-    ACTOR_QUERY_TAKE_TOUCHED_BY_MODEL = 0xE6,     // clears touching_char and returns whether the toucher's model is a[0]
-    ACTOR_QUERY_NEAREST_PATH_POINT = 0xE7,        // the gSpawnPaths point nearest object a[0] (a[1] min, a[2] max), -1 when none
-    ACTOR_QUERY_ANIMSEQ = 0xE8,                   // animseq
-    ACTOR_QUERY_LAND_FLOOR = 0xE9,                // mv->land_floor
-    ACTOR_QUERY_ATTACHMENT_HOOK_STATE = 0xEA,     // attach_find(a[0], a[1])->hookState, 0 when none (command 0x4D)
-    ACTOR_QUERY_POS_CLAMPED_TO_CIRCLE = 0xEB,     // the position clamped into circle (a[0], a[1]) radius a[2], packed XZ
-    ACTOR_QUERY_LADDER = 0xEC,                    // mv->ladder
-    ACTOR_QUERY_PAD_BUTTONS = 0xED,               // gButtonsPressed[objId]
-    ACTOR_QUERY_POS_BEHIND = 0xEE,                // the point a[0] behind the actor (langle + 0x8000), packed XZ
-    ACTOR_QUERY_TYPE = 0xEF,                      // type (enum ActorType)
-    ACTOR_QUERY_TEAM_RANK = 0xF0,                 // gPlayerRanks[team]
-    ACTOR_QUERY_IS_CULLED_FOR_ALL = 0xF1          // (cullMask & 0xF) == 0xF: culled in every player's view
+#if VERSION >= VERSION_US
+    ACTOR_QUERY_INTELWALK = 0x91,          // intelwalk
+#else
+    ACTOR_QUERY_INTELWALK = 0x8B,          // debug: 6 commands fewer before the queries
+#endif
+    ACTOR_QUERY_SCRIPT_TIMER,              // 0x92: scriptTimer
+    ACTOR_QUERY_ENERGY,                    // 0x93: energy
+    ACTOR_QUERY_IS_CARRIED,                // 0x94: carried != 0
+    ACTOR_QUERY_IS_LIFTING,                // 0x95: whether it lifts object a[0]
+    ACTOR_QUERY_IS_IN_WATER,               // 0x96: inwater == 1
+    ACTOR_QUERY_POS_XZ,                    // 0x97: (xpos << 16) | (zpos & 0xFFFF)
+    ACTOR_QUERY_POS_Y,                     // 0x98: (s16)ypos
+    ACTOR_QUERY_IS_NEAR,                   // 0x99: XZ distance to object a[0] < a[1]
+    ACTOR_QUERY_DISTANCE,                  // 0x9A: XZ distance to object a[0], 32000 when it is missing
+    ACTOR_QUERY_DISTANCE_TO_POINT,         // 0x9B: XZ distance to (a[0], a[1])
+    ACTOR_QUERY_ANGLE_TO,                  // 0x9C: the angle to object a[0], 16.16 degrees
+    ACTOR_QUERY_ANGLE_TO_POINT,            // 0x9D: the angle to (a[0], a[1]), 16.16 degrees (its offset sign differs from 0x9C)
+    ACTOR_QUERY_IS_NEAR_POINT,             // 0x9E: XZ distance to (a[0], a[1]) < a[2]
+    ACTOR_QUERY_SPEEDUP,                   // 0x9F: speedup
+    ACTOR_QUERY_MOVE_MODE,                 // 0xA0: moveMode (enum MoveMode)
+    ACTOR_QUERY_NEAR_SCRIPT,               // 0xA1: nearScript
+    ACTOR_QUERY_A2,                        // 0xA2: mv->unk57
+    ACTOR_QUERY_TASK_ATTRIB_BIT_6,         // 0xA3: task_attrib & 0x40
+    ACTOR_QUERY_LANGLE,                    // 0xA4: langle
+    ACTOR_QUERY_PLAYER_STAT,               // 0xA5: player_getStat(objId, a[0])
+    ACTOR_QUERY_HAS_FALLEN_150,            // 0xA6: fallStartY - ypos > 150
+    ACTOR_QUERY_PLAYER_SPAWN_INDEX,        // 0xA7: player_getSpawnIndex | 0xD000
+    ACTOR_QUERY_IS_STUNNED,                // 0xA8: stunned != 0
+    ACTOR_QUERY_RT_CONTEXT_A,              // 0xA9: mv->rt_context_a
+    ACTOR_QUERY_RT_CONTEXT_B,              // 0xAA: mv->rt_context_b (no check of mv; compare 0xD4)
+    ACTOR_QUERY_RT_CONTEXT_Z,              // 0xAB: mv->rt_context_z
+    ACTOR_QUERY_FIND_ZONE,                 // 0xAC: the first of the zones a[...] that the actor is in, | 0x4000; 0 when none
+    ACTOR_QUERY_SCRIPT_VAR,                // 0xAD: scriptVar
+    ACTOR_QUERY_SPEED,                     // 0xAE: speed
+    ACTOR_QUERY_PISSED_STATE,              // 0xAF: 2 pissed_hangover, 1 pissed_up, else 0 (the states of command 0x24)
+    ACTOR_QUERY_IS_MISSING,                // 0xB0: actor_findOnPath finds no actor
+    ACTOR_QUERY_IS_MISSING_OR_FADING,      // 0xB1: no actor, or ACTOR_TYPE_FADING_OUT / ACTOR_TYPE_FROZEN_UNTIL_REMOVAL
+    ACTOR_QUERY_TASKINT,                   // 0xB2: taskint[a[0]]
+    ACTOR_QUERY_THETA,                     // 0xB3: theta (16.16)
+    ACTOR_QUERY_LAST_ATTACKER,             // 0xB4: lastAttacker (slot | 0x80)
+    ACTOR_QUERY_LAST_ATTACKER_TYPE,        // 0xB5: the type of the last attacker, 0xFFFF when none
+    ACTOR_QUERY_TAKE_LAST_ATTACKER,        // 0xB6: gLastAttackers[slot], and clears its bit 7 (fresh)
+    ACTOR_QUERY_FIND_SPAWN,                // 0xB7: collision_findSpawnById(objId)
+    ACTOR_QUERY_LOOK_YAW,                  // 0xB8: lookYaw
+    ACTOR_QUERY_PATH_POINT_XZ,             // 0xB9: gSpawnPaths[listpos][a[0]], (x << 16) | (z & 0xFFFF)
+    ACTOR_QUERY_PATH_POINT_Y,              // 0xBA: gSpawnPaths[listpos][a[0]].y
+    ACTOR_QUERY_ATTACHED_TO_SPAWN,         // 0xBB: the listpos of the object it is attached to, -1 when none
+    ACTOR_QUERY_LIFTING,                   // 0xBC: lifting (slot + 100, 0 = none)
+    ACTOR_QUERY_DISTANCE_UNCHECKED,        // 0xBD: as 0x9A, without the check of object a[0]
+    ACTOR_QUERY_Y_SPEED,                   // 0xBE: yspd
+    ACTOR_QUERY_SHAD,                      // 0xBF: shad (16.16)
+    ACTOR_QUERY_IND_CNT,                   // 0xC0: mv->ind_cnt
+    ACTOR_QUERY_TRANSPORT,                 // 0xC1: mv->transport
+    ACTOR_QUERY_UNIQUE_ID,                 // 0xC2: unique_id
+    ACTOR_QUERY_MVMT_CONTROL,              // 0xC3: mvmt_control
+    ACTOR_QUERY_TASK_ATTRIB,               // 0xC4: task_attrib
+    ACTOR_QUERY_NORUN,                     // 0xC5: norun
+    ACTOR_QUERY_SCORE,                     // 0xC6: player stat 6 (score); 0 for other actors
+    ACTOR_QUERY_IS_AT_PATH_GOAL,           // 0xC7: 1 without a goal, else task_attrib & 0x800 (the arrival bit)
+    ACTOR_QUERY_PATH_DISTANCE,             // 0xC8: pathDistance + the distance to pathNode, or the straight distance to the goal
+    ACTOR_QUERY_PATH_LAYER,                // 0xC9: path_getLayerAt(ypos)
+    ACTOR_QUERY_PATH_NODE_OR_NEAREST_NODE, // 0xCA: the id of pathNode, or of the nearest node when it is unset
+    ACTOR_QUERY_LINE_OF_SIGHT_DISTANCE,    // 0xCB: 3D distance to object a[0] when nothing blocks the ray, else 0
+    ACTOR_QUERY_FIND_NEUTRAL_ZONE_11,      // 0xCC: the index of the ZONE_TYPE_NEUTRAL zone of subtype 11 here, -1 when none
+    ACTOR_QUERY_ANGLE_OFF_FACING,          // 0xCD: theta - the bearing to object a[0], -180..180 (a[1] == 1: absolute)
+    ACTOR_QUERY_PITCH_TO,                  // 0xCE: the pitch to object a[0], -180..180 (a[1] == 1: absolute)
+    ACTOR_QUERY_NEAREST_GOAL_NODE,         // 0xCF: the id of the nearest of the a[0] path nodes a[1..] (path_search), -1 when none
+    ACTOR_QUERY_DISTANCE_TO_NODE,          // 0xD0: XZ distance to path node a[0], 30000 without a position
+    ACTOR_QUERY_TAKE_RESPAWNED,            // 0xD1: unk22C & 0x100 (set by actor_respawn), and clears it
+    ACTOR_QUERY_TAKE_MOVED_TO_SPAWN,       // 0xD2: unk22C & 0x200 (set by player_moveToSpawn), and clears it
+    ACTOR_QUERY_D3,                        // 0xD3: groups context_b values into 0-3
+    ACTOR_QUERY_RT_CONTEXT_B_CHECKED,      // 0xD4: mv->rt_context_b, 0 without mv
+    ACTOR_QUERY_IS_FREE_FOR_ALL,           // 0xD5: save_isFreeForAll()
+    ACTOR_QUERY_IS_MATCH_OVER,             // 0xD6: save_checkMatchOver()
+    ACTOR_QUERY_HAS_FALLEN_600_NO_WATER,   // 0xD7: fallStartY - ypos > 600 and no water (waterHeight == -10000)
+    ACTOR_QUERY_IN_WATER,                  // 0xD8: inwater (compare 0x96)
+    ACTOR_QUERY_D9,                        // 0xD9: unkA9 == 2 (the body of 0xF3)
+    ACTOR_QUERY_FLOOR_Y,                   // 0xDA: floorY
+    ACTOR_QUERY_PATH_NODE_OR_GOAL_ID,      // 0xDB: a[0] == 1: the id of pathNode, else of pathGoal; 0xFF when unset
+    ACTOR_QUERY_BEING_SNIPED_CHAR,         // 0xDC: mv->being_s_char | 0x80 while mv->being_sniped, else 0
+    ACTOR_QUERY_DOOR_WALK_TIME,            // 0xDD: mv->door_walkf_time, 0 without mv
+    ACTOR_QUERY_SLOT,                      // 0xDE: the movement_obj slot
+    ACTOR_QUERY_AMMO_COUNT,                // 0xDF: mv->ammo_count, 0 without mv
+    ACTOR_QUERY_SCALE_Y,                   // 0xE0: scale_y (16.16)
+    ACTOR_QUERY_IMMUNE,                    // 0xE1: imune
+    ACTOR_QUERY_MATRIX_PHYSICS,            // 0xE2: mv->matrix_physics
+    ACTOR_QUERY_LAST_DEATH_KIND,           // 0xE3: gLastDeathKind
+    ACTOR_QUERY_RESPAWN_PENDING,           // 0xE4: gRespawnPending
+    ACTOR_QUERY_TOUCHING_CHAR,             // 0xE5: touching_char (slot + 1)
+    ACTOR_QUERY_TAKE_TOUCHED_BY_MODEL,     // 0xE6: clears touching_char and returns whether the toucher's model is a[0]
+    ACTOR_QUERY_NEAREST_PATH_POINT,        // 0xE7: the gSpawnPaths point nearest object a[0] (a[1] min, a[2] max), -1 when none
+    ACTOR_QUERY_ANIMSEQ,                   // 0xE8: animseq
+    ACTOR_QUERY_LAND_FLOOR,                // 0xE9: mv->land_floor
+    ACTOR_QUERY_ATTACHMENT_HOOK_STATE,     // 0xEA: attach_find(a[0], a[1])->hookState, 0 when none (command 0x4D)
+    ACTOR_QUERY_POS_CLAMPED_TO_CIRCLE,     // 0xEB: the position clamped into circle (a[0], a[1]) radius a[2], packed XZ
+    ACTOR_QUERY_LADDER,                    // 0xEC: mv->ladder
+    ACTOR_QUERY_PAD_BUTTONS,               // 0xED: gButtonsPressed[objId]
+    ACTOR_QUERY_POS_BEHIND,                // 0xEE: the point a[0] behind the actor (langle + 0x8000), packed XZ
+    ACTOR_QUERY_TYPE,                      // 0xEF: type (enum ActorType)
+    ACTOR_QUERY_TEAM_RANK,                 // 0xF0: gPlayerRanks[team]
+#if VERSION >= VERSION_US
+    ACTOR_QUERY_IS_CULLED_FOR_ALL,         // 0xF1: (cullMask & 0xF) == 0xF: culled in every player's view
+    ACTOR_QUERY_F2,                        // 0xF2: movement_obj[lifting].listpos | 0x2000
+    ACTOR_QUERY_F3,                        // 0xF3: unkA9 == 2 (the body of 0xD9)
+#endif
+    ACTOR_QUERY_END                        // one past the last query (the range of the switch of script_actorQuery)
+};
+
+/*
+ * The id of a hit reaction of gDefaultHitReactions: the low byte of the flags of actor_hitScripted (the a[1] of
+ * ACTOR_CMD_HIT and ACTOR_CMD_HIT_FROM), for example 0x60000 | HIT_34. The values follow from the order. Debug's
+ * table has 0x3E entries: it has no US 0x1C, so US 0x1D..0x3E are debug 0x1C..0x3D, and US 0x3F..0x43 are not
+ * in debug either. The debug code agrees: particle_hitActorWithFireInZone sends 0x60033 for US 0x60034 and
+ * particle_applyShotHit 0x10001F for US 0x100020. A name is HIT_<US id> until the reaction has a descriptive name.
+ */
+enum HitId {
+    HIT_00,
+    HIT_01,
+    HIT_02,
+    HIT_03,
+    HIT_04,
+    HIT_05,
+    HIT_06,
+    HIT_07,
+    HIT_08,
+    HIT_09,
+    HIT_0A,
+    HIT_0B,
+    HIT_0C,
+    HIT_0D,
+    HIT_0E,
+    HIT_0F,
+    HIT_10,
+    HIT_11,
+    HIT_12,
+    HIT_13,
+    HIT_14,
+    HIT_15,
+    HIT_16,
+    HIT_17,
+    HIT_18,
+    HIT_19,
+    HIT_1A,
+    HIT_1B,
+#if VERSION >= VERSION_US
+    HIT_1C, /* not in debug */
+#endif
+    HIT_1D,
+    HIT_1E,
+    HIT_1F,
+    HIT_20,
+    HIT_21,
+    HIT_22,
+    HIT_23,
+    HIT_24,
+    HIT_25,
+    HIT_26,
+    HIT_27,
+    HIT_28,
+    HIT_29,
+    HIT_2A,
+    HIT_2B,
+    HIT_2C,
+    HIT_2D,
+    HIT_2E,
+    HIT_2F,
+    HIT_30,
+    HIT_31,
+    HIT_32,
+    HIT_33,
+    HIT_34,
+    HIT_35,
+    HIT_36,
+    HIT_37,
+    HIT_38,
+    HIT_39,
+    HIT_3A,
+    HIT_3B,
+    HIT_3C,
+    HIT_3D,
+    HIT_3E,
+#if VERSION >= VERSION_US
+    HIT_3F, /* HIT_3F..HIT_43: not in debug */
+    HIT_40,
+    HIT_41,
+    HIT_42,
+    HIT_43,
+#endif
+    HIT_COUNT
 };
 
 /* game/Script/TaskSet/taskset.c */
@@ -624,6 +744,230 @@ s32 script_canAutoSave(void);
 void script_autoSave(void);
 s32 func_1509C414(s32 index);
 extern s32 gScriptCmdBuffer[16];
+
+/*
+ * The id of a task (a resource of gTaskManifest): its index in gTaskManifest and gTaskStates, its done bit in
+ * gTaskDoneBits (TASK_IS_DONE) and the low bits of its command word (0x5000 | id: script_taskCommand,
+ * script_taskQuery). The values follow from the order. Debug's manifest has 0xCA entries: it has no US 0x16 and
+ * 0x47 (two unnamed slots), so US 0x17..0x46 are debug 0x16..0x45 and US 0x48..0xCB are debug 0x46..0xC9. The
+ * debug code agrees: done bit 0x27 is 0x26 there (music_startLevelMusic), 0x53 is 0x51 (func_150C7870), 0x78
+ * is 0x76 (script_updateDiveLock), 0x96 is 0x94 (level_setupCanyon) and 0xA0 is 0x9E (level_setupBankEntrance).
+ * A name is TASK_<US id> until the task has a descriptive name.
+ */
+enum TaskId {
+    TASK_00,
+    TASK_01,
+    TASK_02,
+    TASK_03,
+    TASK_04,
+    TASK_05,
+    TASK_06,
+    TASK_07,
+    TASK_08,
+    TASK_09,
+    TASK_0A,
+    TASK_0B,
+    TASK_0C,
+    TASK_0D,
+    TASK_0E,
+    TASK_0F,
+    TASK_10,
+    TASK_11,
+    TASK_12,
+    TASK_13,
+    TASK_14,
+    TASK_15,
+#if VERSION >= VERSION_US
+    TASK_16, /* not in debug */
+#endif
+    TASK_17,
+    TASK_18,
+    TASK_19,
+    TASK_1A,
+    TASK_1B,
+    TASK_1C,
+    TASK_1D,
+    TASK_1E,
+    TASK_1F,
+    TASK_20,
+    TASK_21,
+    TASK_22,
+    TASK_23,
+    TASK_24,
+    TASK_25,
+    TASK_26,
+    TASK_27,
+    TASK_28,
+    TASK_29,
+    TASK_2A,
+    TASK_2B,
+    TASK_2C,
+    TASK_2D,
+    TASK_2E,
+    TASK_2F,
+    TASK_30,
+    TASK_31,
+    TASK_32,
+    TASK_33,
+    TASK_34,
+    TASK_35,
+    TASK_36,
+    TASK_37,
+    TASK_38,
+    TASK_39,
+    TASK_3A,
+    TASK_3B,
+    TASK_3C,
+    TASK_3D,
+    TASK_3E,
+    TASK_3F,
+    TASK_40,
+    TASK_41,
+    TASK_42,
+    TASK_43,
+    TASK_44,
+    TASK_45,
+    TASK_46,
+#if VERSION >= VERSION_US
+    TASK_47, /* not in debug */
+#endif
+    TASK_48,
+    TASK_49,
+    TASK_4A,
+    TASK_4B,
+    TASK_4C,
+    TASK_4D,
+    TASK_4E,
+    TASK_4F,
+    TASK_50,
+    TASK_51,
+    TASK_52,
+    TASK_53,
+    TASK_54,
+    TASK_55,
+    TASK_56,
+    TASK_57,
+    TASK_58,
+    TASK_59,
+    TASK_5A,
+    TASK_5B,
+    TASK_5C,
+    TASK_5D,
+    TASK_5E,
+    TASK_5F,
+    TASK_60,
+    TASK_61,
+    TASK_62,
+    TASK_63,
+    TASK_64,
+    TASK_65,
+    TASK_66,
+    TASK_67,
+    TASK_68,
+    TASK_69,
+    TASK_6A,
+    TASK_6B,
+    TASK_6C,
+    TASK_6D,
+    TASK_6E,
+    TASK_6F,
+    TASK_70,
+    TASK_71,
+    TASK_72,
+    TASK_73,
+    TASK_74,
+    TASK_75,
+    TASK_76,
+    TASK_77,
+    TASK_78,
+    TASK_79,
+    TASK_7A,
+    TASK_7B,
+    TASK_7C,
+    TASK_7D,
+    TASK_7E,
+    TASK_7F,
+    TASK_80,
+    TASK_81,
+    TASK_82,
+    TASK_83,
+    TASK_84,
+    TASK_85,
+    TASK_86,
+    TASK_87,
+    TASK_88,
+    TASK_89,
+    TASK_8A,
+    TASK_8B,
+    TASK_8C,
+    TASK_8D,
+    TASK_8E,
+    TASK_8F,
+    TASK_90,
+    TASK_91,
+    TASK_92,
+    TASK_93,
+    TASK_94,
+    TASK_95,
+    TASK_96,
+    TASK_97,
+    TASK_98,
+    TASK_99,
+    TASK_9A,
+    TASK_9B,
+    TASK_9C,
+    TASK_9D,
+    TASK_9E,
+    TASK_9F,
+    TASK_A0,
+    TASK_A1,
+    TASK_A2,
+    TASK_A3,
+    TASK_A4,
+    TASK_A5,
+    TASK_A6,
+    TASK_A7,
+    TASK_A8,
+    TASK_A9,
+    TASK_AA,
+    TASK_AB,
+    TASK_AC,
+    TASK_AD,
+    TASK_AE,
+    TASK_AF,
+    TASK_B0,
+    TASK_B1,
+    TASK_B2,
+    TASK_B3,
+    TASK_B4,
+    TASK_B5,
+    TASK_B6,
+    TASK_B7,
+    TASK_B8,
+    TASK_B9,
+    TASK_BA,
+    TASK_BB,
+    TASK_BC,
+    TASK_BD,
+    TASK_BE,
+    TASK_BF,
+    TASK_C0,
+    TASK_C1,
+    TASK_C2,
+    TASK_C3,
+    TASK_C4,
+    TASK_C5,
+    TASK_C6,
+    TASK_C7,
+    TASK_C8,
+    TASK_C9,
+    TASK_CA,
+    TASK_CB,
+    TASK_COUNT
+};
+
+/* The done bit of task `id` (enum TaskId) in gTaskDoneBits. */
+#define TASK_IS_DONE(id) (gTaskDoneBits[(id) >> 3] & (1 << ((id) & 7)))
 
 /* game/Script/CutsceneCmd/cutscenecmd.c */
 s32 script_cutsceneCommand(s32 cutscene, s32 opcode, ScriptCmd *cmd);
