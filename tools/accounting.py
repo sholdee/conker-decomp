@@ -30,7 +30,7 @@ every computed rule was checked to occur 0 times in the 5,761 functions compiled
   k* same-object           meets a proven function at a non-16-aligned address (IDO pads C .text to 16)
   s  search                no rule applies; no compiler reproduces it from C (tools/hasm_proofs.tsv)
 """
-import argparse, collections, hashlib, re, subprocess, sys
+import argparse, collections, hashlib, re, struct, subprocess, sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -310,7 +310,7 @@ def asm_statements(text, backslash, labels=False):
     return (items if labels else [t for _, t in items if t]), None
 
 
-def asm_source_problems(linked):
+def asm_source_problems(linked, regions=None):
     """Problems in the asm that the build assembles from src/: each linked .s must hold its code as text, so every
     statement must be one of the forms of a small grammar (grammar_problems): instructions with plain operands,
     labels, glabel, and a fixed list of directives. Data in .text is allowed only in the regions of
@@ -335,8 +335,8 @@ def asm_source_problems(linked):
                 problems.append(f"conker/{rel}: its statements are not the ones that tools/accounting.py allows "
                                 "(MACRO_INC_STATEMENTS)")
         else:
-            problems += grammar_problems(rel, items, allow, used)
-    for (rel, start), (end, _ops, _why) in sorted(allow.items()):
+            problems += grammar_problems(rel, items, allow, used, regions)
+    for (rel, start), (end, _ops, _where, _why) in sorted(allow.items()):
         if (rel, start) not in used and rel in files:
             problems.append(f"conker/{rel}: tools/textdata_allow.tsv allows data in .text from {start} to {end}, "
                             f"but the file's .text has no label {start} (remove the line)")
@@ -375,26 +375,39 @@ FIXED = {'.include "macro.inc"': None, ".set noat": None, ".set noreorder": None
          ".section .bss": ".bss"}
 # data directives and their arguments: in .rodata/.data/.bss, and in .text only in an allowed region
 DATA = {".word": rf"(?:{_NUM}|{_SYM})", ".half": _NUM, ".short": _NUM, ".byte": _NUM, ".float": r"-?\d+\.\d+",
-        ".asciz": r'"(?:[^"\\]|\\n)*"', ".space": _NUM, ".balign": _NUM}
+        ".asciz": r'"(?:[ !#-\[\]-~]|\\n)*"', ".space": _NUM, ".balign": _NUM}   # printable ASCII and \n
 
 
 def textdata_allow():
     """tools/textdata_allow.tsv next to this script (CI: the trusted copy): {(src path, start label): (end label,
-    directives, reason)}. A line allows only those directives in .text from its start label to its end label, with
-    no other label or statement between them."""
+    directives, {version: (address, size)}, reason)}. A line allows only those directives in .text from its start
+    label to its end label, with no other label or statement between them, and their bytes must be the linked
+    ELF's bytes at that version's address (region_placement_problems)."""
     allow, p = {}, Path(__file__).resolve().parent / "textdata_allow.tsv"
     for line in (p.read_text() if p.is_file() else "").splitlines():
         if line.strip() and not line.startswith("#"):
-            rel, start, end, ops, reason = line.split("\t", 4)
-            allow[(rel, start)] = (end, {o.strip() for o in ops.split(",")}, reason)
+            rel, start, end, ops, places, reason = line.split("\t", 5)
+            where = {v: (int(a, 16), int(n, 16)) for v, a, n in re.findall(r"(\w+):0x(\w+)\+0x(\w+)", places)}
+            allow[(rel, start)] = (end, {o.strip() for o in ops.split(",")}, where, reason)
     return allow
 
 
-def grammar_problems(rel, items, allow, used):
+def region_bytes(op, args):
+    """The bytes of a data statement of an allowed region (.float, .asciz, .space), or None."""
+    if op == ".float":
+        return b"".join(struct.pack(">f", float(a)) for a in args.split(","))
+    if op == ".asciz":
+        return args[1:-1].replace("\\n", "\n").encode("ascii") + b"\0"
+    if op == ".space":
+        return bytes(int(args, 0))
+    return None
+
+
+def grammar_problems(rel, items, allow, used, regions=None):
     """Problems: a statement of the .s file `rel` that is not one of the grammar's forms (`items` is
     asm_statements(..., labels=True)), data in .text outside an allowed region, an allowed region that is not
     closed by its end label, or a .globl of a name that the file does not define as a label. `used` collects the
-    allow-list entries that the file uses."""
+    allow-list entries that the file uses, and `regions` ({(rel, start label): bytes}) the bytes of each region."""
     problems, sec, region, defined, globls = [], ".text", None, set(), []
 
     def bad(t, why):
@@ -413,7 +426,9 @@ def grammar_problems(rel, items, allow, used):
                 region = None
             if sec == ".text" and (rel, name) in allow:
                 used.add((rel, name))
-                region = allow[(rel, name)][:2]
+                region = allow[(rel, name)][:2] + (name,)
+                if regions is not None:
+                    regions[(rel, name)] = b""
             continue
         norm = " ".join(t.split())
         op, _, args = norm.partition(" ")
@@ -434,6 +449,12 @@ def grammar_problems(rel, items, allow, used):
             elif (sec == ".text" or op == ".asciz") and (region is None or op not in region[1]):
                 bad(t, "data in .text: write the instructions; real data in .text needs a line in "
                        "tools/textdata_allow.tsv")
+            elif region is not None:
+                data = region_bytes(op, args)
+                if data is None:
+                    bad(t, "tools/textdata_allow.tsv may allow only .float, .asciz and .space")
+                elif regions is not None:
+                    regions[(rel, region[2])] += data
             continue
         if op in MNEMONICS and sec == ".text" and region is None and \
                 all(OPERAND.fullmatch(a.strip()) for a in (args.split(",") if args else [])):
@@ -445,6 +466,46 @@ def grammar_problems(rel, items, allow, used):
     for g in globls:
         if g not in defined:
             bad(f".globl {g}", "a .globl of a name that this file does not define as a label")
+    return problems
+
+
+def elf_reader(path):
+    """read(address, size): the bytes of the allocated sections of a 32-bit big-endian ELF, or None where no
+    section holds all of them (with contents: not .bss)."""
+    data = Path(path).read_bytes()
+    shoff, = struct.unpack_from(">I", data, 0x20)
+    shentsize, shnum = struct.unpack_from(">HH", data, 0x2E)
+    secs = []
+    for k in range(shnum):
+        _name, typ, flags, addr, off, size = struct.unpack_from(">IIIIII", data, shoff + k * shentsize)
+        if typ == 1 and flags & 2:   # SHT_PROGBITS, SHF_ALLOC
+            secs.append((addr, off, size))
+
+    def read(a, n):
+        for addr, off, size in secs:
+            if addr <= a and a + n <= addr + size:
+                return data[off + a - addr:off + a - addr + n]
+        return None
+    return read
+
+
+def region_placement_problems(linked, regions, allow, read, objs):
+    """Problems: an allowed .text data region (tools/textdata_allow.tsv) whose bytes, as its directives write them,
+    are not the bytes at the address and size that the trusted list gives for this version, or that lie outside
+    the .text of the object that links its file. So a region's labels cannot move over code: its bytes can only be
+    the pinned data."""
+    problems = []
+    for (rel, start), data in sorted(regions.items()):
+        end, _ops, where, _why = allow[(rel, start)]
+        if VERSION not in where:
+            problems.append(f"conker/{rel}: tools/textdata_allow.tsv gives no {VERSION} address for the data at "
+                            f"{start}")
+            continue
+        a, n = where[VERSION]
+        span = [(lo, hi) for lo, hi, o in objs if linked.get(o) == rel]
+        if len(data) != n or read(a, n) != data or not any(lo <= a and a + n <= hi for lo, hi in span):
+            problems.append(f"conker/{rel}: the data from {start} to {end} ({len(data)} bytes) is not the linked "
+                            f"bytes at 0x{a:08X} (+0x{n:X}) that tools/textdata_allow.tsv pins for {VERSION}")
     return problems
 
 
@@ -504,7 +565,10 @@ def main():
 
     problems, pads = source_asm(M)
     linked_src = linked_sources()
-    problems += asm_source_problems(linked_src)
+    regions = {}
+    problems += asm_source_problems(linked_src, regions)
+    problems += region_placement_problems(linked_src, regions, textdata_allow(),
+                                          elf_reader(M / build_dir() / f"conker.{VERSION}.elf"), objects())
     if a.committed:
         problems += uncommitted_sources(a.committed, linked_src)
     unmatched, us_funcs, base_names, fparts, us_proofs, base_funcs = set(), {}, {}, {}, {}, []

@@ -11,6 +11,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import accounting  # noqa: E402
 
+# an allow list for the region tests: a table and a string in src/f_debug.s, pinned in debug at 0x16008BC8
+ALLOW = {("src/f_debug.s", "tbl"): (".Lstr", {".float"}, {"debug": (0x16008BC8, 8)}, "a table"),
+         ("src/f_debug.s", ".Lstr"): (".Lend", {".asciz", ".space"}, {"debug": (0x16008BD0, 7)}, "a string")}
 MACRO_INC = (Path(__file__).resolve().parent.parent / "conker/include/macro.inc").read_text()
 GOOD_S = '.include "macro.inc"\n\n.section .text, "ax"\n\n/* the ROM\'s bytes; # is fine here */\n' \
          'glabel func_debug_16008BC0\n    jr $ra  # return\n    nop\n'
@@ -175,8 +178,7 @@ glabel D_debug_tbl
         """A tools/textdata_allow.tsv line allows its directives from its start label to its end label."""
         saved = accounting.textdata_allow
         self.addCleanup(setattr, accounting, "textdata_allow", saved)
-        accounting.textdata_allow = lambda: {("src/f_debug.s", "tbl"): (".Lstr", {".float"}, "a table"),
-                                             ("src/f_debug.s", ".Lstr"): (".Lend", {".asciz", ".space"}, "a string")}
+        accounting.textdata_allow = lambda: ALLOW
         ok = GOOD_S + 'glabel tbl\n    .float 0.5, 1.0\n  .Lstr:\n    .asciz "%d\\n"\n    .space 3\n  .Lend:\n'
         self.assertEqual(Tree(self, {"src/f_debug.s": ok}).problems(), [])
         for bad in (ok.replace(".float 0.5", ".word 1"),                          # .word is not listed
@@ -188,11 +190,56 @@ glabel D_debug_tbl
                     ok.replace("1.0\n", "1.0\n.globl tbl\n"),                     # any other statement
                     ok.replace("1.0\n", "1.0\n.section .rodata\n.section .text, \"ax\"\n"),   # a section switch
                     ok.replace('"%d\\n"', '"\\x41"'),                              # an escape other than \n
+                    ok.replace('"%d\\n"', '"%d\x01"'),                              # a control byte
+                    ok.replace('"%d\\n"', '"%d\u00e9"'),                            # not ASCII
                     ok.replace("glabel tbl", "glabel tbl2"),                       # an entry that is not used
                     ok.replace("glabel tbl\n", "glabel tbl\n.section .rodata\n")):   # the start is not in .text
             with self.subTest(text=bad):
                 self.assertTrue(Tree(self, {"src/f_debug.s": bad}).problems(), bad)
         self.assertTrue(Tree(self, {"src/g_debug.s": ok}).problems(), "an entry is for its own file only")
+
+    def test_region_placement(self):
+        """The bytes of an allowed region must be the linked bytes at the address that the trusted list pins."""
+        saved = accounting.textdata_allow, accounting.VERSION
+        self.addCleanup(lambda: (setattr(accounting, "textdata_allow", saved[0]),
+                                 setattr(accounting, "VERSION", saved[1])))
+        accounting.textdata_allow = lambda: ALLOW
+        ok = GOOD_S + 'glabel tbl\n    .float 0.5, 1.0\n  .Lstr:\n    .asciz "%d\\n"\n    .space 3\n  .Lend:\n'
+        Tree(self, {"src/f_debug.s": ok})
+        regions = {}
+        self.assertEqual(accounting.asm_source_problems(accounting.linked_sources(), regions), [])
+        self.assertEqual(regions, {("src/f_debug.s", "tbl"): bytes.fromhex("3F000000 3F800000"),
+                                   ("src/f_debug.s", ".Lstr"): b"%d\n\0" + bytes(3)})
+        rom = {0x16008BC8: bytes.fromhex("3F000000 3F800000") + b"%d\n\0" + bytes(3)}
+        objs = [(0x16008BC0, 0x16008BE0, "build/debug/src/f_debug.s.o")]
+
+        def read(a, n):
+            base, data = next(iter(rom.items()))
+            return data[a - base:a - base + n] if base <= a and a + n <= base + len(data) else None
+        linked = accounting.linked_sources()
+        self.assertEqual(accounting.region_placement_problems(linked, regions, ALLOW, read, objs), [])
+        rom[0x16008BC8] = bytes.fromhex("3F000000 3F800001") + b"%d\n\0" + bytes(3)   # other bytes there
+        self.assertTrue(accounting.region_placement_problems(linked, regions, ALLOW, read, objs))
+        rom[0x16008BC8] = bytes.fromhex("3F000000 3F800000") + b"%d\n\0" + bytes(3)
+        small = [(0x16008BC0, 0x16008BCC, objs[0][2])]   # the object ends inside the region
+        self.assertTrue(accounting.region_placement_problems(linked, regions, ALLOW, read, small))
+        regions[("src/f_debug.s", "tbl")] += b"\0" * 4   # a region that grew over the next bytes
+        self.assertTrue(accounting.region_placement_problems(linked, regions, ALLOW, read, objs))
+        accounting.VERSION = "eu"   # no place for this version
+        self.assertTrue(accounting.region_placement_problems(linked, regions, ALLOW, read, objs))
+
+    def test_moved_region_label(self):
+        """The re-attack of #123: the region's start moved up over `jr $t9; addiu $v0, $zero, 1`, written as
+        raw-byte strings. The bytes 03 20 00 08 24 02 00 01 cannot be .asciz text."""
+        repo = Path(__file__).resolve().parent.parent
+        rel = "src/game/Math/TriBoxPointInTri/triboxpointintri.s"
+        text = (repo / "conker" / rel).read_text()
+        old = text[text.index("  .L150AA984:"):text.index("  .L150AA98C:\n") + len("  .L150AA98C:\n")]
+        new = ('  .L150AA984:\n  .L150AA98C:\n    .asciz "\x03 "\n    .asciz ""\n    .asciz "\x08$\x02"\n'
+               '    .asciz ""\n    .asciz "\x01"\n')
+        self.assertIn("jr         $t9", old)
+        t = Tree(self, {rel: text.replace(old, new)})
+        self.assertTrue(t.problems())
 
     def test_macro_inc_is_fixed(self):
         for extra in (".macro w x\n    .word \\x\n.endm\n", ".set K3BASE, 0xE0000000\n", "nop\n"):

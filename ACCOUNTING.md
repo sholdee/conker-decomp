@@ -75,9 +75,12 @@ the code. Three holes are closed here:
   constants and the label macros). `as` looks for `macro.inc` in the current directory (`conker/`) before
   `include/`, so a `conker/macro.inc` is an error. This scan runs without `--committed` as well.
 - Real data that the ROM has in `.text` needs a line in `tools/textdata_allow.tsv`: the file, a start label, an
-  end label, the directives and the reason. Between the two labels there may be only those directives
-  (`.asciz` strings may use only the `\n` escape), with no other label, instruction or section change, and the
-  end label must follow. A line that the file does not use is an error. The lines today are the quarter-sine
+  end label, the directives (`.float`, `.asciz`, `.space`), the address and size of the data in each version,
+  and the reason. Between the two labels there may be only those directives, with no other label, instruction
+  or section change, and the end label must follow. `.asciz` strings hold printable ASCII and `\n` only. After
+  the build, the bytes that the region's directives write must be the linked ELF's bytes at the version's
+  address and size, inside the `.text` of the file's object: the labels are local and could move, but the
+  region can only hold the pinned data. A line that the file does not use is an error. The lines today are the quarter-sine
   table `gQuarterSineTable` (`.float`) and three printf format strings in `triboxface.s`, and one format string
   at the end of `triboxpointintri.s` (`.asciz`, `.space`). Their code, once `.word` lines that spimdisasm wrote
   for odd single-precision registers, is instructions. CI reads the allow list next to the trusted checker, so a

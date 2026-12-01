@@ -1,9 +1,10 @@
 # Data in the .text of a hand-written src/*.s that tools/accounting.py allows (ACCOUNTING.md, "Committed sources").
 # Every other data directive in .text is an error: hand-written code is written as instructions, not as the ROM's
 # words. A line allows the listed directives from its start label (glabel or a local label) to its end label, in
-# that file only, with no other label and no other statement between them. CI reads the trusted copy of this
-# file, next to the trusted checker.
-# file	start label	end label	directives	reason
-src/game/Math/TriBoxFace/triboxface.s	gQuarterSineTable	.L150AA440	.float	The ROM has this table of sin(k*pi/1024), k = 1..512, in the game segment's .text between the code of mtxrotscalef and math_triBoxFacePlane; every value is the float of a six-place decimal. bonematrices.s and bonemtxeval.s read it through gQuarterSineTableStart.
-src/game/Math/TriBoxFace/triboxface.s	.L150AA440	math_triBoxFacePlane	.asciz,.space	Three printf format strings in .text between the table and math_triBoxFacePlane, as in the ROM, and the byte that pads them to a word.
-src/game/Math/TriBoxPointInTri/triboxpointintri.s	.L150AA98C	.L150AA9A0	.asciz,.space	A printf format string in .text after the last instruction of math_triBoxPointInTri, as in the ROM, and the word that pads the object to 16 bytes.
+# that file only, with no other label and no other statement between them. The bytes that they write must be the
+# linked ELF's bytes at the address and size given here for the version, inside the .text of the file's object, so
+# the labels cannot move over code. CI reads the trusted copy of this file, next to the trusted checker.
+# file	start label	end label	directives	places (version:address+size)	reason
+src/game/Math/TriBoxFace/triboxface.s	gQuarterSineTable	.L150AA440	.float	us:0x150A9C40+0x800 eu:0x150AA120+0x800 debug:0x150A9200+0x800	The ROM has this table of sin(k*pi/1024), k = 1..512, in the game segment's .text between the code of mtxrotscalef and math_triBoxFacePlane; every value is the float of a six-place decimal. bonematrices.s and bonemtxeval.s read it through gQuarterSineTableStart.
+src/game/Math/TriBoxFace/triboxface.s	.L150AA440	math_triBoxFacePlane	.asciz,.space	us:0x150AA440+0x30 eu:0x150AA920+0x30 debug:0x150A9A00+0x30	Three printf format strings in .text between the table and math_triBoxFacePlane, as in the ROM, and the byte that pads them to a word.
+src/game/Math/TriBoxPointInTri/triboxpointintri.s	.L150AA98C	.L150AA9A0	.asciz,.space	us:0x150AA98C+0x14 eu:0x150AAE6C+0x14 debug:0x150A9F4C+0x14	A printf format string in .text after the last instruction of math_triBoxPointInTri, as in the ROM, and the word that pads the object to 16 bytes.
