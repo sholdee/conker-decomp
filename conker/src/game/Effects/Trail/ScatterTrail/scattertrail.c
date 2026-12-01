@@ -421,7 +421,11 @@ Gfx *trail_drawScatterTrail(ScatterTrail *trail, Gfx *gfx, s16 camIdx) {
 void trail_stopScatterTrail(ScatterTrail *trail) {
     ScatterTrailState *state = trail->head.userData;
 
+#if VERSION < VERSION_US
+    trail->head.kinds &= ~0xFF00;
+#else
     trail->head.updateKind2 = 0;
+#endif
     trail->head.tmpl.flags &= ~TRAIL_ATTACHED;
     state->flags |= TRAIL_STOPPED;
 }

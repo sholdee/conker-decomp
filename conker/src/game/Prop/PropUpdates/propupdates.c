@@ -1624,7 +1624,11 @@ void prop_raiseWhileTriggered(WorldObject *prop) {
     }
 
     if (WORK(prop)->slide.triggered != 0) {
+#if VERSION >= VERSION_US
         prop->y += step * 5.0f;
+#else
+        prop->y += step;
+#endif
         limit = WORK(prop)->slide.home + 500.0f;
         if (limit < prop->y) {
             prop->y = limit;

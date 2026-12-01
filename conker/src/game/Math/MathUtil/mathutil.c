@@ -358,10 +358,16 @@ Gfx *math_gfxLoadTextureFrame(Gfx *gfx, TextureDesc *desc, s32 frame, s32 cm, s3
         if (*needSync == 1) {
             *needSync = 0;
         }
+#if VERSION >= VERSION_US
         if ((level == LEVEL_W5_THRONE_ROOM) || (level == LEVEL_W2_HARBOUR) || (level == LEVEL_THE_WINDMILL) ||
             (level == LEVEL_W1_WINDMILL_EXPLODED) || (level == LEVEL_W1_BRONTO_CAVERN) || (gIsMultiplayer != 0)) {
             assetArg = 3;
         }
+#else
+        if (level == LEVEL_W5_THRONE_ROOM) {
+            assetArg = 3;
+        }
+#endif
         gfx = sprite_loadDescFrameAt(gfx, desc, frame >> 8, sprite, 0, 0, 0, cm, s, t, assetArg);
         gCachedTextureId = id;
         gCachedTextureCm = cm;
@@ -1273,8 +1279,13 @@ s32 math_projectToScreen(pos, screen, outA, outDepth, outInvDepth, viewport)
     if (outInvDepth == NULL) {
         outInvDepth = &invDepth;
     }
+#if VERSION >= VERSION_US
     math_transformPointW(gViewProjMatrices[viewport], pos[0], pos[1], pos[2], screen, screen + 1,
                   outA, outDepth);
+#else
+    math_transformPointW(gSpriteViewMtx[viewport], pos[0], pos[1], pos[2], screen, screen + 1,
+                  outA, outDepth);
+#endif
     if ((6000.0f <= *outDepth) || (*outDepth <= gDefaultNear)) {
         return 0;
     }
@@ -1285,8 +1296,14 @@ s32 math_projectToScreen(pos, screen, outA, outDepth, outInvDepth, viewport)
     }
     x = gViews[viewport].halfWidth;
     y = gViews[viewport].halfHeight;
+#if VERSION >= VERSION_US
     screen[0] = gViews[viewport].centerX + (screen[0] * (x + 5.0f)) * *outInvDepth;
     screen[1] = gViews[viewport].centerY - (screen[1] * (y + 5.0f)) * *outInvDepth;
+#else
+    /* debug offsets by the current view's corner, not viewport's */
+    screen[0] = screen[0] * x * *outInvDepth + x + gViews[gCurrentView].left;
+    screen[1] = y - screen[1] * y * *outInvDepth + gViews[gCurrentView].top;
+#endif
     return 1;
 }
 
@@ -1855,7 +1872,11 @@ void *math_emitPointLights(void *gfx, ModelLink *link, u8 mode, Actor *actor, u8
     PointLightGfx *tex;
     Ambient *unk18;
 
+#if VERSION >= VERSION_US
     tex = link->handles[slot];
+#else
+    tex = link->handles[0]; /* debug has one buffer for every viewport */
+#endif
     if (tex != NULL) {
         unk18 = link->sharedHandle;
         if (unk18 != NULL) {

@@ -50,6 +50,7 @@ f32 *gCutsceneIrisY;          // cutscene iris: hole y, percent of the view heig
 #include "conker/game.h"
 #include "conker/math.h"
 #include "conker/screen.h"
+#include "conker/sprite.h"
 #include "conker/texture.h"
 #include "conker/view.h"
 #include "libc/string.h"
@@ -284,7 +285,11 @@ void screen_moveIris(s32 onScreen, f32 x, f32 y, f32 z, s32 view) {
     RenderView *rv;
 
     if (onScreen == 0) {
+#if VERSION >= VERSION_US
         math_transformPointW(gViewProjMatrices[view], x, y, z, &screenX, &screenY, &screenZ, &screenW);
+#else
+        math_transformPointW(gSpriteViewMtx[view], x, y, z, &screenX, &screenY, &screenZ, &screenW);
+#endif
         if (screenW == 0.0f) {
             screenW = 1.0f;
         }

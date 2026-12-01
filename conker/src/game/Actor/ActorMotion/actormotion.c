@@ -1589,7 +1589,7 @@ void actor_moveHorizontal(Actor *actor) {
     }
     if (actor->playernumber != 0xFF) {
         if (actor->mv->bitten > 0) {
-            angle += *(u16 *)&actor->mv->pissed_angle; // matching: read unsigned here (lhu); stored signed elsewhere
+            angle += actor->mv->pissed_angle;
             actor->langle = angle;
         }
     }
@@ -2531,9 +2531,9 @@ s32 actor_resolveHit(Actor *attacker, Actor *victim, const HitReaction *table, s
     done = FALSE;
     kind = table[index].kind & 0x7F;
     entry = table;
-    if (((u8)victim->intelhitroute & 0x7F) != 0) {
-        count = gHitRuleCounts[((u8)victim->intelhitroute & 0x7F)];
-        rules = gHitRoutes[((u8)victim->intelhitroute & 0x7F)];
+    if ((victim->intelhitroute & 0x7F) != 0) {
+        count = gHitRuleCounts[(victim->intelhitroute & 0x7F)];
+        rules = gHitRoutes[(victim->intelhitroute & 0x7F)];
         for (i = 0; i < count; i++) {
             type = rules[i].action;
             if (((type & 0x80) == 0 && kind == rules[i].kind) || ((type & 0x80) != 0 && kind != rules[i].kind)) {

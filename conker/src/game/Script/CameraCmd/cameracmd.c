@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "structs.h"
 
 /* A scripted actor move: actor `actor` is sent to pose `poseIndex` until `timer` runs out. */
@@ -82,7 +83,9 @@ s32 script_updatePoseCommand(s32 slot) {
         camera_queueMessage(cam, 5, NULL);
         camera_queueMessage(cam, 7, &gCamShot);
         if (!(gPoseCommands[slot].flags & 1)) {
+#if VERSION >= VERSION_US
             cam->CharPtr->alpha = 0;
+#endif
             cam->CharPtr->task_attrib |= 0x200;
         }
         gPoseCommandScales[slot] = gPoseCommands[slot].scale;
@@ -94,9 +97,11 @@ s32 script_updatePoseCommand(s32 slot) {
 
         cam = &camera_global_Cameras[gPoseCommands[slot].actor];
         gPoseCommands[slot].timer -= gFrameSteps;
+#if VERSION >= VERSION_US
         if (cam->CharPtr->energy == 0) {
             gPoseCommands[slot].timer = 0;
         }
+#endif
         if (gPoseCommands[slot].timer <= 0) {
             cam->CutbackAngle = gPoseCommands[slot].savedCameraAngle;
             if (!(gPoseCommands[slot].flags & 2)) {
@@ -105,7 +110,9 @@ s32 script_updatePoseCommand(s32 slot) {
             gPoseCommandRunning = 0;
             if (!(gPoseCommands[slot].flags & 1)) {
                 cam->CharPtr->task_attrib &= ~0x200;
+#if VERSION >= VERSION_US
                 cam->CharPtr->alpha = 0xFF;
+#endif
             }
             gPoseCommands[slot].timer = 0;
             gPoseCommands[slot].state = 0;

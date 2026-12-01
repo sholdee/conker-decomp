@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/actor.h"
 #include "conker/camera.h"
 #include "conker/collision.h"
@@ -6,9 +7,9 @@
 
 
 /* This file's .data. */
-static s32 gDinoArenaDefaultsApplied = 0; /* 1 once the query-0x5072 branch has restored the default camera; 0 again in the 0x5071-only branch */
+static s32 gDinoArenaDefaultsApplied = 0; /* 1 once the TASK_72 branch has restored the default camera; 0 again in the TASK_71-only branch */
 
-/* Updates camera flags and range fields (YOffsetTget/height/idealHeight/IdealTripodMagnitude) from script_query state queries 0x5071/0x5072. */
+/* Updates camera flags and range fields (YOffsetTget/height/idealHeight/IdealTripodMagnitude) from the done states of TASK_71 and TASK_72. */
 void camera_levelHookDinoArena(Camera *camera)
 {
   s32 queryBC;
@@ -21,7 +22,7 @@ void camera_levelHookDinoArena(Camera *camera)
   queryBC = script_query(0, script_query(0, 0x2010, ACTOR_QUERY_FIND_SPAWN) | 0x2000, ACTOR_QUERY_LIFTING);
   globalBB = script_query(0, 0x2000, ACTOR_QUERY_ATTACHED_TO_SPAWN);
   queryBB = script_query(0, script_query(0, 0x2010, ACTOR_QUERY_FIND_SPAWN) | 0x2000, ACTOR_QUERY_ATTACHED_TO_SPAWN);
-  if (script_query(0, 0x5071, TASK_QUERY_IS_DONE) == 0)
+  if (script_query(0, 0x5000 | TASK_71, TASK_QUERY_IS_DONE) == 0)
   {
     if ((globalBB != -1) && (queryBC == 0))
     {
@@ -71,7 +72,7 @@ void camera_levelHookDinoArena(Camera *camera)
   }
   else
   {
-    if (script_query(0, 0x5072, TASK_QUERY_IS_DONE) == 0)
+    if (script_query(0, 0x5000 | TASK_72, TASK_QUERY_IS_DONE) == 0)
     {
       if (camera->PadPtr->button & 4)
       {
@@ -103,7 +104,11 @@ void camera_levelHookDinoArena(Camera *camera)
         camera->CharTrackingSpeed = 0.0f;
       }
       gDinoArenaDefaultsApplied = 0;
+#if VERSION >= VERSION_US
       if (camera->SpecialFlags & 4)
+#else
+      if (gCameraSnapTimers[0])
+#endif
       {
         target = collision_findObjectById(0x10);
         if (target != NULL)
@@ -119,7 +124,9 @@ void camera_levelHookDinoArena(Camera *camera)
       }
       if (camera_popMode(camera, CAMERA_MODE_TRANSPORT) != 0)
       {
+#if VERSION >= VERSION_US
         camera->SpecialFlags &= ~0x200;
+#endif
         camera_attachToObject(camera, 0);
         camera->AvailableModes &= ~0x01000000;
         camera->mv->AimState = 0;
@@ -146,9 +153,11 @@ void camera_levelHookDinoArena(Camera *camera)
         camera->CharTrackingSpeedTarget = 0.0f;
       }
     }
+#if VERSION >= VERSION_US
     if (camera->PadPtr->button & 4)
     {
       camera->YOffsetTget = 0.0f;
     }
+#endif
   }
 }

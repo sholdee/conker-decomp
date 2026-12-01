@@ -326,19 +326,25 @@ void game_beginFrame(void) {
 }
 
 
-// gPageSlots is the 508-entry TLB slot table (see the handwritten miss handler at 0x10006138,
-// which uses the same {page, age} layout); this pass ages every slot by one frame.
+// gPageSlots is the TLB slot table, 508 entries (debug: 532; see the handwritten miss handler at
+// 0x10006138, which uses the same {page, age} layout); this pass ages every slot by one frame.
 typedef struct {
     s32 page;
     s32 age;
 } TlbSlot;
 
+#if VERSION >= VERSION_US
 #define TLB_SLOT_COUNT 508
+#else
+#define TLB_SLOT_COUNT 532
+#endif
 
 /* The frame's game-logic update; returns 1 when the frame should be drawn. */
 s32 game_updateFrame(void) {
     s32 i;
+#if VERSION >= VERSION_US
     u8 player;
+#endif
 
     texture_clearBindings();
     script_purgeTasks(0);
@@ -373,9 +379,11 @@ s32 game_updateFrame(void) {
         collision_updateCameraZone(i);
     }
     view_updateMatrices();
+#if VERSION >= VERSION_US
     for (player = 0; player <= gScreenLayout; player++) {
         sprite_setViewMtx(player);
     }
+#endif
     gfx_buildDrawLists(0);
     effect_updateLevel(level, 0);
     func_1501C860();
@@ -430,6 +438,11 @@ Gfx *game_drawWorldPass(Gfx *gfx, s16 player) {
     view_setFrustumSlopes(player);
     gSPViewport(gfx++, &gViews[player].viewports[gDrawBufferIndex]);
     gfx = view_setScissor(gfx, player, 0, 0, 0, 0);
+#if VERSION == VERSION_DEBUG
+    if ((D_800BE635 != 0) && (gPaused == 0)) {
+        gfx = func_debug_15116E54(gfx);
+    }
+#endif
     if (gPaused != 0) {
         return gfx;
     }
@@ -463,7 +476,9 @@ Gfx *game_drawMainPass(Gfx *gfx, s16 player) {
         gSPViewport(gfx++, &gViews[player].viewports[gDrawBufferIndex]);
         gfx = view_setScissor(gfx, player, 0, 0, 0, 0);
     }
+#if VERSION >= VERSION_US
     gfx = gfx_drawObjectList(gfx, 1, player);
+#endif
     if (gFrameEchoPass == 2) {
         gfx = screen_drawFrameEcho(gfx);
     }

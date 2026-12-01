@@ -187,7 +187,11 @@ s32 path_getNextNode(f32 x, f32 y, f32 z, s8 nGoals, s8 nAvoid, u8 *goals, u8 *a
 
     result = 0xFF;
     nearest = path_findNearestNode(x, y, z, 0, path_getLayerAt(y));
+#if VERSION >= VERSION_US
     if (nGoals > 0 && nearest != 0xFF) {
+#else
+    if (nGoals > 0) {
+#endif
         zone = mp_findNodeZone(nearest);
         if (zone != NULL && zone_containsPoint(zone, x, y, z)) {
             result = path_search(nearest, nGoals, nAvoid, goals, avoid);

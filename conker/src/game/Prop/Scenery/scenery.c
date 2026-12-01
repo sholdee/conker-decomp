@@ -239,7 +239,11 @@ void func_150BF760(WorldObject *obj) {
     s32 slot;
     f32 progress = 0.0f;
 
+#if VERSION >= VERSION_US
     if (gCutsceneStates[0] != 1 || gCutsceneIds[0] == 1) {
+#else
+    if (gCutsceneStates[0] != 1) {
+#endif
         prop_swingAndFadeColours(obj);
         if (SCROLL_WORK(&obj[1])->texScroll == NULL) {
             SCROLL_WORK(&obj[1])->texScroll = flamethrower_addObjectTexScroll(obj, D_800902B8, 1, -1, 0, 0, -8);
@@ -521,7 +525,11 @@ s32 prop_burstPieceOnFloor(ModelParticle *particle, f32 x, f32 y, f32 z, f32 flo
     burst.scaleBase = 0.8000000119f;
     burst.scaleRange = 1.200000048f;
     burst.spin = 15.29900074f;
+#if VERSION >= VERSION_US
     particle_spawnDebrisBurst(&burst, ids, scales, 1, 0.0f, 1, particle->header.owner, particle->header.kind);
+#else
+    particle_spawnDebrisBurst(&burst, ids, scales, 1, 0.0f, particle->header.owner, particle->header.kind);
+#endif
     }
     {
     SpriteBurst spawn;
@@ -661,12 +669,16 @@ s32 prop_onPieceFloorHit(Piece *piece, f32 x, f32 y, f32 z, f32 floorHeight, Col
             config.variantScales = scales;
             config.variantCount = 1;
             config.radius = 0;
+#if VERSION >= VERSION_US
             if (piece->head.flags & 0x800) {
                 flags = 1;
             } else {
                 flags = 0;
             }
             config.flags = flags;
+#else
+            config.flags = 0;
+#endif
             config.floorHitFn = 0xA;
             config.extraSize = 0;
             config.extraData = NULL;
@@ -677,9 +689,11 @@ s32 prop_onPieceFloorHit(Piece *piece, f32 x, f32 y, f32 z, f32 floorHeight, Col
             particle_spawnDebrisScatter(&config, &angles, piece->head.header.owner, piece->head.header.kind);
             {
             SpriteBurst spawn;
+#if VERSION >= VERSION_US
             f32 spawnY;
 
             spawnY = floorHeight + 20.0f;
+#endif
             spawn.countBase = 1;
             spawn.countRange = 2;
             spawn.texture = 0x6C;
@@ -707,7 +721,11 @@ s32 prop_onPieceFloorHit(Piece *piece, f32 x, f32 y, f32 z, f32 floorHeight, Col
             spawn.sizeBase = 178.0f;
             spawn.sizeRange = 91.0f;
             spawn.pos.x = piece->head.pos.x;
+#if VERSION >= VERSION_US
             spawn.pos.y = spawnY;
+#else
+            spawn.pos.y = floorHeight + 20.0f;
+#endif
             spawn.pos.z = piece->head.pos.z;
             spawn.yawBase = 0;
             spawn.pitchBase = -0x12;
