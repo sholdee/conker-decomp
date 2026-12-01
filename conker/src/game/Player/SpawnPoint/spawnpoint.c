@@ -219,11 +219,14 @@ void player_moveToSpawn(Actor *obj, s32 spawnIndex, s32 unused) {
     u8 facing;
     s32 doorWalkTime;
     s32 unk14;
+#if VERSION >= VERSION_US
     Actor *savedObject;
     s32 savedIndex;
+#endif
     ActorRef event;
 
     player_getSpawnPoint(obj->playernumber, spawnIndex, gRespawnPending, pos, &cameraEye, &tilt, &facing, &unk14, &doorWalkTime, unused, NULL);
+#if VERSION >= VERSION_US
     savedObject = gCurrentActor;
     savedIndex = dc_glbl_CharNum;
     gCurrentActor = obj;
@@ -231,23 +234,29 @@ void player_moveToSpawn(Actor *obj, s32 spawnIndex, s32 unused) {
     event_runTimedEvents(obj, 800.0f, 1);
     gCurrentActor = savedObject;
     dc_glbl_CharNum = savedIndex;
+#endif
     obj->xpos = pos[0];
     obj->ypos = pos[1];
     obj->zpos = pos[2];
     obj->old_xpos = obj->xpos;
-    obj->old_ypos = *(volatile f32 *)&obj->ypos; // matching: stops IDO carrying ypos across the loop below (a plain read keeps it in $f2 for floorY)
+    obj->old_ypos = obj->ypos;
     obj->old_zpos = obj->zpos;
     obj->angle = obj->fangle = obj->langle = facing << 8;
-    obj->theta = (s16)(obj->langle + 0x4000) * (360.0f / 65536);
+    obj->theta = (s16)(obj->langle + 0x4000);
+    obj->theta *= 360.0f / 65536;
     obj->vtilt = (tilt * 360) >> 8;
     while (obj->vtilt > 180.0f) {
         obj->vtilt -= 360.0f;
     }
     obj->shad = 0.0f;
     obj->floorY = obj->ypos;
+#if VERSION >= VERSION_US
     if (obj->mv != NULL) {
         actor_computeSize(obj, &obj->mv->height, &obj->mv->width, &obj->mv->depth);
     }
+#else
+    actor_computeSize(obj, &obj->mv->height, &obj->mv->width, &obj->mv->depth);
+#endif
     obj->fallStartY = obj->ypos;
     obj->unk2F8 &= ~0x10;
     obj->unk22C |= 0x200;
@@ -260,7 +269,11 @@ void player_moveToSpawn(Actor *obj, s32 spawnIndex, s32 unused) {
         if (gIsMultiplayer && gRespawnPending) {
             actor_resolveCollisions(obj, obj - movement_obj);
         }
+#if VERSION >= VERSION_US
         if (obj->mv->rt_context_b == CONTEXT_B_NONE && obj->mv->GrenadeThrowState != 4 && obj->mv->GrenadeThrowState != 7) {
+#else
+        if (obj->mv->rt_context_b == CONTEXT_B_NONE) {
+#endif
             obj->count5 = 0;
         }
     } else {

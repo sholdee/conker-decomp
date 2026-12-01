@@ -192,7 +192,6 @@ game/Particle/SpriteParticle/spriteparticle:particle_drawSpriteParticle
 game/Particle/TwoSidedEmitter/twosidedemitter:particle_spawnSideEffect
 game/Particle/TwoSidedEmitter/twosidedemitter:particle_updateTwoSidedEmitter
 game/Player/FlyControl/flycontrol:player_updateFlying
-game/Player/SpawnPoint/spawnpoint:player_moveToSpawn
 game/Prop/PropUpdates/propupdates:prop_pulseUntilTouched
 game/Prop/PropUpdates/propupdates:prop_replaceNextWhenTriggered
 game/Prop/Scenery/scenery:prop_scatterPieces
