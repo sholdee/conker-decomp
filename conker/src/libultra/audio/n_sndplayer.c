@@ -1,4 +1,5 @@
 #include <n_libaudio.h>
+#include "version.h"
 
 
 ALMicroTime _n_sndpVoiceHandler(void *node);
@@ -766,12 +767,16 @@ void audio_postSoundEvent(SndState *state, s16 type, s32 arg) {
 /* Sets the volume of sound group `arg0` in the volume table and posts the volume event (0x800) for each sound
  * of the group. */
 void audio_setSoundGroupVolume(u8 group, u16 volume) {
+#if VERSION >= VERSION_US /* debug does not mask interrupts here */
     s32 mask;
+#endif
     SndState *ptr;
     s32 count;
     N_ALEvent event;
 
+#if VERSION >= VERSION_US
     mask = osSetIntMask(1);
+#endif
     ptr = gSndStateHead;
     gSoundGroupVolumes[group] = volume;
     for (count = 0; ptr != 0; count++, ptr = ptr->next) {
@@ -783,5 +788,7 @@ void audio_setSoundGroupVolume(u8 group, u16 volume) {
             n_alEvtqPostEvent(&gSndPlayer->evtq, &event, 0, 2);
         }
     }
+#if VERSION >= VERSION_US
     osSetIntMask(mask);
+#endif
 }

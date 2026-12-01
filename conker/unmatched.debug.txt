@@ -810,8 +810,6 @@ init/Audio/DynamicSound/dynamicsound:sound_playActorSound1
 init/Audio/DynamicSound/dynamicsound:sound_playActorSound2
 init/Audio/DynamicSound/dynamicsound:sound_updateRecords
 init/Audio/MixSelector/mixselector:audio_updateMix
-init/Audio/Mp3Stream/mp3stream:func_debug_15111680
-init/Audio/Mp3Stream/mp3stream:mp3_stopForLevel
 init/Audio/SeqPlayer/seqplayer:func_debug_15107F3C
 init/Audio/Tune/tune:func_1000E17C
 init/Audio/Tune/tune:music_freeStoppedTunes
@@ -829,7 +827,6 @@ libultra/audio/n_seqplayer:audio_loadChannelProgram
 libultra/audio/n_seqplayer:audio_loadInstrument
 libultra/audio/n_sndplayer:_n_handleEvent
 libultra/audio/n_sndplayer:_removeEvents
-libultra/audio/n_sndplayer:audio_setSoundGroupVolume
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
 debugger/Debugger/CrashScreen/crashscreen:.data
