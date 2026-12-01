@@ -2032,11 +2032,9 @@ void blood_spawnFatalHit(Actor *actor, u8 owner, s32 list) {
     CollisionHit hit;
 
     kind = blood_getProfile(actor);
-#if VERSION >= VERSION_US
     if (kind == BLOOD_PROFILE_NONE) {
         return;
     }
-#endif
     valid = blood_getBloodPoint(actor, kind, &position);
     blood_startBleeding(actor, kind, 1);
     if (valid != 0) {

@@ -6189,6 +6189,7 @@ gTile1ScrollT = 0x80060F4C;
 gWarpModelSetupDone = 0x80061000;
 gTracerRenderSetupDl = 0x80061010;
 D_80088A00 = 0x80061030;
+gSolidCylinders = 0x800610E0;
 gSecondGunMuzzleBone = 0x80061140;
 gSpiralVariantLists = 0x80061150;
 gZoneFlag = 0x80061170;
