@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/actor.h"
 #include "conker/beam.h"
@@ -463,7 +464,11 @@ void beam_updateEmitter(BeamEmitter *emitter) {
                 math_dirFromBinAngles(yaw & 0xFF, pitch % 31U - 55, math_randomFloat() * 15.0f + 25.0f, &part.vel);
                 part.gravity = (math_randomFloat() * 740.0f + -1761.0f) * 0.001000000047f;
                 part.color.alpha = math_random() % 101U + 155;
+#if VERSION >= VERSION_US
                 trail_spawnFallingTrail(&spawn, 0, &part, 0, emitter->base.header.owner, emitter->base.header.kind);
+#else
+                trail_spawnFallingTrail(&spawn, &part, 0, 0, emitter->base.header.owner, emitter->base.header.kind);
+#endif
                 link->accum -= 1.0f;
             } while (link->accum > 1.0f);
         } else {
@@ -728,8 +733,12 @@ WeaponProjectile *beam_fireSlotProjectile(actor, slot, fxOwner, fxList)
     randA = math_random();
     randB = math_random();
     rand0 = math_randomFloat() * 2000.0f + 2000.0f;
+#if VERSION >= VERSION_US
     effect_spawnBoneBeamParticle(actor, gBeamProjectileBones[slot], &gBeamProjectileStarts[slot], &gBeamProjectileEnds[slot], &params,
                   (randA % 3U) + 8, (randB % 1U) + 0xFF, rand0, &muzzle, 0xFF, 0, -1, fxOwner, fxList);
+#else
+    effect_spawnBoneBeamParticle(actor, gBeamProjectileBones[slot], &gBeamProjectileStarts[slot], &gBeamProjectileEnds[slot], NULL, &params, (randA % 3U) + 8, (randB % 1U) + 0xFF, rand0, &muzzle, 0xFF, 0, fxOwner, fxList);
+#endif
     return ret;
 }
 
@@ -1165,8 +1174,12 @@ void beam_spawnMuzzleBurst(actor, slot, variant, fxOwner, fxList)
         randA = math_random();
         randB = math_random();
         rand0 = math_randomFloat() * 1877.0f + 2414.0f;
+#if VERSION >= VERSION_US
         effect_spawnBoneBeamParticle(actor, gBeamMuzzleBurstBones[kind][slot], &gBeamMuzzleBurstStarts[kind][variant][slot],
                       &gBeamMuzzleBurstEnds[kind][variant][slot], &params, (randA % 6U) + 8, (randB % 1U) + 0xFF,
                       rand0, &muzzle, 0xFF, 0, -1, fxOwner, fxList);
+#else
+        effect_spawnBoneBeamParticle(actor, gBeamMuzzleBurstBones[kind][slot], &gBeamMuzzleBurstStarts[kind][variant][slot], &gBeamMuzzleBurstEnds[kind][variant][slot], NULL, &params, (randA % 6U) + 8, (randB % 1U) + 0xFF, rand0, &muzzle, 0xFF, 0, fxOwner, fxList);
+#endif
     }
 }

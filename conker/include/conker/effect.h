@@ -819,10 +819,10 @@ BoneBeamParticle *effect_spawnBoneBeamParticle(Actor *target, u8 bone, const Vec
                                 s16 lifetime, u8 alpha, f32 flashSize, Vec3f *flashPos, u8 viewMask, s32 extraSize, s16 node,
                                 u8 arg12, s32 arg13);
 #else
-/* debug: the beam follows an attachment point given by pointer (NULL: the bone itself), not a node id */
-BoneBeamParticle *effect_spawnBoneBeamParticle(Actor *target, u8 bone, const Vec3f *start, const Vec3f *end,
-                                ModelAttachment *attachment, ParticleSize *size, s16 lifetime, u8 alpha, f32 flashSize,
-                                Vec3f *flashPos, u8 viewMask, s32 extraSize, u8 arg12, s32 arg13);
+/* debug: the beam follows a model attachment given by pointer (NULL: the bone itself), not a node id */
+BoneBeamParticle *effect_spawnBoneBeamParticle(Actor *target, u8 bone, const Vec3f *start, const Vec3f *end, ModelAttachment *node,
+                                ParticleSize *size, s16 lifetime, u8 alpha, f32 flashSize, Vec3f *flashPos, u8 viewMask,
+                                s32 extraSize, u8 arg12, s32 arg13);
 #endif
 void effect_boneBeamMessage(BoneBeamParticle *particle, s32 arg1, u8 arg2);
 s32 effect_updateBoneBeamParticle(BoneBeamParticle *particle);

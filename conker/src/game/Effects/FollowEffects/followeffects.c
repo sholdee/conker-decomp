@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/actor.h"
 #include "conker/blood.h"
@@ -710,7 +711,11 @@ void effect_spawnMidpointImpact(Actor *obj, f32 *a, f32 *b, u8 owner, s32 list) 
             debris.scaleBase = 0.2480000108f;
             debris.scaleRange = 0.09900000691f;
             debris.spin = 22.85900116f;
+#if VERSION >= VERSION_US
             particle_spawnDebrisBurst(&debris, variantIds, variantScales, 3, 0.0f, 1, owner, list);
+#else
+            particle_spawnDebrisBurst(&debris, variantIds, variantScales, 3, 0.0f, owner, list);
+#endif
         }
     }
 }

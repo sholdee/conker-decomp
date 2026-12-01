@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/collision.h"
 #include "conker/effect.h"
 #include "conker/particle.h"
@@ -51,7 +52,11 @@ void effect_spawnActorImpactDebris(Actor *actor, Actor *other, u8 arg2, s32 arg3
         burst.scaleBase = 0.7070000172f;
         burst.scaleRange = 0.5070000291f;
         burst.spin = 26.41100121f;
+#if VERSION >= VERSION_US
         particle_spawnDebrisBurst(&burst, gActorImpactDebrisKindsA, gActorImpactDebrisScalesA, 1, 0.0f, 0, arg2, arg3);
+#else
+        particle_spawnDebrisBurst(&burst, gActorImpactDebrisKindsA, gActorImpactDebrisScalesA, 1, 0.0f, arg2, arg3);
+#endif
     } else {
         {
             DebrisBurst burst;
@@ -72,7 +77,11 @@ void effect_spawnActorImpactDebris(Actor *actor, Actor *other, u8 arg2, s32 arg3
             burst.scaleBase = 0.04900000244f;
             burst.scaleRange = 0.1020000055f;
             burst.spin = 26.41100121f;
+#if VERSION >= VERSION_US
             particle_spawnDebrisBurst(&burst, gActorImpactDebrisKindsB, gActorImpactDebrisScalesB, 1, 0.0f, 0, arg2, arg3);
+#else
+            particle_spawnDebrisBurst(&burst, gActorImpactDebrisKindsB, gActorImpactDebrisScalesB, 1, 0.0f, arg2, arg3);
+#endif
         }
         {
             SplashSpraySpec spray;

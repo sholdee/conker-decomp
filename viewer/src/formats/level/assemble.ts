@@ -467,7 +467,7 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
     }
     if (!partSets) return undefined;
     const ps = partSets;
-    return resolveParts(ps.table, [set], { type, drawtype: ps.drawTypes[type] ?? 0, anim: 0 }, { usModel: (m) => ps.usIds[m] });
+    return resolveParts(ps.table, [set], { type, drawtype: ps.drawTypes[type] ?? 0, anim: 0 }, { usModel: (m) => ps.usIds[m], version: ps.version });
   };
   const place = (c: Omit<PlacedCharacter, 'asset' | 'pose' | 'matrix' | 'typeName' | 'floorProbe'> & { vtilt: number; spawnCull: number; objFlags: number; actorType: number }): PlacedCharacter => {
     const asset = c.type === 0xff ? null : (ex.retailAsset([0x01, c.type])?.id ?? null);

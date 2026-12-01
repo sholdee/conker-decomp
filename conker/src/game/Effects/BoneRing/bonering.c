@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "effects.h"
 #include "conker/collision.h"
 #include "conker/effect.h"
@@ -56,7 +57,11 @@ void effect_spawnStompRing(Actor *actor, s32 side, s32 arg2) {
                   (side == 1) ? 16 : -16, 8, 0, 0, radius * 4.04f, 0, 255);
     effect_spawnQuadEffect(-1, pos.x, (s32)actor->floorY + 2.0f, pos.z, 8, 21, 0, 255, 0);
     spawn.model = 5;
+#if VERSION >= VERSION_US
     spawn.flags = 0x29E9;
+#else
+    spawn.flags = 0x2BE9;
+#endif
     spawn.variant = 0;
     spawn.zone = NULL;
     spawn.alpha = 255;

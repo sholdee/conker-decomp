@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "effects.h"
 #include "conker/blood.h"
 #include "conker/collision.h"
@@ -41,7 +42,11 @@ void effect_spawnBodyPartsBurst(Actor *obj, u8 owner, s32 list) {
         debris.gravityBase = -0.8000000119f;
         debris.gravityRange = 0.3440000117f;
         debris.spin = 26.41100121f;
+#if VERSION >= VERSION_US
         particle_spawnDebrisBurst(&debris, gBodyPartDebrisModels, gBodyPartDebrisScales, 1, 40.0f, 0, owner, list);
+#else
+        particle_spawnDebrisBurst(&debris, gBodyPartDebrisModels, gBodyPartDebrisScales, 1, 40.0f, owner, list);
+#endif
     }
     blood_spawnHitEffects(obj, 1, 1, 1, 0, 0, owner, list);
 }

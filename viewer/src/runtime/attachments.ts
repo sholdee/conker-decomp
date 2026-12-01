@@ -17,6 +17,7 @@
 // src: src/game/Actor/ObjectUpdate/objectupdate.c:actor_buildRootMatrix (the attach_char branch)
 // src: src/game/Bone/BoneCommands/bonecommands.c:bone_collapseMaskedBones (Actor.hiddenBones)
 
+import type { VersionId } from '../core/versions.ts';
 import { heldPropChoice, type HeldPropAtt } from '../gen/heldprop.ts';
 import { ATTACH_HOOKS } from '../gen/procs.ts';
 import { mul, rotateRPY, rotScale } from '../formats/level/transforms.ts';
@@ -119,6 +120,11 @@ export interface ResolvedPart {
 export interface ResolveOptions {
   /** This ROM's bank 09 id -> the US id (formats/anim/instance.ts:usBank09Id). Identity when absent. */
   usModel?: (model: number) => number | undefined;
+  /**
+   * The ROM's version, for the hooks whose C differs by version (attach_hookHeldProp, in US bank 09 ids: `usModel`). US
+   * when absent. ECTS gets the branches that its VERSION selects (unproven: no ECTS code is matched).
+   */
+  version?: VersionId;
 }
 
 export interface ResolvedParts {
@@ -182,7 +188,7 @@ export function resolveParts(table: PartSetTable, sets: readonly number[], owner
     }
     set.parts.forEach((d, index) => {
       if (d.type === 0) parts.push(childPart(id, index, d, owner));
-      else parts.push(attachPart(id, index, d, owner, toUs(d.model), state, taskint));
+      else parts.push(attachPart(id, index, d, owner, toUs(d.model), state, taskint, opts.version ?? 'us'));
     });
   }
   // attach_updateAll: an attachment with a parentSet follows attach_find(owner, parentSet, 0), and is freed when the
@@ -222,7 +228,7 @@ function childPart(set: number, index: number, d: PartDef, owner: PartOwner): Re
   };
 }
 
-function attachPart(set: number, index: number, d: PartDef, owner: PartOwner, us: number | undefined, state: number | undefined, taskint: [number, number, number]): ResolvedPart {
+function attachPart(set: number, index: number, d: PartDef, owner: PartOwner, us: number | undefined, state: number | undefined, taskint: [number, number, number], version: VersionId): ResolvedPart {
   const notes: string[] = [];
   const usModel = us ?? -1;
   // attach_add: a private matrix for unk16 == 4 or flags & 4.
@@ -244,7 +250,7 @@ function attachPart(set: number, index: number, d: PartDef, owner: PartOwner, us
       // It starts with `if (att->anim == NULL) return 0;`: a prop without an AnimInstance (type 1) keeps its bone,
       // its texture and its place.
       if (!anim) break;
-      const r = heldPropChoice({ character_type: owner.type, drawtype: owner.drawtype, speed: owner.speed ?? 0, ygrav: owner.ygrav ?? 6, taskint1: taskint[1] }, att, state ?? 0xffff);
+      const r = heldPropChoice(version, { character_type: owner.type, drawtype: owner.drawtype, speed: owner.speed ?? 0, ygrav: owner.ygrav ?? 6, taskint1: taskint[1] }, att, state ?? 0xffff);
       if (r.remove) {
         shown = false;
         notes.push(`attach_hookHeldProp removes it: owner ${owner.type} in anim ${state === undefined ? '(none)' : `0x${state.toString(16)}`} has no prop anim for model 0x${usModel.toString(16)}`);

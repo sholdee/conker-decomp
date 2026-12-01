@@ -99,24 +99,33 @@ void effect_spawnBonePointBeam(Actor *obj, Vec3f *position, u8 arg2, s32 arg3) {
     s32 random1;
     s32 random0;
 
+#if VERSION >= VERSION_US
+    if ((obj->ob_matrix_ptr != NULL) && ((obj->cullMask & 0xF) != 0xF)) {
+#else
     if (obj->ob_matrix_ptr != NULL) {
-        if ((obj->cullMask & 0xF) != 0xF) {
-            motion.height = math_randomFloat() * (1.0f + 1.0f) + 3.7099998f; // matching: a plain 2.0f literal mismatches
-            motion.width = math_randomFloat() * 15.0f + 35.0f;
+#endif
+        motion.height = math_randomFloat() * (1.0f + 1.0f) + 3.7099998f; // matching: a plain 2.0f literal mismatches
+        motion.width = math_randomFloat() * 15.0f + 35.0f;
 
-            if ((obj->mv != NULL) && (obj->mv->SniperState != 0) && (obj->CameraPtr != NULL)) {
-                mask = ~(1 << obj->CameraPtr->CNumber) & 0xFF;
-            } else {
-                mask = 0xFF;
-            }
-
-            random0 = math_randomU8();
-            random1 = math_randomU8();
-            effect_spawnBoneBeamParticle(obj, D_80088B94, &D_800A1FC8, &D_800A1FE0, &motion,
-                          (random0 % 3U) + 4, (random1 % 56U) + 200,
-                          math_randomFloat() * 301.0f + 500.0f, position, mask,
-                          0, -1, arg2, arg3);
+        if ((obj->mv != NULL) && (obj->mv->SniperState != 0) && (obj->CameraPtr != NULL)) {
+            mask = ~(1 << obj->CameraPtr->CNumber) & 0xFF;
+        } else {
+            mask = 0xFF;
         }
+
+        random0 = math_randomU8();
+        random1 = math_randomU8();
+#if VERSION >= VERSION_US
+        effect_spawnBoneBeamParticle(obj, D_80088B94, &D_800A1FC8, &D_800A1FE0, &motion,
+                      (random0 % 3U) + 4, (random1 % 56U) + 200,
+                      math_randomFloat() * 301.0f + 500.0f, position, mask,
+                      0, -1, arg2, arg3);
+#else
+        effect_spawnBoneBeamParticle(obj, D_80088B94, &D_800A1FC8, &D_800A1FE0, NULL, &motion,
+                      (random0 % 3U) + 4, (random1 % 56U) + 200,
+                      math_randomFloat() * 301.0f + 500.0f, position, mask,
+                      0, arg2, arg3);
+#endif
     }
 }
 

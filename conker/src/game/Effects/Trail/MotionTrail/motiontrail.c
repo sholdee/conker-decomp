@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/collision.h"
 #include "conker/effect.h"
@@ -11,9 +12,15 @@
 
 /* Creates a trail object from a spawn description, motion block and render settings. Returns the MotionTrail
  * as void *: callers whose params extend TrailParams (extraSize bytes) keep it in their own view. */
+#if VERSION >= VERSION_US
 void *trail_createMotionTrail(EffectTemplate *spawn, TrailMotion *motion, s32 extraSize, s32 state, s32 updateFn, s32 finishFn,
                     s32 hitFn, s32 hitKind3Fn, s32 arg8, s32 maxLights, s32 lightMask, TrailRender *render,
                     CollisionHit *hit, u8 owner, s32 list) {
+#else
+void *trail_createMotionTrail(EffectTemplate *spawn, TrailMotion *motion, s32 state, s32 updateFn, s32 finishFn, s32 hitFn,
+                    s32 hitKind3Fn, s32 arg8, s32 maxLights, s32 lightMask, TrailRender *render, CollisionHit *hit,
+                    s32 extraSize, u8 owner, s32 list) {
+#endif
     MotionTrail *trail;
     TrailParams *params;
 

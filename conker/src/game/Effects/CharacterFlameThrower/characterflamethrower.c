@@ -1777,7 +1777,11 @@ void flamethrower_scatterParticles(CharacterFlamethrowerActor *actor, Vec3f *end
         motion.velocity.x = (px - actor->head.tmpl.pos.x) * speed;
         motion.velocity.y = (py - actor->head.tmpl.pos.y) * speed;
         motion.velocity.z = (pz - actor->head.tmpl.pos.z) * speed;
+#if VERSION >= VERSION_US
         trail_createMotionTrail(&spawn, &motion, 0, 1, 0, 0, 0, 0, 0, 0, 0, &style, 0, actor->head.header.owner, actor->head.header.kind);
+#else
+        trail_createMotionTrail(&spawn, &motion, 1, 0, 0, 0, 0, 0, 0, 0, &style, 0, 0, actor->head.header.owner, actor->head.header.kind);
+#endif
         jet->scatterAccum -= 1.0f;
     } while (jet->scatterAccum > 1.0f);
 }
@@ -2332,7 +2336,11 @@ s32 flamethrower_emitFlame(CharacterFlamethrowerActor *actor) {
                         motion.velocity.z = (axisA.z * s + axisB.z * c + delta.z) * speed;
                         motion.gravity = math_randomFloat() * flame->scatter.gravityRange + flame->scatter.gravityMin;
                         motion.alpha = math_randomFloat() * flame->scatter.alphaRange + flame->scatter.alphaMin;
+#if VERSION >= VERSION_US
                         trail_createMotionTrail(&spawn, &motion, 0, 1, 0, 0, 0, 0, 0, 0, 0, &style, 0, actor->head.header.owner, actor->head.header.kind);
+#else
+                        trail_createMotionTrail(&spawn, &motion, 1, 0, 0, 0, 0, 0, 0, 0, &style, 0, 0, actor->head.header.owner, actor->head.header.kind);
+#endif
                     }
                 }
                 flame->scatterAccum -= 1.0f;
@@ -3370,7 +3378,11 @@ void flamethrower_spawnControllerFlame(FlamethrowerController *ctrl) {
     setup.emit.gravityRange = 0.1780000031f;
     setup.emit.fadeStart = 23;
     setup.emit.fadeRate = 11;
+#if VERSION >= VERSION_US
     flame = flamethrower_spawnFlame(sizeof(ctrl->aliveState), &setup, ctrl->base.header.owner, ctrl->base.header.kind);
+#else
+    flame = flamethrower_spawnFlame(&setup, sizeof(ctrl->aliveState), ctrl->base.header.owner, ctrl->base.header.kind);
+#endif
     if (flame != NULL) {
         state = flame->head.userData;
         memcpy(&state->aliveState, ctrl->aliveState, sizeof(ctrl->aliveState));

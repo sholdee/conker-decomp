@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/beam.h"
 #include "conker/collision.h"
@@ -21,7 +22,11 @@ CharacterWatcher *effect_newCharacterWatcher(Actor *chr, u8 enableActions, s32 e
     if (chr == NULL) {
         return NULL;
     }
-    watcher = effect_newObject(0x2E, 0, extraSize + 0x58, 1, 0xFF, 1);
+#if VERSION >= VERSION_US
+    watcher = effect_newObject(OBJ_TYPE_2E, 0, extraSize + 0x58, 1, 0xFF, 1);
+#else
+    watcher = effect_newObject(OBJ_TYPE_2E, 0, extraSize + 0x58, 1, 0xFF);
+#endif
     if (watcher == NULL) {
         return NULL;
     }

@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/actor.h"
 #include "conker/camera.h"
@@ -59,7 +60,11 @@ Shadow *shadow_createBlob(s32 ownerType, void *owner, s32 texture, s32 createFla
         size = 0x13A;
     }
 
-    shadow = effect_newObject(0x4B, 0, size, 1, 0xFF, 1);
+#if VERSION >= VERSION_US
+    shadow = effect_newObject(OBJ_TYPE_4B, 0, size, 1, 0xFF, 1);
+#else
+    shadow = effect_newObject(OBJ_TYPE_4B, 0, size, 1, 0xFF);
+#endif
     if (shadow != NULL) {
         for (i = 0; i < 2; i++) {
             shadow->vtx[i][0].v.flag = 0;

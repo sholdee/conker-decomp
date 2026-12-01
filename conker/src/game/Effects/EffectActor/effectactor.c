@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/camera.h"
 #include "conker/collision.h"
 #include "conker/effect.h"
@@ -28,7 +29,11 @@ EffectActor *effect_newEffectActor(EffectActorTemplate *template, s32 attachment
     EffectActor *actor;
     s32 i;
 
+#if VERSION >= VERSION_US
     actor = effect_newObject(large ? OBJ_TYPE_55 : OBJ_TYPE_37, list, extraSize + offsetof(EffectActor, data), 1, owner, 1);
+#else
+    actor = effect_newObject(large ? OBJ_TYPE_55 : OBJ_TYPE_37, list, extraSize + offsetof(EffectActor, data), 1, owner);
+#endif
     if (actor == NULL) {
         return NULL;
     }

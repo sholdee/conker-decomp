@@ -1,12 +1,26 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/effect.h"
 #include "conker/particle.h"
+
+#if VERSION == VERSION_DEBUG
+void func_debug_1500C2B0(void);
+void func_debug_15008D90(void);
+#endif
 
 
 typedef void (*ResetFunc)(void);
 
-/* One-entry reset callback tables for modes 1 and 2. */
-static ResetFunc gEffectResetFuncsMode1[] = { particle_resetStyleEmitterTimers };
+/* The reset callback tables for modes 1 and 2. Debug's mode 1 has four more callbacks. */
+static ResetFunc gEffectResetFuncsMode1[] = {
+    particle_resetStyleEmitterTimers,
+#if VERSION == VERSION_DEBUG
+    particle_resetModelList,
+    func_debug_1500C2B0,
+    func_debug_15008D90,
+    effect_clearHomingEffects,
+#endif
+};
 static ResetFunc gEffectResetFuncsMode2[] = { particle_resetStyleEmitterTimers };
 
 /* Empties the object lists of both groups: mode 1 clears the types before OBJ_TYPE_65, mode 2 the rest, any other mode all. */
@@ -36,10 +50,10 @@ void effect_runResetCallbacks(s32 mode) {
 
     if (mode == 1) {
         funcs = gEffectResetFuncsMode1;
-        count = 1;
+        count = sizeof(gEffectResetFuncsMode1) / sizeof(gEffectResetFuncsMode1[0]);
     } else if (mode == 2) {
         funcs = gEffectResetFuncsMode2;
-        count = 1;
+        count = sizeof(gEffectResetFuncsMode2) / sizeof(gEffectResetFuncsMode2[0]);
     } else {
         count = 0;
     }

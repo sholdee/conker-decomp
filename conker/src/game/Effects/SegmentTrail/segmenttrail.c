@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/collision.h"
 #include "conker/effect.h"
 #include "conker/particle.h"
@@ -92,7 +93,11 @@ s32 effect_spawnSegmentTrail(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 orig
     spawn.life = math_random() % 31U + 39;
     motion.halfWidth = (math_randomFloat() * 602.0f + 407.0f) * 0.01f;
     motion.gravity = (math_randomFloat() * 356.0f + 1017.0f) * 0.001f;
+#if VERSION >= VERSION_US
     trail_createMotionTrail(&spawn, &motion, 0, 1, 11, 0, 0, 0, 0, 0, 0, &render, 0, owner, 1);
+#else
+    trail_createMotionTrail(&spawn, &motion, 1, 11, 0, 0, 0, 0, 0, 0, &render, 0, 0, owner, 1);
+#endif
     return 1;
 }
 

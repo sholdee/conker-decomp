@@ -74,16 +74,18 @@ describe('matrices (pure)', () => {
 
 describe('attach_hookHeldProp (generated from the C)', () => {
   it('gen.ts copied the switch: a Tediz in anim 0 plays prop anim 5 and binds D_800902D0', () => {
-    const att = { model: 0x93, bone: 14, parentSet: 0, parentMtx: 0 } as Parameters<typeof heldPropChoice>[1];
-    expect(heldPropChoice({ character_type: 0x5a, drawtype: 0, speed: 0, ygrav: 6, taskint1: 0 }, att, 0)).toEqual({ animId: 5, syncAll: true, remove: false });
+    const att = { model: 0x93, bone: 14, parentSet: 0, parentMtx: 0 } as Parameters<typeof heldPropChoice>[2];
+    expect(heldPropChoice('us', { character_type: 0x5a, drawtype: 0, speed: 0, ygrav: 6, taskint1: 0 }, att, 0)).toEqual({ animId: 5, syncAll: true, remove: false });
     expect(att.seg6Id).toBe('D_800902D0');
   });
-  it('the hand prop 0x8F follows Conker\'s anim (0xB9 -> 1, 0x34D -> 0xF0, others 0)', () => {
+  it('the hand prop 0x8F follows Conker\'s anim (0xB9 -> 1, 0x34D -> 0xF0, others 0), in every version (US bank 09 ids)', () => {
     const att = () => ({ model: 0x8f, bone: 9, parentSet: 0, parentMtx: 0 });
     const owner = { character_type: 0, drawtype: 0, speed: 0, ygrav: 6, taskint1: 0 };
-    expect(heldPropChoice(owner, att(), 0xb9).animId).toBe(1);
-    expect(heldPropChoice(owner, att(), 0x34d).animId).toBe(0xf0);
-    expect(heldPropChoice(owner, att(), 5).animId).toBe(0);
+    for (const v of ['us', 'eu', 'debug', 'ects'] as const) {
+      expect(heldPropChoice(v, owner, att(), 0xb9).animId).toBe(1);
+      expect(heldPropChoice(v, owner, att(), 0x34d).animId).toBe(0xf0);
+      expect(heldPropChoice(v, owner, att(), 5).animId).toBe(0);
+    }
   });
   it('the hook does nothing to a prop without an AnimInstance (attach_hookHeldProp: att->anim == NULL returns 0)', () => {
     const table = { addr: 0, sets: [{ id: 1, addr: 0, parts: [{ model: 0x9b, bone: 3, handler: 5, type: 1, modelLoadFlags: 0, unk5: 0, unk6: 0, flags: 0, ownerStates: [0, 0, 0] as [number, number, number], parentSet: 0, parentMtx: 0 }] }] };
@@ -93,13 +95,23 @@ describe('attach_hookHeldProp (generated from the C)', () => {
     expect(p.shown).toBe(true);
     table.sets[0].parts[0].type = 2;
     expect(resolveParts(table, [1], { type: 0x58, drawtype: 0, anim: 39 }).parts[0].bone).toBe(0x12);
+    // debug and ECTS: the ROM's id goes through usModel (the US id) to the hook of their version
+    for (const version of ['debug', 'ects'] as const) {
+      expect(resolveParts(table, [1], { type: 0x58, drawtype: 0, anim: 39 }, { version, usModel: (m) => (m === 0x9a ? 0x9b : undefined) }).parts[0].bone).toBe(3);
+      table.sets[0].parts[0].model = 0x9a;
+      expect(resolveParts(table, [1], { type: 0x58, drawtype: 0, anim: 39 }, { version, usModel: (m) => (m === 0x9a ? 0x9b : undefined) }).parts[0].bone).toBe(0x12);
+      table.sets[0].parts[0].model = 0x9b;
+    }
   });
   it('the generated file is the C switch: one `case` per C case of the function', () => {
     const c = readFileSync(resolve(import.meta.dirname, '../../conker/src/game/Attach/Attachment/attachment.c'), 'utf8');
     const body = /s32 attach_hookHeldProp\(ModelAttachment \*att, Actor \*owner\) \{([\s\S]*?)\n\}\n/.exec(c)![1];
     const sw = body.slice(body.indexOf('switch (owner->character_type)'), body.indexOf('if (animId != -1)'));
+    // the US function (a case under `#if VERSION >= VERSION_US` is in it, one under `#if VERSION < VERSION_US` is not)
     const ts = readFileSync(resolve(import.meta.dirname, '../src/gen/heldprop.ts'), 'utf8');
-    expect((ts.match(/\bcase /g) ?? []).length).toBe((sw.match(/\bcase /g) ?? []).length);
+    const us = /^function heldPropChoiceUs\([\s\S]*?\n\}\n/m.exec(ts)![0];
+    const notUs = [...sw.matchAll(/^#if VERSION < VERSION_US\n([\s\S]*?)^#endif/gm)].map((m) => m[1]).join('');
+    expect((us.match(/\bcase /g) ?? []).length).toBe((sw.match(/\bcase /g) ?? []).length - (notUs.match(/\bcase /g) ?? []).length);
   });
 });
 

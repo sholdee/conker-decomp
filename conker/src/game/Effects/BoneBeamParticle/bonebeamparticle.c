@@ -17,7 +17,11 @@ typedef struct {
     /* 0x00 */ Actor *target;
     /* 0x04 */ u8 targetId;
     /* 0x08 */ s32 boneOffset; /* byte offset of the bone's matrix in target->ob_matrix_ptr */
+#if VERSION >= VERSION_US
     /* 0x0C */ s16 node;       /* attach_find node, -1: use the bone matrix */
+#else
+    /* 0x0C */ ModelAttachment *node; /* the model node, NULL: use the bone matrix */
+#endif
     /* 0x10 */ s32 bone;
     /* 0x14 */ u8 flags;       /* bit 0: start/end are valid this frame */
     /* 0x18 */ Vec3f start; /* def.pos and def.rot transformed to world space */
@@ -96,9 +100,9 @@ BoneBeamParticle *effect_spawnBoneBeamParticle(Actor *target, u8 bone, const Vec
                   u8 alpha, f32 flashSize, Vec3f *flashPos, u8 viewMask, s32 extraSize, s16 node, u8 arg12,
                   s32 arg13) {
 #else
-BoneBeamParticle *effect_spawnBoneBeamParticle(Actor *target, u8 bone, const Vec3f *start, const Vec3f *end,
-                  ModelAttachment *attachment, ParticleSize *size, s16 lifetime, u8 alpha, f32 flashSize, Vec3f *flashPos,
-                  u8 viewMask, s32 extraSize, u8 arg12, s32 arg13) {
+BoneBeamParticle *effect_spawnBoneBeamParticle(Actor *target, u8 bone, const Vec3f *start, const Vec3f *end, ModelAttachment *node,
+                  ParticleSize *size, s16 lifetime, u8 alpha, f32 flashSize, Vec3f *flashPos, u8 viewMask, s32 extraSize,
+                  u8 arg12, s32 arg13) {
 #endif
     BoneBeamParticle *particle;
     ParticleDef def;

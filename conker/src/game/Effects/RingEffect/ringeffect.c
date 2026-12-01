@@ -72,7 +72,11 @@ RadialEffect *effect_newRingEffect(RadialEffectDef *def, s32 extraSize, u8 owner
     s32 i;
 
     // matching: the size is summed as pointer arithmetic in Vtx[2] steps; the integer sum compiles differently
-    effect = effect_newObject(0x31, list, (s32)((Vtx (*)[2])((u8 *)extraSize + def->count * 8 + 0x408) + def->count * 5), 1, owner, 1);
+#if VERSION >= VERSION_US
+    effect = effect_newObject(OBJ_TYPE_31, list, (s32)((Vtx (*)[2])((u8 *)extraSize + def->count * 8 + 0x408) + def->count * 5), 1, owner, 1);
+#else
+    effect = effect_newObject(OBJ_TYPE_31, list, (s32)((Vtx (*)[2])((u8 *)extraSize + def->count * 8 + 0x408) + def->count * 5), 1, owner);
+#endif
     if (effect == NULL) {
         return NULL;
     }
@@ -180,7 +184,11 @@ Gfx *effect_drawRingEffect(Gfx *gdl, RadialEffect *effect, s32 view) {
 
     flag = 1;
     vtxCount = 0;
+#if VERSION >= VERSION_US
     gdl = math_gfxUpdateGeometryMode(gdl, 0x200205, 0x70400);
+#else
+    gdl = math_gfxUpdateGeometryMode(gdl, 0x220205, 0x50400);
+#endif
     gdl = math_gfxSetEnvColor(gdl, 0xFF, 0xFF, 0xFF, 0xFF, &flag);
     gdl = math_gfxSetPrimColor(gdl, 0xF2, 0, 0xFF, 0xFF, 0xFF, 0xFF, &flag);
     gdl = particle_setCombineMode(gdl, 0x21, &flag);

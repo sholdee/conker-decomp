@@ -44,7 +44,11 @@ HomingEffect *effect_newHomingEffect(s32 x, s32 y, s32 z, s32 targetX, s32 targe
     HomingEffect *effect;
     s32 i;
 
-    effect = effect_newObject(0x27, 0, 0x80, 1, 0xFF, 1);
+#if VERSION >= VERSION_US
+    effect = effect_newObject(OBJ_TYPE_27, 0, 0x80, 1, 0xFF, 1);
+#else
+    effect = effect_newObject(OBJ_TYPE_27, 0, 0x80, 1, 0xFF);
+#endif
     if (effect == NULL) {
         return NULL;
     }

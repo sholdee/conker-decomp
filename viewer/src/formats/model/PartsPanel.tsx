@@ -117,7 +117,7 @@ export function PartsPanel(props: { v: DecodedModel; type: number; client: Clien
     const info = poseRef.current;
     const ev = animEventSets(v, info.anim, info.frame);
     const active = shown ? [...sets.filter((s) => !ev.off.includes(s)), ...ev.on] : [];
-    const res = resolveParts(data.table, active, { type, drawtype: data.drawTypes[type] ?? 0, anim: info.anim ?? undefined, frame: info.frame }, { usModel: (m) => data.usIds[m] });
+    const res = resolveParts(data.table, active, { type, drawtype: data.drawTypes[type] ?? 0, anim: info.anim ?? undefined, frame: info.frame }, { usModel: (m) => data.usIds[m], version: data.version });
     setResolved(res);
     let alive = true;
     r.setParts(res.parts).then(() => {

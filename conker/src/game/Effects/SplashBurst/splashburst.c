@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/actor.h"
 #include "conker/blood.h"
 #include "conker/collision.h"
@@ -56,7 +57,11 @@ void effect_spawnScorchExplosion(Actor *obj, u8 owner, s32 list) {
     particle_spawnGrowFade(&origin, math_randomFloat() * 4.0f + 12.0f, 1.6409999f, math_random() % 56U + 200, 0.0f, owner,
                   list);
     blood_spawnHitEffects(obj, 1, 1, 1, 1, 0, owner, list);
+#if VERSION >= VERSION_US
     particle_runAttackPairAt(&origin, 0, obj, obj, 0, 0x16, 0x15, 0);
+#else
+    particle_runAttackPairAt(&origin, 0, obj, obj, 0, 0x16, 0x15);
+#endif
 }
 
 

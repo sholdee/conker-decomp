@@ -426,8 +426,12 @@ s32 list;
     motion.width = math_randomFloat() * 14.0f + 28.0f;
     random0 = math_random();
     random1 = math_random();
+#if VERSION >= VERSION_US
     effect_spawnBoneBeamParticle(obj, gCutsceneBoneBeamBone, &gCutsceneBoneBeamStart, &gCutsceneBoneBeamEnd, &motion, (random0 % 3U) + 4, (random1 % 156U) + 100,
                   math_randomFloat() * 300.0f + 400.0f, &pos, 0xFF, 0, -1, owner, list);
+#else
+    effect_spawnBoneBeamParticle(obj, gCutsceneBoneBeamBone, &gCutsceneBoneBeamStart, &gCutsceneBoneBeamEnd, NULL, &motion, (random0 % 3U) + 4, (random1 % 156U) + 100, math_randomFloat() * 300.0f + 400.0f, &pos, 0xFF, 0, owner, list);
+#endif
 }
 
 /* Muzzle effects of `obj`'s gun attachment (set 0x82): flash at the muzzle, impact at the hit point. */

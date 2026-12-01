@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/collision.h"
 #include "conker/effect.h"
 #include "conker/game.h"
@@ -212,7 +213,11 @@ s32 effect_spawnImpactSprayParticle(s32 shape, s32 index, f32 x, f32 y, f32 z, f
     spawn.life = random % (params->lifeRange + 1) + params->lifeBase;
     part.halfWidth = math_randomFloat() * params->halfWidthRange + params->halfWidthBase;
     part.gravity = math_randomFloat() * params->gravityRange + params->gravityBase;
+#if VERSION >= VERSION_US
     trail_createMotionTrail(&spawn, &part, 0, 1, 8, 0, firstFlag, secondFlag, 0, 0, 0, &style, payload->hit, owner, payload->list);
+#else
+    trail_createMotionTrail(&spawn, &part, 1, 8, 0, firstFlag, secondFlag, 0, 0, 0, &style, payload->hit, 0, owner, payload->list);
+#endif
     return 1;
 }
 
