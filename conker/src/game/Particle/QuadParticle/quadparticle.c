@@ -360,14 +360,22 @@ void particle_freeQuadSpriteDefault(QuadSprite *sprite) {
 
 /* Releases a sprite's light buffers. */
 void particle_freeQuadSpriteLights(QuadSprite *sprite) {
+#if VERSION >= VERSION_US
     s32 i;
+#endif
 
     // matching: the (s32) round-trips make IDO copy the buffer pointer through an int temp
+#if VERSION >= VERSION_US
     for (i = 0; i <= gScreenLayout; i++) {
         if (sprite->link.handles[i]) {
             heap_setTag((void *)(s32)sprite->link.handles[i], 4);
         }
     }
+#else
+    if (sprite->link.handles[0] != NULL) {
+        heap_setTag((void *)(s32)sprite->link.handles[0], 4);
+    }
+#endif
     if (sprite->link.sharedHandle != NULL) {
         heap_setTag((void *)(s32)sprite->link.sharedHandle, 4);
     }
@@ -414,14 +422,22 @@ void particle_freeQuadParticleDefault(DefParticleHead *particle) {
 
 /* Releases a particle's light buffers. */
 void particle_freeQuadParticleLights(DefParticleHead *particle) {
+#if VERSION >= VERSION_US
     s32 i;
+#endif
 
     // matching: the (s32) round-trips make IDO copy the buffer pointer through an int temp
+#if VERSION >= VERSION_US
     for (i = 0; i <= gScreenLayout; i++) {
         if (particle->link.handles[i]) {
             heap_setTag((void *)(s32)particle->link.handles[i], 4);
         }
     }
+#else
+    if (particle->link.handles[0] != NULL) {
+        heap_setTag((void *)(s32)particle->link.handles[0], 4);
+    }
+#endif
     if (particle->link.sharedHandle != NULL) {
         heap_setTag((void *)(s32)particle->link.sharedHandle, 4);
     }
@@ -1906,16 +1922,31 @@ Vtx *particle_buildRotatedRectQuad(DefParticleHead *particle, s16 viewport) {
     return result;
 }
 
+#if VERSION >= VERSION_US
 /* The object list types of the glow sprites (game/Flare/Glow/glow) and of the effect objects, for effect_sendEventToTypes. */
-const s32 gQuadParticleTypes[4] = { 0x1C, 0x49, 0x56, 0x62 };
-static const s32 gQuadSpriteTypes[3] = { 0x1B, 0x61, 0x4A };
+const s32 gQuadParticleTypes[4] = { OBJ_TYPE_1C, OBJ_TYPE_49, OBJ_TYPE_56, OBJ_TYPE_62 };
+static const s32 gQuadSpriteTypes[3] = { OBJ_TYPE_1B, OBJ_TYPE_61, OBJ_TYPE_4A };
+#endif
 
 void particle_broadcastToQuadParticles(s32 event, u8 eventType) {
+#if VERSION >= VERSION_US
     effect_sendEventToTypes(gQuadParticleTypes, 4, event, eventType);
+#else
+    /* debug: the types are a local copy */
+    s32 types[4] = { OBJ_TYPE_1C, OBJ_TYPE_49, OBJ_TYPE_56, OBJ_TYPE_62 };
+
+    effect_sendEventToTypes(types, 4, event, eventType);
+#endif
 }
 
 void particle_broadcastToQuadSprites(s32 event, u8 eventType) {
+#if VERSION >= VERSION_US
     effect_sendEventToTypes(gQuadSpriteTypes, 3, event, eventType);
+#else
+    s32 types[3] = { OBJ_TYPE_1B, OBJ_TYPE_61, OBJ_TYPE_4A };
+
+    effect_sendEventToTypes(types, 3, event, eventType);
+#endif
 }
 
 /* Quad centred on def.pos with half-axes axisU * width and axisV * height. */

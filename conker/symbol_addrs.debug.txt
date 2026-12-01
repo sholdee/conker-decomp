@@ -6484,6 +6484,7 @@ gTintPresetTargets = 0x8007BF64;
 gPivotVertexPairs = 0x8007C190;
 gReplaceNextSounds = 0x8007C1A4;
 gCameraDistancePresets = 0x8007C6D0;
+gParticleModelIds = 0x8007CA70;
 gBloodBurstScales = 0x8007CE20;
 gConkerBloodModels = 0x8007CE5C;
 gWeaselBloodModels = 0x8007CE84;

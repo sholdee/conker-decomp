@@ -1266,7 +1266,11 @@ s32 particle_buildScaledMatrix(Mtx *mtx, ModelParticle *particle);
 s32 particle_buildScaledMatrix(Mtx *mtx, ModelParticle *particle, s32 arg2);
 #endif
 void particle_onModelParticleEvent(ModelParticle *particle, void *data, u8 event);
+#if VERSION >= VERSION_US
 s32 particle_loadModel(s32 model, ParticleNode *node, ModelParticle *particle);
+#else
+void particle_loadModel(s32 model, ParticleNode *node, ModelParticle *particle); /* debug: no result (no NULL test) */
+#endif
 #if VERSION >= VERSION_US
 s32 particle_buildUniformMatrix(Mtx *mtx, ModelParticle *particle);
 #else
@@ -1276,7 +1280,11 @@ s32 particle_moveBallistic(ModelParticle *particle);
 s32 particle_moveBallisticFloor(ModelParticle *particle);
 s32 particle_floorBounce(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floorHeight);
 s32 particle_floorStop(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floorHeight);
+#if VERSION >= VERSION_US
 s32 particle_buildOwnerMatrix(Mtx *mtx, ModelParticle *particle);
+#else
+s32 particle_buildOwnerMatrix(Mtx *mtx, ModelParticle *particle, s32 arg2);
+#endif
 s32 particle_floorBounceSettle(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floorHeight, CollisionTri *surface);
 s32 particle_floorSettleExplosionDebris(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floorHeight, CollisionTri *surface);
 s32 particle_floorSettleGorePiece(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floorHeight, CollisionTri *surface);

@@ -43,7 +43,11 @@ s32 trail_getSurfaceAttachPoint(config, side, out)
     }
     dx = actor->xpos - config->actorX;
     dz = actor->zpos - config->actorZ;
+#if VERSION >= VERSION_US
     if ((0.0001f < fabsf(dx)) || (0.0001f < fabsf(dz))) {
+#else
+    if (dx != 0.0f || dz != 0.0f) {
+#endif
         f32 inv;
 
         inv = 1.0f / sqrtf((dx * dx) + (dz * dz));
