@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /* This unit's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). */
 CamOffset gCameraOffsets[4];
