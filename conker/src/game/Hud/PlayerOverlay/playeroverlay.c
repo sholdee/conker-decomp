@@ -373,9 +373,11 @@ Gfx *hud_drawOverlay(register Gfx *gfx) {
     s16 scaled[33]; /* scaled[i]: i pixels at the HUD scale gHudScaleX */
 
     start = gfx;
+#if VERSION >= VERSION_US
     if (level == LEVEL_FRONTEND) {
         return gfx;
     }
+#endif
     gSPPerspNormalize(gfx++, gHudPerspNorm);
     gSPMatrix(gfx++, &gHudProjection, G_MTX_PROJECTION | G_MTX_LOAD | G_MTX_NOPUSH);
     if (gIsMultiplayer != 0) {
@@ -409,7 +411,7 @@ Gfx *hud_drawOverlay(register Gfx *gfx) {
     if (gHudBlockStackPos[0] != gHudBlockStackPath[0]) {
         gfx = hud_drawBlocks(gfx, 0);
     } else if (gHudBlockDl != NULL) {
-        attach_releaseModel(0xB8);
+        attach_releaseModel(ATTACH_MODEL_0B8);
         gHudBlockDl = NULL;
     }
     gfx = hud_drawWaterSurface(gfx);
@@ -894,9 +896,11 @@ void hud_printRaceTime(s32 x, s32 y, s32 frames, s32 style) {
 
     hundredths = ((frames % 50) * 100) / 50;
 #else
+#if VERSION >= VERSION_US
     if (frames >= 99 * 60 * 60) {
         frames = 99 * 60 * 60;
     }
+#endif
 
     hundredths = ((frames % 60) * 100) / 60;
 #endif
@@ -1496,9 +1500,11 @@ Gfx *hud_drawRadar(Gfx *gfx, s32 step, s16 *scaled, s32 renderMode, u8 large) {
     dotSize = (gHudScaleX == 1.0f) ? 4 : 6;
     radiusSq *= gHudScaleX;
     tex = texture_getAddress((s32)(AssetSym_0CF2 + 1), 0, 3, 0);
+#if VERSION >= VERSION_US
     if (tex == 0x80000000) {
         return gfx;
     }
+#endif
     gDPSetTextureImage(gfx++, G_IM_FMT_IA, G_IM_SIZ_16b, 1, tex);
     gDPSetTile(gfx++, G_IM_FMT_IA, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP, 5, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, 5, G_TX_NOLOD);
     gDPLoadSync(gfx++);

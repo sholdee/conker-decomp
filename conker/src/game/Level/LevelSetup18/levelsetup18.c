@@ -34,7 +34,7 @@ void level_setupCanyon(void) {
             memcpy(effect + 1, &tmp, sizeof(tmp));
         }
     }
-    if (gTaskDoneBits[0x12] & 0x40) {
+    if (TASK_IS_DONE(TASK_96)) {
         effect_newTimedEffect(5, 9, -1, -1, 1, 0, NULL, 0xFF, 1);
     }
 }

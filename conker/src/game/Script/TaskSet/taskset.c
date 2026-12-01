@@ -269,11 +269,16 @@ void script_runTasks(s32 mode) {
     s32 key;
 
     node = gTaskWorkingSet.head;
+#if VERSION >= VERSION_US
     script_updatePoseCommands();
+#endif
     if (!gIsMultiplayer && level != LEVEL_W1_VOLCANO_RACE && !script_query(0, 0x2000, ACTOR_QUERY_ENERGY) && mode == TASK_ENTRY_RUN) {
         return;
     }
     script_updateDiveLock();
+#if VERSION < VERSION_US
+    script_updatePoseCommands();
+#endif
     for (i = 0; i < gTaskWorkingSet.count; i++) {
         id = node->TaskID & TASK_ID_MASK;
         gCurrentTaskId = id;
@@ -422,7 +427,7 @@ void script_reallocTaskDoneBits(void) {
 }
 
 void script_updateDiveLock(void) {
-    if ((gSeenTextBits[8] & 8) || ID_FLAG(120)) {
+    if ((gSeenTextBits[8] & 8) || ID_FLAG(TASK_78)) {
         script_command(2, 0x2000, ACTOR_CMD_CHANGE_WATER_ATTRIBS, 0, 1);
         return;
     }
