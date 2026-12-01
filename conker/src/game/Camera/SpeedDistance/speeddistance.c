@@ -52,7 +52,8 @@ void camera_scaleBySpeed(Camera *camera) {
         }
         camera->TgetFOVX = camera->TgetFOVY = D_800A08D0.fovRange * speedFrac + 10.0f;
         if (camera->Snap != 0) {
-            // matching: the ROM has a real load/store pair per field; the original self-assigned them
+            /* sic: each target FOV is copied onto itself (a load and a store per field in the ROM). A snap
+             * elsewhere copies the target into the current value, so FOVX/FOVY were presumably meant. */
             camera->TgetFOVX = camera->TgetFOVX;
             camera->TgetFOVY = camera->TgetFOVY;
         }

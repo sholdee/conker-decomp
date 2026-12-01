@@ -1335,7 +1335,7 @@ void effect_updatePendingFree(EffectHeader *obj);
 void effect_linkObject(EffectHeader *obj, s32 type);
 void effect_unlinkObject(EffectHeader *obj);
 void effect_setObjectType(EffectHeader *obj, s32 type);
-void effect_billboardDelayFade(void *arg0);
+void effect_billboardDelayFade(void *obj);
 void effect_updateModelFx(ModelFx *fx);
 void effect_spawnModelFx(ModelFxData *src, u8 owner, s32 list);
 Gfx *effect_drawModelFx(Gfx *gfx, ModelFx *fx, s32 view);

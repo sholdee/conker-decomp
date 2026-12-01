@@ -43,8 +43,8 @@ void math_mtxLookAt(MtxF mtx, f32 eyeX, f32 eyeY, f32 eyeZ, f32 atX, f32 atY, f3
 void math_mtxTranslateLocal(MtxF arg0, f32 x, f32 y, f32 z);
 
 /* game/Math/AcosLookup/acoslookup.c */
-f32 math_acosLookup(f32 arg0);
-f32 math_asinLookup(f32 arg0);
+f32 math_acosLookup(f32 x);
+f32 math_asinLookup(f32 x);
 
 /* game/Math/Atan2/atan2.c */
 f32 math_atan2(f32 arg0, f32 arg1); /* libultra files see the declaration in src/libultra/audio/n_synthInternals.h */

@@ -1792,7 +1792,7 @@ void cutscene_applyTracks(s32 scene) {
                     }
                     actor->attach = 0;
                     actor->viewFlags &= ~0x80;
-                    actor->viewFlags = actor->viewFlags; // matching: forces the byte reload
+                    actor->viewFlags = actor->viewFlags; // matching: the ROM stores the byte a second time
                     actor->x = ELEM(scene, track)->x;
                     actor->y = ELEM(scene, track)->y + ELEM(scene, track)->yOffset;
                     actor->z = ELEM(scene, track)->z;

@@ -1014,78 +1014,52 @@ void effect_setObjectType(EffectHeader *obj, s32 type) {
  *     }
  *     if ((u16)(word >> 16) < p->tmpl.primA) { p->tmpl.primA -= (u16)(word >> 16); p->tmpl.life = 30; } else { p->tmpl.life = 0; }
  */
-// matching: permuter output; every readable form tried allocates `word` and the delay in other registers
+// matching: permuter output; no natural form matches (closest: the readable form above with life = 30 first, where
+// IDO copies the loaded word for the &= and numbers the t-registers differently). Each remaining no-op is needed:
+// `^ 0`, `nextDelay * 0`, `savedWord * 0`, hi++/hi--, `if (p) {}`, `if (nextDelay) {}`, `word = 0` and reusing word
+// for primA. See permuter-results/game/Effects/ObjectList/objectlist/effect_billboardDelayFade.
+void effect_billboardDelayFade(void *obj) {
+    BillboardParticle *p;
+    s32 word;
+    u16 delay;
+    u16 hi;
+    u8 alpha;
+    s32 next;
+    s32 savedWord;
+    s32 masked;
+    s32 nextDelay;
 
-void effect_billboardDelayFade(void *arg0)
-{
-  BillboardParticle *a;
-  s32 v1;
-  s32 new_var2;
-  u16 t6;
-  u16 hi;
-  u8 a2;
-  s32 new_var;
-  s32 c0;
-  s32 z0;
-  s32 z1;
-  s32 z2;
-  s32 t9;
-  s32 z3;
-  s32 z4;
-  s32 z5;
-  s32 keep;
-  a = arg0;
-  hi = 0x1E;
-  v1 = a->tmpl.unk4;
-  new_var2 = v1;
-  t6 = ((u16) new_var2) ^ 0;
-  new_var = t6 - (1 & 0xFFFFFFFFu);
-  if (t6 != 0)
-  {
-    c0 = v1;
-    z0 = 0;
-    z1 = 0;
-    z2 = 0;
-    z3 = 0;
-    z4 = 0;
-    z5 = 0;
-    keep = new_var & 0xFFFF;
-    new_var = keep * 0;
-    if (a)
-    {
+    p = obj;
+    hi = 30;
+    word = p->tmpl.unk4;
+    delay = ((u16)word) ^ 0;
+    next = delay - 1;
+    if (delay != 0) {
+        savedWord = word;
+        nextDelay = next & 0xFFFF;
+        next = nextDelay * 0;
+        if (p) {
+        }
+        hi++;
+        hi--;
+        masked = (word & 0xFFFF0000) | next;
+        word = 0;
+        p->tmpl.unk4 = masked;
+        p->tmpl.life = hi;
+        if (nextDelay) {
+        }
+        p->tmpl.unk4 = (masked | nextDelay) | (savedWord * 0);
+        return;
     }
-    hi++;
-    hi--;
-    t9 = (v1 & 0xFFFF0000) | new_var;
-    v1 = 0;
-    a->tmpl.unk4 = t9;
-    a->tmpl.life = hi;
-    if (keep)
-    {
-      ;
+    hi = (u16)(word >> 16);
+    word = p->tmpl.primA;
+    alpha = word;
+    if (hi < alpha) {
+        p->tmpl.primA = alpha - hi;
+        p->tmpl.life = 30;
+    } else {
+        p->tmpl.life = 0;
     }
-    a->tmpl.unk4 = ((t9 | keep) | (((((((c0 * 0) | (z0 * 0)) | (z1 * 0)) | (z2 * 0)) | (z3 * 0)) | (z4 * 0)) | (z4 = z5 * 0))) & 0xFFFFFFFFu;
-    return;
-  }
-  hi = (u16) (v1 >> 16);
-  v1 = a->tmpl.primA;
-  if (0)
-  {
-  }
-  a2 = v1;
-  if (hi < a2)
-  {
-    a->tmpl.primA = a2 - hi;
-    if (1)
-    {
-    }
-    a->tmpl.life = 0x1E;
-  }
-  else
-  {
-    a2 = 0;
-    a->tmpl.life = (a2, 0);
-  }
 }
 /* Type 0x10 update: runs the object's callback, if any. */
 void effect_updateModelFx(ModelFx *fx) {
