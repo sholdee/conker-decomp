@@ -626,7 +626,6 @@ game/Mp/Race/race:mp_crossFinishLine
 game/Mp/Race/race:mp_endRace
 game/Mp/Race/race:mp_findNeighbour
 game/Mp/Race/race:mp_initRacers
-game/Mp/Race/race:mp_resetRacer
 game/Mp/Race/race:mp_updateRacer
 game/Os/ContInit/continit:osContInit2
 game/Particle/ActorEmitter/actoremitter:particle_startActorEmitter
