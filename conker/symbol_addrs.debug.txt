@@ -6614,6 +6614,7 @@ gSightRingXs = 0x80083F18;
 gSightValueRangeMins = 0x80083F2C;
 gSightValueRangeScales = 0x80083F54;
 gKindSpriteTextures = 0x800844B0;
+gKindPlainTextures = 0x800844C0;
 gKindSplashTextures = 0x80084594;
 D_800AB404 = 0x800845A4;
 gKindColors = 0x800845B4;

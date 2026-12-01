@@ -688,12 +688,9 @@ game/Weapon/AttachedGun/attachedgun:weapon_findShotStart
 game/Weapon/AttachedGun/attachedgun:weapon_fireAttachedGun
 game/Weapon/AttachedGun/attachedgun:weapon_fireAttachedGunProjectile
 game/Weapon/AttachedGun/attachedgun:weapon_getAttachmentPos
-game/Weapon/Bullet/bullet:weapon_fireBullet
-game/Weapon/Bullet/bullet:weapon_freeBullet
 game/Weapon/Projectile/projectile:weapon_setupProjectileRay
 game/Weapon/Projectile/projectile:weapon_spawnHitEffects
 game/Weapon/Projectile/projectile:weapon_spawnProjectile
-game/Weapon/SegmentShot/segmentshot:weapon_spawnHitBurst
 game/Weapon/Tank/tank:weapon_releaseTankCamera
 game/Zone/ZoneState/zonestate:zone_applyWarps
 game/Zone/ZoneState/zonestate:zone_updateActor
@@ -1010,7 +1007,6 @@ game/View/Projection/projection:.data
 game/View/ViewLayout/viewlayout:.data
 game/View/Views/views:.data
 game/Weapon/AttachedGun/attachedgun:.data
-game/Weapon/Bullet/bullet:.data
 game/Weapon/BulletParticle/bulletparticle:.data
 game/Weapon/ForwardShot/forwardshot:.data
 game/Weapon/GunShot/gunshot:.data
