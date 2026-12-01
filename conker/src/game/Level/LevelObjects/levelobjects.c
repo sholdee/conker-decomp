@@ -9,6 +9,7 @@
 #include "conker/prop.h"
 #include "conker/rom.h"
 #include "conker/texture.h"
+#include "version.h"
 
 /*
  * This file saw allocate_memory with a u32 tag, not the s32 tag of conker/heap.h, so it does not include
@@ -114,7 +115,11 @@ void level_spawnObjects(s32 levelId, s32 arg1) {
         obj->unk98 = 0;
         if (obj->displayList == NULL) {
             id = base[i].modelId;
+#if VERSION >= VERSION_US
             for (j = gUngroupedObjectCount; j < i; j++) {
+#else
+            for (j = 0; j < i; j++) {
+#endif
                 if (base[j].displayList == base[i].displayList && base[j].modelId == base[i].modelId
                     && db_Object_array[j].displayList != NULL) {
                     found = j + 1;
@@ -164,9 +169,11 @@ void level_spawnObjects(s32 levelId, s32 arg1) {
                     obj->unique_id = level_findFreeObjectId(TRUE);
                 }
             }
+#if VERSION >= VERSION_US
             if (id == 0x71) {
                 obj->floorHitAttrib = 0xE;
             }
+#endif
             if (obj->moveProc != NULL || isBehavior22) {
                 if (obj->inactive == 0) {
                     obj->viewFlags = 0xF;

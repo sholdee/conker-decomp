@@ -135,8 +135,10 @@ void prop_moveToHeightAndBob(WorldObject *obj) {
     rate = 0.05f;
     if (gCutsceneStates[0] == 0) {
         paused = FALSE;
+#if VERSION >= VERSION_US
     } else if (gCutsceneIds[0] == 1) {
         paused = FALSE;
+#endif
     } else {
         paused = TRUE;
     }

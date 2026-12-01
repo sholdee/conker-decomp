@@ -3,6 +3,7 @@
 #include "conker/camera.h"
 #include "conker/math.h"
 #include "macros.h"
+#include "version.h"
 
 static f32 gOrbitHeldPitch = 0.0f; // the last pitch that moved by 10 degrees or more
 static f32 D_800894C4 = 0.0f; /* not referenced */
@@ -21,6 +22,7 @@ void camera_placeOrbitEye(Camera *camera) {
     f32 goalX;
     f32 goalZ;
     f32 goalY;
+    f32 cosYaw;
 
     yaw = (camera->CharPtr->theta + 90.0f) * DEG2RAD;
     camera_updateFloorHeights(camera);
@@ -50,29 +52,30 @@ void camera_placeOrbitEye(Camera *camera) {
     } else {
         offset.x = camera->IdealTripodMagnitude;
     }
+#if VERSION >= VERSION_US
     if ((camera->CharPtr->unk102 != 0) && (camera->TonyHitsClear == 0)) {
         if (camera->TripodMagnitude < camera->IdealTripodMagnitude) {
             offset.x = camera->TripodMagnitude;
         }
     }
+#endif
     horiz = cosf(pitch) * offset.x;
     offset.y = sinf(pitch) * offset.x;
     offset.x = horiz;
-lbl: // matching: the unused label starts a new basic block before the orbit rotation
-    {
-        f32 cosYaw;
-        sinYaw = sinf(yaw);
-        cosYaw = cosf(yaw);
-        camera->SwimLockedRy = yaw;
-        do { // matching: block split after the unk3DC store keeps offset's fields in registers
-            offset.z = -offset.x * sinYaw;
-            offset.x = offset.x * cosYaw;
-            offset.y = CLAMP(offset.y, -200.0f, 200.0f);
-        } while (0);
-        offset.x += camera->target.x;
-        offset.y += camera->target.y;
-        offset.z += camera->target.z;
-    }
+#if VERSION >= VERSION_US
+lbl: // matching: the unused label starts a new basic block before the orbit rotation (debug's code has none here)
+#endif
+    sinYaw = sinf(yaw);
+    cosYaw = cosf(yaw);
+    camera->SwimLockedRy = yaw;
+    do { // matching: block split after the unk3DC store keeps offset's fields in registers
+        offset.z = -offset.x * sinYaw;
+        offset.x = offset.x * cosYaw;
+        offset.y = CLAMP(offset.y, -200.0f, 200.0f);
+    } while (0);
+    offset.x += camera->target.x;
+    offset.y += camera->target.y;
+    offset.z += camera->target.z;
     {
         f32 accel = 1.0f;
         f32 maxSpeed = 2.200000048f;
@@ -98,6 +101,7 @@ lbl: // matching: the unused label starts a new basic block before the orbit rot
             math_springTo(&camera->eye.z, goalZ, &camera->CurrentVelZ, accel, maxSpeed, camera->SpringTime);
         }
     }
+#if VERSION >= VERSION_US
     if ((camera->CharPtr->unk102 == 0) && !(camera->CameraButtons & R_TRIG)) {
         if (sqrtf(SQ(camera->eye.x - camera->target.x) + SQ(camera->eye.y - camera->target.y) + SQ(camera->eye.z - camera->target.z)) < 120.0f) {
             Vec3f dir;
@@ -107,10 +111,22 @@ lbl: // matching: the unused label starts a new basic block before the orbit rot
             camera->eye.z = camera->target.z + 120.0f * dir.z;
         }
     }
+#else
+    if (sqrtf(SQ(camera->eye.x - camera->target.x) + SQ(camera->eye.y - camera->target.y) + SQ(camera->eye.z - camera->target.z))
+        < sqrtf(SQ(camera->IdealTripodMagnitude) + SQ(camera->height))) {
+        Vec3f dir;
+        math_dirTowards(&camera->target, &camera->eye, &dir);
+        camera->eye.x = camera->target.x + camera->IdealTripodMagnitude * dir.x;
+        camera->eye.y = camera->target.y + camera->IdealTripodMagnitude * dir.y;
+        camera->eye.z = camera->target.z + camera->IdealTripodMagnitude * dir.z;
+    }
+#endif
     if (camera->eye.y < camera->floorY + 30.0f) {
         camera->eye.y = camera->floorY + 30.0f;
     }
     camera->YawAngle += (camera->Roll - camera->YawAngle) * 0.150000006f;
+#if VERSION >= VERSION_US
     camera->TripodMagnitude = sqrtf(SQ(camera->eye.x - camera->target.x) + SQ(camera->eye.z - camera->target.z));
     camera->height = camera->eyeHeight = camera->eye.y - camera->baseY;
+#endif
 }

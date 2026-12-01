@@ -127,6 +127,9 @@ void cutscene_releaseSubtitle(SeqSubtitle *sub, s32 force);
 SeqSubtitle *cutscene_getSubtitleSlot(s32 track, s32 replaceOpen);
 s32 cutscene_releasePlayer(s32 scene);
 void cutscene_updateActors(void);
+#if VERSION == VERSION_DEBUG
+void func_debug_150236E4(s32 scene); /* debug only: cutscene_start calls it when D_debug_800A09F0[0] is 4 */
+#endif
 extern u64 *gUcodeData; // RSP ucode data, right after its text in gUcodeText
 extern u8 gStartWithMainUcode;
 extern s32 gDisplayListLimit;
