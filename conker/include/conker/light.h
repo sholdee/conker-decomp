@@ -5,6 +5,7 @@
 #include "structs.h"
 #include "conker/effect.h"
 #include "effects.h"
+#include "version.h"
 
 /*
  * Subsystem "light": prototypes of the non-static functions and declarations of the globals
@@ -364,7 +365,11 @@ void light_updateActorFlicker(LightEffect *effect);
 /* game/Effects/LampParticle/lampparticle.c */
 void light_spawnLampParticle(PointLight *light, u8 kind, u8 owner, s32 list);
 s32 light_updateLampParticle(LampParticle *particle);
+#if VERSION >= VERSION_US
 s32 light_getLampParticleMatrix(Mtx *dest, LampParticle *particle);
+#else
+s32 light_getLampParticleMatrix(Mtx *dest, LampParticle *particle, s16 view);
+#endif
 s32 light_updateLampParticleLight(LightEffect *effect);
 void light_startLampSwing(LampParticle *particle);
 

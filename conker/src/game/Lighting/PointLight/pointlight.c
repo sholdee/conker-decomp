@@ -26,6 +26,7 @@ ZoneLink *gDirectionalZones;
 #include "conker/light.h"
 #include "conker/view.h"
 #include "conker/zone.h"
+#include "version.h"
 
 /* Allocates a zeroed 0x10-byte block. */
 void *light_allocAmbients(void) {
@@ -62,7 +63,11 @@ PointLight *light_allocPointLight(void) {
     PointLight *tail;
     PointLight *next;
 
+#if VERSION >= VERSION_US
     light = allocate_memory(sizeof(PointLight), 1, 2, 2);
+#else
+    light = allocate_memory(sizeof(PointLight), 1, 2, 0);
+#endif
     if (light != NULL) {
         bzero(light, sizeof(PointLight));
         if (gPointLights != NULL) {
@@ -115,7 +120,9 @@ void light_clearPlayerMasks(void) {
     PointLight *light;
 
     for (light = gPointLights; light != NULL; light = light->next) {
+#if VERSION >= VERSION_US
         light->pickedPlayers = 0;
+#endif
         light->viewPosValid = 0;
     }
 }

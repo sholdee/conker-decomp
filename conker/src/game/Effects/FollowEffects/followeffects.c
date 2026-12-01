@@ -255,7 +255,11 @@ void effect_spawnTankExplosion(Actor *obj, u8 owner, s32 list) {
         burst.spray.eventFunc = 0;
     }
     particle_spawnJetSprayBursts(&burst, owner, list);
+#if VERSION >= VERSION_US
     if ((obj->ob_matrix_ptr != NULL) && ((obj->cullMask & 0xF) != 0xF)) {
+#else
+    if (obj->ob_matrix_ptr != NULL) {
+#endif
         collision_initHitFromObject(&floor, obj);
         mtx = &obj->ob_matrix_ptr[1];
         {
@@ -273,7 +277,11 @@ void effect_spawnTankExplosion(Actor *obj, u8 owner, s32 list) {
             part.scale.z = 1.0f;
             part.elasticity = 0.7f;
             part.rotVel.y = 0.0f;
+#if VERSION >= VERSION_US
             part.flags = 0x39E9;
+#else
+            part.flags = 0x3BE9;
+#endif
             part.variant = 0;
             part.zone = 0;
             part.alpha = 0xFF;
@@ -819,7 +827,11 @@ void effect_spawnBloodTrailRibbonAndLight(Actor *obj, u8 fxOwner, s32 fxList) {
         data.unk18 = 0.0f;
         data.lastTexU = -16384.0f;
         data.texU = -16384.0f;
+#if VERSION >= VERSION_US
         fx2 = effect_newEffectObj(&desc, 40, 20, 10, 10, 10, 0, 0, 0, fxOwner, fxList);
+#else
+        fx2 = effect_newEffectObj(&desc, desc.itemCount * 4 + 4, 20, 10, 10, 10, 0, 0, 0, sizeof(data), fxOwner, fxList);
+#endif
         if (fx2 != NULL) {
             memcpy(fx2->head.userData, &data, sizeof(data));
         }
@@ -1217,8 +1229,12 @@ void effect_ribbonTrailMessage(RibbonTrail *trail, ActorMsg *msg, u8 msgId) {
         if (actor == msg->ref.actor || msg->ref.uniqueId == owner->uniqueId) {
             u16 *flags = &trail->head.tmpl.flags; // matching: keeps the flags store out of the jr delay slot
 
-            trail->head.updateKind2 = 0;
             *flags |= 8;
+#if VERSION < VERSION_US
+            trail->head.kinds &= ~0xFF00;
+#else
+            trail->head.updateKind2 = 0;
+#endif
         }
     } else if (msgId == MSG_2D) {
         actorA = msg->swap.actorA;

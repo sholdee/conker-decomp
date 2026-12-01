@@ -419,10 +419,12 @@ s32 effect_pickWatcherMode(Actor *chr, u8 *mode) {
     s32 ret;
 
     ret = 0;
+#if VERSION >= VERSION_US
     if (gIsMultiplayer != 0) {
         *mode = 0;
         ret = 1;
     }
+#endif
     if (chr->unique_id == 1) {
         *mode = 0;
         ret = 1;

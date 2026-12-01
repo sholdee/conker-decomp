@@ -39,8 +39,13 @@ struct HomingEffect {
 HomingEffect *gHomingEffects[8];
 
 /* Creates an effect from (x, y, z) toward (targetX, targetY, targetZ) and registers it in a free slot. */
+#if VERSION >= VERSION_US
 HomingEffect *effect_newHomingEffect(s32 x, s32 y, s32 z, s32 targetX, s32 targetY, s32 targetZ, s32 arg6, f32 speed,
                       Actor *targetObj, f32 originX, f32 originY, f32 originZ, f32 *follow, s16 lifetime) {
+#else
+HomingEffect *effect_newHomingEffect(s32 x, s32 y, s32 z, s32 targetX, s32 targetY, s32 targetZ, s32 arg6, f32 speed,
+                      Actor *targetObj, f32 originX, f32 originY, f32 originZ) {
+#endif
     HomingEffect *effect;
     s32 i;
 
@@ -104,7 +109,11 @@ s32 effect_startHomingToPoint(s32 x, s32 y, s32 z, s32 targetX, s32 targetY, s32
 s32 effect_startHomingOnActor(s32 x, s32 y, s32 z, Actor *targetObj, s32 arg4, f32 speed) {
     HomingEffect *effect;
 
+#if VERSION >= VERSION_US
     effect = effect_newHomingEffect(x, y, z, 0, 0, 0, arg4, speed, targetObj, 0.0f, 0.0f, 0.0f, NULL, -99);
+#else
+    effect = effect_newHomingEffect(x, y, z, 0, 0, 0, arg4, speed, targetObj, 0.0f, 0.0f, 0.0f);
+#endif
     if (effect != NULL) {
         return effect->slot + 1;
     }
