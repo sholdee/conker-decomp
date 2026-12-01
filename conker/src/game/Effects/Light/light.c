@@ -114,8 +114,10 @@ LightEffect *light_createWithEffect(LightEffectHeader *header, Vec3i *position, 
         effect = light_createEffect(header, light, size, owner, list);
         if (effect != NULL) {
             effect->flags |= 2;
+#if VERSION >= VERSION_US
         } else {
             light_freePointLight(light);
+#endif
         }
     }
     return effect;
@@ -346,7 +348,11 @@ u8 light_followActor(LightEffect *effect) {
     if (actor->unique_id != attach->actorId) {
         return 0;
     }
+#if VERSION >= VERSION_US
     if (actor->ob_matrix_ptr != NULL && (actor->cullMask & 0xF) != 0xF) {
+#else
+    if (actor->ob_matrix_ptr != NULL) {
+#endif
         Vec3f position;
 
         math_transformOffset(&attach->offset, &position, actor->ob_matrix_ptr[attach->bone]);
@@ -1708,9 +1714,11 @@ void light_setDaylight(u8 enable) {
     gDaylight = enable;
     if (enable) {
         switch (level) {
+#if VERSION >= VERSION_US
         case LEVEL_W1_COG_LAND:
             env_setSky(4);
             break;
+#endif
         case LEVEL_THE_WINDMILL:
             light_setGroupDisabled(10, 1);
             env_setSky(4);
@@ -1743,9 +1751,11 @@ void light_setDaylight(u8 enable) {
             gLevelHeader->backgroundGreen = 0xFF;
             gLevelHeader->backgroundBlue = 0xFF;
             break;
+#if VERSION >= VERSION_US
         case LEVEL_W1_COG_LAND:
             env_setSky(6);
             break;
+#endif
         case LEVEL_W1_TRAINING:
             env_setSky(1);
             break;

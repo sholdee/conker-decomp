@@ -104,8 +104,13 @@ void effect_updateBoneFollower(BoneFollower *follower) {
     Vec3f position;
 
     actor = follower->actor;
+#if VERSION >= VERSION_US
     if (actor->type == ACTOR_TYPE_NONE || actor->character_type == 0xFF || actor->unique_id != follower->actorUid ||
         actor->ob_matrix_ptr == NULL || (actor->cullMask & 0xF) == 0xF) {
+#else
+    if (actor->type == ACTOR_TYPE_NONE || actor->character_type == 0xFF || actor->unique_id != follower->actorUid ||
+        actor->ob_matrix_ptr == NULL) {
+#endif
         effect_destroyObject(&follower->header);
         return;
     }

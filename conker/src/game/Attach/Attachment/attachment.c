@@ -2464,7 +2464,7 @@ s32 attach_hookRemoveWhenDry(ModelAttachment *att, Actor *owner) {
     return 0;
 }
 
-/* Hook: hides the attachment while the owner is below waterHeight + 300; removes it in water. */
+/* Hook: hides the attachment while the owner is below waterHeight + 300; removes it in water (debug only removes it). */
 s32 attach_hookRemoveInWater(ModelAttachment *att, Actor *owner) {
     ActorCtl *unk;
 
@@ -2472,17 +2472,21 @@ s32 attach_hookRemoveInWater(ModelAttachment *att, Actor *owner) {
         return 0;
     }
     if (owner->inwater != 0) {
+#if VERSION >= VERSION_US
         unk = owner->mv;
         if (unk != NULL) {
             unk->weapon_status = WEAPON_STATUS_NONE;
         }
+#endif
         return 1;
     }
+#if VERSION >= VERSION_US
     if ((owner->waterHeight != -10000.0f) && (owner->ypos < owner->waterHeight + 300.0f)) {
         att->alpha = 0;
     } else {
         att->alpha = 0xFF;
     }
+#endif
     return 0;
 }
 

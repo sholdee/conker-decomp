@@ -29,6 +29,7 @@ TriggerZone *gFlamethrowerZones[6];
 #include "conker/light.h"
 #include "conker/mp.h"
 #include "conker/particle.h"
+#include "conker/script.h"
 #include "conker/sound.h"
 #include "conker/sprite.h"
 #include "conker/swarm.h"
@@ -3271,12 +3272,12 @@ s32 flamethrower_attackProc0(CharacterFlamethrowerActor *actor) {
 }
 
 s32 flamethrower_attackProc1(CharacterFlamethrowerActor *actor) {
-    flamethrower_attackAlongFlame(actor, 0.5f, 0x1D);
+    flamethrower_attackAlongFlame(actor, 0.5f, HIT_1D);
     return 0;
 }
 
 s32 flamethrower_attackProc2(CharacterFlamethrowerActor *actor) {
-    flamethrower_attackAlongFlame(actor, 0.2f, 0x1D);
+    flamethrower_attackAlongFlame(actor, 0.2f, HIT_1D);
     return 0;
 }
 

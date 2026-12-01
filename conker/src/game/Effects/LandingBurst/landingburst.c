@@ -518,11 +518,21 @@ s32 effect_moveReleasedParticle(JointEmitterParticle *particle) {
             splat.y = particle->head.ground.height + 5.0f;
             splat.z = probe.z;
             size = ((motion->baseWidth + motion->swingWidth * 0.5f) + (motion->baseHeight + motion->swingHeight * 0.5f)) * 0.5f;
+            /* debug passes kind 0: its effect_updateJointEmitterTask does not set motion->kind */
             if (math_random() & 1) {
+#if VERSION >= VERSION_US
                 particle_spawnKindEmitter(motion->kind, size * 1.7f, particle->head.def.alpha, &particle->head.ground.tri, &splat, 100, 0, 1, 0,
                               particle->head.header.owner, particle->head.header.kind);
+#else
+                particle_spawnKindEmitter(0, size * 1.7f, particle->head.def.alpha, &particle->head.ground.tri, &splat, 100, 0, 1, 0,
+                              particle->head.header.owner, particle->head.header.kind);
+#endif
             } else {
+#if VERSION >= VERSION_US
                 particle_spawnSquash(motion->kind, size * 0.68f, particle->head.def.alpha, &splat, 1, particle->head.header.owner, particle->head.header.kind);
+#else
+                particle_spawnSquash(0, size * 0.68f, particle->head.def.alpha, &splat, 1, particle->head.header.owner, particle->head.header.kind);
+#endif
             }
             alive = FALSE;
         }
