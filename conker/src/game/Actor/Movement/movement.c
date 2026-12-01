@@ -1292,7 +1292,7 @@ void actor_updatePlayer(Actor *actor) {
                     actor->mv->turn = 4;
                     scratch = math_sin(phase) * 10240.0f;
                     actor->mv->pissed_cycle += 0x10;
-                    actor->mv->pissed_angle = scratch;
+                    actor->mv->pissed_angle = (s16)scratch;
                 }
             } else {} // matching: the empty else changes block layout
             if ((actor->animseq.uh == 0xBF) || (actor->animseq.uh == 0xC1)) {

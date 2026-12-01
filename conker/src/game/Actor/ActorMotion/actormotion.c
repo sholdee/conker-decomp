@@ -1589,7 +1589,7 @@ void actor_moveHorizontal(Actor *actor) {
     }
     if (actor->playernumber != 0xFF) {
         if (actor->mv->bitten > 0) {
-            angle += *(u16 *)&actor->mv->pissed_angle; // matching: read unsigned here (lhu); stored signed elsewhere
+            angle += actor->mv->pissed_angle;
             actor->langle = angle;
         }
     }
