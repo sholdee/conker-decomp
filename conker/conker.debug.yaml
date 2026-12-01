@@ -117,7 +117,7 @@ segments:
       - [0x90E0, c, libultra/io/pidma]
       - [0x91F0, c, libultra/os/destroythread]
       - [0x92F0, c, libultra/io/viblack]
-      - [0x9360, asm, debug_10009360]  # only DEBUG has this code
+      - [0x9360, hasm, libultra/os/writebackdcacheall]
       - [0x9390, c, libultra/io/pigetstat]
       - [0x93A0, hasm, libultra/os/unmaptlb]
       - [0x93E0, hasm, libultra/os/maptlb]

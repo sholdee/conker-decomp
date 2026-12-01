@@ -985,7 +985,9 @@ enum CutsceneCmd {
     CUTSCENE_CMD_START_WITH_CALLBACK = 3, // as 1, with gCutsceneCallback = a[0] and its argument a[1]
     CUTSCENE_CMD_START_GENERIC = 4,       // as 1, in LEVEL_GENERIC_CUTSCENES
     CUTSCENE_CMD_CHAIN_GENERIC = 5,       // as 2, in LEVEL_GENERIC_CUTSCENES, but leaves gCutsceneChained alone
-    CUTSCENE_CMD_SET_NO_SKIP = 6          // gCutsceneNoSkip = 1: the running cutscene cannot be skipped
+#if VERSION >= VERSION_US
+    CUTSCENE_CMD_SET_NO_SKIP = 6          // gCutsceneNoSkip = 1: the running cutscene cannot be skipped (not in debug)
+#endif
 };
 
 /* The opcodes of the script queries of class 1 (script_cutsceneQuery). Query 6 has the same body as query 3, and
