@@ -99,6 +99,12 @@ s32 mp3_startTrackAt(u16 id, Actor *obj, s32 volume, s16 nearDistance, u16 farDi
     return 1;
 }
 
+#if VERSION == VERSION_DEBUG
+void func_debug_15111680(s32 arg0) {
+    func_debug_151F4CE4(arg0);
+}
+#endif
+
 /* Returns 1 while the stream is running, paused or opening. */
 s32 mp3_isPlaying(void) {
     s32 state = mp3_getPlayState();

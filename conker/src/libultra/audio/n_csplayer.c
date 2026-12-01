@@ -6,6 +6,7 @@
 #include "n_seqp.h"
 #include "cseq.h"
 #include "n_cseqp.h"
+#include "version.h"
 
 static ALMicroTime    gNoteOffDeltas[16];   /* per-channel note-off delta */
 
@@ -224,6 +225,13 @@ ALMicroTime __n_CSPVoiceHandler(void *node)
                 break;
 
             case AL_SEQP_PLAY_EVT:
+#if VERSION == VERSION_DEBUG
+                if (seqp->state != AL_PLAYING) {
+                    seqp->state = AL_PLAYING;
+                    __n_CSPPostNextSeqEvent(seqp);
+                }
+                break;
+#else
                 if (seqp->state != AL_PLAYING) {
                     s32 oldState = seqp->state;
                     if (seqp->target) {
@@ -240,11 +248,14 @@ ALMicroTime __n_CSPVoiceHandler(void *node)
                     }
                 }
                 break;
+#endif
 
             case AL_SEQP_PAUSE_EVT:
                 if (seqp->state == AL_PLAYING) {
                     seqp->state = 3;
+#if VERSION >= VERSION_US
                     seqp->pausedDelta = n_alEvtqFlushType(&seqp->evtq, 0);
+#endif
                 }
                 break;
 
@@ -259,10 +270,15 @@ ALMicroTime __n_CSPVoiceHandler(void *node)
                     }
                     seqp->state = AL_STOPPED;
                     for (chan = 0; chan < 16; chan++) {
+#if VERSION >= VERSION_US
                         if (seqp->chanState[chan].instMissing) {
                             /* debug output compiled out */
                         }
+#endif
                         if (seqp->chanState[chan].instrument) {
+#if VERSION == VERSION_DEBUG
+                            seqp->drvr->bankDecRef(seqp->bank->instArray[seqp->chanState[chan].instNum]);
+#endif
                             seqp->drvr->bankRelease(seqp->bank->instArray[seqp->chanState[chan].instNum]);
                             seqp->chanState[chan].instrument = 0;
                         }
@@ -333,7 +349,11 @@ static void __n_CSPHandleNextSeqEvent(N_ALCSPlayer *seqp)
     N_ALEvent   evt;
 
     /* sct 1/5/96 - Do nothing if we don't have a target sequence. */
+#if VERSION >= VERSION_US
     if (seqp->target == NULL || seqp->state == 3)
+#else
+    if (seqp->target == NULL)
+#endif
         return;
 
     n_alCSeqNextEvent(seqp->target, &evt, 1);
@@ -433,7 +453,12 @@ static void __n_CSPHandleMIDIMsg(N_ALCSPlayer *seqp, N_ALEvent *event)
                 config.priority = cs->priority;
                 config.fxBus    = cs->fxBus;
                 config.unityPitch = 0;
+#if VERSION == VERSION_DEBUG
+                config.unk8 = seqp->bank->instArray[cs->instNum];
+                audio_releaseInstrument(seqp->drvr, config.unk8, -1);
+#else
                 config.unk8 = 0;
+#endif
 
                 vs = __n_mapVoice((N_ALSeqPlayer*)seqp, key, vel, chan);
                 ALFlagFailIf(!vs, seqp->debugFlags & NO_VOICE_ERR_MASK,

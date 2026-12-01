@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 /* The .bss (gMp3Decoder) comes after this file's own header, as in game/Audio/Mp3Decoder/mp3decoder.c. */
 #include "conker/mp3.h"
 
@@ -148,9 +149,13 @@ Mp3Decoder *mp3_open(s32 handle, Mp3ReadFn read, s32 arg2) {
     dec->mainDataLen = 0;
     dec->mainDataBit = 0;
     dec->outIndex = 0;
+#if VERSION >= VERSION_US
     if (mp3_syncFrame(dec, 0) == 0) {
         return NULL;
     }
+#else
+    mp3_syncFrame(dec, 0);
+#endif
     dec->seekPos = 0;
     bzero(dec->overlap, sizeof(dec->overlap[0]));
     return dec;

@@ -72,6 +72,9 @@ extern s8 D_eu_8002AE24;
 void sched_init(OSMesgQueue *queue) {
     gSchedThreadStack[0] = 0x00000000FEFEFEFE;
     gSchedClients = 0;
+#if VERSION == VERSION_DEBUG /* US: boot_mainThread starts the VI manager */
+    osCreateViManager(OS_PRIORITY_VIMGR);
+#endif
     gSchedRetraceQueue = queue;
     gSchedRetraceCount = 0xFF;
     D_8003B239 = 0;
@@ -81,12 +84,18 @@ void sched_init(OSMesgQueue *queue) {
 #if VERSION < VERSION_EU /* EU: boot_mainThread does both */
     osCreateMesgQueue(&gSchedInterruptQueue, gSchedInterruptMsgs, 8);
 #endif
+#if VERSION >= VERSION_US /* debug sets up the screen in the game code (debug_1501C2D0) */
     boot_initScreen();
-#if VERSION < VERSION_EU
+#endif
+#if VERSION == VERSION_US
     osViSetEvent(&gSchedInterruptQueue, 0, 1);
 #endif
     osSetEventMesg(OS_EVENT_DP, &gSchedInterruptQueue, (OSMesg)1);
     osSetEventMesg(OS_EVENT_SP, &gSchedInterruptQueue, (OSMesg)2);
+#if VERSION == VERSION_DEBUG /* debug has no pre-NMI thread (sched_startPreNmiThread): the scheduler gets the event */
+    osSetEventMesg(OS_EVENT_PRENMI, &gSchedInterruptQueue, (OSMesg)5);
+    osViSetEvent(&gSchedInterruptQueue, 0, 1);
+#endif
     osCreateThread(&gSchedThread, 0x14, sched_threadMain, NULL, &gSchedThreadStack[0x80], 13);
     osStartThread(&gSchedThread);
 }

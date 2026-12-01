@@ -56,15 +56,8 @@ game/Particle/FootDust/footdust
 game/Particle/SmallDebris/smalldebris
 game/Swarm/SwarmReset/swarmreset
 init/Audio/AdpcmLoad/adpcmload
-libultra/audio/bnkf
-libultra/audio/n_csplayer
 libultra/audio/n_mainbus
 libultra/audio/n_resample
-libultra/audio/n_synfreevoice
-libultra/audio/n_synthesizer
-libultra/io/contramread
-libultra/io/contreaddata
-libultra/io/sirawdma2
 
 # Functions (object:function): the build swaps each one for its asm (asm/debug/matchings/) in a
 # copy of the object's C file. A US function that DEBUG does not have is left out of that copy; a
@@ -75,9 +68,6 @@ debugger/Debugger/CrashScreen/crashscreen:debugger_inputMainMenu
 debugger/Debugger/CrashScreen/crashscreen:debugger_inputRegisters
 debugger/Debugger/CrashScreen/crashscreen:debugger_inputStack
 debugger/Debugger/CrashScreen/crashscreen:debugger_run
-debugger/Debugger/CrashScreen/crashscreen:func_16000304
-debugger/Debugger/CrashScreen/crashscreen:func_1600030C
-debugger/Debugger/CrashScreen/crashscreen:func_debug_160004C4
 debugger/Debugger/CrashScreen/crashscreen:func_debug_16000DB0
 debugger/Debugger/CrashScreen/crashscreen:func_debug_160010D0
 debugger/Debugger/CrashScreen/crashscreen:func_debug_16001208
@@ -194,7 +184,6 @@ game/Attach/Attachment/attachment:attach_updateAll
 game/Audio/LevelMusic/levelmusic:music_initLevelViewState
 game/Audio/LevelMusic/levelmusic:music_startLevelMusic
 game/Audio/Mp3Decoder/mp3decoder:mp3_initTables
-game/Audio/Mp3Frame/mp3frame:mp3_open
 game/Audio/Mp3Frame/mp3frame:mp3_syncFrame
 game/Beam/AimedBeam/aimedbeam:beam_fireSlotProjectile
 game/Beam/AimedBeam/aimedbeam:beam_spawnGlow
@@ -570,7 +559,6 @@ game/Mp/Race/race:mp_endRace
 game/Mp/Race/race:mp_findNeighbour
 game/Mp/Race/race:mp_initRacers
 game/Mp/Race/race:mp_updateRacer
-game/Os/ContInit/continit:osContInit2
 game/Particle/ActorEmitter/actoremitter:particle_startActorEmitter
 game/Particle/ActorEmitter/actoremitter:particle_updateActorEmitter
 game/Particle/AnchorEmitter/anchoremitter:particle_destroyAnchorEmitter
@@ -772,8 +760,6 @@ init/Audio/DynamicSound/dynamicsound:sound_playActorSound1
 init/Audio/DynamicSound/dynamicsound:sound_playActorSound2
 init/Audio/DynamicSound/dynamicsound:sound_updateRecords
 init/Audio/MixSelector/mixselector:audio_updateMix
-init/Audio/Mp3Stream/mp3stream:func_debug_15111680
-init/Audio/Mp3Stream/mp3stream:mp3_stopForLevel
 init/Audio/SeqPlayer/seqplayer:func_debug_15107F3C
 init/Audio/Tune/tune:func_1000E17C
 init/Audio/Tune/tune:music_freeStoppedTunes
@@ -781,10 +767,7 @@ init/Audio/Tune/tune:music_updateChannel
 init/Audio/Tune/tune:music_updateSeq34
 init/Audio/Tune/tune:music_updateSeq88
 init/Boot/BootMain/bootmain:boot_entry
-init/Boot/BootMain/bootmain:boot_idleThread
 init/Boot/HardwareCheck/hardwarecheck:func_1000390C
-init/Sched/SchedInit/schedinit:sched_init
-init/Sched/Scheduler/scheduler:sched_finishGfxTask
 init/Sched/Scheduler/scheduler:sched_startGfxTask
 init/Sched/Scheduler/scheduler:sched_threadMain
 libultra/audio/n_env:_pullSubFrame
@@ -793,7 +776,6 @@ libultra/audio/n_seqplayer:audio_loadChannelProgram
 libultra/audio/n_seqplayer:audio_loadInstrument
 libultra/audio/n_sndplayer:_n_handleEvent
 libultra/audio/n_sndplayer:_removeEvents
-libultra/audio/n_sndplayer:audio_setSoundGroupVolume
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
 debugger/Debugger/CrashScreen/crashscreen:.data

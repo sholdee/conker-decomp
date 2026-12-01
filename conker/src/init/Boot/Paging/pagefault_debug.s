@@ -11,8 +11,8 @@
 /* Handwritten function */
 glabel boot_loadGamePage
     /* 4950 10004950 40082000 */  mfc0       $t0, $4 /* handwritten instruction */
-    /* 4954 10004954 3C098002 */  lui        $t1, %hi(D_debug_8001C050)
-    /* 4958 10004958 2529C050 */  addiu      $t1, $t1, %lo(D_debug_8001C050)
+    /* 4954 10004954 3C098002 */  lui        $t1, %hi(gPageSlots)
+    /* 4958 10004958 2529C050 */  addiu      $t1, $t1, %lo(gPageSlots)
     /* 495C 1000495C 3C01000A */  lui        $at, (0xA8000 >> 16)
     /* 4960 10004960 34218000 */  ori        $at, $at, (0xA8000 & 0xFFFF)
     /* 4964 10004964 01214823 */  subu       $t1, $t1, $at
@@ -369,8 +369,8 @@ glabel boot_loadGamePage
     /* 4E80 10004E80 00000000 */   nop
   glabel func_debug_10004E84
     /* 4E84 10004E84 2408FFFF */  addiu      $t0, $zero, -0x1
-    /* 4E88 10004E88 3C148002 */  lui        $s4, %hi(D_debug_8001C050)
-    /* 4E8C 10004E8C 2694C050 */  addiu      $s4, $s4, %lo(D_debug_8001C050)
+    /* 4E88 10004E88 3C148002 */  lui        $s4, %hi(gPageSlots)
+    /* 4E8C 10004E8C 2694C050 */  addiu      $s4, $s4, %lo(gPageSlots)
     /* 4E90 10004E90 02807025 */  or         $t6, $s4, $zero
     /* 4E94 10004E94 269C1098 */  addiu      $gp, $s4, 0x1098
   .Ldebug_10004E98:

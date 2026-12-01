@@ -3,6 +3,7 @@
 
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /*
  * Subsystem "mp3": prototypes of the non-static functions and declarations of the globals
@@ -127,6 +128,9 @@ void mp3_startTrack(s32 id, s32 volume, s32 pan);
 s32 mp3_popMessage(u8 *dst, s32 dstSize);
 s32 mp3_startTrackAt(u16 id, Actor *obj, s32 volume, s16 nearDistance, u16 farDistance);
 s32 mp3_isPlaying(void);
+#if VERSION == VERSION_DEBUG
+void func_debug_15111680(s32 arg0);
+#endif
 extern s32 D_800427F0;
 extern u16 gMp3LastTrack; /* the track last started */
 
@@ -144,6 +148,9 @@ void mp3_resume(void);
 s32 mp3_getPlayState(void);
 void mp3_setVolume(s32 volume, s32 arg1);
 void mp3_setPan(s32 pan, s32 now);
+#if VERSION == VERSION_DEBUG
+void func_debug_151F4CE4(s32 arg0);
+#endif
 void mp3_setLowPass(s32 arg0, s32 arg1);
 s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList);
 void mp3_updateVolumeRamp(StreamVoice *v);

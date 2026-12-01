@@ -139,7 +139,7 @@ segments:
     vram:  0x8000A4E0
     vram_symbol: (0x80000000 + init_data_ROM_START)
     subalign: 4
-    bss_size: 0xEE60
+    bss_size: 0xEDA0
     subsegments:
       - [0xA4E0, data]
       - [0xBEE0, .data, init/Boot/BootMain/bootmain]
@@ -858,7 +858,7 @@ segments:
       - [0x1FEA70, c, game/Math/Random/random]
       - [0x1FEAA0, c, game/Os/ViSetSpecial/visetspecial]
       - [0x1FEC60, c, libultra/gu/ortho]
-      - [0x1FEE20, c, libultra/io/sirawdma2]
+      - [0x1FEE20, c, libultra/io/visetevent]
       - [0x1FEE90, c, libultra/io/contreaddata]
       - [0x1FF0F0, c, libultra/io/pfsisplug]
       - [0x1FF460, c, libultra/io/siacs]
@@ -946,7 +946,8 @@ segments:
     type:  code
     start: 0x002190F0
     vram:  0x8005B0F0
-    vram_symbol: (init_data_BSS_END + 0xFE0 + 0x3E000)
+    # RAM after the init bss: gPageSlots (0x10A0 bytes in debug), the audio heap gAudioHeapMemory (0x3E000 bytes), then the game data
+    vram_symbol: (init_data_BSS_END + 0x10A0 + 0x3E000)
     subalign: 4
     bss_size: 0x40290
     subsegments:
@@ -1744,11 +1745,12 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800C1720, name: libultra/io/siacs}
       # init/Audio/OutputMode/outputmode: no bss in this version (0x10 bytes in US)
       - {start: 0x248510, type: .bss, vram: 0x800C1740, name: libultra/io/leointerrupt}
-      - {start: 0x248510, type: .bss, vram: 0x800C1750, name: libultra/audio/n_synthesizer}
+      - {start: 0x248510, type: bss, vram: 0x800C1750, name: bss_800C1750}
       - {start: 0x248510, type: .bss, vram: 0x800C1800, name: game/Audio/Mp3Decoder/mp3decoder}
       - {start: 0x248510, type: .bss, vram: 0x800C1870, name: libultra/audio/osc}
       - {start: 0x248510, type: .bss, vram: 0x800C1880, name: libultra/audio/n_csplayer}
-      - {start: 0x248510, type: .bss, vram: 0x800C18C0, name: libultra/audio/n_sndplayer}
+      - {start: 0x248510, type: .bss, vram: 0x800C18C0, name: libultra/audio/n_synthesizer}
+      - {start: 0x248510, type: .bss, vram: 0x800C18D0, name: libultra/audio/n_sndplayer}
       - {start: 0x248510, type: .bss, vram: 0x800C2250, name: game/Audio/Mp3Frame/mp3frame}
   - name:  debugger
     type:  code

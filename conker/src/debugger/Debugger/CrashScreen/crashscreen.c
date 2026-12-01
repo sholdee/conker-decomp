@@ -268,11 +268,13 @@ s32 debugger_inputMainMenu(void) {
     return result;
 }
 
+#if VERSION >= VERSION_US
 void func_16000304(void) {
 }
 
 void func_1600030C(void) {
 }
+#endif
 
 /* SCREEN_REGISTERS: page 0 shows the CPU registers, pages 1 and 2 the FPU registers. */
 void debugger_drawRegisters(void) {

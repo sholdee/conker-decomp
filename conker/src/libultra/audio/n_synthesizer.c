@@ -1,4 +1,6 @@
 #include "n_synthInternals.h"
+#include "version.h"
+#include "conker/boot.h"
 
 static s32 __n_nextSampleTime(ALPlayer **client);
 
@@ -142,6 +144,9 @@ void n_alSynNew(ALSynConfig *c) {
         upd->unk0 = SYN->unk40;
         SYN->unk40 = upd;
     }
+#if VERSION == VERSION_DEBUG
+    D_800428D4 = CFG->unk8;
+#endif
     SYN->unk3C = heap;
 }
 
@@ -189,6 +194,13 @@ ALParam *__n_allocParam(void) {
         update = n_syn->paramList;
         n_syn->paramList = n_syn->paramList->next;
         update->next = 0;
+#if VERSION == VERSION_DEBUG
+        D_800428D0++;
+        if (D_800428D0 > D_800428D4) {
+            D_800428D4 = D_800428D0;
+            boot_debugTrap();
+        }
+#endif
     }
     return update;
 }
@@ -198,6 +210,9 @@ void _n_freeParam(ALParam *param)
 {
   param->next = n_syn->paramList;
   n_syn->paramList = param;
+#if VERSION == VERSION_DEBUG
+  D_800428D0--;
+#endif
 }
 
 void _n_collectPVoices(void)
