@@ -811,8 +811,9 @@ not list those.
   0x2A9 growing by 8 a tick, 40 ticks and then a fade by 2 a tick, rising by 0x168 to 0x17F (1.41 to 1.5 units) a tick.
   The point it follows is `cutscene_dispatchEvent`'s `pos`, a pointer: the actor's `xpos` for an object track, else the
   track's state. The emitter reads it in `effect_updateObjects`, after `cutscene_applyTracks`, so the playback gives it
-  the position of that frame (`ParticleHost.point`). When the actor is gone it makes no particle (the C would read
-  the freed slot).
+  the position of that frame (`ParticleHost.point`). After the actor is removed (command 0x14), the pointer goes on
+  reading its slot, which keeps the position of its last frame: the playback gives that position. It does not model
+  a later actor that takes the slot.
 - `blast.ts`: `particle_spawnBlast` (`hitimpact.c`): the blast spray, the light flash, then a grow-fade fireball of 12 to
   16 ticks, growth 1.641 and alpha 200 to 255 (a random float, then a random integer, then the fireball's own).
   `particle_spawnBlastSpray` is `particle_spawnJetSprayBursts` with fixed ranges: 9 to 12 bursts
@@ -883,8 +884,12 @@ trails (`trail_drawMotionTrail`).
 - The game draws a sprite particle as a texture rectangle on the screen. Its centre is the projected position.
   Its half size is `size * (1 / w) * projScaleX * 16.949` pixels. The whole rectangle has the depth of the centre
   (`gDPSetPrimDepth`, `G_ZS_PRIM`). In world units this is a quad that faces the camera, at the centre's depth.
-  Its half width is `width * 16.949 * tan(30.3 deg) / 165` and its half height is `height * 16.949 * tan(25 deg) /
-  125`, for every FOV of the shot. A quad parallel to the near plane has one depth, so the depth test is the
+  Its half width is `width * 16.949 * tan(30.3 deg) / 151` and its half height is `height * 16.949 * tan(25 deg) /
+  113`, for every FOV of the shot. The screen is 292 by 216 (`boot_initScreen`), and the one-player view takes all of
+  it (`view_initLayouts`, `view_setupView`): `halfWidth` 146 and `halfHeight` 108. The projection puts a length L at
+  depth w at `L * (halfWidth + 5) * cot(fovX / 2) / w` pixels (the viewport's `vscale` is `width + 10`), and
+  `projScaleX` is `tan(60.6 / 2) / tan(fovX / 2)` (`pixelTanX` is `tan(30.3 deg) / halfWidth`), so the FOV cancels.
+  (Before part 6b the viewer took a 320 by 240 view, 165 and 125, and drew every sprite about 9% too small.) A quad parallel to the near plane has one depth, so the depth test is the
   game's. A particle at a depth of 6000 or more, or nearer than the near plane, is not drawn
   (`math_projectToScreen`).
 - The combiner is `gCombineModes[renderMode >> 8]` (packed as `particle_setCombineMode` packs it). The blender and
@@ -956,8 +961,8 @@ trails (`trail_drawMotionTrail`).
 - A style particle (`particle_drawStyleParticle`, `sprite_drawWorld`) is frame `frame` of
   `gEffectAnimTextures[texture]` as a rectangle that faces the camera, centred on its point at that point's depth
   (`G_ZS_PRIM`). `sprite_place` makes it `tex.width * scaleX * gScreenScaleX * projScaleX / w` pixels wide (gScreenScaleX
-  is 292 / 292), so with the projection of the sprite particles it is `tex.width * scaleX * tan(30.3 deg) / 165` world
-  units wide and `tex.height * scaleY * tan(25 deg) / 125` high. Nothing is drawn at a depth of 4000 or more
+  is 292 / 292), so with the projection of the sprite particles it is `tex.width * scaleX * tan(30.3 deg) / 151` world
+  units wide and `tex.height * scaleY * tan(25 deg) / 113` high. Nothing is drawn at a depth of 4000 or more
   (`sprite_project`), at or nearer than the near plane, or with a scale of 0. The combiner is `(PRIMITIVE - ENVIRONMENT)
   * TEXEL0 + ENVIRONMENT`, alpha `PRIMITIVE * TEXEL0`, with the prim colour (r, g, b, alpha) and the env colour (envR,
   envG, envB); a texture of format 5 takes two cycles and the alpha of TEXEL1. The render mode is `G_RM_AA_ZB_XLU_SURF`

@@ -31,14 +31,26 @@ import { SQUASH, squashQuad } from '../runtime/particles/splash.ts';
 import type { Image } from '../formats/texture/decode.ts';
 
 /**
- * World units per unit of ParticleDesc.size, across and up. particle_drawSpriteParticle makes a rectangle of half size
- * size * (1 / w) * projScaleX * 16.949 pixels; the projection puts a world length L at depth w at
- * L * (halfWidth + 5) * cot(fovX / 2) / w pixels, and projScaleX is tan(60.6 / 2) / tan(fovX / 2) (view_widenFov,
- * scaleX 1 and perspScale 1 in a one-player view). So the half size in world units is size * 16.949 * tan(30.3 deg) /
- * 165, whatever the shot's FOV; up, with fovY 50 and halfHeight 120, size * 16.949 * tan(25 deg) / 125.
+ * The one-player view (boot_initScreen: gScreenWidth 292, gScreenHeight 216; view_initLayouts and view_setupView give
+ * layout 0 the whole screen): halfWidth 146 and halfHeight 108. The projection (sprite_project, math_projectToScreen,
+ * the viewport's vscale of width + 10) puts a world length L at depth w at L * (halfWidth + 5) * cot(fovX / 2) / w pixels
+ * across, and at L * (halfHeight + 5) * cot(fovY / 2) / w up. projScaleX is scaleX * dist * pixelTanX (view_widenFov,
+ * view_setupView: dist = halfWidth * cot(frustumFovX / 2), pixelTanX = tan(60.6 / 2) / halfWidth), that is
+ * tan(30.3 deg) / tan(fovX / 2) with scaleX 1 and perspScale 1; projScaleY is tan(25 deg) / tan(fovY / 2). So a size in
+ * pixels times projScale / w is size * tan(30.3 deg) / (halfWidth + 5) world units across, whatever the shot's FOV.
  */
-export const SPRITE_WORLD_X = (16.94900131 * Math.tan((30.3 * Math.PI) / 180)) / 165;
-export const SPRITE_WORLD_Y = (16.94900131 * Math.tan((25 * Math.PI) / 180)) / 125;
+export const SCREEN_WIDTH = 292;
+export const SCREEN_HEIGHT = 216;
+/** World units per pixel of projScale / w, across and up: tan(fovX / 2) / (halfWidth + 5) of the default view. */
+const WORLD_PER_PIXEL_X = Math.tan(((60.6 / 2) * Math.PI) / 180) / (SCREEN_WIDTH / 2 + 5);
+const WORLD_PER_PIXEL_Y = Math.tan(((50 / 2) * Math.PI) / 180) / (SCREEN_HEIGHT / 2 + 5);
+
+/**
+ * World units per unit of ParticleDesc.size, across and up: particle_drawSpriteParticle makes a rectangle of half size
+ * size * (1 / w) * projScaleX * 16.949 pixels (16.949 * tan(30.3 deg) / 151 across, 16.949 * tan(25 deg) / 113 up).
+ */
+export const SPRITE_WORLD_X = 16.94900131 * WORLD_PER_PIXEL_X;
+export const SPRITE_WORLD_Y = 16.94900131 * WORLD_PER_PIXEL_Y;
 
 /** math_projectToScreen draws nothing at a depth of 6000 or more. */
 const FAR_LIMIT = 6000;
@@ -46,11 +58,11 @@ const FAR_LIMIT = 6000;
 /**
  * World units per texel of a style particle at scale 1, across and up. sprite_place makes the rectangle
  * `tex.width * scaleX * gScreenScaleX * projScaleX / w` pixels wide (gScreenScaleX = 292 / 292 = 1), centred on the
- * projected point (sprite_project), so with the projection of SPRITE_WORLD_X it is `tex.width * scaleX * tan(30.3 deg) /
- * 165` world units wide and `tex.height * scaleY * tan(25 deg) / 125` high (gScreenScaleY = 216 / 216).
+ * projected point (sprite_project): `tex.width * scaleX * tan(30.3 deg) / 151` world units wide and
+ * `tex.height * scaleY * tan(25 deg) / 113` high (gScreenScaleY = 216 / 216).
  */
-export const STYLE_WORLD_X = Math.tan((30.3 * Math.PI) / 180) / 165;
-export const STYLE_WORLD_Y = Math.tan((25 * Math.PI) / 180) / 125;
+export const STYLE_WORLD_X = WORLD_PER_PIXEL_X;
+export const STYLE_WORLD_Y = WORLD_PER_PIXEL_Y;
 /** sprite_drawWorld draws nothing at a depth of 4000 or more (sprite_project's maxW). */
 const STYLE_FAR_LIMIT = 4000;
 

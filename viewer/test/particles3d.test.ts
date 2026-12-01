@@ -3,7 +3,7 @@
 //      objectlist.c:effect_drawObjectGroup; probe.c:collision_probeFloorSet0.
 
 import { describe, expect, it } from 'vitest';
-import { SPRITE_WORLD_X, SPRITE_WORLD_Y, combineWords, drawOrder, spriteOtherModes } from '../src/render/particles3d.ts';
+import { SCREEN_HEIGHT, SCREEN_WIDTH, SPRITE_WORLD_X, SPRITE_WORLD_Y, combineWords, drawOrder, spriteOtherModes } from '../src/render/particles3d.ts';
 import { decodeCombine, decodeOtherModeH } from '../src/n64/gbi.ts';
 import { renderState } from '../src/n64/combiner.ts';
 import type { DlMaterial } from '../src/n64/dl.ts';
@@ -36,9 +36,12 @@ describe('the sprite particle other modes', () => {
   });
 
   it('turns the size into world units at the depth of the centre, whatever the FOV', () => {
-    // 16.949 * tan(30.3 deg) / 165 and 16.949 * tan(25 deg) / 125
-    expect(SPRITE_WORLD_X).toBeCloseTo(0.06003, 5);
-    expect(SPRITE_WORLD_Y).toBeCloseTo(0.06323, 5);
+    // 16.949 * tan(30.3 deg) / (146 + 5) and 16.949 * tan(25 deg) / (108 + 5): the 292 x 216 screen of boot_initScreen
+    expect([SCREEN_WIDTH, SCREEN_HEIGHT]).toEqual([292, 216]);
+    expect(SPRITE_WORLD_X).toBeCloseTo((16.949 * Math.tan((30.3 * Math.PI) / 180)) / 151, 6);
+    expect(SPRITE_WORLD_Y).toBeCloseTo((16.949 * Math.tan((25 * Math.PI) / 180)) / 113, 6);
+    expect(SPRITE_WORLD_X).toBeCloseTo(0.06559, 5);
+    expect(SPRITE_WORLD_Y).toBeCloseTo(0.06994, 5);
   });
 });
 

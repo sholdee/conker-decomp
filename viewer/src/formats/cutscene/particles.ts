@@ -106,8 +106,12 @@ export class CutsceneParticles {
         const i = this.v.stage.actors.findIndex((a) => a.id === r.actor);
         if (i < 0) return undefined;
         frameActors ??= sampleFrame(this.v, tick).actors;
-        const a = frameActors[i];
-        return a.removed ? undefined : [a.pos[0], a.pos[1], a.pos[2]];
+        let a = frameActors[i];
+        // A removed actor's slot keeps the xpos of its last frame, and the pointer goes on reading it (the playback does
+        // not model a later actor taking the slot).
+        const gone = this.v.stage.actors[i].removedAt;
+        if (a.removed && gone !== undefined) a = sampleFrame(this.v, gone - this.ticksPerFrame).actors[i];
+        return [a.pos[0], a.pos[1], a.pos[2]];
       },
     };
     for (const e of this.v.stage.effects) if (e.time > prev && e.time <= tick) this.spawn(w, e, tick);

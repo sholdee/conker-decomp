@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { ParticleWorld } from '../src/runtime/particles/world.ts';
 import type { ParticleHost, SpriteEmitter, StyleParticle, Vec3 } from '../src/runtime/particles/objects.ts';
 import { STYLE_UPDATE, cosBinAngle, spawnEmitterFollowingPos } from '../src/runtime/particles/style.ts';
-import { STYLE_WORLD_X, STYLE_WORLD_Y, drawOrder, styleCombine, styleOtherModes } from '../src/render/particles3d.ts';
+import { SPRITE_WORLD_X, STYLE_WORLD_X, STYLE_WORLD_Y, drawOrder, styleCombine, styleOtherModes } from '../src/render/particles3d.ts';
 import { decodeCombine, decodeOtherModeH } from '../src/n64/gbi.ts';
 import { renderState } from '../src/n64/combiner.ts';
 import type { DlMaterial } from '../src/n64/dl.ts';
@@ -73,7 +73,7 @@ describe('particle_spawnEmitterFollowingPos', () => {
     expect(Math.hypot(seen[45].x + 500, seen[45].z - 10)).toBeLessThanOrEqual(30.5);
   });
 
-  it('makes nothing while the followed point is gone', () => {
+  it('makes nothing while the host does not know the followed point', () => {
     const at = { p: undefined as Vec3 | undefined };
     const w = new ParticleWorld(following(at), { seed: SEED });
     spawnEmitterFollowingPos(w, { actor: 9 }, 20, 0, 0, 0);
@@ -144,9 +144,10 @@ describe('particle_drawStyleParticle', () => {
     expect([st.depthTest, st.depthWrite]).toEqual([true, false]);
   });
 
-  it('sizes a texel at scale 1 as tan(30.3 deg) / 165 across and tan(25 deg) / 125 up', () => {
-    expect(STYLE_WORLD_X).toBeCloseTo(0.003542, 6);
-    expect(STYLE_WORLD_Y).toBeCloseTo(0.0037305, 6);
+  it('sizes a texel at scale 1 as tan(30.3 deg) / 151 across and tan(25 deg) / 113 up (halfWidth and halfHeight + 5)', () => {
+    expect(STYLE_WORLD_X).toBeCloseTo(Math.tan((30.3 * Math.PI) / 180) / 151, 8);
+    expect(STYLE_WORLD_Y).toBeCloseTo(Math.tan((25 * Math.PI) / 180) / 113, 8);
+    expect(SPRITE_WORLD_X / STYLE_WORLD_X).toBeCloseTo(16.949, 3);
   });
 
   it('draws the particles (group 0) but not the emitters', () => {

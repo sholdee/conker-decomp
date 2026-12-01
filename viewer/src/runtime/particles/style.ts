@@ -80,7 +80,7 @@ export function newSpriteEmitter(w: ParticleWorld, a: SpriteEmitterArgs, owner: 
  * falls by gFrameTicks (0xFFFF: never) and the emitter ends at 0. The random numbers for each particle: the chance, the
  * radius' angle and length, the radiusY's angle and length, the scales, velocityY, then the four velocity bytes (each
  * only where its range is not 0). Not ported (counted): the bone segments of an emitter on an object, the random
- * direction (flag 8), the segment velocities (0x80) and an s16 point (0x10). A followed point that is gone makes no particle.
+ * direction (flag 8), the segment velocities (0x80) and an s16 point (0x10). A followed point that the host does not know makes no particle.
  * Returns true when the emitter ends.
  */
 export function updateSpriteEmitter(w: ParticleWorld, e: SpriteEmitter): boolean {
