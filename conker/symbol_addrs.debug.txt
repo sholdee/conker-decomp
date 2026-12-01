@@ -7455,6 +7455,7 @@ gPrevFrontEndState = 0x800C15E3;
 gFrontEndFade = 0x800C15E4;
 gMenuPulse = 0x800C15E5;
 gMenuPulseFalling = 0x800C15E6;
+__osContinitialized = 0x8006A950;
 __osContPifRam = 0x800C1650;
 __osContLastCmd = 0x800C1690;
 __osMaxControllers = 0x800C1691;

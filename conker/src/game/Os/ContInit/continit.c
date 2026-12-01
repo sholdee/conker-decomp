@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/os.h"
 #include "controller.h"
 #include "siint.h"
@@ -10,7 +11,8 @@
  *
  * The three functions do NOT call each other: osContInit2's `jal`s resolve to the
  * BOOT-segment copies at 0x10025608 / 0x10025538 (checked against the raw encodings
- * 0x0C009582 / 0x0C00954E), so the external names below are deliberate.
+ * 0x0C009582 / 0x0C00954E), so the external names below are deliberate. Debug has no BOOT-segment
+ * copy: there this file is the only one, and osContInit2 calls the two functions below.
  *
  * The two details that differ from the published SDK source -- the zero loop running to 16
  * rather than ARRLEN(ramarray)==15, and the type word being assembled as
@@ -58,14 +60,22 @@ s32 osContInit2(OSMesgQueue *mq, u8 *bitpattern, OSContStatus *data) {
 
     __osMaxControllers = 4;
 
+#if VERSION == VERSION_DEBUG /* debug has no init copy of these: the game copy calls its own */
+    __osPackRequestData2(0);
+#else
     __osPackRequestData(0);
+#endif
     ret = __osSiRawStartDma(OS_WRITE, &__osContPifRam);
     osRecvMesg(mq, &dummy, OS_MESG_BLOCK);
 
     ret = __osSiRawStartDma(OS_READ, &__osContPifRam);
     osRecvMesg(mq, &dummy, OS_MESG_BLOCK);
 
+#if VERSION == VERSION_DEBUG
+    __osContGetInitData2(bitpattern, data);
+#else
     __osContGetInitData(bitpattern, data);
+#endif
 
     __osContLastCmd = 0;
     __osSiCreateAccessQueue();

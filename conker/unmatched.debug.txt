@@ -608,7 +608,6 @@ game/Mp/Race/race:mp_endRace
 game/Mp/Race/race:mp_findNeighbour
 game/Mp/Race/race:mp_initRacers
 game/Mp/Race/race:mp_updateRacer
-game/Os/ContInit/continit:osContInit2
 game/Particle/ActorEmitter/actoremitter:particle_startActorEmitter
 game/Particle/ActorEmitter/actoremitter:particle_updateActorEmitter
 game/Particle/AnchorEmitter/anchoremitter:particle_destroyAnchorEmitter
@@ -820,7 +819,6 @@ init/Audio/Tune/tune:music_updateChannel
 init/Audio/Tune/tune:music_updateSeq34
 init/Audio/Tune/tune:music_updateSeq88
 init/Boot/BootMain/bootmain:boot_entry
-init/Boot/BootMain/bootmain:boot_idleThread
 init/Boot/HardwareCheck/hardwarecheck:func_1000390C
 init/Sched/Scheduler/scheduler:sched_finishGfxTask
 init/Sched/Scheduler/scheduler:sched_startGfxTask
