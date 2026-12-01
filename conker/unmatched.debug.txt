@@ -622,7 +622,6 @@ game/Player/FlyControl/flycontrol:.data
 game/Player/PlayerWarp/playerwarp:.data
 game/Player/SpawnPoint/spawnpoint:.data
 game/Player/StatsInit/statsinit:.data
-game/Prop/Clock/clock:.data
 game/Prop/PropUpdates/propupdates:.data
 game/Prop/Scenery/scenery:.data
 game/Prop/WaveChain/wavechain:.data
@@ -637,8 +636,6 @@ game/Screen/Overlay/overlay:.data
 game/Screen/Tint/tint:.data
 game/Screen/ViewEffects/vieweffects:.data
 game/Script/ActorCmd/actorcmd:.data
-game/Script/CameraCmd/cameracmd:.data
-game/Script/CutsceneCmd/cutscenecmd:.data
 game/Script/MiscCmd/misccmd:.data
 game/Script/TaskCmd/taskcmd:.data
 game/Script/TaskSet/taskset:.data

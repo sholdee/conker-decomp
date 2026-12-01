@@ -1258,8 +1258,10 @@ segments:
       - [0x234D50, rodata]  # 0x30 bytes that no US object has
       - [0x234D80, .rodata, game/Hud/PlayerOverlay/playeroverlay]
       - [0x234F90, .rodata, game/Sprite/PointGroup/pointgroup]
-      - [0x234FA0, .rodata, game/Sprite/SpriteDraw/spritedraw]  # also holds: game/Script/CameraCmd/cameracmd, game/Script/ActorCmd/actorcmd
-      - [0x23550C, .rodata, game/Script/CutsceneCmd/cutscenecmd]
+      - [0x234FA0, .rodata, game/Sprite/SpriteDraw/spritedraw]
+      - [0x234FC0, .rodata, game/Script/CameraCmd/cameracmd]
+      - [0x235040, .rodata, game/Script/ActorCmd/actorcmd]
+      - [0x235510, .rodata, game/Script/CutsceneCmd/cutscenecmd]
       - [0x23553C, rodata]
       - [0x236180, .rodata, game/Script/EffectCmd/effectcmd]
       - [0x2363B0, .rodata, game/Script/MiscCmd/misccmd]
@@ -1402,7 +1404,8 @@ segments:
       - [0x239480, .rodata, game/Effects/SwingingLamp/swinginglamp]
       - [0x2394C0, .rodata, game/Particle/SegmentEmitter/segmentemitter]
       - [0x2396B0, .rodata, game/Sprite/FadeSprite/fadesprite]
-      - [0x2396C0, .rodata, game/Prop/Clock/clock]  # also holds: game/Level/ObjectTables/objecttables
+      - [0x2396C0, .rodata, game/Prop/Clock/clock]
+      - [0x2396CC, .rodata, game/Level/ObjectTables/objecttables]
       - [0x2396E0, .rodata, init/Audio/SoundPan/soundpan]
       - [0x239700, .rodata, init/Audio/Tune/tune]
       - [0x239720, .rodata, init/Audio/DynamicSound/dynamicsound]
