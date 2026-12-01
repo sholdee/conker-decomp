@@ -882,6 +882,16 @@ not list those.
   radius * 200 growing by (20 to 30) * radius a frame through callback 9, `particle_updateGrowingBillboard`, and the
   colours of `math_pickPaletteColour` (`gColourPalettes`, palette 1 for model 4, else 0). The C leaves the template's
   `drawFn` unset (a stack byte): the playback takes -1 (none).
+- `screensprite.ts`: the screen sprites (`screensprite.c`: types 0x5D, and 0x57 with flag 0x20), texture rectangles on
+  the screen in pixels from the view's centre. `sprite_newScreenSprite` makes none when given sprite kinds and its
+  rectangle overlaps a live sprite of one of them (`sprite_overlapsScreenSprite`). `sprite_updateScreenSprite`: with flag 1
+  the timer counts down by `gFrameTicks` (below 0 the sprite ends), the update function runs, and with flag 8 the alpha
+  falls to `timer * fadeRate` below `fadeStart`. `blood_spawnSplat` (`blood.c`): a splat of kind 2 (texture 0x3A or
+  0x3B, flipped at random; 0x3A also in t) that grows by (0.1 to 0.2) * size a tick and drifts by up to 0.006 times its
+  position a tick for `delay` ticks, then runs down the screen (`blood_updateSplat`, update function 3: y by
+  vel.y * dt + gravity * dt^2 / 2, growing by |mean x velocity| * spread). It ends 200 pixels from the centre. With it
+  come (100 to 400) * size / 1000 - 1, rounded up, sparks (kind 3, texture 0x3C or 0x3D, 50 ticks, fading over the last
+  16) at a random angle, (1.3 to 1.6) * size out. A new splat over a live one (kind 2) is not made, nor its sparks.
 - `tracer.ts`: the tracers (`beam_spawnTracer`, `beam_updateTracer`: type 0x0B, list 0, owner 0xFF, `tracer.c`). The
   playback ports mode 0 (no owner; the modes that fire again and again from an owner's bone are not ported). A tracer
   starts at its first point with the yaw `math_atan2(-dx, -dz)` and the pitch `math_atan2(dy, horizontal distance)`
@@ -935,7 +945,9 @@ or more as a u16), `particle_spawnBlast` (command 0x5F case 8, list 1), `blood_s
 not 1: from the track's first path key, `gSeqPathKeys[scene][track]`, towards its state (x, y + yOffset, z) as
 `cutscene_evalTracks` left it, at speed 40, half width 8, length 60, for 600 ticks, texture 0x23), the droplets
 (command 0x02: `particle_spawnModelDroplets` of model 0x1E; command 0x27: `particle_spawnDroplets`, model 4; `unk4`
-droplets, 1 for 0, of size `unk5 * 0.1`, 1 for 0, within `unk6`, 30 below 0, of the dispatcher's pos), and the afterimages
+droplets, 1 for 0, of size `unk5 * 0.1`, 1 for 0, within `unk6`, 30 below 0, of the dispatcher's pos), the blood on the camera (command 0x48 with `unk4` 0: `blood_spawnSplat` at a random point, x
+-100 to 100 and y -150 to 150, half size 10 to 30, gravity 0.035 to 0.1, spread 0.2 to 0.36, alpha 100 to 200, a delay
+of 4 to 6 ticks, for the span up to the end event with the same `unk5`, fading over its last 4 ticks; list 1), and the afterimages
 (command 0x2D on an object track: `trail_startActorAfterimage(obj, span, unk5)`; its end event removes the trail only
 while the scene is skipped, so the trail ends by its timer). The playback runs the trail update after the events, with
 the actor's matrices of the frame before (collapsed by that frame's hidden bones), and the spacing limit at the end of
@@ -1056,6 +1068,16 @@ trails (`trail_drawMotionTrail`).
   angle and pitch) is not ported: such a billboard is not drawn. The billboards are type 5, in group 0. The falling
   emitters draw nothing.
 - The light effects and the blood trails draw nothing.
+- The screen sprites (`sprite_drawScreenSprite`) are drawn over everything, after the scene: type 0x57 in group 2 of
+  the main pass, then group 4 (type 0x5D) in `game_drawViewOverlays`. Each is frame 0 of `gEffectTextures[texture]`
+  stretched over its rectangle (flag 2 flips s, 4 flips t), with the colours of `math_pickPrimColour` and
+  `math_pickEnvColour` (colour 2, colour 1, `colorLevel`), `gCombineModes[combiner]` and
+  `gEffectRenderModes[renderMode]`, one cycle, bilerp. A pixel offset p from the view's centre is p / 151 across and
+  p / 113 up in clip space (the viewport's scale is (width + 10) / 2 and (height + 10) / 2 pixels). Not ported: the
+  rectangle's quarter-pixel rounding, the scissor at the screen's edge (the stage shows the 5 pixels beyond it), and
+  flags 0x10 (one viewport), 0x40 (no draw in a cutscene), 0x80 (scaled), 0x100 (texture offset), 0x200 (the texture
+  wraps: cm 0 instead of 2), 0x400 (the texture load's asset argument 0x3E instead of 3) and the iris bits (no ported
+  sprite sets them).
 - A tracer (`beam_drawTracer`) is a quad from its head (position + length times direction) back to its position.
   At each end the side vector is (end - eye) x direction, scaled to the half width; corners 0 and 1 are the head plus
   and minus it, 2 and 3 the position. The texture is frame 0 of `gEffectAnimTextures[texture]`: s from 0 at the

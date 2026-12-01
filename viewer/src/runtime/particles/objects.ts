@@ -639,6 +639,46 @@ export interface Tracer extends ObjectHeader {
   hitsObjects: number;
 }
 
+/** ScreenSpriteInfo (include/effects.h): a screen sprite's state, copied in by sprite_newScreenSprite. */
+export interface ScreenSpriteInfo {
+  /** The centre, in pixels from the view's centre (y down). */
+  pos: [number, number];
+  halfWidth: number;
+  halfHeight: number;
+  /** gEffectTextures index, 0xFF none. */
+  texture: number;
+  /** s16: counted down by gFrameTicks with flag 1. */
+  timer: number;
+  /** 1 timer, 2 and 4 flip s and t, 8 fade below fadeStart, 0x20 type 0x57, 0x80 scaled, 0x100 offset. */
+  flags: number;
+  fadeStart: number;
+  fadeRate: number;
+  /** The sprite kind (gScreenSpriteMsgHandlers index; sprite_overlapsScreenSprite matches it). */
+  kind: number;
+  /** r, g, b, a each (0-255). */
+  color1: [number, number, number, number];
+  color2: [number, number, number, number];
+  colorLevel: number;
+  /** TrailRender: gEffectRenderModes and gCombineModes indices, the colour modes and the dithers. */
+  renderMode: number;
+  combiner: number;
+  primMode: number;
+  envMode: number;
+  colorDither: number;
+  alphaDither: number;
+}
+
+/** A screen sprite (types 0x5D and 0x57: sprite_newScreenSprite): a texture rectangle on the screen, such as blood on the
+ *  camera (blood_spawnSplat). */
+export interface ScreenSprite extends ObjectHeader {
+  kind: 'screenSprite';
+  info: ScreenSpriteInfo;
+  /** gScreenSpriteUpdates index (low 4 bits; 0 none). */
+  updateFunc: number;
+  /** BloodSplatMotion after the sprite (blood_spawnSplat). */
+  splat?: { timer: number; growth: number; velocity: [number, number]; gravity: number; spread: number };
+}
+
 export type EffectObject =
   | TimedEffect
   | SpriteParticle
@@ -653,7 +693,8 @@ export type EffectObject =
   | StyleParticle
   | Billboard
   | FallingEmitter
-  | Tracer;
+  | Tracer
+  | ScreenSprite;
 
 /** What the simulation needs of the scene. The cutscene playback answers from its actors and the level collision. */
 export interface ParticleHost {
