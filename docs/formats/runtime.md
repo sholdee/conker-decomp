@@ -768,7 +768,8 @@ not list those.
   `cutscene_spawnTrackEffect` (`eventeffects.c`) makes particle model `id` placed by a cutscene track: lit with three
   point lights (flags 0x980), the uniform matrix (2), for `duration` ticks, with the update function 0x15
   (`cutscene_updateTrackEffect`), which copies the track's state every frame: size xz `unk18 * 0.1`, size y
-  `unk1C * 0.1`, the pitch, yaw and roll, and the position (`ParticleHost.trackState`).
+  `unk1C * 0.1`, the pitch, yaw and roll, and the position (`ParticleHost.trackState`). The C leaves the template's
+  `drawFn` unset (a stack byte), as the droplets do: the playback takes -1 (none).
 - `blooddebris.ts`: `blood_spawnDebris` (`blooddebris.c`, US flags 0x21E9): `count` pieces of particle model 0x1B, each
   at a random point within `radius` of the position along a random yaw and pitch. The velocity comes from the mode (0:
   a horizontal speed along the yaw and a separate `vel.y`, 1: a speed along the direction, 2: `dir`, 3: `dir` times a

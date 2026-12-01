@@ -389,7 +389,8 @@ function trackFields(s: TrackStateView): Pick<ModelParticle, 'sizeXZ' | 'sizeY' 
 /**
  * cutscene_spawnTrackEffect (command 0x65 sub-command 13): particle model `id` (unk6, 0 from 0xE9 on) placed by cutscene
  * track `track` (`state`: gSeqTrackStates now), lit (flags 0x980) with three point lights, for `duration` ticks; its
- * update (0x15, cutscene_updateTrackEffect) copies the track's state every frame. Uniform matrix (2).
+ * update (0x15, cutscene_updateTrackEffect) copies the track's state every frame. Uniform matrix (2). The C leaves
+ * the template's drawFn unset (a stack byte): -1 (none) here.
  */
 export function cutsceneTrackEffect(w: ParticleWorld, track: number, state: TrackStateView, id: number, duration: number, owner: number, list: number): ModelParticle | null {
   const spawn: ModelSpawn = {
