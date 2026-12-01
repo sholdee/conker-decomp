@@ -51,8 +51,9 @@ SPLIT_DIR := $(BUILD_DIR)/split
 SRC_DIRS := $(shell find $(SRC_DIR) -type d)
 
 ifeq ($(VERSION),us)
+# hand-written asm (hasm) sources, but not another version's own (src/<path>_<v>.s: conker.<v>.yaml links it)
 S_FILES   = $(foreach dir,$(ASM_DIRS),$(wildcard $(dir)/*.s)) \
-            $(foreach dir,$(SRC_DIRS),$(wildcard $(dir)/*.s))   # hand-written asm (hasm) sources
+            $(filter-out $(foreach v,eu debug ects,%_$(v).s),$(foreach dir,$(SRC_DIRS),$(wildcard $(dir)/*.s)))
 C_FILES   = $(foreach dir,$(SRC_DIRS),$(wildcard $(dir)/*.c))
 H_FILES   = $(foreach dir,$(SRC_DIRS),$(wildcard $(dir)/*.h))
 BIN_FILES = $(foreach dir,$(BIN_DIRS),$(wildcard $(dir)/*.bin))
@@ -87,7 +88,7 @@ OPT_FLAGS := -O2 -g3
 MIPSBIT := -mips2 -o32
 
 ASM_PROCESSOR_DIR := ../tools/asm-processor
-RODATA_EXTERN = $(PYTHON) ../tools/rodata_extern.py $(BASENAME).$(VERSION).bin $(BASENAME).$(VERSION).yaml
+RODATA_EXTERN = $(PYTHON) ../tools/rodata_extern.py $(BASENAME).$(VERSION).bin $(SPLIT_YAML)
 
 # Target version differences
 
@@ -105,6 +106,13 @@ GLOBAL_ASM_C_FILES := $(shell $(GREP) GLOBAL_ASM $(SRC_DIR) </dev/null)
 GLOBAL_ASM_O_FILES := $(foreach file,$(GLOBAL_ASM_C_FILES),$(BUILD_DIR)/$(file:.c=.c.o))
 ifneq ($(VERSION),us)
 GLOBAL_ASM_O_FILES := $(filter $(O_FILES),$(GLOBAL_ASM_O_FILES))   # only the shared C that this version links
+# The C copies of the objects with listed functions (unmatched.<v>.txt OBJECT:FUNCTION lines): `unmatched.py gen`
+# writes them after splat, build/<v>/gen/src/<obj>.c with those functions swapped for the ROM's asm, and
+# build/<v>/gen.mk, which names their objects (build/<v>/src/<obj>.c.o, so the per-file flags below apply).
+GEN_O_FILES :=
+-include $(BUILD_DIR)/gen.mk
+.DEFAULT_GOAL := default
+GLOBAL_ASM_O_FILES := $(filter-out $(GEN_O_FILES),$(GLOBAL_ASM_O_FILES))
 endif
 
 INCLUDE_CFLAGS := -I . -I include -I include/2.0L -I include/2.0L/PR -I include/libc -I src/libultra/os -I src/libultra/audio -I src/libultra/io -I src
@@ -268,6 +276,18 @@ $(GLOBAL_ASM_O_FILES): $(BUILD_DIR)/%.c.o: %.c include/structs.h
 	$(RODATA_EXTERN) $@ $(RODATA_EXTERN_FLAGS)
 endif
 
+ifneq ($(VERSION),us)
+# a C copy: asm-processor puts the asm of its listed functions in; -I its source directory for local includes
+$(GEN_O_FILES): $(BUILD_DIR)/%.c.o: include/structs.h
+	@mkdir -p $(dir $@)
+	@cpp -MM -MP -MT $@ -MF $@.d -nostdinc -I$(dir $*) $(filter -I% -D% -U%,$(subst -I ,-I,$(CFLAGS))) -D_LANGUAGE_C -D__sgi $(BUILD_DIR)/gen/$*.c 2>/dev/null || rm -f $@.d
+	$(PYTHON) $(ASM_PROCESSOR_DIR)/asm_processor.py $(OPT_FLAGS) $(BUILD_DIR)/gen/$*.c > $(BUILD_DIR)/$*.c
+	$(CC) -c -32 $(CFLAGS) -I $(dir $*) $(OPT_FLAGS) $(OLIMIT) $(MIPSBIT) -o $@ $(BUILD_DIR)/$*.c
+	$(PYTHON) $(ASM_PROCESSOR_DIR)/asm_processor.py $(OPT_FLAGS) $(BUILD_DIR)/gen/$*.c --post-process $@ \
+		--assembler "$(AS) $(ASFLAGS)" --asm-prelude $(ASM_PROCESSOR_DIR)/prelude.inc
+	$(RODATA_EXTERN) $@ $(RODATA_EXTERN_FLAGS)
+endif
+
 $(BUILD_DIR)/%.c.o: %.c
 	@cpp -MM -MP -MT $@ -MF $@.d -nostdinc $(filter -I% -D% -U%,$(subst -I ,-I,$(CFLAGS))) -D_LANGUAGE_C -D__sgi $< 2>/dev/null || rm -f $@.d
 	$(CC) -c -32 $(CFLAGS) $(OPT_FLAGS) $(OLIMIT) $(MIPSBIT) -o $@ $<
@@ -289,7 +309,13 @@ $(SPLIT_YAML): $(BASENAME).$(VERSION).yaml unmatched.$(VERSION).txt
 endif
 
 $(BUILD_DIR)/splat: check $(SPLIT_YAML)
+ifneq ($(VERSION),us)
+	rm -rf asm/$(VERSION)/matchings   # splat never deletes a file: a renamed function would leave its old one
+endif
 	$(PYTHON) ../tools/n64splat/split.py $(SPLIT_YAML)
+ifneq ($(VERSION),us)
+	$(PYTHON) ../tools/unmatched.py gen $(VERSION)
+endif
 	$(PYTHON) ../tools/filter_auto_syms.py . --version $(VERSION)
 ifneq ($(VERSION),us)
 	$(PYTHON) ../tools/unmatched.py stamp $(VERSION)

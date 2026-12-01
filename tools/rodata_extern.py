@@ -182,7 +182,7 @@ def owns_section(yaml_path, obj, kind):
     (the form bss needs, since its vram cannot be derived from a ROM offset)."""
     text = Path(yaml_path).read_text()
     k, n = re.escape(kind.lstrip(".")), re.escape(obj_name(obj))
-    if re.search(rf"\[0x[0-9A-Fa-f]+,\s*\.?{k},\s*{n}\s*\]", text):
+    if re.search(rf"\[0x[0-9A-Fa-f]+,\s*\.{k},\s*{n}\s*\]", text):
         return True
     for d in re.findall(r"\{[^{}]*\}", text):
         if re.search(rf"\btype:\s*\.{k}\b", d) and re.search(rf"\bname:\s*{n}\s*(?:[,}}]|$)", d):
@@ -194,6 +194,9 @@ def main():
     if sys.argv[1] == "--labels":
         return write_labels(sys.argv[2], sys.argv[3])
     basebin, yaml_path, obj = sys.argv[1:4]
+    global VERSION
+    m = re.search(r"conker\.(\w+)\.bin$", basebin)
+    VERSION = m.group(1) if m else "us"
     weak_text = "--weak-text" in sys.argv[4:]
     Path(obj + ".notes").unlink(missing_ok=True)
     set_o32_abi(obj)
@@ -379,18 +382,22 @@ def rewrite_refs(text, tdata, refs, resolved_of, index):
 
 
 _SYMADDR = {}
+VERSION = "us"   # main(): from the base bin's name (conker.<version>.bin)
 
 
 def static_addr(name, yaml_path):
     """Address of a file-local static: from a D_<ADDR> name, or (after the wave-3 renames) from the
-    symbol_addrs file next to the yaml."""
+    symbol_addrs file of the version. In another version a D_<ADDR> name is a US address, so only the
+    version's symbol_addrs file (US names at that version's addresses) gives it."""
     m = re.fullmatch(r"D_([0-9A-Fa-f]{8})(?:\.\w+)?", name or "")
-    if m:
+    if m and VERSION == "us":
         return int(m.group(1), 16)
     if not name:
         return None
     if not _SYMADDR:
-        f = Path(yaml_path).resolve().parent / "symbol_addrs.us.txt"
+        f = Path(__file__).resolve().parent.parent / "conker" / f"symbol_addrs.{VERSION}.txt"
+        if VERSION == "us":
+            f = Path(yaml_path).resolve().parent / "symbol_addrs.us.txt"
         for line in f.read_text().splitlines() if f.exists() else []:
             mm = re.match(r"\s*([A-Za-z_]\w*)\s*=\s*0x([0-9A-Fa-f]+)", line)
             if mm:
@@ -435,11 +442,16 @@ def retarget_data(elf, text, get_rom, yaml_path, obj, notes):
         keyed.append((hi, lo, key))
         if key in resolved:
             continue
-        addr = next((a + (x - v) for sh, v, n, a in named if sh == shndx and v <= x < v + n), None)
+        addr = None
+        if VERSION == "us":
+            addr = next((a + (x - v) for sh, v, n, a in named if sh == shndx and v <= x < v + n), None)
         if addr is None and tv and hi is not None:
+            # the original %hi/%lo at the same offset (another version: first, its code matches this object's)
             rh, rl = rom.word(tv[0] + hi.r_offset), rom.word(tv[0] + lo.r_offset)
             if rh >> 26 == OP_LUI and rl >> 26 == ins_at(lo.r_offset) >> 26:
                 addr = ((rh & 0xFFFF) << 16) + sext16(rl & 0xFFFF)
+        if addr is None and VERSION != "us":
+            addr = next((a + (x - v) for sh, v, n, a in named if sh == shndx and v <= x < v + n), None)
         if addr is None:
             addr = 0
             notes.append(f"static data at {syms[lo.sym_index].name or 'section'}+0x{x:X} (.text+0x{lo.r_offset:X}) "
@@ -524,6 +536,12 @@ def retarget_rodata(elf, text, rodata, get_rom, obj, notes):
             rh, rl = rom.word(tv[0] + hi.r_offset), rom.word(tv[0] + lo.r_offset)
             if rh >> 26 == OP_LUI and rl >> 26 == ins_at(lo.r_offset) >> 26:
                 a = ((rh & 0xFFFF) << 16) + sext16(rl & 0xFFFF)
+                if VERSION != "us":
+                    # another version: the object's code is that ROM's (C that matches, or its asm swapped
+                    # in by tools/unmatched.py), so the ROM's own %hi/%lo is the address, whatever the
+                    # shared source's literal holds
+                    resolved[x] = a
+                    continue
                 if x in tables:
                     ok = a in rom.find_table(tables[x], base)
                 else:
