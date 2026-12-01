@@ -11,6 +11,7 @@
 import type { Billboard, BillboardTemplate, FallingEmitter, PointRef } from './objects.ts';
 import { sinBinAngle, cosBinAngle } from './style.ts';
 import type { ParticleWorld } from './world.ts';
+import { updateGrowingBillboard } from './droplets.ts';
 
 const f = Math.fround;
 const s16 = (x: number) => (x << 16) >> 16;
@@ -30,7 +31,7 @@ export const BILLBOARD = {
 } as const;
 
 /** gParticleCallbacks indices that the playback ports. */
-export const BILLBOARD_CALLBACK = { FALLING: 0 } as const;
+export const BILLBOARD_CALLBACK = { FALLING: 0, GROWING: 9 } as const;
 
 /** effect_spawnBillboard: a billboard of type 0x42 (altType) or 5 with a copy of the template. */
 export function spawnBillboard(w: ParticleWorld, t: BillboardTemplate, altType: number, onDeath: number, owner: number, list: number): Billboard {
@@ -63,6 +64,7 @@ export function updateBillboard(w: ParticleWorld, b: Billboard): boolean {
   }
   if (t.callback !== -1) {
     if (t.callback === BILLBOARD_CALLBACK.FALLING) updateFallingParticle(w, b);
+    else if (t.callback === BILLBOARD_CALLBACK.GROWING) updateGrowingBillboard(w, b);
     else w.notPorted(`gParticleCallbacks[${t.callback}]`);
   }
   if (t.life !== 0) {
