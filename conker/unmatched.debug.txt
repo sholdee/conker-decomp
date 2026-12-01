@@ -567,7 +567,6 @@ game/Particle/EmissionSource/emissionsource:particle_updateFallingDustSpawner
 game/Particle/FloorSprite/floorsprite:particle_layQuadOnFloor
 game/Particle/FogFlash/fogflash:particle_levelHookWarboss
 game/Particle/FollowEffect/followeffect:particle_spawnBreakup
-game/Particle/HitImpact/hitimpact:particle_applyShotHit
 game/Particle/HitImpact/hitimpact:particle_attachPointEmitter
 game/Particle/HitImpact/hitimpact:particle_castGunRay
 game/Particle/HitImpact/hitimpact:particle_getGunAxes
@@ -597,9 +596,7 @@ game/Particle/RayBeam/raybeam:particle_stopObjEffect
 game/Particle/RegionEmitter/regionemitter:effect_findZoneEffect
 game/Particle/RegionEmitter/regionemitter:particle_buildYawedVerticalQuad
 game/Particle/RegionEmitter/regionemitter:particle_fireRegionEmitter
-game/Particle/RegionEmitter/regionemitter:particle_hitActorWithFireInZone
 game/Particle/RegionEmitter/regionemitter:particle_shutZoneEmitter
-game/Particle/RegionEmitter/regionemitter:particle_updateZoneEmitter
 game/Particle/SideDust/sidedust:particle_getDustSidePos
 game/Particle/SideSpray/sidespray:particle_getSpraySidePos
 game/Particle/SmokeEmitter/smokeemitter:particle_fireTrailProjectile

@@ -12,6 +12,7 @@
 #include "conker/math.h"
 #include "conker/model.h"
 #include "conker/particle.h"
+#include "conker/script.h"
 #include "conker/sound.h"
 #include "conker/view.h"
 #include "conker/weapon.h"
@@ -658,7 +659,7 @@ s32 particle_applyShotHit(Actor *victim, Actor *attacker, Vec3f *from, Vec3f *to
             victim->energy = 0;
             actor_applyHeadShot(victim);
             blood_spawnFatalHit(victim, 0xFF, 1);
-            flags = 0x100020;
+            flags = 0x100000 | HIT_20;
         }
     }
 

@@ -7,6 +7,7 @@
 #include "conker/light.h"
 #include "conker/mp.h"
 #include "conker/particle.h"
+#include "conker/script.h"
 #include "conker/sound.h"
 #include "version.h"
 
@@ -471,7 +472,7 @@ void particle_hitActorWithFireInZone(Actor *target, TriggerZone *zone) {
     } else {
         actorIndex = -1;
     }
-    actor_hitScripted(target, 0x60034, target->langle, actorIndex);
+    actor_hitScripted(target, 0x60000 | HIT_34, target->langle, actorIndex);
 }
 
 /* Returns the ZoneEffect (callbackSet 0x2C) of `zone` in either object list, among the object types listed
