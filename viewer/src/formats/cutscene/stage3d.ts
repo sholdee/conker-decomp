@@ -153,8 +153,9 @@ class ActorModel {
   /**
    * The afterimage draws of this frame (actor_drawModel mode 4): the model again at each history frame's matrices, with
    * segment 8 bound to gModelXluRenderModes (the alpha is below 255) and the env alpha at `alpha`. The owner's hiddenParts
-   * is the trail's (0: every part but the shadow parts); the rest is the actor's own draw state (its morphed vertices,
-   * its hidden bones, its colours and lights, syncGhosts). `order`: the draw's place after the effects.
+   * is the trail's (0: every part but the shadow parts). The history frames are already collapsed by the hidden bones
+   * of the frame each was captured in (afterimage.ts); the rest is the actor's own draw state of this frame (its morphed
+   * vertices, its colours, textures and lights: syncGhosts). `order`: the draw's place after the effects.
    */
   showGhosts(draws: { matrices: Float32Array; alpha: number; order: number }[]) {
     draws.forEach((d, k) => {
@@ -172,7 +173,7 @@ class ActorModel {
         this.ghostRoot.add(built.root);
       }
       if (g.pos) {
-        skin(this.src, collapseHiddenBones(d.matrices, this.hiddenBones), this.root, g.pos.array as Float32Array, g.nrm.array as Float32Array);
+        skin(this.src, d.matrices, this.root, g.pos.array as Float32Array, g.nrm.array as Float32Array);
         g.pos.needsUpdate = true;
         g.nrm.needsUpdate = true;
       }
@@ -531,7 +532,33 @@ export class CutsceneStage3D {
     return {
       actorBones: (id: number) => bones(id),
       floorUnder: (pos: Vec3) => this.backdrop?.floorUnder?.(pos) ?? null,
+      hiddenBones: (id: number) => {
+        const i = st.actors.findIndex((a) => a.id === id);
+        if (i < 0) return 0;
+        frame ??= sampleFrame(this.v, tick);
+        return this.hiddenBonesAt(i, frame.actors[i], tick);
+      },
     };
+  }
+
+  /** Resolved Actor.hiddenBones by actor and part-set key (hiddenBonesAt). */
+  private hiddenCache = new Map<string, number>();
+
+  /** Actor.hiddenBones of actor `i` at `tick`: the owner bones its parts hide (as poseParts resolves them), 0 without parts. */
+  private hiddenBonesAt(i: number, a: ActorFrame, tick: number): number {
+    const data = this.partData;
+    const sa = this.v.stage.actors[i];
+    if (!data || !this.parts.has(sa.id)) return 0;
+    const act = activePartSets(sa.partSets, tick, this.v.timeline.startTime);
+    const anim = a.anim && !a.anim.seg.stops ? a.anim.seg.anim : undefined;
+    const type = sa.type ?? 0;
+    const key = `${sa.id}|${act.sets.join(',')}|${anim}`;
+    let h = this.hiddenCache.get(key);
+    if (h === undefined) {
+      h = resolveParts(data.table, act.sets, { type, drawtype: data.drawTypes[type] ?? 0, anim, frame: a.anim?.frame ?? 0, cutscene: true }, { usModel: (mm) => data.usIds[mm], version: data.version }).ownerHiddenBones;
+      this.hiddenCache.set(key, h);
+    }
+    return h;
   }
 
   /**

@@ -875,14 +875,18 @@ not list those.
   to 255 while the timer runs, then down by 8 a tick; at 0 the trail goes. The history is double-buffered on
   `gDrawBufferIndex`: frame i of this frame's half takes frame i + 1 of the other half, and the newest frame takes
   `ob_matrix_ptr`, which still holds the matrices of the frame before. So the three frames are the poses of the three
-  frames before. `numFilled` counts up from 0, but the draw takes frames 0 to `numFilled - 1` of the history: for the
-  first two frames of a trail it draws frames that the C cleared (`bzero`), which draw nothing. An owner without
-  matrices sets `numFilled` to 0. After the frame is drawn (and the matrices are flushed to fixed point),
-  `trail_limitHistorySpacing(0)` pulls each history frame whose root bone is more than `maxDist` from the next newer one
-  (for frame `numFilled - 1` the owner's matrices of the frame just drawn) towards it: every bone's translation by the
-  ratio of the root bones, written as an integer (the fraction cleared). `maxDist` 0 turns this off. `actor_remove`
-  removes the actor's trails. The playback keeps the history as f32 matrices: the s15.16 rounding of
-  `math_mtxFToLInPlace` is not modelled (only the limit's integer write is).
+  frames before. Those matrices were collapsed at the end of their frame (`bone_collapseAllMaskedBones`: the 3x3 part
+  of each bone in `Actor.hiddenBones` zeroed), so each history frame keeps the hidden bones of the frame it was
+  captured in (the stage's host gives each actor's `hiddenBones` from its parts). `numFilled` counts up from 0, but the
+  draw takes frames 0 to `numFilled - 1` of the history: for the first two frames of a trail it draws frames that the C
+  cleared (`bzero`), which draw nothing. An owner without matrices sets `numFilled` to 0. After the display list is
+  built, `game_mainLoop` collapses the hidden bones, flushes the matrices to fixed point and runs
+  `trail_limitHistorySpacing(0)`, all before `cutscene_sendGfxTask`. The afterimage draws point segment 3 at the history
+  itself, so the frame draws the limited history. The limit pulls each history frame whose root bone is more than
+  `maxDist` from the next newer one (for frame `numFilled - 1` the owner's matrices of this frame) towards it: every
+  bone's translation by the ratio of the root bones, written as an integer (the fraction cleared). `maxDist` 0 turns
+  this off. `actor_remove` removes the actor's trails. The playback keeps the history as f32 matrices: the s15.16
+  rounding of `math_mtxFToLInPlace` is not modelled (only the limit's integer write is).
 - Numbers: the f32 steps use `Math.fround`, the u8 and s16 fields wrap as in the C, and the random numbers
   come from the port of `math_random` and `math_randomFloat` (`viewer/src/runtime/random.ts`). The arguments
   of a call are taken left to right.
@@ -904,8 +908,8 @@ or more as a u16), `particle_spawnBlast` (command 0x5F case 8, list 1), `blood_s
 `particle_newFallingEmitter` (commands 0x0A and 0x0B, list 0, for the span), and the afterimages
 (command 0x2D on an object track: `trail_startActorAfterimage(obj, span, unk5)`; its end event removes the trail only
 while the scene is skipped, so the trail ends by its timer). The playback runs the trail update after the events, with
-the actor's matrices of the frame before, and the spacing limit of a frame at the start of the next one (nothing runs
-in between), so that the world after a frame holds the history as that frame draws it. The
+the actor's matrices of the frame before (collapsed by that frame's hidden bones), and the spacing limit at the end of
+the frame with its own matrices, so that the world after a frame holds the history as that frame draws it. The
 stage lists the bank 09 asset of each particle model that its effects spawn
 (`CutsceneStage.particleModels`, also in its links), and the playback loads them. The blood spray reads the actor's
 bone matrices when the event runs, before `actor_updateObjects`: `ob_matrix_ptr` still points at the matrices of the
@@ -1027,8 +1031,9 @@ trails (`trail_drawMotionTrail`).
   `((i + 3) * 32 * alpha) >> 8` (`gAfterimageAlpha`), times the actor's own alpha `>> 8`; at 0 (or with the actor at
   alpha 0) nothing draws. The alpha is below 255, so `actor_emitModel` binds `gModelXluRenderModes` to segment 8 and
   the env alpha is that alpha. The owner's `hiddenParts` is the trail's while it draws: 0, so every part but the shadow
-  parts shows. The rest is the actor's state of this frame: its morphed vertices (the morph writes the model's own
-  vertices), its hidden bones, its colours, textures and lights. The cutscene stage builds up to three copies of the
+  parts shows. The matrices are the history's, collapsed by the hidden bones of the frame each was captured in. The rest
+  is the actor's state of this frame: its morphed vertices (the morph writes the model's own vertices), its colours,
+  textures and lights. The cutscene stage builds up to three copies of the
   actor's model for this (`stage3d.ts:ActorModel.showGhosts`) and draws them after the effects of groups 0 and 1, as
   `game_drawMainPass` draws `trail_drawBoneTrails` before the second actor pass. The game draws the model of the
   actor's level of detail (`collision_getLodModelId`); the stage has one model for each actor. A vertex without a matrix

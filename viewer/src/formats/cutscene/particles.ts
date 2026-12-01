@@ -8,8 +8,8 @@
 //      particle_spawnBlast, cutscene_spawnDebrisBurst; 0x4D, 0x4E: blood_spawnDebris; 0x1B case 0:
 //      particle_spawnEmitterFollowingPos; 0x0A, 0x0B: particle_newFallingEmitter),
 //      cutscene_dispatchEvent (pos), cutscene_handleEvent3 (0x2D: trail_startActorAfterimage)
-// src: src/game/Game/MainLoop/mainloop.c (trail_updateBoneTrails(0) after the events, trail_limitHistorySpacing(0) at the
-//      end of the frame)
+// src: src/game/Game/MainLoop/mainloop.c (trail_updateBoneTrails(0) after the events; bone_collapseAllMaskedBones,
+//      actor_flushBoneMatrices and trail_limitHistorySpacing(0) after the display list, before cutscene_sendGfxTask)
 // src: src/game/Actor/ObjectUpdate/objectupdate.c (ob_matrix_ptr in gBonePools[gDrawBufferIndex])
 
 import type { CutsceneValue } from './index.ts';
@@ -96,16 +96,21 @@ export class CutsceneParticles {
     return cur.world;
   }
 
-  /** One game frame: the effect events up to its tick, the afterimages (trail_updateBoneTrails), then
-   *  effect_updateObjects. Frame 0 also takes the events at or before the start. The frame before ends here with its
-   *  trail_limitHistorySpacing, which runs after its draw (the world after a frame is what that frame draws). */
+  /** One game frame: the effect events up to its tick, the afterimages (trail_updateBoneTrails), effect_updateObjects,
+   *  then trail_limitHistorySpacing. Frame 0 also takes the events at or before the start. The limit runs after the
+   *  display list is built but before the task is sent, and the afterimage draws point segment 3 at the history
+   *  itself, so the frame draws the limited history (the world after a frame is what that frame draws). */
   private runFrame(w: ParticleWorld, frame: number) {
     const tick = this.start + frame * this.ticksPerFrame;
     const prev = frame === 0 ? -Infinity : tick - this.ticksPerFrame;
-    // ob_matrix_ptr before actor_updateObjects: the matrices of the frame before.
+    // ob_matrix_ptr before actor_updateObjects: the matrices of the frame before, collapsed by its hiddenBones
+    // (bone_collapseAllMaskedBones ran at the end of that frame).
     let before: ParticleHost | undefined;
-    const bonesBefore = (id: number) => (before ??= this.hostAt(tick - this.ticksPerFrame)).actorBones(id);
-    if (frame > 0 && w.boneTrails.length) limitHistorySpacing(w, w.drawBuffer, bonesBefore);
+    const hostBefore = () => (before ??= this.hostAt(tick - this.ticksPerFrame));
+    const capture = (id: number) => {
+      const b = hostBefore().actorBones(id);
+      return b && { bones: b, hiddenBones: hostBefore().hiddenBones?.(id) ?? 0 };
+    };
     w.drawBuffer ^= 1;
     const h = this.hostAt(tick);
     let frameActors: ReturnType<typeof sampleFrame>['actors'] | undefined;
@@ -130,9 +135,11 @@ export class CutsceneParticles {
     if (w.boneTrails.length) {
       // actor_remove (command 0x14) removes the actor's afterimages.
       for (const t of w.boneTrails.slice()) if (h.actorBones(t.actor) === undefined) removeActorAfterimages(w, t.actor);
-      updateBoneTrails(w, this.ticksPerFrame, bonesBefore);
+      updateBoneTrails(w, this.ticksPerFrame, capture);
     }
     w.step(this.ticksPerFrame);
+    // After the draw is built: ob_matrix_ptr holds this frame's matrices.
+    if (w.boneTrails.length) limitHistorySpacing(w, w.drawBuffer, (id) => h.actorBones(id));
   }
 
   /**

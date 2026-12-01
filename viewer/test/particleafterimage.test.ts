@@ -23,7 +23,7 @@ const bonesAt = (n: number, t: Vec3) => {
 /** One frame as the game runs it: the buffer flips, the trails update with the matrices of the frame before. */
 const frame = (w: ParticleWorld, before: Float32Array | null) => {
   w.drawBuffer ^= 1;
-  updateBoneTrails(w, 2, () => before);
+  updateBoneTrails(w, 2, () => before && { bones: before, hiddenBones: 0 });
 };
 
 describe('trail_startActorAfterimage', () => {
@@ -98,6 +98,26 @@ describe('trail_updateBoneTrails', () => {
   });
 });
 
+describe('the hidden bones of the history', () => {
+  it('keeps each frame collapsed by the hidden bones of the frame it was captured in', () => {
+    const w = new ParticleWorld(host);
+    startActorAfterimage(w, 1, bonesAt(3, [0, 0, 0]), 100, 0);
+    const hidden = [2, 0, 4];
+    for (let k = 0; k < 3; k++) {
+      w.drawBuffer ^= 1;
+      updateBoneTrails(w, 2, () => ({ bones: bonesAt(3, [k, 0, 0]), hiddenBones: hidden[k] }));
+    }
+    const d = afterimageDraws(w);
+    // frame k: bone b's 3x3 is zero when bit b of hidden[k] is set; the translations stay
+    expect(d.map((x) => [0, 1, 2].map((b) => x.matrices[b * 16]))).toEqual([
+      [1, 0, 1],
+      [1, 1, 1],
+      [1, 1, 0],
+    ]);
+    expect(d.map((x) => x.matrices[12])).toEqual([0, 1, 2]);
+  });
+});
+
 describe('trail_limitHistorySpacing', () => {
   it('pulls every bone of a frame towards the newer frame by the ratio of the root bones, to integers', () => {
     const w = new ParticleWorld(host);
@@ -128,6 +148,28 @@ describe('trail_limitHistorySpacing', () => {
     w.boneTrails[0].maxDist = 150;
     limitHistorySpacing(w, w.drawBuffer, () => bonesAt(1, [250, 0, 0]));
     expect(afterimageDraws(w).map((d) => d.matrices[12])).toEqual([0, 100, 200]);
+  });
+});
+
+describe.skipIf(!hasRom('us'))('0x2D with maxDist in the cutscene playback', () => {
+  it('draws the history limited in the same frame (the limit runs before the task is sent)', async () => {
+    const ex = await explorer('us');
+    const v = (await ex.decode(ex.asset('t/6/2/6')!)).value as CutsceneValue;
+    const ev = v.stage.effects.filter((e) => e.spawn === 'trail_startActorAfterimage');
+    expect(ev.map((e) => [e.time, e.a5])).toEqual([[760, 50]]);
+    // the actor moves 40 a tick along x (80 a frame, more than maxDist)
+    const x = (t: number) => t * 40;
+    const play = new CutsceneParticles(v, (tick) => ({ actorBones: (id) => (id === ev[0].actor ? bonesAt(2, [x(tick), 0, 0]) : null), floorUnder: () => null }));
+    const tick = v.timeline.startTime + Math.ceil((ev[0].time - v.timeline.startTime) / 2) * 2;
+    const w = play.at(tick + 4);
+    // Captured at tick - 2, tick and tick + 2. At the end of each frame the newest filled frame is pulled to 50 from the
+    // owner's matrices of that frame and each older one to 50 from the next: this frame draws x4 - 130 (30 from the next:
+    // left), x4 - 100 and x4 - 50 (x4 = this frame's x), each written as an integer (truncated).
+    const x4 = x(tick + 4);
+    const got = afterimageDraws(w).map((d) => d.matrices[12]);
+    [x4 - 130, x4 - 100, x4 - 50].forEach((want, i) => expect(Math.abs(got[i] - want)).toBeLessThanOrEqual(1));
+    // without the limit they would be the captures themselves
+    expect(got[0]).not.toBe(x(tick - 2));
   });
 });
 

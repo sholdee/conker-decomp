@@ -56,18 +56,26 @@ export function removeActorAfterimages(w: ParticleWorld, actor: number): void {
   w.boneTrails = w.boneTrails.filter((t) => t.actor !== actor);
 }
 
+/** The owner's ob_matrix_ptr as a trail copies it: its matrices and the hiddenBones that bone_collapseAllMaskedBones
+ *  collapsed in them at the end of their frame. */
+export interface CapturedBones {
+  bones: Float32Array;
+  hiddenBones: number;
+}
+
 /**
  * trail_updateBoneTrails(0) for a frame of `ticks` ticks (gFrameTicks), drawn into history half `w.drawBuffer`: each trail's timer
- * counts down, its history shifts (trail_shiftActorHistory) and its alpha moves. `bonesBefore(actor)` is the owner's
+ * counts down, its history shifts (trail_shiftActorHistory) and its alpha moves. `before(actor)` is the owner's
  * ob_matrix_ptr at that point of the frame: actor_updateObjects has not run yet, so these are the matrices of the frame
- * before (null: none; the history then counts as empty).
+ * before, already collapsed by that frame's hiddenBones (null: none; the history then counts as empty). So each history
+ * frame keeps the hidden bones it had when it was captured.
  */
-export function updateBoneTrails(w: ParticleWorld, ticks: number, bonesBefore: (actor: number) => Float32Array | null | undefined): void {
+export function updateBoneTrails(w: ParticleWorld, ticks: number, before: (actor: number) => CapturedBones | null | undefined): void {
   const keep: BoneTrail[] = [];
   for (const t of w.boneTrails) {
     if (t.timer !== 0) t.timer -= ticks;
     if (t.timer < 0) t.timer = 0;
-    shiftActorHistory(t, w.drawBuffer, bonesBefore(t.actor));
+    shiftActorHistory(t, w.drawBuffer, before(t.actor));
     let alpha = t.alpha;
     if (t.timer !== 0) {
       if (alpha !== 255) {
@@ -89,7 +97,7 @@ export function updateBoneTrails(w: ParticleWorld, ticks: number, bonesBefore: (
 
 /** trail_shiftActorHistory: frame i of this half takes frame i + 1 of the other half; the last takes the owner's
  *  matrices. Without them numFilled goes back to 0 (the frames already moved stay). */
-function shiftActorHistory(t: BoneTrail, half: number, owner: Float32Array | null | undefined): void {
+function shiftActorHistory(t: BoneTrail, half: number, owner: CapturedBones | null | undefined): void {
   const cur = t.frames[half];
   const prev = t.frames[half ^ 1];
   for (let i = 0; i < t.numFrames; i++) {
@@ -98,17 +106,28 @@ function shiftActorHistory(t: BoneTrail, half: number, owner: Float32Array | nul
         t.numFilled = 0;
         return;
       }
-      cur[i].set(owner.length > cur[i].length ? owner.subarray(0, cur[i].length) : owner);
+      const b = owner.bones;
+      cur[i].set(b.length > cur[i].length ? b.subarray(0, cur[i].length) : b);
+      collapseMasked(cur[i], t.numBones, owner.hiddenBones);
     } else cur[i].set(prev[i + 1]);
   }
   if (t.numFilled !== t.numFrames) t.numFilled++;
 }
 
+/** bone_collapseMaskedBones: the 3x3 part of each bone in `hidden` (up to bone 31 and the last bone) is zeroed. */
+function collapseMasked(m: Float32Array, numBones: number, hidden: number): void {
+  if (!hidden) return;
+  for (let bone = Math.min(31, numBones - 1); bone >= 0; bone--) {
+    if (!(hidden & (1 << bone))) continue;
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) m[bone * 16 + r * 4 + c] = 0;
+  }
+}
+
 const s16 = (x: number) => (x << 16) >> 16;
 
 /**
- * trail_limitHistorySpacing(0), after the frame of half `half` is drawn, `bonesNow(actor)` the owner's matrices of that
- * frame: from the newest filled frame back, a frame whose root bone is more than maxDist from the next newer frame (for
+ * trail_limitHistorySpacing(0), after the display list of the frame of half `half` is built and before its task is sent
+ * (so that frame draws the result), `bonesNow(actor)` the owner's matrices of that frame: from the newest filled frame back, a frame whose root bone is more than maxDist from the next newer frame (for
  * frame numFilled - 1 the owner's matrices) has every bone's translation pulled towards that frame's to maxDist times the
  * ratio of the root bones. The C writes the integer part (an s16) and clears the fraction.
  */
