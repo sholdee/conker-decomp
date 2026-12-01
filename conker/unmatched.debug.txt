@@ -466,7 +466,6 @@ game/Particle/QuadParticle/quadparticle:particle_freeQuadParticleLights
 game/Particle/QuadParticle/quadparticle:particle_freeQuadSpriteLights
 game/Particle/QuadParticle/quadparticle:particle_newQuadParticle
 game/Particle/QuadParticle/quadparticle:particle_newQuadSprite
-game/Particle/RayBeam/raybeam:particle_spawnRayBeam
 game/Particle/RayBeam/raybeam:particle_stopObjEffect
 game/Particle/RegionEmitter/regionemitter:effect_findZoneEffect
 game/Particle/RegionEmitter/regionemitter:particle_buildYawedVerticalQuad
@@ -478,7 +477,6 @@ game/Particle/SmokeEmitter/smokeemitter:particle_freeCharSpriteEmitters
 game/Particle/SmokeEmitter/smokeemitter:particle_levelUpdateContactHitsAndWindmillRain
 game/Particle/SoundPulse/soundpulse:particle_spawnSoundPulse
 game/Particle/Spiral/spiral:particle_updateSpiralFadeSound
-game/Particle/SprayObjects/sprayobjects:func_150C3994
 game/Particle/SprayObjects/sprayobjects:particle_decodeTamperAddress
 game/Particle/SprayObjects/sprayobjects:particle_spawnLavaBallBurst
 game/Particle/SprayObjects/sprayobjects:particle_updateBomb
