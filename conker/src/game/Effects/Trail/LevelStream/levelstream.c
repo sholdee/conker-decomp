@@ -112,7 +112,7 @@ LevelStream *trail_createStreamEmitter(source, textureIndex, id, owner, list)
     data.floorY = source->y;
     data.swayAmpX = size * 0.125f;
 #if VERSION < VERSION_US
-    data.swayPhaseX = 0.0f; /* debug sets the phase before the rate */
+    data.swayPhaseX = 0.0f; // matching: statement-order residue: no one order builds both versions (permuter-results/game/Effects/Trail/LevelStream/levelstream/trail_createStreamEmitter)
 #endif
     data.swayRateX = 0.03000000119f; // matching: these three ROM constants sit one ulp above 0.03f, 0.04f and 0.055f
 #if VERSION >= VERSION_US
@@ -139,7 +139,7 @@ LevelStream *trail_createStreamEmitter(source, textureIndex, id, owner, list)
 #if VERSION >= VERSION_US
     emitter = effect_newEffectObj(&template, sizeof(StreamData), sizeof(StreamParticle), 9, 9, 9, 0, 0, 0, owner, list);
 #else
-    emitter = effect_newEffectObj(&template, 0x90, sizeof(StreamParticle), 9, 9, 9,
+    emitter = effect_newEffectObj(&template, template.itemCount * 4 + 4, sizeof(StreamParticle), 9, 9, 9,
                                   0, 0xFF, 0, sizeof(StreamData), owner, list);
 #endif
     if (emitter != NULL) {

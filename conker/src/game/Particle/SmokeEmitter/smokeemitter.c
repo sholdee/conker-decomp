@@ -416,7 +416,7 @@ void particle_fireTrailProjectile(Vec3f *from, Vec3f *to, u8 owner, s32 list) {
 #if VERSION >= VERSION_US
             *trail = trail_spawnRibbon(&trailArgs, 1, sizeof(trailArgs), owner, list);
 #else
-            *trail = trail_spawnRibbon(TRUE, &trailArgs, 4, 1, owner, list); /* debug copies only the source */
+            *trail = trail_spawnRibbon(TRUE, &trailArgs, sizeof(trailArgs.source), 1, owner, list); /* debug copies only the source */
 #endif
         }
     }

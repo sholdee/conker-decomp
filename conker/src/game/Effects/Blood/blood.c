@@ -2622,14 +2622,12 @@ void blood_spawnProfileBurst(Vec3f *position, const s32 *table, const f32 *scale
 #if VERSION == VERSION_EU
     config.lifeBase = 400; /* 5/6 of US, presumably for PAL's 50 Hz */
     config.lifeRange = 200;
-#else
-#if VERSION >= VERSION_US
+#elif VERSION >= VERSION_US
     config.lifeBase = 480;
     config.lifeRange = 240;
 #else
     config.lifeBase = 1500;
     config.lifeRange = 600;
-#endif
 #endif
     config.scaleBase = 1 * scale;
     config.scaleRange = 0 * scale;
