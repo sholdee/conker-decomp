@@ -17,9 +17,14 @@ unit for each object that the init, game and debugger segments link:
   <start>.rodata.s, or the address in bss_<address>.bss.s; progress.set_aside). It gets no unit. Its linked
   size must be the one that progress.py lists, and each listed key must be the key of one linked object, or
   the script fails: a stale or renamed key would otherwise give the piece a unit without a word.
+- an object of src/ with functions on that version's list (OBJECT:FUNCTION lines, debug and ECTS): the C copy of
+  tools/unmatched.py holds the ROM's asm of those functions, so its base copy has no symbol for them
+  (undefine_functions) and its unit is not `complete`. The report counts them as not matched, as
+  tools/accounting.py does.
 
 A section that the link discards (the map's "Discarded input sections") is not in the ROM, but its object
-still has it; the copies give such a section of code or data the size 0 (drop_sections). EU discards the
+still has it; the copies give such a section of code or data the size 0, drop its relocations and put its
+symbols at its start with the size 0 (drop_sections). EU discards the
 0x10 .bss of n_synthesizer.c.o, which only US has. So the report's data figures are those of progress.json
 and ACCOUNTING.md: total_data is the data in source plus the data still in extracted asm (US 519,304 bytes,
 of which 518,136 are matched; EU 519,560, of which 518,392; the 1,168 others are the extracted pieces that
@@ -33,9 +38,10 @@ pass. Then:
 
 The copies differ from the objects in two ways: a discarded section of code or data is empty (above), and a
 symbol that ends past its section is cut at the section's end (clamp_symbol_sizes), because objdiff refuses
-such an object. That cuts 22 symbols in US and 25 in EU: gFontBitmaps, section symbols (.data, .rodata,
+such an object. That cuts 22 symbols in US and 24 in EU: gFontBitmaps, and section symbols (.data, .rodata,
 .bss, and in EU two .text) whose size runs 4 to 12 bytes past their section, which is about the alignment
-padding that tools/rodata_extern.py trims, and in EU the symbol of n_synthesizer.c.o's emptied .bss. No byte
+padding that tools/rodata_extern.py trims. (The symbols of an emptied section are already at its start with
+the size 0.) No byte
 of the ROM's code or data changes. No ROM bytes go into objdiff.json or the report: they hold names, sizes,
 addresses and match percentages. conker/expected/ (the golden objects of asm-differ) is not
 touched.
@@ -127,7 +133,7 @@ def elf_sections(data):
     return out
 
 
-SHF_ALLOC, SHT_PROGBITS, SHT_NOBITS = 0x2, 1, 8
+SHF_ALLOC, SHT_PROGBITS, SHT_SYMTAB, SHT_NOBITS, SHT_RELA, SHT_REL = 0x2, 1, 2, 8, 4, 9
 
 
 def drop_sections(data, discarded):
@@ -136,14 +142,28 @@ def drop_sections(data, discarded):
     only the bytes that the ROM has; clamp_symbol_sizes then cuts its symbols. [(name, size)]. Fails if the
     map's size is not the section's. Other discarded sections (.reginfo, .mdebug, ...) are not counted and
     stay as they are."""
-    cut = []
-    for name, off, sh_type, flags, size in elf_sections(data):
+    cut, emptied = [], set()
+    secs = elf_sections(data)
+    for i, (name, off, sh_type, flags, size) in enumerate(secs):
         if name in discarded and flags & SHF_ALLOC and sh_type in (SHT_PROGBITS, SHT_NOBITS) and size:
             if size != discarded[name]:
                 raise SystemExit(f"objdiff_config.py: discarded {name} is 0x{discarded[name]:X} bytes in the map, "
                                  f"0x{size:X} in the object")
             struct.pack_into(">I", data, off + 20, 0)
             cut.append((name, size))
+            emptied.add(i)
+    # The relocations and the symbols of an emptied section go too (the .data of an object whose data is the
+    # ROM's, OBJECT:.data in conker/unmatched.<v>.txt, has both): objdiff fails on a relocation past its
+    # section's end, and on a symbol whose size, given or taken from the next symbol, runs past it. A symbol of
+    # an emptied section is put at its start with the size 0.
+    for name, off, sh_type, flags, size in secs:
+        sh_offset, sh_size = struct.unpack_from(">II", data, off + 16)
+        if sh_type in (SHT_REL, SHT_RELA) and struct.unpack_from(">I", data, off + 28)[0] in emptied:
+            struct.pack_into(">I", data, off + 20, 0)
+        elif sh_type == SHT_SYMTAB and emptied:
+            for sym in range(sh_offset, sh_offset + sh_size, 16):
+                if struct.unpack_from(">H", data, sym + 14)[0] in emptied:
+                    struct.pack_into(">II", data, sym + 4, 0, 0)
     return cut
 
 
@@ -219,15 +239,49 @@ def keep_units(objects, build_dir, version):
     return kept
 
 
-def units(objects, build_dir):
+def listed_functions(conker, version):
+    """{object: set of functions} of the OBJECT:FUNCTION lines of conker/unmatched.<version>.txt: in the C copy
+    of tools/unmatched.py, each of these functions is the ROM's asm, not compiled C."""
+    path = conker / f"unmatched.{version}.txt"
+    if version == "us" or not path.is_file():
+        return {}
+    import unmatched  # noqa: E402  (plain Python, next to this script)
+    _, funcs, _ = unmatched.parse(path.read_text(), path.name)
+    return {o: set(fs) for o, fs in funcs.items()}
+
+
+def undefine_functions(data, names):
+    """The ELF object `data` with each function symbol of `names` made undefined (no section, value and size
+    0): the base copy of an object whose listed functions are the ROM's asm has no such function, so the report
+    counts them as not matched. [names found]"""
+    shoff, = struct.unpack_from(">I", data, 0x20)
+    shentsize, shnum, _ = struct.unpack_from(">HHH", data, 0x2E)
+    sh = [struct.unpack_from(">10I", data, shoff + i * shentsize) for i in range(shnum)]
+    found = []
+    for symtab in (s for s in sh if s[1] == SHT_SYMTAB):
+        strtab = sh[symtab[6]][4]
+        for off in range(symtab[4], symtab[4] + symtab[5], 16):
+            st_name, _, _, info, _, shndx = struct.unpack_from(">IIIBBH", data, off)
+            name = data[strtab + st_name:data.index(b"\0", strtab + st_name)].decode()
+            if name in names and info & 0xF == 2 and shndx:   # STT_FUNC
+                struct.pack_into(">II", data, off + 4, 0, 0)
+                struct.pack_into(">H", data, off + 14, 0)
+                found.append(name)
+    return found
+
+
+def units(objects, build_dir, listed=None):
     src, asm = build_dir + "/src/", build_dir + "/asm/"
+    listed = listed or {}
     out = []
     for obj, seg, _size in objects:
         if obj.startswith(src):
             source = obj[len(src):-len(".o")]   # game/Effects/PipeExplode/pipeexplode.c
             cats = [seg] + (["asm"] if source.endswith(".s") else [])
+            # an object with listed functions is not built from its source alone
+            complete = source.rsplit(".", 1)[0] not in listed
             out.append({"name": source, "target_path": f"target/{obj}", "base_path": f"base/{obj}",
-                        "metadata": {"complete": True, "source_path": f"conker/src/{source}",
+                        "metadata": {"complete": complete, "source_path": f"conker/src/{source}",
                                      "progress_categories": cats}})
         elif obj.startswith(asm):
             out.append({"name": "extracted/" + obj[len(asm):-len(".o")], "target_path": f"target/{obj}",
@@ -251,12 +305,13 @@ def main():
     if not objects:
         raise SystemExit(f"objdiff_config.py: the map of {a.version} links no object")
     objects = keep_units(objects, build_dir, a.version)
+    listed = listed_functions(conker, a.version)
     project = {
         "$schema": "https://raw.githubusercontent.com/encounter/objdiff/main/config.schema.json",
         "min_version": "3.0.0",
         "build_target": False,
         "build_base": False,
-        "units": units(objects, build_dir),
+        "units": units(objects, build_dir, listed),
         "progress_categories": CATEGORIES,
     }
     out = conker / "objdiff" / a.version
@@ -272,6 +327,13 @@ def main():
             for side in ("target", "base") if obj.startswith(build_dir + "/src/") else ("target",):
                 dest = out / side / obj
                 dest.parent.mkdir(parents=True, exist_ok=True)
+                fs = listed.get(obj[len(build_dir) + 5:-len(".c.o")], set()) if obj.endswith(".c.o") else set()
+                if side == "base" and fs:
+                    # (a listed US function that the version does not have is not in the copy at all)
+                    base = bytearray(data)
+                    undefine_functions(base, fs)
+                    dest.write_bytes(base)
+                    continue
                 dest.write_bytes(data)
     out.mkdir(parents=True, exist_ok=True)
     (out / "objdiff.json").write_text(json.dumps(project, indent=2) + "\n")

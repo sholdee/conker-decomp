@@ -262,6 +262,9 @@ def described_versions():
     return [v for v in VERSIONS if v == "us" or v in VERSION_LISTS]
 
 
+# A version with more edits than this is described by its counts in the header's opening comment.
+SUMMARY_EDITS = 100
+
 NUMBERS = "zero one two three four five six seven eight nine ten eleven twelve".split()
 
 
@@ -290,6 +293,17 @@ def head_text(rows):
     us_keys = [row[0] for row in rows if "us" in row[1]]
     for v in [v for v in VERSIONS if v in VERSION_LISTS]:
         own = [row[0] for row in rows if row[1] == {v}]
+        edits = VERSION_LISTS[v]["edits"]
+        if len(edits) > SUMMARY_EDITS:
+            # too many to name one by one (ECTS): the counts; config/assetids.txt has every edit
+            n_drop = sum(e[2] for e in edits if e[0] == "drop")
+            n_changed = sum(1 for e in edits if e[0] == "changed")
+            later.append(f"{v.upper()} differs from US in {len(edits)} places (config/assetids.txt lists them): "
+                         f"it has {len(own)} files of its own (ASSET_{v.upper()}_<id>, named by their {v.upper()} "
+                         f"numbers), it does not have {n_drop} US files, and {n_changed} US files have other bytes "
+                         f"in {v.upper()} (the same file, the same place). The #if tests below give every "
+                         f"{v.upper()} value.")
+            continue
         steps, shift = [], 0
         for e in sorted((e for e in VERSION_LISTS[v]["edits"] if e[0] != "changed"), key=lambda e: e[1]):
             shift += e[2] if e[0] == "insert" else -e[2]
