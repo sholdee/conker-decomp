@@ -47,7 +47,7 @@ void effect_spawnImpactRing(Actor *actor) {
     u32 end;
     u32 addr;
     s32 sum;
-    u8 padA[4]; // matching: frame padding
+    u32 start;
 #endif
 
     onGround = 0;
@@ -72,7 +72,8 @@ void effect_spawnImpactRing(Actor *actor) {
 #if VERSION >= VERSION_US
         sum = 0;
         end = (u32)effect_hitReactSplash;
-        for (addr = (u32)effect_spawnHitSplash; addr < end; addr += 4) {
+        start = (u32)effect_spawnHitSplash;
+        for (addr = start; addr < end; addr += 4) {
             sum ^= ~*(s32 *)addr;
         }
 #if VERSION == VERSION_EU

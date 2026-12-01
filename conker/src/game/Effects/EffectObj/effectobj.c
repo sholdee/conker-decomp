@@ -250,9 +250,9 @@ void *effect_newEffectObj(EffectTemplate *header, s32 unk4, s32 itemSize, s32 up
 
     itemsSize = header->itemCount * itemSize;
     if (header->flags & 0x40) {
-        type = 0x4D;
+        type = OBJ_TYPE_4D;
     } else {
-        type = 0x22;
+        type = OBJ_TYPE_22;
     }
 
 #if VERSION >= VERSION_US
