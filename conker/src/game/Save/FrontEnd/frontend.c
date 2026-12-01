@@ -65,7 +65,11 @@ u8 D_800E0BDC;
 s8 gSettings[0x1C];
 s8 gRosterTeams[16]; /* team of each gRoster entry */
 s16 gBestLapTimes[4];
+#if VERSION >= VERSION_US
 s32 gRaceTotalTimes[2];
+#else
+s16 gRaceTotalTimes[2];
+#endif
 s8 gMatchResult;
 
 #include <math.h>
@@ -2614,7 +2618,9 @@ void save_setupMatch(void) {
     save_checkCodeTamper();
     gMatchResult = 0;
     gStartedFromListSelection = 0;
+#if VERSION >= VERSION_US
     D_8008FD7C = gDefaultCharacters[0];
+#endif
     game_requestLevelChange(6, param, 0, (D_8008FF38 - 1)[D_8008FD88], playerMask);
 }
 
@@ -3475,6 +3481,11 @@ void save_updateFrontEnd(void) {
         save_loadTextBank(1);
     }
 
+#if VERSION == VERSION_DEBUG
+    if (D_debug_800A09F0[0] != 0) {
+        return;
+    }
+#endif
     gFrontEndStateHandlers[gFrontEndState]();
 
     if (gFrontEndState != 7) {
@@ -4691,6 +4702,12 @@ void save_clearMenuCharacters(void) {
 
 /* Switches to state 8 once gFrontEndTimer passes 160 frames (held at 0 while screen_areViewsCovered() returns 0). */
 void save_startCredits(void) {
+#if VERSION == VERSION_DEBUG
+    if (D_debug_800A09F0[0] != 0) {
+        func_debug_15041A64();
+        return;
+    }
+#endif
     if (gFrontEndState != 8) {
         if (screen_areViewsCovered() == 0) {
             gFrontEndTimer = 0;
@@ -4703,7 +4720,9 @@ void save_startCredits(void) {
             gMenuLoadStep = 0;
             gCreditsLine = -2;
             gFrontEndTimer = 0;
+#if VERSION >= VERSION_US
             gAutoSavePending = 1;
+#endif
         }
     }
 }

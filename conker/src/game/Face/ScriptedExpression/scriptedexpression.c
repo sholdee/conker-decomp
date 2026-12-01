@@ -1,6 +1,10 @@
 #include <ultra64.h>
+#include "version.h"
 
 /* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). */
+#if VERSION == VERSION_DEBUG
+u8 D_debug_800AB9C0; // debug only: set by face_resetScripted from code flag 4
+#endif
 u8 gExpressionTarget;       // the object whose expression the messages set (index into movement_obj)
 u8 D_800D18D8[0x50]; /* not referenced */
 static s32 gScriptedExpressionMode;
@@ -8,11 +12,11 @@ static s32 gScriptedExpressionCycleIndex;
 static s32 D_800D1930;
 
 #include "conker/actor.h"
+#include "conker/boot.h"
 #include "conker/face.h"
 #include "conker/game.h"
 #include "conker/math.h"
 #include "conker/mp3.h"
-#include "version.h"
 
 /*
  * Scripted expression control for the current object.
@@ -24,6 +28,13 @@ static const s32 gScriptedExpressionCycle[5] = { 0, 1, 2, 3, 4 };
 /* Resets the expression mode, cycle index and D_800D1930. */
 void face_resetScripted(void) {
     D_800D1930 = gScriptedExpressionMode = gScriptedExpressionCycleIndex = 0;
+#if VERSION == VERSION_DEBUG
+    if (D_800E9D00 & 4) {
+        D_debug_800AB9C0 = 1;
+    } else {
+        D_debug_800AB9C0 = 0;
+    }
+#endif
 }
 
 /* Drains queued 0x100-byte messages; type 0x4C ones set the current object's expression. */
