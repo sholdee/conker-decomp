@@ -62,8 +62,6 @@ init/Audio/AdpcmLoad/adpcmload
 libultra/audio/n_csplayer
 libultra/audio/n_mainbus
 libultra/audio/n_resample
-libultra/io/contramread
-libultra/io/contreaddata
 
 # Functions (object:function): the build swaps each one for its asm (asm/debug/matchings/) in a
 # copy of the object's C file. A US function that DEBUG does not have is left out of that copy; a
