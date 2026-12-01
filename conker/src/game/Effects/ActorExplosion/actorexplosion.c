@@ -157,7 +157,11 @@ void effect_spawnActorExplosion(Actor *actor, u8 arg1, s32 arg2) {
         b.scaleBase = 0.503000021f;
         b.scaleRange = 0.2560000122f;
         b.spin = 13.93300056f;
+#if VERSION >= VERSION_US
         particle_spawnDebrisBurst(&b, gExplosionBurstModels, gExplosionBurstScales, 2, 0.0f, 0, arg1, arg2);
+#else
+        particle_spawnDebrisBurst(&b, gExplosionBurstModels, gExplosionBurstScales, 2, 0.0f, arg1, arg2);
+#endif
     }
 }
 

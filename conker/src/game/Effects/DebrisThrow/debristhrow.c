@@ -31,7 +31,11 @@ void effect_throwDebrisBurst(Vec3f *origin, u8 owner, s32 list) {
     debris.scaleBase = 0.2510000169f;
     debris.scaleRange = 0.1990000159f;
     debris.spin = 30.69600105f;
+#if VERSION >= VERSION_US
     particle_spawnDebrisBurst(&debris, variantIds, variantScales, 1, 0.0f, 1, owner, list);
+#else
+    particle_spawnDebrisBurst(&debris, variantIds, variantScales, 1, 0.0f, owner, list);
+#endif
 }
 
 #if VERSION >= VERSION_US

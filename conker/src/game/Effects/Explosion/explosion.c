@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/beam.h"
 #include "conker/blood.h"
 #include "conker/camera.h"
@@ -84,7 +85,11 @@ void effect_spawnExplosion(Vec3f *pos, u8 owner, s32 kind) {
         spawn.scale.y = 1.0f;
         spawn.scale.z = 1.0f;
         spawn.rotVel.y = 0.0f;
+#if VERSION >= VERSION_US
         spawn.flags = 0x29E9;
+#else
+        spawn.flags = 0x2BE9;
+#endif
         spawn.variant = 0;
         spawn.zone = 0;
         spawn.alpha = 255;
@@ -99,6 +104,9 @@ void effect_spawnExplosion(Vec3f *pos, u8 owner, s32 kind) {
         spawn.lightMode = 2;
         spawn.owner = NULL;
         spawn.ownerId = 0;
+#if VERSION == VERSION_DEBUG
+        spawn.unk71 = 0;
+#endif
         spawn.fadeStart = 35;
         spawn.fadeRate = 7;
         spawn.sound = 0;

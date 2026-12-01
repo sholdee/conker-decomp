@@ -953,7 +953,7 @@ segments:
       - [0x2190F0, .data, game/Level/LevelModels/levelmodels]
       - [0x219110, .data, game/Camera/LevelCamSetup/levelcamsetup]
       - [0x219180, .data, game/Save/SaveData/savedata]
-      - [0x2191A0, .data, game/Effects/ObjectReset/objectreset]
+      - [0x219190, .data, game/Effects/ObjectReset/objectreset]
       - [0x2191B0, .data, game/Lighting/LevelLights/levellights]
       - [0x219350, .data, game/Sprite/LevelSpriteSetup/levelspritesetup]
       - [0x219360, .data, game/Game/LevelInit/levelinit]

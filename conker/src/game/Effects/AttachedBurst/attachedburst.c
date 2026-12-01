@@ -86,7 +86,11 @@ void effect_updateAttachedBurst(AttachedEffect *effect) {
             motion.velocity.x = horizontal * cosYaw;
             motion.velocity.y = -speed * cosPitch;
             motion.velocity.z = horizontal * sinYaw;
+#if VERSION >= VERSION_US
             trail_createMotionTrail(&spawn, &motion, 0, 1, 2, 0, 0, 0, 0, 0, 0, &style, 0, effect->base.header.owner, effect->base.header.kind);
+#else
+            trail_createMotionTrail(&spawn, &motion, 1, 2, 0, 0, 0, 0, 0, 0, &style, 0, 0, effect->base.header.owner, effect->base.header.kind);
+#endif
         }
 
         duration = math_randomFloat() + 2.5f;

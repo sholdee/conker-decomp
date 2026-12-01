@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include <math.h>
 #include "conker/actor.h"
 #include "conker/beam.h"
@@ -463,7 +464,11 @@ void beam_updateEmitter(BeamEmitter *emitter) {
                 math_dirFromBinAngles(yaw & 0xFF, pitch % 31U - 55, math_randomFloat() * 15.0f + 25.0f, &part.vel);
                 part.gravity = (math_randomFloat() * 740.0f + -1761.0f) * 0.001000000047f;
                 part.color.alpha = math_random() % 101U + 155;
+#if VERSION >= VERSION_US
                 trail_spawnFallingTrail(&spawn, 0, &part, 0, emitter->base.header.owner, emitter->base.header.kind);
+#else
+                trail_spawnFallingTrail(&spawn, &part, 0, 0, emitter->base.header.owner, emitter->base.header.kind);
+#endif
                 link->accum -= 1.0f;
             } while (link->accum > 1.0f);
         } else {

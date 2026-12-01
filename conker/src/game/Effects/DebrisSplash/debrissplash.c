@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/actor.h"
 #include "conker/collision.h"
 #include "conker/effect.h"
@@ -136,7 +137,11 @@ void effect_spawnDeathDebrisSplash(Actor *obj, u8 owner, s32 list) {
         secondary.scaleBase = 0.151000008f;
         secondary.scaleRange = 0.1590000093f;
         secondary.spin = 29.78700066f;
+#if VERSION >= VERSION_US
         particle_spawnDebrisBurst(&secondary, D_800A0060, D_800A0064, 1, 10.0f, 0, owner, list);
+#else
+        particle_spawnDebrisBurst(&secondary, D_800A0060, D_800A0064, 1, 10.0f, owner, list);
+#endif
         {
             SplashSpraySpec particles;
 

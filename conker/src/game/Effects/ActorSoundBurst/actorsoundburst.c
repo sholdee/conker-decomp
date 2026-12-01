@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/collision.h"
 #include "conker/effect.h"
 #include "conker/particle.h"
@@ -67,7 +68,11 @@ void effect_spawnDeathDebrisBurst(Actor *actor, u8 arg1, s32 arg2) {
             params.scaleBase = 0.1070000082f;
             params.scaleRange = 0.3000000119f;
             params.spin = 19.23800087f;
+#if VERSION >= VERSION_US
             particle_spawnDebrisBurst(&params, gDeathDebrisBurstIds, gDeathDebrisBurstScales, 1, 0.0f, 0, arg1, arg2);
+#else
+            particle_spawnDebrisBurst(&params, gDeathDebrisBurstIds, gDeathDebrisBurstScales, 1, 0.0f, arg1, arg2);
+#endif
         }
         {
             PuffSpray params;
