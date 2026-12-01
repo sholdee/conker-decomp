@@ -38,6 +38,7 @@
 #include "conker/trail.h"
 #include "conker/view.h"
 #include "conker/zone.h"
+#include "version.h"
 
 
 void game_startMatch(s16 arg0, s16 arg1, s16 arg2) {
@@ -52,11 +53,17 @@ void game_startMatch(s16 arg0, s16 arg1, s16 arg2) {
     player_initMatch(arg0, arg1);
 
     view_setPlayerCount(gModePlayerCounts[gMatchState.mode], arg2);
+#if VERSION >= VERSION_US
     player_initHudBlockCount();
+#else
+    player_resetHudBlocks();
+#endif
     zone_resetTaskWorkingSet();
     mp_clearGame();
     func_15000090();
+#if VERSION >= VERSION_US
     gRumbleRedetect = 1;
+#endif
     gRespawnPending = 0;
     gClearToWhite = 0;
 }
@@ -279,7 +286,9 @@ void game_resetCutscenes(s32 arg0) {
 
     gCutsceneActorLock = 0;
     gSpawnCutsceneActive = 0;
+#if VERSION >= VERSION_US
     gCutsceneIgnorePlayed = 0;
+#endif
     cutscene_resetScene(0);
     cutscene_resetScene(1);
     gCutsceneAnchorSet = 0;
@@ -290,9 +299,11 @@ void game_resetCutscenes(s32 arg0) {
         gSubtitles[i].config.numPages = 0;
     }
 
+#if VERSION >= VERSION_US
     gCutsceneHideSky = 0;
     gCutsceneSolidSky = 0;
     gCutsceneNoPause = 0;
+#endif
 }
 
 void game_startPendingCutscene(void) {

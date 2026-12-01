@@ -75,7 +75,9 @@ void game_mainLoop(void) {
     while (game_processMessage() != 0) {
     }
 
+#if VERSION >= VERSION_US
     D_8002AC60 = 1;
+#endif
     D_8002AC64 = 3500;
     gPadTable = cont_readPads();
 
@@ -304,8 +306,13 @@ void game_beginFrame(void) {
     gDisplayListHead = gDisplayListPrologueEnds[gDrawBufferIndex];
     gPadTable = cont_readPads();
     game_updateFrameTiming();
+#if VERSION >= VERSION_US
     if ((gPauseRequested != 0) && (gPaused == 0)) {
         effect_broadcastEvent(0, MSG_47);
+#else
+    if ((gPauseRequested != 0) || (gPaused != 0)) {
+        effect_broadcastEvent(0, MSG_47);
+#endif
     }
     cont_updateRumble();
     cont_startReadTimer();

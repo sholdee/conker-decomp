@@ -654,7 +654,11 @@ void func_151DE7D4(void) {
 
 void func_151DE81C(void) {
     gFrontEndFadeStep = 4;
+#if VERSION >= VERSION_US
     gFrontEndFade = 0;
+#else
+    save_updateFadeIn();
+#endif
     if (gSettingsLoaded == 0) {
         save_requestReadSettings();
     }
@@ -4757,7 +4761,9 @@ void save_updateAfterCredits(void) {
     }
     if (gFrontEndTimer > 100) {
         save_resetMenuState();
+#if VERSION >= VERSION_US
         gMenuLoadStep = 0;
+#endif
         gFrontEndState = 1;
         gFrontEndTimer = 0;
         gStartedFromListSelection = 0;

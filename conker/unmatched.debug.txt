@@ -595,7 +595,6 @@ game/Event/TimedEvent/timedevent:func_15071B18
 game/Event/TimedEvent/timedevent:func_15073A50
 game/Event/TimedEvent/timedevent:func_15074C00
 game/Event/TimedEvent/timedevent:func_debug_1506D79C
-game/Face/Expression/expression:face_getExpressionCount
 game/Face/ScriptedExpression/scriptedexpression:face_processMessages
 game/Face/ScriptedExpression/scriptedexpression:face_resetScripted
 game/Flare/Glow/glow:flare_buildGlowQuad
@@ -604,13 +603,9 @@ game/Flare/LensFlare/lensflare:flare_drawAll
 game/Game/LevelStart/levelstart:func_debug_150081B0
 game/Game/LevelStart/levelstart:game_clearLevelPointers
 game/Game/LevelStart/levelstart:game_loadLevel
-game/Game/LevelStart/levelstart:game_resetCutscenes
-game/Game/LevelStart/levelstart:game_startMatch
-game/Game/MainLoop/mainloop:game_beginFrame
 game/Game/MainLoop/mainloop:game_drawMainPass
 game/Game/MainLoop/mainloop:game_drawModeOverlayPass
 game/Game/MainLoop/mainloop:game_drawWorldPass
-game/Game/MainLoop/mainloop:game_mainLoop
 game/Game/MainLoop/mainloop:game_processMessage
 game/Game/MainLoop/mainloop:game_updateFrame
 game/Hud/HudOverlay/hudoverlay:hud_drawImagePanel
@@ -840,7 +835,6 @@ game/Rope/SwingRope/swingrope:rope_placeRider
 game/Rope/SwingRope/swingrope:rope_riderMessage
 game/Rope/SwingRope/swingrope:rope_touchZone
 game/Rope/SwingRope/swingrope:rope_update
-game/Save/FrontEnd/frontend:func_151DE81C
 game/Save/FrontEnd/frontend:save_addPartnerPlayers
 game/Save/FrontEnd/frontend:save_checkMatchOver
 game/Save/FrontEnd/frontend:save_drawOptionMenu
@@ -848,7 +842,6 @@ game/Save/FrontEnd/frontend:save_initMenu
 game/Save/FrontEnd/frontend:save_recordHit
 game/Save/FrontEnd/frontend:save_setupMatch
 game/Save/FrontEnd/frontend:save_startCredits
-game/Save/FrontEnd/frontend:save_updateAfterCredits
 game/Save/FrontEnd/frontend:save_updateFrontEnd
 game/Save/FrontEnd/frontend:save_updateJoinPage
 game/Save/FrontEnd/frontend:save_updateListPage
@@ -867,7 +860,6 @@ game/Save/SaveData/savedata:save_writeSlot
 game/Screen/Fade/fade:screen_spawnFade
 game/Screen/Mosaic/mosaic:screen_spawnMosaic
 game/Screen/Mosaic/mosaic:screen_updateMosaic
-game/Screen/Overlay/overlay:screen_spawnOverlay
 game/Screen/Tint/tint:screen_spawnTintEffect
 game/Script/ActorCmd/actorcmd:script_actorCommand
 game/Script/ActorCmd/actorcmd:script_actorQuery
@@ -896,7 +888,6 @@ game/Shadow/RealTimeShadow/realtimeshadow:shadow_drawRealTime
 game/Shadow/RealTimeShadow/realtimeshadow:shadow_gatherLevelFaces
 game/Shadow/RealTimeShadow/realtimeshadow:shadow_initLevelSettings
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
-game/Sprite/ScreenSprite/screensprite:sprite_newScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_drawWorld
 game/Sprite/SpriteDraw/spritedraw:sprite_loadTexture
 game/Sprite/SpriteDraw/spritedraw:sprite_project
