@@ -279,7 +279,8 @@ Pitfalls:
 Permuter results (any matching work, not only versions):
 - decomp-permuter is not part of the repository. `.gitignore` lists `tools/decomp-permuter/`, so clone it
   there or use a local copy. Run it only on a function whose structure already matches, with only
-  register or order residue left.
+  register or order residue left, and run the idiom stage first (`tools/idiom/idiom.py`, about 20 seconds:
+  tools/MATCHING.md, "Idiom stage"). Its rules write natural C, so its results need no clean-up.
 - **Clean up every improvement.** Permuter output is rarely natural C. Start from its best result and work
   back toward natural C. Keep the change that moved the codegen (a statement order, a temp that stands for
   real logic, a type), drop the noise, and check after each step. If the cleaned form still matches and
