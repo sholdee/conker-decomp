@@ -238,12 +238,12 @@ when this section was written. `tools/accounting.py --version eu` prints the cod
 | | US | EU |
 |---|---:|---:|
 | Code bytes | 2,250,992 | 2,253,840 |
-| Shared C or hand-written asm | 2,250,852 (all but 140 bytes of nop padding) | 2,219,956 (98.50%) |
-| EU asm: the 4 objects of `conker/unmatched.eu.txt` | - | 33,744 |
-| Data in source | 518,136 (99.78%) | 511,392 (98.43%) |
-| Data of the objects of `unmatched.eu.txt` (EU asm) | - | 6,936 |
-| Data that no object owns | 1,168 | 1,240 |
-| Assets and padding (not counted) | 17,968 | 17,960 |
+| Shared C or hand-written asm | 2,250,852 (all but 140 bytes of nop padding) | 2,221,204 (98.55%) |
+| EU asm: the 3 objects of `conker/unmatched.eu.txt` | - | 32,496 |
+| Data in source | 518,136 (99.78%) | 514,080 (98.95%) |
+| Data of the objects of `unmatched.eu.txt` (EU asm) | - | 4,312 |
+| Data that no object owns | 1,168 | 1,168 |
+| Assets and padding (not counted) | 17,968 | 17,968 |
 | Shift test (`--levels`: attract mode and levels 4 and 28, init and game code moved) | PASS | PASS |
 
 Data is counted as `tools/progress.py` counts it for US: the `.data`, `.rodata` and `.bss` slices of the
@@ -256,16 +256,14 @@ twin of an unnamed US entry with the same bytes: the six assets, the two padding
 before the spawn tables has other stale bytes), and the six pieces that no object owns in US either
 (`.bss` 0x400 at 0x80035870, `.rodata` 0x10 at 0x22DB50 and 0x10 at 0x22E190, `.bss` 0x10 at
 0x800D9E50, 0x40 at 0x800D9E80 and 0x20 at 0x800E0E10). So no EU data belongs to a shared object
-and still sits in an unnamed entry. One entry differs in size:
+and still sits in an unnamed entry. The schedinit unit's `.bss` is 0x40 bytes longer in EU (0xA80, at
+0x8003B548): its EU layout puts `gSchedInterruptMsgs` after `gSchedThread` and 0x80 bytes that no code
+reads (0x80 such bytes follow every `OSThread` in the game, and the ECTS and debug builds have them after
+their scheduler thread too), and leaves 0x140 bytes for the pre-NMI stack below `gPreNmiQueue`. The 8 bytes
+after it, at 0x8003BFC8, are padding, as in US.
 
-- `bss_8003BF88`, 0x48 bytes after the `.bss` of the schedinit unit (US: 8 bytes of padding at
-  0x8003BC28). schedinit's EU code reads and writes `D_eu_8003BFC0` and `D_eu_8003BFC4` in it. No code
-  refers to its first 0x38 bytes. It goes to schedinit when that object is matched; until then it counts
-  as data that no object owns.
-
-The rest of the gap to US is the data of the listed objects (follower, seqevents, schedinit and scheduler;
-schedinit's and scheduler's `.bss` are 5,800 bytes of it). It goes into source when they are matched; with
-`bss_8003BF88` in schedinit, EU would have 1,168 bytes that no object owns, as US.
+The rest of the gap to US is the data of the listed objects (follower, seqevents and scheduler). It goes
+into source when they are matched.
 
 How to run each check for EU (after the EU build of AGENTS.md, "Versions"):
 

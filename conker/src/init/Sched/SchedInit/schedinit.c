@@ -1,6 +1,8 @@
 #include <ultra64.h>
 #include <PR/sched.h>
 
+#include "version.h"
+
 /*
  * IDO lays out this file's .bss in an order that depends on the declarations before it, and the static
  * gPreNmiTime of sched_preNmiThread must come last. So this file does not include the other subsystems' headers,
@@ -25,6 +27,12 @@ extern u8 gMotorRunning[];
 extern OSMesg gSiMesg;
 void boot_initScreen(void);
 
+#if VERSION == VERSION_EU
+#define PRENMI_STACK_SIZE 0x140 /* the pre-NMI thread stack: the .bss of EU leaves 0x140 bytes below gPreNmiQueue */
+#else
+#define PRENMI_STACK_SIZE 0x180
+#endif
+
 /*
  * Scheduler state, linked at 0x8003B1E8..0x8003BC28 in this order (with gPreNmiTime of sched_preNmiThread last).
  * They are defined before conker/sched.h declares them: an earlier extern changes the order.
@@ -41,15 +49,25 @@ OSScMsg gSchedRetraceMsg; /* retrace message */
 u64 gSchedThreadStack[0x80]; /* scheduler thread stack; [0] holds a fill pattern */
 OSMesg gSchedTaskMsgs[4];
 OSMesg gSchedAudioTaskMsgs[4];
+#if VERSION < VERSION_EU
 OSMesg gSchedInterruptMsgs[8];
+#endif
 OSThread gSchedThread; /* scheduler thread */
-u64 gPreNmiThreadStack[0x30]; /* pre-NMI thread stack */
+#if VERSION == VERSION_EU
+u64 D_eu_8003BB90[0x10]; /* not referenced: 0x80 such bytes follow each OSThread (D_8003BBA0, D_80031A60, D_8003E550) */
+OSMesg gSchedInterruptMsgs[8]; /* EU: boot_mainThread creates gSchedInterruptQueue */
+#endif
+u64 gPreNmiThreadStack[PRENMI_STACK_SIZE / sizeof(u64)]; /* pre-NMI thread stack */
 OSMesgQueue gPreNmiQueue;
 OSMesg gPreNmiMsgs[2];
 OSThread gPreNmiThread; /* pre-NMI thread */
 u64 D_8003BBA0[0x10]; /* not referenced */
 
 #include "conker/sched.h"
+#if VERSION == VERSION_EU
+#include <PR/os_internal_rsp.h>
+extern s8 D_eu_8002AE24;
+#endif
 
 void sched_init(OSMesgQueue *queue) {
     gSchedThreadStack[0] = 0x00000000FEFEFEFE;
@@ -60,9 +78,13 @@ void sched_init(OSMesgQueue *queue) {
     D_8003B23A = 0;
     osCreateMesgQueue(&gSchedTaskQueue, gSchedTaskMsgs, 3);
     osCreateMesgQueue(&gSchedAudioTaskQueue, gSchedAudioTaskMsgs, 1);
+#if VERSION < VERSION_EU /* EU: boot_mainThread does both */
     osCreateMesgQueue(&gSchedInterruptQueue, gSchedInterruptMsgs, 8);
+#endif
     boot_initScreen();
+#if VERSION < VERSION_EU
     osViSetEvent(&gSchedInterruptQueue, 0, 1);
+#endif
     osSetEventMesg(OS_EVENT_DP, &gSchedInterruptQueue, (OSMesg)1);
     osSetEventMesg(OS_EVENT_SP, &gSchedInterruptQueue, (OSMesg)2);
     osCreateThread(&gSchedThread, 0x14, sched_threadMain, NULL, &gSchedThreadStack[0x80], 13);
@@ -82,7 +104,8 @@ void sched_sendRetraceMsg(void) {
 void sched_startPreNmiThread(void) {
     osCreateMesgQueue(&gPreNmiQueue, gPreNmiMsgs, 2);
     osSetEventMesg(OS_EVENT_PRENMI, &gPreNmiQueue, (OSMesg)5);
-    osCreateThread(&gPreNmiThread, 0x15, sched_preNmiThread, NULL, &gPreNmiThreadStack[0x30], OS_PRIORITY_RMON);
+    osCreateThread(&gPreNmiThread, 0x15, sched_preNmiThread, NULL, &gPreNmiThreadStack[PRENMI_STACK_SIZE / sizeof(u64)],
+                   OS_PRIORITY_RMON);
     osStartThread(&gPreNmiThread);
 }
 
@@ -96,6 +119,9 @@ void sched_preNmiThread(void *arg) {
     static u64 gPreNmiTime; // boottime?
     OSMesg mesg;
     s32 i;
+#if VERSION == VERSION_EU
+    u32 rumble;
+#endif
 
     mesg = NULL;
     if (__osShutdown == 0) {
@@ -106,12 +132,24 @@ void sched_preNmiThread(void *arg) {
     osStopThread(&gMainThread);
     audio_stopThread(); // stop thread gAudioThread if gAudioThreadStarted not null
     gPreNmiTime = osGetTime();
+#if VERSION < VERSION_EU
     __osViInit();
     gPageFaultsDisabled = 1;
+#endif
     osSetThreadPri(NULL, 11);
 
     if (gPadInitDone != 0) {
+#if VERSION == VERSION_EU
+        rumble = FALSE;
+        for (i = 0; i < 4; i++) {
+            if (gRumblePakPresent[i] != 0) {
+                rumble = TRUE;
+            }
+        }
+        if (rumble == TRUE && gContReadDone == 0) {
+#else
         if (gContReadDone == 0) {
+#endif
             osRecvMesg(&gSiMesgQueue, &gSiMesg, 1);
         }
         for (i = 0; i < 4; i++) { // 4 controllers?
@@ -129,6 +167,15 @@ void sched_preNmiThread(void *arg) {
     while (osGetTime() < gPreNmiTime + 7500000) {
     }
 
+#if VERSION == VERSION_EU
+    __osSpSetStatus(SP_SET_HALT | SP_CLR_INTR_BREAK | SP_CLR_SIG0 | SP_CLR_SIG1 | SP_CLR_SIG2 | SP_CLR_SIG3 |
+                    SP_CLR_SIG4 | SP_CLR_SIG5 | SP_CLR_SIG6 | SP_CLR_SIG7);
+    if (D_eu_8002AE24) {
+        osDpSetStatus(DPC_SET_XBUS_DMEM_DMA | DPC_CLR_FREEZE | DPC_CLR_FLUSH | DPC_CLR_TMEM_CTR | DPC_CLR_PIPE_CTR |
+                      DPC_CLR_CMD_CTR);
+    }
+    __osSpSetPc(0);
+#endif
     osWritebackDCacheAll();
 
     while (1) {

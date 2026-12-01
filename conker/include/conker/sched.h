@@ -52,7 +52,7 @@ extern OSMesg gSchedTaskMsgs[4];
 extern OSMesg gSchedAudioTaskMsgs[4];
 extern OSMesg gSchedInterruptMsgs[8];
 extern OSThread gSchedThread; /* scheduler thread */
-extern u64 gPreNmiThreadStack[0x30]; /* pre-NMI thread stack */
+extern u64 gPreNmiThreadStack[]; /* pre-NMI thread stack (its size: init/Sched/SchedInit/schedinit.c) */
 extern OSMesgQueue gPreNmiQueue;
 extern OSMesg gPreNmiMsgs[2];
 extern OSThread gPreNmiThread; /* pre-NMI thread */
