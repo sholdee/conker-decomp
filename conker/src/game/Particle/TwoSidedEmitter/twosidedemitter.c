@@ -12,6 +12,7 @@
 #include "conker/sprite.h"
 #include "conker/weapon.h"
 #include "libc/string.h"
+#include "version.h"
 
 
 
