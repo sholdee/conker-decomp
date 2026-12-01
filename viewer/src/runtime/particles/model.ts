@@ -9,10 +9,12 @@
 // src: src/game/Math/MathUtil/mathutil.c (math_mtxRotScaleXZ, math_mtxRotScaleAxes)
 // src: src/game/Particle/BurstConfigs/burstconfigs.c (particle_spawnDebrisBurst, particle_spawnGrowFade, particle_updateGrowFade)
 // src: src/game/Cutscene/EventEffects/eventeffects.c:cutscene_spawnDebrisBurst
+// src: src/game/Particle/Droplets/droplets.c (gModelParticleUpdate2Funcs 2, 3, 4: droplets.ts)
 
 import type { ModelParticle, Vec3 } from './objects.ts';
 import { newFloorHit, probeFloor } from './collision.ts';
 import { destroyDebris, dropDebrisTrail, onDebrisFloorHit } from './blooddebris.ts';
+import { dropletUpdate2 } from './droplets.ts';
 import { inWorldBounds } from './dust.ts';
 import { dirFromBinAngles } from './splash.ts';
 import type { ParticleWorld } from './world.ts';
@@ -49,7 +51,7 @@ export const MODEL = {
 /** gModelParticleUpdateFuncs, gModelParticleUpdate2Funcs, gModelParticleFloorFuncs, gModelParticleDestroyFuncs and
  *  gModelParticleMatrixFuncs indices that the playback ports. */
 export const MODEL_UPDATE = { PHYSICS: 1, BALLISTIC: 8, GROW_FADE: 15 } as const;
-export const MODEL_UPDATE2 = { DROP_DEBRIS_TRAIL: 5 } as const;
+export const MODEL_UPDATE2 = { SPLASH: 2, DIE_BELOW_FLOOR: 3, FADE_IN: 4, DROP_DEBRIS_TRAIL: 5 } as const;
 export const MODEL_FLOOR = { DEBRIS: 4 } as const;
 export const MODEL_DESTROY = { DEBRIS: 1 } as const;
 export const MODEL_MATRIX = { SCALED: 0, UNIFORM: 2 } as const;
@@ -128,6 +130,7 @@ function modelFloorHit(w: ParticleWorld, p: ModelParticle, prev: Vec3, floorY: n
 /** gModelParticleUpdate2Funcs[update2Fn]: false ends the particle. */
 function modelUpdate2(w: ParticleWorld, p: ModelParticle): boolean {
   if (p.update2Fn === MODEL_UPDATE2.DROP_DEBRIS_TRAIL) return dropDebrisTrail(w, p);
+  if (p.update2Fn >= MODEL_UPDATE2.SPLASH && p.update2Fn <= MODEL_UPDATE2.FADE_IN) return dropletUpdate2(w, p);
   w.notPorted(`gModelParticleUpdate2Funcs[${p.update2Fn}]`);
   return true;
 }
