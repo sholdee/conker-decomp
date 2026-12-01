@@ -33,7 +33,9 @@ void camera_initViews(s32 resource, s32 mode) {
     gViewMtxBuffers[1] = allocate_memory(count * sizeof(Mtx), 1, 1, 0);
     for (i = 0; i <= gScreenLayout; i++) {
         view = &camera_global_Cameras[i];
+#if VERSION >= VERSION_US
         gCameraZRowBuffers[i] = allocate_memory(gScreenWidth * 2, 1, 2, 0);
+#endif
         camera_resetView(view, i, resource, mode);
         {
             s32 pad; // matching: -g3 block marker keeps this store after the call

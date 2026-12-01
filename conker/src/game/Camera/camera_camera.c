@@ -955,8 +955,13 @@ void camera_updateModeIndex(Camera *camera) {
 /* Mode 0x40000 (fixed camera): keeps eye and target, refreshes the angles. Returns 1 in that mode. */
 s32 camera_updateFixed(Camera *camera) {
     if (camera->Mode & 0x40000) {
+#if VERSION >= VERSION_US
         camera->AvailableModes &= ~0x4F;
         camera->AvailableModes |= 0x2680;
+#else
+        camera->AvailableModes &= ~0x5F;
+        camera->AvailableModes |= 0x26A0;
+#endif
         camera->APitchAngle = 0.0f;
         camera->YawAngle = 0.0f;
         camera->AddOnPitch = 0.0f;
@@ -1340,10 +1345,18 @@ void camera_getAimEye(Actor *obj, ActorCtl *ext, s32 zone, f32 *outX, f32 *outY,
             localPos.z = 0.0f;
         } else if (zone == 0x1B) {
             bone = 4;
+#if VERSION >= VERSION_US
             offsetY = 116.0f;
+#else
+            offsetY = 280.0f;
+#endif
             localPos.y = offsetY;
             localPos.x = 0.0f;
+#if VERSION >= VERSION_US
             localPos.z = 130.0f;
+#else
+            localPos.z = 250.0f;
+#endif
         } else {
             useObjectPos = 1;
         }
@@ -1974,6 +1987,7 @@ void camera_endUpdate(Camera *camera) {
     if (camera->Snap != 0) {
         camera->Snap--;
     }
+#if VERSION >= VERSION_US
     if (camera->AvailableModes & 8) {
         if (camera->boxedInTimer <= 0) {
 #if VERSION == VERSION_EU
@@ -1984,6 +1998,7 @@ void camera_endUpdate(Camera *camera) {
             camera_placeAtObject(camera, camera->CharPtr);
         }
     }
+#endif
 }
 /* Modes that replace the normal follow logic. Returns 1 if one of them ran the whole update. */
 s32 camera_runSpecialModes(Camera *camera) {
@@ -2035,8 +2050,10 @@ s32 camera_runSpecialModes(Camera *camera) {
     return 0;
 }
 
+#if VERSION >= VERSION_US
 void camera_emptyUpdateHook(Camera *camera) {
 }
+#endif
 
 /* Resets the camera to its defaults and attaches it to player playerIndex. */
 void camera_reset(Camera *camera) {
@@ -2067,6 +2084,7 @@ void camera_reset(Camera *camera) {
     camera->DoingAim = 0;
 }
 
+#if VERSION >= VERSION_US
 /* Places the eye at obj (current and previous position) and looks the way the player faces. */
 void camera_placeAtObject(Camera *camera, Actor *obj) {
     camera->floorY = obj->floorY;
@@ -2077,3 +2095,4 @@ void camera_placeAtObject(Camera *camera, Actor *obj) {
     camera->mv->savedCameraYaw = 999.0f;
     camera->Snap = 1;
 }
+#endif

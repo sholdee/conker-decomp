@@ -31,6 +31,7 @@ static ResourceSlot *gResourceTable;
 #include "conker/heap.h"
 #include "conker/rom.h"
 #include "conker/script.h"
+#include "version.h"
 
 
 #define RESOURCE_STATE_LOADED 3
@@ -131,6 +132,7 @@ s32 script_markRelatedTasksDone(s32 index) {
     return count;
 }
 
+#if VERSION >= VERSION_US
 /* Marks `index` and, until nothing changes, everything reachable from loaded resources. */
 void script_propagateTasksDone(s32 index) {
     s32 i;
@@ -146,6 +148,7 @@ void script_propagateTasksDone(s32 index) {
         }
     } while (changed != 0);
 }
+#endif
 
 /* Calls `callback` on each index in `list`, then marks that index loaded. */
 void script_markTasksDone(const u16 *list, void (*callback)(s32)) {
@@ -213,7 +216,7 @@ void script_freeResourceTable(void) {
 
 /*
  * Returns 1 if every dependency of loaded resource `index` is loaded. Also reports its first
- * dependency (0xBF if missing) and its starting score, unk0[0] (0 if missing).
+ * dependency (0xBF if missing; debug 0xBD) and its starting score, unk0[0] (0 if missing).
  */
 s32 script_areResourceDepsLoaded(s32 category, s32 index, s32 *firstDepOut, s32 *startScoreOut) {
     ResourceSlot *table;
@@ -227,7 +230,11 @@ s32 script_areResourceDepsLoaded(s32 category, s32 index, s32 *firstDepOut, s32 
     slot = ((ResourceSlot (*)[1])table)[index]; // matching: row view keeps IDO's base+offset operand order
     if (table == NULL) {
         if (firstDepOut != NULL) {
+#if VERSION >= VERSION_US
             *firstDepOut = 0xBF;
+#else
+            *firstDepOut = 0xBD;
+#endif
         }
         if (startScoreOut != NULL) {
             *startScoreOut = 0;
@@ -237,7 +244,11 @@ s32 script_areResourceDepsLoaded(s32 category, s32 index, s32 *firstDepOut, s32 
     resource = slot[1].data;
     if (resource == NULL) {
         if (firstDepOut != NULL) {
+#if VERSION >= VERSION_US
             *firstDepOut = 0xBF;
+#else
+            *firstDepOut = 0xBD;
+#endif
         }
         if (startScoreOut != NULL) {
             *startScoreOut = 0;

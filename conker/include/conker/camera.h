@@ -4,6 +4,7 @@
 #include <ultra64.h>
 #include "structs.h"
 #include "effects.h"
+#include "version.h"
 
 /*
  * Subsystem "camera": prototypes of the non-static functions and declarations of the globals
@@ -104,9 +105,11 @@ typedef struct CamWobble {
     /* 0x00 */ EffectHeader header;
     /* 0x10 */ CamWobbleDef def;
     /* 0x48 */ f32 phase[6];
-    /* 0x60 */ CamWobbleHalves posHalf;
+#if VERSION >= VERSION_US
+    /* 0x60 */ CamWobbleHalves posHalf; // US added the halves (debug's camera_createWobble and camera_updateWobble have none)
     /* 0x63 */ CamWobbleHalves rotHalf;
-} CamWobble; // size 0x68
+#endif
+} CamWobble; // size 0x68 (debug 0x60)
 
 /* The amplitudes and speeds of CamWobbleDef seen as four vectors. */
 typedef struct {
@@ -147,7 +150,11 @@ typedef struct CamWobbleEnv {
     /* 0x00 */ EffectHeader header;
     /* 0x10 */ u8 pad10[0x8];
     /* 0x018 */ CamWobbleShape shape; // CamWobble.def.amplitude and .speed
+#if VERSION >= VERSION_US
     /* 0x048 */ u8 pad48[0x20];       // rest of the CamWobble
+#else
+    /* 0x048 */ u8 pad48[0x18];       // debug: the CamWobble has no halves
+#endif
     /* 0x068 */ CamWobbleEnvelope envelope;
     /* 0x108 */ CamWobbleFalloff falloff; // only with extraSize 24
 } CamWobbleEnv;

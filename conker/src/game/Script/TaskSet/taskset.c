@@ -32,6 +32,7 @@ s32 gScriptCmdBuffer[16];
 #include "conker/rom.h"
 #include "conker/save.h"
 #include "conker/script.h"
+#include "version.h"
 
 Struct_80087410 D_80087410 = { 0, 0 };
 char gNoTaskNameString[] = "<NO TASK NAME SET!>"; /* not referenced */
@@ -397,7 +398,11 @@ void script_reallocTaskDoneBits(void) {
     last = math_random() & 3;
     old = gTaskDoneBits;
     if (old != NULL) {
+#if VERSION >= VERSION_US
         if (!(math_random() & 4)) {
+#else
+        if (!(math_random() % 10)) {
+#endif
             return;
         }
     }
@@ -424,7 +429,8 @@ void script_updateDiveLock(void) {
     script_command(2, 0x2000, ACTOR_CMD_CHANGE_WATER_ATTRIBS, 1, 1);
 }
 
-/* Returns 0 when level is one of the listed values or gAutoSaveDisabled is set, else 1. */
+/* Returns 0 when level is one of the listed values or gAutoSaveDisabled is set, else 1 (debug has no
+ * gAutoSaveDisabled and does not list LEVEL_WMP_RAPTOR). */
 s32 script_canAutoSave(void) {
     s32 value = level;
     if ((value == LEVEL__W2_MOLEHOLE) ||
@@ -451,9 +457,13 @@ s32 script_canAutoSave(void) {
         (value == LEVEL_WMP_VOLCANO_RACE) ||
         (value == LEVEL_WMP_TUNNELS) ||
         (value == LEVEL_W5_BLADE_BOARDROOM) ||
+#if VERSION >= VERSION_US
         (value == LEVEL__WMP_HAUNTED_HOUSE) ||
         (value == LEVEL_WMP_RAPTOR) ||
         (gAutoSaveDisabled != 0)
+#else
+        (value == LEVEL__WMP_HAUNTED_HOUSE)
+#endif
       ) {
         return 0;
     }
@@ -461,7 +471,11 @@ s32 script_canAutoSave(void) {
 }
 
 void script_autoSave(void) {
+#if VERSION >= VERSION_US
     if (gAutoSavePending && !gAutoSaveDisabled && script_canAutoSave()) {
+#else
+    if (gAutoSavePending && script_canAutoSave()) {
+#endif
         gCheckpointLevel = gNextLevel;
         if (gPendingCutscene == 0) {
             save_requestWriteSlot(gCurrentSaveSlot);
@@ -470,7 +484,9 @@ void script_autoSave(void) {
     }
 }
 
+#if VERSION >= VERSION_US
 /* Returns index + 0x1400, plus 0x400 when id flag 24 is set. */
 s32 func_1509C414(s32 index) {
     return (ID_FLAG(24) << 10) + index + 0x1400;
 }
+#endif

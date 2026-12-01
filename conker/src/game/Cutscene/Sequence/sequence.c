@@ -431,11 +431,15 @@ void cutscene_resetScene(s32 scene) {
     gCutsceneEndTransitionTime = 0;
     gCutsceneKeepCamera = 0;
     gCutsceneSkipped = 0;
+#if VERSION >= VERSION_US
     gCutsceneChainBobScale = 100;
     gCutsceneCashOffset = -1;
+#endif
     cutscene_freeSubtitles();
+#if VERSION >= VERSION_US
     D_8008FD84[0] = 0;
     gCutsceneIgnorePlayed = 0;
+#endif
 }
 
 /* Load cutscene `cutscene` of map `map` into gCutsceneFiles[scene]; returns the file (0 if missing). */
@@ -463,9 +467,11 @@ void cutscene_setPlayed(s32 map, s32 cutscene) {
 
 /* Whether cutscene `cutscene` of map `map` has been played; always true while gCutsceneIgnorePlayed is set. */
 s32 cutscene_isPlayed(s32 map, s32 cutscene) {
+#if VERSION >= VERSION_US
     if (gCutsceneIgnorePlayed != 0) {
         return 1;
     }
+#endif
     if ((gPlayedCutscenes[map] & (1ULL << cutscene)) != 0) {
         return 1;
     }
@@ -796,7 +802,7 @@ s32 cutscene_canSkip(s32 scene) {
 
 /* Cutscene skip state machine (gCutsceneSkipState): 0 = waiting for a skip request (needs at least 91
    ticks left), 1 = fading out for 30 ticks (gCutsceneSkipFadeTimer), 2 = skipping (cutscene_skip).
-   EU: 76 and 25 ticks. */
+   EU: 76 and 25 ticks; debug: 31 and 30. */
 void cutscene_updateSkip(s32 scene) {
     if (gCutsceneSkipState == 0) {
         if (gCutsceneStates[scene] != 1) {
@@ -806,19 +812,22 @@ void cutscene_updateSkip(s32 scene) {
             return;
         }
         D_8008FD84[0] = 0;
-        // EU 76 and 25 (US 91 and 30): presumably frames at PAL's 50 Hz, as in cutscene_skip and cutscene_canSkip
+        // EU 76 and 25 (US 91 and 30): presumably frames at PAL's 50 Hz, as in cutscene_skip and cutscene_canSkip.
+        // Debug needs only 31 ticks left.
 #if VERSION == VERSION_EU
         if (gCutsceneEndTimes[scene] - gCutsceneTimes[scene] < 76) {
+#elif VERSION == VERSION_US
+        if (gCutsceneEndTimes[scene] - gCutsceneTimes[scene] < 91) {
+#else
+        if (gCutsceneEndTimes[scene] - gCutsceneTimes[scene] < 31) {
+#endif
             return;
         }
         gCutsceneSkipState = 1;
+#if VERSION == VERSION_EU
         gCutsceneSkipFadeTimer = 25;
         screen_startViewFade(0, 0, 0, 25, 1, 0);
 #else
-        if (gCutsceneEndTimes[scene] - gCutsceneTimes[scene] < 91) {
-            return;
-        }
-        gCutsceneSkipState = 1;
         gCutsceneSkipFadeTimer = 30;
         screen_startViewFade(0, 0, 0, 0x1E, 1, 0);
 #endif

@@ -172,10 +172,12 @@ void zone_updateReflections(void) {
     }
 }
 
+#if VERSION >= VERSION_US
 /* Offsets a value by 0x400; used to hide the cartridge-check address and value in zone_updateActor. */
 s32 zone_addCheckOffset(s32 value) {
     return value + 0x400;
 }
+#endif
 
 /* Tests the camera position against the given TriggerZones and applies the ZONE_TYPE_CHAR_FLAGS ones (camera floor height and flag 0x40000). */
 void zone_applyCameraZones(Camera *cam, TriggerZone **zoneList, s32 count) {
@@ -929,9 +931,8 @@ s32 zone_isCameraBehindGate(s32 camIndex, s32 id) {
 
 /* Returns 1 if the point is inside an enabled ZONE_TYPE_NEUTRAL zone of the given subTypeData. */
 s32 zone_isInNeutralZone(s32 subtype, s16 x, s16 y, s16 z) {
-    u8 pad[4]; // matching: unused local of the original (frame layout)
-    Actor probe;
     s32 i;
+    Actor probe;
 
     probe.xpos = x;
     probe.old_xpos = x;

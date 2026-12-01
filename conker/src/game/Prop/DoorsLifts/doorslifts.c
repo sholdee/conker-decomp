@@ -14,6 +14,7 @@
 #include "conker/prop.h"
 #include "conker/save.h"
 #include "conker/sound.h"
+#include "version.h"
 
 /* One F3DEX2 display-list command, read a byte at a time. */
 typedef struct PropGfx {
@@ -90,7 +91,11 @@ void prop_lowerAndRaise(WorldObject *prop) {
         travel = 20;
         autoReturn = TRUE;
     } else if (level == LEVEL_WMP_TUNNELS) {
+#if VERSION >= VERSION_US
         travel = 10;
+#else
+        travel = 16;
+#endif
         autoReturn = TRUE;
         step = 6;
         onArrive = beam_onPropArrival;

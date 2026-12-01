@@ -19,9 +19,15 @@
 #define BAM2DEG 0.005493164f /* 360 / 65536: 16-bit binary angle to degrees */
 
 /* Zones whose aim yaw follows the player's facing angle; sight_startPlayerEffects runs while in one of them. */
+#if VERSION >= VERSION_US
 #define IS_FACING_ZONE(z)                                                                                  \
     (((z) == 9) || ((z) == 0x38) || ((z) == 0x39) || ((z) == 0x37) || ((z) == 0x3B) || ((z) == 0x15) || \
      ((z) == 0x26) || ((z) == 0x3A))
+#else
+#define IS_FACING_ZONE(z)                                                                                  \
+    (((z) == 9) || ((z) == 0x38) || ((z) == 0x39) || ((z) == 0x37) || ((z) == 0x3B) || ((z) == 0x12) || \
+     ((z) == 0x15) || ((z) == 0x26) || ((z) == 0x3A))
+#endif
 
 /* Enters aim mode: saves the current view and picks the aim yaw, pitch and distance for the zone. */
 void camera_enterAim(Camera *camera) {

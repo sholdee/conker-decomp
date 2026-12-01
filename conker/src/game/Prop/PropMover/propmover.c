@@ -7,6 +7,7 @@
 #include "conker/math.h"
 #include "conker/prop.h"
 #include "conker/rom.h"
+#include "version.h"
 
 /*
  * Behaviour handlers for scenery objects (WorldObject) that move, spin or animate their vertices toward a
@@ -167,7 +168,11 @@ void prop_stepToTargetWithSounds(WorldObject *obj) {
     if (sound != 0 && gPropSounds[sound].arrive != 0) {
         maxDist -= (gPropSounds[sound].arriveLead * rate) >> 1;
         if (maxDist <= 0 && (maxDist > -step || started)) {
+#if VERSION >= VERSION_US
             gfx_playObjectSound(obj, gPropSounds[sound].arrive, 24000, 2000, 4000, 0);
+#else
+            gfx_playObjectSound(obj, gPropSounds[sound].arrive, 24000, 200, 2500, 0);
+#endif
         }
     }
 }
