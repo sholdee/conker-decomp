@@ -88,7 +88,6 @@ game/Debug/DlCheck/dlcheck:debug_dumpDlRange
 game/Debug/TaskMenu/taskmenu:func_debug_1503F888
 game/Debug/TaskMenu/taskmenu:func_debug_1503FA64
 game/Effects/ActorAttachments/actorattachments:effect_spawnAttachments
-game/Effects/ActorTasks/actortasks:effect_watcherFallIntoDeepWater
 game/Effects/Blood/blood:blood_spawnDefaultGore
 game/Effects/Blood/blood:blood_spawnFatalHit
 game/Effects/Blood/blood:blood_spawnGreggGore
@@ -277,7 +276,6 @@ game/Cutscene/Sequence/sequence:.data
 game/Debug/DlCheck/dlcheck:.data
 game/Debug/TaskMenu/taskmenu:.data
 game/Effects/ActorAttachments/actorattachments:.data
-game/Effects/ActorTasks/actortasks:.data
 game/Effects/Blood/blood:.data
 game/Effects/BloodDrip/blooddrip:.data
 game/Effects/CharacterFlameThrower/characterflamethrower:.data

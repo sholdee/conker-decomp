@@ -9,6 +9,7 @@
 #include "conker/sound.h"
 #include "conker/trail.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* matching: no header declares particle_spawnSteamParticle (steam.c): modelbeam.c and blood.c were compiled with other views */
 SteamParticle *particle_spawnSteamParticle(Vec3f *pos, const Vec3f *vel, u8 kind, f32 gravity, s16 lifetime, u8 alpha, f32 size, s32 hitsFloor,
@@ -144,6 +145,7 @@ void effect_watcherFallIntoDeepWater(ActorTask *task) {
     Actor *actor = task->watcher.character;
     Vec3f pos;
 
+#if VERSION >= VERSION_US
     // matching: structs.h types unk95 as s8, but this read is unsigned (lbu)
     if ((actor->mv != NULL) && (actor->mv->ladder != 0)) {
         return;
@@ -154,6 +156,20 @@ void effect_watcherFallIntoDeepWater(ActorTask *task) {
     } else {
         pos.y = actor->ypos + 150.0f;
     }
+#else
+    /* debug: no ladder test; the water height is read once */
+    {
+        f32 waterHeight;
+
+        pos.x = actor->xpos;
+        waterHeight = actor->waterHeight;
+        if (-9500.0f < waterHeight) {
+            pos.y = waterHeight + 100.0f;
+        } else {
+            pos.y = actor->ypos + 150.0f;
+        }
+    }
+#endif
     pos.z = actor->zpos;
     if (collision_probeFloorSurfBCached(&pos, 0, pos.y - 300.0f, &task->watcher.hit) != 0) {
         pos.y = task->watcher.hit.height;
