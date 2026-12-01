@@ -663,6 +663,13 @@ void particle_countShot(Actor *obj) {
     obj->mv->shotsfired++;
 }
 
+#if VERSION == VERSION_DEBUG
+/* Debug only: the aim eye of obj's controller, the origin of particle_intersectAimPlane's ray. */
+Vec3f *func_debug_151D7C30(Actor *obj) {
+    return &obj->mv->aimEye;
+}
+#endif
+
 /* If obj's mv is in state 2 (or bot is set): intersects the line through mv->aimEye along
    unk31C->unk130 with the plane through endpoint (or position without it) whose normal math_vec3Cross derives
    from direction, axis0 and axis1. The point and the line direction go to pointBuf/dirBuf and *outPoint/*outDir point at

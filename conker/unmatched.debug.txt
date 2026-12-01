@@ -702,7 +702,6 @@ game/Particle/FloorSprite/floorsprite:particle_layQuadOnFloor
 game/Particle/FloorSprite/floorsprite:particle_newFloorSprite
 game/Particle/FogFlash/fogflash:particle_levelHookWarboss
 game/Particle/FollowEffect/followeffect:particle_spawnBreakup
-game/Particle/HitImpact/hitimpact:func_debug_151D7C30
 game/Particle/HitImpact/hitimpact:particle_applyShotHit
 game/Particle/HitImpact/hitimpact:particle_attachPointEmitter
 game/Particle/HitImpact/hitimpact:particle_castGunRay

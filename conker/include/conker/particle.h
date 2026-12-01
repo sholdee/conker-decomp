@@ -2891,6 +2891,9 @@ void particle_attachTwinEmitters(Actor *obj);
 s32 particle_applyShotHit(Actor *victim, Actor *attacker, Vec3f *from, Vec3f *to, RayHit *hit, s32 flags, Vec3f *dir, u8 owner,
                   s32 list);
 void particle_countShot(Actor *obj);
+#if VERSION == VERSION_DEBUG
+Vec3f *func_debug_151D7C30(Actor *obj);
+#endif
 void particle_intersectAimPlane(Actor *obj, Vec3f *position, Vec3f *direction, Vec3f *axis0, Vec3f *axis1, Vec3f *pointBuf, Vec3f *dirBuf,
                    Vec3f **outPoint, Vec3f **outDir, Vec3f *endpoint);
 void particle_startPlayerCameraWobbles(Vec3f *pos, f32 radius, f32 fadeRange, f32 invFadeRange, u8 presetIndex, u8 owner, s32 list);
