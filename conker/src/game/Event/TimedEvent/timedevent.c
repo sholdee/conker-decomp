@@ -423,7 +423,11 @@ void event_finishHardLanding(void) {
     s32 anim;
 
     if (gCurrentActor->energy != 0) {
+#if VERSION >= VERSION_US
         if (gCurrentActor->mv != NULL && gCurrentActor->mv->rt_context_b == 0x25) {
+#else
+        if (gCurrentActor->mv->rt_context_b == 0x25) {
+#endif
             anim = 427;
         } else {
             anim = 240;
@@ -559,11 +563,13 @@ void event_markContextTextSeen(void) {
     ActorCtl *ext;
 
     gPendingButtons[dc_glbl_CharNum] |= 0x4000;
+#if VERSION >= VERSION_US
     ext = gCurrentActor->mv;
     if (ext != NULL) {
         ext->rt_context_b = CONTEXT_B_NONE;
         gSeenTextBits[gContextTextId >> 3] |= 1 << (gContextTextId & 7);
     }
+#endif
     anim_updateIdle();
 }
 
@@ -1313,14 +1319,19 @@ void event_finishClimbUp(void) {
     f32 zOff;
     f32 yOff;
 
+#if VERSION >= VERSION_US
     if (gCurrentActor->inwater == 0) {
         gCurrentActor->ygrav = 5.0f;
         gCurrentActor->yspd = 0.0f;
     }
+#else
+    gCurrentActor->ygrav = 5.0f;
+    gCurrentActor->yspd = 0.0f;
+#endif
     gCurrentActor->ypos += 70.0f;
     gCurrentActor->ledgeState = 0;
     gCurrentActor->norun = 0;
-    actor_splitVelocity(gCurrentActor->angle, gEventParam, 0, &xOff, &zOff, &yOff);
+    actor_splitVelocity(gCurrentActor->angle, gEventParam, 0.0f, &xOff, &zOff, &yOff);
     actor_playAnim(gCurrentActor, 15, 1.0f, 0.0f, 0.0f, 0.0f, 0);
     gCurrentActor->xpos += xOff;
     gCurrentActor->zpos += zOff;
@@ -1344,6 +1355,27 @@ void event_finishLadderGrabFromTop(void) {
 void func_1506D934(void) {
     gCurrentActor->unk103 = gEventParam;
 }
+
+#if VERSION == VERSION_DEBUG
+/* Grabs the nearest stunned actor in front (func_debug_1505E4D8): it is carried from now on. */
+void func_debug_1506D79C(void) {
+    u8 index;
+    u16 angle;
+
+    index = func_debug_1505E4D8(gCurrentActor, &angle);
+    if (index == 0) {
+        anim_updateIdle();
+    } else {
+        gCurrentActor->angle = angle;
+        gCurrentActor->lifting = index + 100;
+        movement_obj[index].scriptTimer = 0;
+        movement_obj[index].carried = dc_glbl_CharNum + 100;
+        movement_obj[index].hostAngleOffset = (movement_obj[index].langle - gCurrentActor->langle) >> 8;
+        movement_obj[index].stunned = 1;
+        movement_obj[index].yspd = 36.0f;
+    }
+}
+#endif
 
 void event_doNothing(void) {
 }
@@ -1633,9 +1665,9 @@ void event_spawnSmallQuadEdgeParticles(void) {
  * Returns 0 if nothing should play.
  */
 s32 event_resolveSoundCommand(Actor *obj, s32 *command, s32 mode) {
-    s32 pad0; // matching: stack layout (pad0 / pad[3] / inner pad)
+    u8 chance; /* debug keeps its math_random byte here */
     u32 cmd;
-    s32 pad[3];
+    s32 pad[3]; // matching: stack layout (pad[3] / inner pad)
     u32 id;
     u32 entry;
     u32 hi;
@@ -2907,7 +2939,11 @@ void event_spawnRandomBoneImpactBurst(s32 cmd) {
     Vec3f pos;
     const u8 bones[4] = { 13, 16, 24, 27 };
 
+#if VERSION >= VERSION_US
     if (gCurrentActor->ob_matrix_ptr != NULL || (gCurrentActor->cullMask & 0xF) == 0xF) {
+#else
+    if (gCurrentActor->ob_matrix_ptr != NULL) {
+#endif
         math_transformOffset(&gZeroVec3f, &pos, &gCurrentActor->ob_matrix_ptr[bones[math_random() & 3]]);
         pos.y = gCurrentActor->floorY + 20.0f;
         weapon_spawnImpactBurst(&pos, 0xFF, 1);
@@ -2944,8 +2980,12 @@ void event_emitLineBursts(s32 cmd) {
 void func_15071A64(s32 cmd) {
     GroundPoint hit;
 
+#if VERSION >= VERSION_US
     if (!(math_random() & 1) && gCurrentActor->ob_matrix_ptr != NULL && (gCurrentActor->cullMask & 0xF) != 0xF &&
         movement_obj[0].stunned != 0 && movement_obj[0].energy > 0) {
+#else
+    if (!(math_random() & 1) && gCurrentActor->ob_matrix_ptr != NULL && movement_obj[0].stunned != 0) {
+#endif
         collision_initHitFromObject(&hit.ground, gCurrentActor);
         math_transformOffset(&D_80099BBC, &hit.pos, &gCurrentActor->ob_matrix_ptr[15]);
         particle_spawnSmallSplashAndDrops(&hit.pos.x, &hit.ground, 0, 0xFF, 1);
@@ -3729,7 +3769,11 @@ void func_15073A50(void) {
         movement_obj[index].imune = 0;
         actor_hitScripted(&movement_obj[index], gEventParam & 0xFF00FF, 0, dc_glbl_CharNum);
         movement_obj[index].fallStartY = 100000.0f;
+#if VERSION >= VERSION_US
         if (flags & 0x40000000) {
+#else
+        if (gEventParam & 0x40000000) {
+#endif
             movement_obj[index].fallStartY = gCurrentActor->ypos;
         }
         movement_obj[index].imune = 20;
@@ -4043,6 +4087,7 @@ void event_dealDamage(void) {
                 actor_kill(target, 6);
             }
         } else {
+#if VERSION >= VERSION_US
             ext = target->mv;
             target->energy = target->energy - damage;
             if (ext != NULL) {
@@ -4053,6 +4098,9 @@ void event_dealDamage(void) {
                     }
                 }
             }
+#else
+            target->energy = target->energy - damage;
+#endif
         }
     }
 }
@@ -4321,7 +4369,9 @@ void event_hitReactImpactAndKillNonRaptor(Actor *self, Actor *other, u8 *result)
     if (other->character_type == MODEL_UGA_BUGA_RED_TUNIC && self->ivehitit < 55) {
         self->speccnt += 3;
     }
+#if VERSION >= VERSION_US
     effect_hitReactJointImpactAndDrip(self, other, result);
+#endif
     if (other->character_type != MODEL_RAPTOR) {
         func_15145A50(other);
         other->energy = 0;

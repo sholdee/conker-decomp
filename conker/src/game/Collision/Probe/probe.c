@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 
 /*
  * This file's .bss, in the original order. IDO lays out .bss in an order that depends on the declarations
@@ -8,6 +9,7 @@ struct TriggerNode *gTriggerNodes; // timed trigger nodes (collision_addTriggerN
 
 #include <math.h>
 #include "conker/actor.h"
+#include "conker/boot.h"
 #include "conker/collision.h"
 #include "conker/cutscene.h"
 #include "conker/effect.h"
@@ -15,6 +17,7 @@ struct TriggerNode *gTriggerNodes; // timed trigger nodes (collision_addTriggerN
 #include "conker/gfx.h"
 #include "conker/heap.h"
 #include "conker/math.h"
+#include "conker/script.h"
 
 /* Trigger checks (TriggerNode.check) and actions (TriggerNode.action). */
 static s32 (*gTriggerChecks[])() = { collision_checkPlayerInVolume, collision_checkTrackedVolume, collision_runVolumeAttack };
@@ -191,7 +194,11 @@ void func_15044E40(void) {
     if (movement_obj[0].stunned || movement_obj[0].imune) {
         return;
     }
-    actor_hitScripted(&movement_obj[0], 0x40, movement_obj[0].langle, -1);
+#if VERSION >= VERSION_US
+    actor_hitScripted(&movement_obj[0], HIT_40, movement_obj[0].langle, -1);
+#else
+    actor_hitScripted(&movement_obj[0], HIT_01, movement_obj[0].langle, -1);
+#endif
 }
 
 void func_15044E88(void) {
@@ -218,6 +225,12 @@ s32 collision_probeCeilingSet0(Vec3f *pos, f32 top, CollisionHit *hit) {
     hit->height = 99999.8984375f;
     best = -1;
     collision_selectMap(0);
+#if VERSION == VERSION_DEBUG
+    if (fabsf(pos->x) > 20000.0f || fabsf(pos->z) > 20000.0f || top > 20000.0f || pos->y < -10000.0f) {
+        gDebugStatusCode = 0xC00004C;
+        debug_fatalTrap();
+    }
+#endif
     count = collision_gatherGroundTris(pos->x, pos->z);
     for (i = 0; i < count; i++) {
         height = gGroundCandidates[i].height * 0.00390625f;
@@ -272,10 +285,18 @@ s32 collision_probeFloorSet0(Vec3f *pos, f32 bottom, CollisionHit *hit) {
     hit->height = -10000.0f;
     best = -1;
     collision_selectMap(0);
+#if VERSION == VERSION_DEBUG
+    if (fabsf(pos->x) > 20000.0f || fabsf(pos->z) > 20000.0f || bottom < -10000.0f || pos->y > 20000.0f) {
+        gDebugStatusCode = 0xC00004C;
+        debug_fatalTrap();
+    }
+#endif
+#if VERSION >= VERSION_US
     gFloorQueryX = pos->x;
     gFloorQueryY = pos->y;
     gFloorQueryZ = pos->z;
     gRayProbeBottom = bottom;
+#endif
     count = collision_gatherGroundTris(pos->x, pos->z);
     for (i = 0; i < count; i++) {
         height = gGroundCandidates[i].height * 0.00390625f;
@@ -345,6 +366,12 @@ s32 collision_probeCeilingSet3(Vec3f *pos, f32 top, CollisionHit *hit) {
     hit->height = 99999.8984375f;
     best = -1;
     collision_selectMap(3);
+#if VERSION == VERSION_DEBUG
+    if (fabsf(pos->x) > 20000.0f || fabsf(pos->z) > 20000.0f || top > 20000.0f || pos->y < -10000.0f) {
+        gDebugStatusCode = 0xC00004C;
+        debug_fatalTrap();
+    }
+#endif
     count = collision_gatherActorGroundTris(pos->x, pos->z);
     for (i = 0; i < count; i++) {
         height = gGroundCandidates[i].height * 0.00390625f;
@@ -396,6 +423,12 @@ s32 collision_probeFloorSet3(Vec3f *pos, f32 bottom, CollisionHit *hit) {
     hit->height = -10000.0f;
     best = -1;
     collision_selectMap(3);
+#if VERSION == VERSION_DEBUG
+    if (fabsf(pos->x) > 20000.0f || fabsf(pos->z) > 20000.0f || bottom < -10000.0f || pos->y > 20000.0f) {
+        gDebugStatusCode = 0xC00004C;
+        debug_fatalTrap();
+    }
+#endif
     count = collision_gatherActorGroundTris(pos->x, pos->z);
     for (i = 0; i < count; i++) {
         height = gGroundCandidates[i].height * 0.00390625f;
@@ -436,6 +469,12 @@ s32 collision_probeFloorSet3(Vec3f *pos, f32 bottom, CollisionHit *hit) {
 /* Selects the two surface sets (collision set 2) under pos for the collision_probeCeilingInSurfA-style probes. */
 void collision_selectSurfaceSets(Vec3f *pos, u16 mask, s32 *setA, s32 *setB) {
     collision_selectMap(2);
+#if VERSION == VERSION_DEBUG
+    if (fabsf(pos->x) > 20000.0f || fabsf(pos->z) > 20000.0f) {
+        gDebugStatusCode = 0xC00004C;
+        debug_fatalTrap();
+    }
+#endif
     *setA = collision_findPropsAt(pos->x, pos->z, setB, mask);
 }
 
@@ -475,6 +514,12 @@ s32 collision_probeCeilingInSurfA(Vec3f *pos, f32 top, s32 *set, CollisionHit *h
 
     hit->height = 99999.8984375f;
     best = -1;
+#if VERSION == VERSION_DEBUG
+    if (fabsf(pos->x) > 20000.0f || fabsf(pos->z) > 20000.0f || top > 20000.0f || pos->y < -10000.0f) {
+        gDebugStatusCode = 0xC00004C;
+        debug_fatalTrap();
+    }
+#endif
     collision_transformPropTris(*set, gSurfSetA, 0);
     count = collision_gatherPropGroundTris(pos->x, pos->z, *set, gSurfSetA);
     for (i = 0; i < count; i++) {
@@ -538,6 +583,12 @@ s32 collision_probeFloorInSurfA(Vec3f *pos, f32 bottom, s32 *set, CollisionHit *
 
     hit->height = -10000.0f;
     best = -1;
+#if VERSION == VERSION_DEBUG
+    if (fabsf(pos->x) > 20000.0f || fabsf(pos->z) > 20000.0f || bottom < -10000.0f || pos->y > 20000.0f) {
+        gDebugStatusCode = 0xC00004C;
+        debug_fatalTrap();
+    }
+#endif
     collision_transformPropTris(*set, gSurfSetA, 0);
     count = collision_gatherPropGroundTris(pos->x, pos->z, *set, gSurfSetA);
     for (i = 0; i < count; i++) {
@@ -601,6 +652,12 @@ s32 collision_probeCeilingInSurfB(Vec3f *pos, f32 top, s32 *set, CollisionHit *h
 
     hit->height = 99999.8984375f;
     best = -1;
+#if VERSION == VERSION_DEBUG
+    if (fabsf(pos->x) > 20000.0f || fabsf(pos->z) > 20000.0f || top > 20000.0f || pos->y < -10000.0f) {
+        gDebugStatusCode = 0xC00004C;
+        debug_fatalTrap();
+    }
+#endif
     collision_transformPropTris(*set, gSurfSetB, 0);
     count = collision_gatherPropGroundTris(pos->x, pos->z, *set, gSurfSetB);
     for (i = 0; i < count; i++) {
@@ -660,6 +717,12 @@ s32 collision_probeFloorInSurfB(Vec3f *pos, f32 bottom, s32 *set, CollisionHit *
 
     hit->height = -10000.0f;
     best = -1;
+#if VERSION == VERSION_DEBUG
+    if (fabsf(pos->x) > 20000.0f || fabsf(pos->z) > 20000.0f || bottom < -10000.0f || pos->y > 20000.0f) {
+        gDebugStatusCode = 0xC00004C;
+        debug_fatalTrap();
+    }
+#endif
     collision_transformPropTris(*set, gSurfSetB, 0);
     count = collision_gatherPropGroundTris(pos->x, pos->z, *set, gSurfSetB);
     for (i = 0; i < count; i++) {
