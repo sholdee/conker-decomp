@@ -81,7 +81,6 @@ game/Actor/ActorMotion/actormotion:actor_pushOut
 game/Actor/ActorMotion/actormotion:actor_remove
 game/Actor/ActorMotion/actormotion:actor_updateFloorAndWalls
 game/Actor/ActorMotion/actormotion:actor_updatePlayerControls
-game/Actor/ActorMotion/actormotion:func_debug_1505E4D8
 game/Actor/HoverUpdates/hoverupdates:func_150B19E0
 game/Actor/KillRespawn/killrespawn:actor_applyHeadShot
 game/Actor/KillRespawn/killrespawn:actor_finishDeath
@@ -264,19 +263,10 @@ game/Env/Sky/sky:env_drawSky
 game/Env/Sky/sky:env_drawSkybox
 game/Env/Sky/sky:func_debug_15116E28
 game/Env/Sky/sky:func_debug_15116E54
-game/Event/TimedEvent/timedevent:event_dealDamage
-game/Event/TimedEvent/timedevent:event_finishClimbUp
-game/Event/TimedEvent/timedevent:event_finishHardLanding
 game/Event/TimedEvent/timedevent:event_fireTankGun
-game/Event/TimedEvent/timedevent:event_hitReactImpactAndKillNonRaptor
-game/Event/TimedEvent/timedevent:event_markContextTextSeen
 game/Event/TimedEvent/timedevent:event_resolveSoundCommand
 game/Event/TimedEvent/timedevent:event_spawnProjectile
-game/Event/TimedEvent/timedevent:event_spawnRandomBoneImpactBurst
 game/Event/TimedEvent/timedevent:event_spawnThrownItem
-game/Event/TimedEvent/timedevent:func_15071A64
-game/Event/TimedEvent/timedevent:func_15073A50
-game/Event/TimedEvent/timedevent:func_debug_1506D79C
 game/Face/ScriptedExpression/scriptedexpression:face_processMessages
 game/Flare/Glow/glow:flare_buildGlowQuad
 game/Flare/Glow/glow:flare_sampleGlowDepths
@@ -361,7 +351,6 @@ game/Particle/TwoSidedEmitter/twosidedemitter:particle_updateTwoSidedEmitter
 game/Player/FlyControl/flycontrol:player_updateFlying
 game/Player/PlayerWarp/playerwarp:player_updateWarp
 game/Player/SpawnPoint/spawnpoint:player_moveToSpawn
-game/Player/StatsInit/statsinit:player_initMatch
 game/Prop/PropUpdates/propupdates:prop_pulseUntilTouched
 game/Prop/PropUpdates/propupdates:prop_replaceNextWhenTriggered
 game/Prop/Scenery/scenery:prop_scatterPieces
@@ -671,7 +660,6 @@ game/Path/PathGraph/pathgraph:.data
 game/Player/FlyControl/flycontrol:.data
 game/Player/PlayerWarp/playerwarp:.data
 game/Player/SpawnPoint/spawnpoint:.data
-game/Player/StatsInit/statsinit:.data
 game/Prop/Clock/clock:.data
 game/Prop/DoorsLifts/doorslifts:.data
 game/Prop/LinkedSpinners/linkedspinners:.data
