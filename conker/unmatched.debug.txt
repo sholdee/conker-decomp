@@ -83,10 +83,6 @@ game/Actor/ObjectUpdate/objectupdate:actor_updateObjects
 game/Aim/AimUpdate/aimupdate:aim_findTarget
 game/Anim/IdleAnim/idleanim:anim_isIdleWatched
 game/Anim/VertexMorph/vertexmorph:anim_morphVertices
-game/Attach/Attachment/attachment:attach_add
-game/Attach/Attachment/attachment:attach_applyOwnerEffects
-game/Attach/Attachment/attachment:attach_hookScrollTileSound
-game/Attach/Attachment/attachment:attach_soundCallback
 game/Audio/LevelViewState/levelviewstate:music_initLevelViewState
 game/Beam/AimedBeam/aimedbeam:beam_spawnGlow
 game/Beam/AimedBeam/aimedbeam:beam_spawnMuzzleBurst
@@ -221,7 +217,6 @@ game/Lighting/AmbientZone/ambientzone:func_1515FB94
 game/Lighting/AmbientZone/ambientzone:func_1515FBC4
 game/Lighting/AmbientZone/ambientzone:func_1515FC34
 game/Lighting/AmbientZone/ambientzone:light_killActorInZone
-game/Lighting/PointLight/pointlight:light_fillGfxLight
 game/Lighting/PointLight/pointlight:light_pickLights
 game/Math/MathUtil/mathutil:math_transformOffset
 game/Model/ModelLoad/modelload:model_freeTextures

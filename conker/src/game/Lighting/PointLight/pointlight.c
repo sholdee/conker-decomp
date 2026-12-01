@@ -574,19 +574,33 @@ void light_fillGfxLight(PointLight *light, s32 player, PointLightGfx *out, s32 x
         dir[1] = 0;
         dir[2] = 127;
     }
+#if VERSION >= VERSION_US
     if (light->viewPosValid & (1 << player)) {
         pos[0] = light->viewPos[player][0];
         pos[1] = light->viewPos[player][1];
         pos[2] = light->viewPos[player][2];
+#else
+    if (light->viewPosValid) {
+        pos[0] = light->viewPos[0][0];
+        pos[1] = light->viewPos[0][1];
+        pos[2] = light->viewPos[0][2];
+#endif
     } else {
         math_transformPoint(gViewMatrices[player], pos[0], pos[1], pos[2], &viewPos[0], &viewPos[1], &viewPos[2]);
         pos[0] = viewPos[0];
         pos[1] = viewPos[1];
         pos[2] = viewPos[2];
+#if VERSION >= VERSION_US
         light->viewPos[player][0] = pos[0];
         light->viewPos[player][1] = pos[1];
         light->viewPos[player][2] = pos[2];
         light->viewPosValid |= (1 << player);
+#else
+        light->viewPos[0][0] = pos[0];
+        light->viewPos[0][1] = pos[1];
+        light->viewPos[0][2] = pos[2];
+        light->viewPosValid = 1;
+#endif
     }
     for (i = 0; i < 3; i++) {
         out->col[i] = light->color[i];
