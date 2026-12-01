@@ -70,7 +70,8 @@ Gfx gHudSpriteDl[] = {
 HudModel *gHudCashModel = NULL;
 HudModel *D_8009005C = NULL;
 HudSprite gHudSprite = { (void *)ASSET_07BC, 0x100, 32, 32, G_IM_FMT_RGBA, G_IM_SIZ_32b };
-/* texture_getAddress returns this instead of a texture address when it fails. Debug's HUD tests for NULL. */
+/* texture_getAddress returns this instead of a texture address when it fails. Debug's HUD tests for NULL,
+ * although debug's texture_getAddress also returns 0x80000000, so that test never catches a failure. */
 #if VERSION >= VERSION_US
 #define TEXTURE_NOT_LOADED ((s32)0x80000000)
 #else

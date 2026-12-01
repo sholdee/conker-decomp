@@ -2070,7 +2070,7 @@ void mp_sendPlayerCommand14(s32 player, s32 param) {
 #endif
 }
 
-/* mp_sendPlayerCommand(player, 0x61, param). */
+/* mp_sendPlayerCommand(player, ACTOR_CMD_PRESS_BUTTONS, param). */
 void mp_sendPlayerCommand61(s32 player, s32 param) {
 #if VERSION >= VERSION_US
     s32 temp = movement_obj[player].listpos;
