@@ -3,6 +3,7 @@ ULTRALIB_SRCS += \
     gu/mtxutil \
     gu/ortho \
     gu/sinf_init \
+    io/aigetlen \
     io/contpfs \
     io/contpfs2 \
     io/contramread \
@@ -41,6 +42,7 @@ ULTRALIB_SRCS += \
     io/sptaskyielded \
     io/vi \
     io/viblack \
+    io/viblack2 \
     io/vigetcurrcontext \
     io/vigetcurrframebuf \
     io/vigetnextframebuf \
