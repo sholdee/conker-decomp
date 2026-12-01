@@ -630,13 +630,15 @@ void weapon_releaseTankCamera(Actor *obj) {
         }
         camera_attachToObject(camera, index);
         obj->mv->rt_context_b = 0x29;
-        gPads[index].button &= ~R_TRIG;
         player = &movement_obj[index];
+        gPads[index].button &= ~R_TRIG;
         player->forcedCullMask |= 1 << camera->CNumber;
+#if VERSION >= VERSION_US
         if (player->lastAttacker != 0) {
             screen_startViewFlash(0xFF, 0, 0, 180, 20, camera->CNumber);
             player->lastAttacker = 0;
         }
+#endif
     }
 }
 

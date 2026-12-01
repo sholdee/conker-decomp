@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 
 #include "conker/game.h"
 #include "conker/hud.h"
@@ -16,7 +17,9 @@ void player_initMatch(s16 mode, s16 playerMask) {
     for (i = 0; i < 16; i++) {
         if ((1 << i) & playerMask) {
             player_setStat(i, 0, gDefaultCharacters[i]);
+#if VERSION >= VERSION_US
             gHudBlockTarget = gHudBlockCount = 6;
+#endif
             player_setStat(i, 5, gDefaultHealth);
             player_setStat(i, 2, gDefaultLives);
             if (gIsMultiplayer != 0) {

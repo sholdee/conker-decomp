@@ -11,7 +11,9 @@
 /* This file's .rodata: the muzzle point, the end of the muzzle flash beam and the launch point, in bone space. */
 static const Vec3f gLauncherMuzzle = { 7.0f, -136.0f, 45.0f };
 static const Vec3f gLauncherFlashEnd = { 7.0f, -169.0f, 51.0f };
+#if VERSION >= VERSION_US
 static const Vec3f gLauncherLaunchPoint = { 7.0f, 40.0f, 13.0f };
+#endif
 
 /* This file's .data. */
 static u8 gLauncherBone = 9; // bone of the muzzle points above
