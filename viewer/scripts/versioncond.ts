@@ -188,25 +188,32 @@ const CONDITIONALS = ['if', 'ifdef', 'ifndef', 'elif', 'else', 'endif'];
  * runs onto the next line, and on a stray carriage return. A header's include guard (`#ifndef X_H`, `#define X_H`
  * at the top, `#endif` at the end) is the one #ifndef that it accepts: it is always true. `where` names the text in
  * errors.
+ *
+ * With `opaque`, a conditional that cannot be evaluated does not throw: every line of it, from its #if to its #endif,
+ * becomes an empty line (in every branch), and its lines and the error are added to `opaque`. A caller that reads only
+ * part of the text then throws only when that part touches such a block (scripts/gen.ts). The other errors still throw.
  */
-export function resolveVersionConditionals(src: string, macros: VersionMacros, version: VersionId, where: string): string {
+export function resolveVersionConditionals(src: string, macros: VersionMacros, version: VersionId, where: string, opaque?: OpaqueBlock[]): string {
   const lines = normalizeNewlines(src, where).split('\n');
   const scanned = scanComments(lines);
   const guard = includeGuard(scanned.map((l) => (l.inComment ? '' : l.code)));
   // One frame per open #if: is the enclosing text active, has a branch been taken, is the current branch active.
-  const stack: { outer: boolean; taken: boolean; active: boolean; seenElse: boolean; line: number; guard?: boolean }[] = [];
+  // `opaque`: the error of a condition that cannot be evaluated (opaque mode only).
+  const stack: { outer: boolean; taken: boolean; active: boolean; seenElse: boolean; line: number; guard?: boolean; opaque?: string }[] = [];
   const active = () => (stack.length ? stack[stack.length - 1].active : true);
   const err = (n: number, why: string): never => {
     throw new Error(`${where}:${n + 1}: ${why}`);
   };
-  const cond = (n: number, expr: string) => {
+  /** The value of a condition, or (opaque mode) the error that it cannot be evaluated. */
+  const cond = (n: number, expr: string): boolean | string => {
     try {
       return !!evalCondition(expr, macros, version);
     } catch (e) {
+      if (opaque) return `${where}:${n + 1}: ${(e as Error).message}`;
       return err(n, (e as Error).message);
     }
   };
-  const out = lines.map((line, n) => {
+  const resolveLine = (line: string, n: number): string => {
     const { inComment, code } = scanned[n];
     const d = DIRECTIVE.exec(code);
     const kw = d?.[1];
@@ -221,41 +228,79 @@ export function resolveVersionConditionals(src: string, macros: VersionMacros, v
       stack.push({ outer: true, taken: true, active: true, seenElse: true, line: n, guard: true });
       return '';
     }
-    if (kw === 'ifdef' || kw === 'ifndef') err(n, `#${kw} is not a version conditional`);
-    if (kw === 'if') {
+    if (kw === 'if' || kw === 'ifdef' || kw === 'ifndef') {
       // evaluated in an inactive block too, so that a bad condition is reported in every version
-      const c = cond(n, d[2]);
+      const c = kw === 'if' ? cond(n, d[2]) : opaque ? `${where}:${n + 1}: #${kw} is not a version conditional` : err(n, `#${kw} is not a version conditional`);
       const outer = active();
-      const v = outer && c;
-      stack.push({ outer, taken: v, active: v, seenElse: false, line: n });
+      if (typeof c === 'string') stack.push({ outer, taken: true, active: false, seenElse: false, line: n, opaque: c });
+      else {
+        const v = outer && c;
+        stack.push({ outer, taken: v, active: v, seenElse: false, line: n });
+      }
     } else {
       const top = stack[stack.length - 1];
       if (!top) err(n, `#${kw} without #if`);
       if (kw === 'endif') {
         if (top.guard && n !== guard?.[1]) err(n, `#endif of the include guard (line ${top.line + 1}) before the end of the text`);
         stack.pop();
+        if (top.opaque !== undefined) {
+          opaque!.push({ from: top.line, to: n, error: top.opaque });
+          // the lines of the branch that was active before an #elif that cannot be evaluated
+          for (let k = top.line; k < n; k++) out[k] = '';
+        }
       } else if (top.guard) err(n, `#${kw} in the include guard of line ${top.line + 1}`);
       else if (top.seenElse) err(n, `#${kw} after #else`);
-      else if (kw === 'else') {
+      else if (top.opaque !== undefined) {
+        if (kw === 'else') top.seenElse = true;
+        else cond(n, d[2]);
+      } else if (kw === 'else') {
         top.seenElse = true;
         top.active = top.outer && !top.taken;
         top.taken = true;
       } else {
         // #elif: evaluated even when an earlier branch was taken, so that a bad condition is always reported
-        const v = cond(n, d[2]) && top.outer;
-        top.active = v && !top.taken;
-        top.taken ||= v;
+        const c = cond(n, d[2]);
+        if (typeof c === 'string') {
+          top.opaque = c;
+          top.active = false;
+        } else {
+          const v = c && top.outer;
+          top.active = v && !top.taken;
+          top.taken ||= v;
+        }
       }
     }
     return '';
-  });
+  };
+  const out: string[] = [];
+  lines.forEach((line, n) => out.push(resolveLine(line, n)));
   if (stack.length) err(stack[stack.length - 1].line, '#if without #endif');
   return out.join('\n');
+}
+
+/** A conditional that resolveVersionConditionals could not evaluate: its #if and #endif lines (0-based) and the error. */
+export interface OpaqueBlock {
+  from: number;
+  to: number;
+  error: string;
 }
 
 /** The text of `src` for every version. */
 export function perVersion(src: string, macros: VersionMacros, where: string): Record<VersionId, string> {
   return Object.fromEntries(VERSION_IDS.map((v) => [v, resolveVersionConditionals(src, macros, v, where)])) as Record<VersionId, string>;
+}
+
+/**
+ * The text of `src` for every version, with the conditionals that cannot be evaluated left out (empty lines) and
+ * listed instead of thrown (resolveVersionConditionals' `opaque`). The list is the same in every version.
+ */
+export function perVersionOpaque(src: string, macros: VersionMacros, where: string): { texts: Record<VersionId, string>; opaque: OpaqueBlock[] } {
+  // Which conditionals cannot be evaluated does not depend on the version, so the first version's list is the list.
+  const opaque: OpaqueBlock[] = [];
+  const texts = Object.fromEntries(
+    VERSION_IDS.map((v, k) => [v, resolveVersionConditionals(src, macros, v, where, k === 0 ? opaque : [])]),
+  ) as Record<VersionId, string>;
+  return { texts, opaque };
 }
 
 /**

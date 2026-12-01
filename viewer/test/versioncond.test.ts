@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { evalCondition, normalizeNewlines, parseVersionMacros, perVersion, resolveVersionConditionals, sameInEveryVersion } from '../scripts/versioncond.ts';
+import { evalCondition, normalizeNewlines, type OpaqueBlock, parseVersionMacros, perVersion, perVersionOpaque, resolveVersionConditionals, sameInEveryVersion } from '../scripts/versioncond.ts';
 
 // src: conker/include/version.h - the VERSION_ names in build order
 const macros = parseVersionMacros(readFileSync(resolve(import.meta.dirname, '../../conker/include/version.h'), 'utf8'));
@@ -147,5 +147,24 @@ describe('version conditionals (scripts/versioncond.ts)', () => {
     expect(t.ects).toBe(t.us);
     expect(() => sameInEveryVersion(src, macros, 'enum E')).toThrow(/enum E: differs in eu/);
     expect(sameInEveryVersion('A,\n#if 1\nB\n#endif\n', macros, 'x')).toContain('B');
+  });
+
+  it('with `opaque`, lists a conditional that it cannot evaluate instead of throwing, and leaves all of it out', () => {
+    const src = 'A\n#ifdef X\nB\n#if VERSION == VERSION_EU\nC\n#endif\n#else\nD\n#endif\nE\n#if VERSION == VERSION_EU\nF\n#elif FOO\nG\n#else\nH\n#endif\nI\n';
+    const o: OpaqueBlock[] = [];
+    const us = resolveVersionConditionals(src, macros, 'us', 'test', o);
+    expect(us.split('\n')).toHaveLength(src.split('\n').length);
+    expect(us.split('\n').filter((l) => l)).toEqual(['A', 'E', 'I']);
+    expect(o).toEqual([
+      { from: 1, to: 8, error: 'test:2: #ifdef is not a version conditional' },
+      { from: 10, to: 16, error: expect.stringMatching(/^test:13: cannot evaluate "#if FOO"/) },
+    ]);
+    // without it, the same text throws
+    expect(() => resolveVersionConditionals(src, macros, 'us', 'test')).toThrow(/test:2: #ifdef is not a version conditional/);
+    // the other errors still throw
+    expect(() => resolveVersionConditionals('#ifdef X\n', macros, 'us', 'test', [])).toThrow(/#if without #endif/);
+    const { texts, opaque } = perVersionOpaque(src, macros, 'test');
+    expect(texts.eu.split('\n').filter((l) => l)).toEqual(['A', 'E', 'I']);
+    expect(opaque).toEqual(o);
   });
 });
