@@ -2787,7 +2787,9 @@ void func_15052260(Actor *actor) {
     } else {
         blend = 1.0f;
     }
+#if VERSION >= VERSION_US
     actor->fallStartY = actor->ypos;
+#endif
 
     if (ctrl->grabState < 4) {
         actor->xpos += (ctrl->holdX - actor->xpos) * blend;
@@ -2796,11 +2798,19 @@ void func_15052260(Actor *actor) {
         actor_playAnim(actor, 20, 1.0f, 6.0f, 0.0f, 0.0f, 0);
         actor->yspd = -10.0f;
     } else {
+#if VERSION >= VERSION_US
         if ((s32)actor->shad == 0) {
             ctrl->grabState = 0;
         } else {
             actor_playAnim(actor, 56, 1.0f, 6.0f, 0.0f, 0.0f, 0);
         }
+#else
+        if ((s32)actor->shad == 0) {
+            ctrl->grabState = 0;
+            actor->count5 = 0;
+        }
+        actor_playAnim(actor, 56, 1.0f, 6.0f, 0.0f, 0.0f, 0);
+#endif
         actor_applyGravity(actor);
     }
     actor->ygrav = 6.199999809f;

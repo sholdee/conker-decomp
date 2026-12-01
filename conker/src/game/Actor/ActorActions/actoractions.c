@@ -305,8 +305,11 @@ Actor *actor_findLinked(Actor *actor, s32 id) {
 /* Starts `anim` as a new action when the object stands on the ground with nothing else going
  * on and B is pressed. Returns `anim`, or 999 when the action can't start. */
 s32 actor_tryStartBAction(Actor *actor, u16 anim, u16 flags, s32 action, s32 buttons) {
+#if VERSION >= VERSION_US
     s32 state;
+#endif
 
+#if VERSION >= VERSION_US
     if ((buttons & B_BUTTON) && (actor->shad == 0.0f) && (actor->yspd <= 0.0f) &&
         (actor->mv->ladder == 0) && (actor->animseq.uh != anim)) {
         state = actor->mv->weapon_status;
@@ -314,6 +317,10 @@ s32 actor_tryStartBAction(Actor *actor, u16 anim, u16 flags, s32 action, s32 but
             if (action != 0 && actor->nojump != 0) {
                 return 999;
             }
+#else
+    if ((buttons & B_BUTTON) && (actor->shad == 0.0f) && (actor->animseq.uh != anim)) {
+        if (actor->mv->weapon_status == WEAPON_STATUS_NONE || actor->mv->weapon_status == WEAPON_STATUS_READY) {
+#endif
             if (flags & 1) {
                 actor->nojump = 20;
             }
