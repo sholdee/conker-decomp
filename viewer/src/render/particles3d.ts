@@ -14,6 +14,7 @@
 // src: src/game/Effects/ObjectList/objectlist.c:effect_drawBillboard
 // src: src/game/Particle/StyleParticle/styleparticle.c:particle_drawStyleParticle; spritedraw.c (sprite_drawWorld,
 //      sprite_project, sprite_place)
+// src: src/game/Beam/Tracer/tracer.c:beam_drawTracer, gTracerRenderSetupDl
 // src: src/game/Effects/ObjectList/objectlist.c:effect_drawObjectGroup, effect_getDrawGroupTypes;
 //      src/game/Game/MainLoop/mainloop.c:game_drawMainPass (the draw order)
 
@@ -24,7 +25,8 @@ import { decodeCombine, decodeOtherModeH } from '../n64/gbi.ts';
 import type { DlMaterial } from '../n64/dl.ts';
 import type { EffectTextureEntry } from '../formats/effecttextures/index.ts';
 import type { ParticleWorld } from '../runtime/particles/world.ts';
-import type { Billboard, EffectObject, FallingTrail, MotionTrail, QuadParticle, QuadSprite, SpriteParticle, StyleParticle, Vec3 } from '../runtime/particles/objects.ts';
+import type { Billboard, EffectObject, FallingTrail, MotionTrail, QuadParticle, QuadSprite, SpriteParticle, StyleParticle, Tracer, Vec3 } from '../runtime/particles/objects.ts';
+import { tracerQuad } from '../runtime/particles/tracer.ts';
 import { BILLBOARD } from '../runtime/particles/billboard.ts';
 import { TRAIL_BURST } from '../runtime/particles/fallingtrail.ts';
 import { PARTICLE, spriteEnvColor, spritePrimColor } from '../runtime/particles/sprite.ts';
@@ -103,7 +105,7 @@ const GROUPS: Record<number, [number, number]> = { 0: [0x01, 0x41], 1: [0x42, 0x
 /** game_drawMainPass without Camera.SpecialFlags bit 0: group 1, then group 0, then (after the second actor pass) group 2. */
 const GROUP_ORDER = [1, 0, 2];
 
-type Drawn = SpriteParticle | QuadSprite | MotionTrail | QuadParticle | FallingTrail | StyleParticle | Billboard;
+type Drawn = SpriteParticle | QuadSprite | MotionTrail | QuadParticle | FallingTrail | StyleParticle | Billboard | Tracer;
 
 /** The camera of a draw: its eye, its right, up and back axes, and the near plane. */
 interface Cam {
@@ -415,6 +417,7 @@ export class ParticleLayer {
       else if (o.kind === 'fallingTrail') this.fallingTrail(o, eye, use, vertex, index);
       else if (o.kind === 'style') this.style(o, { eye, right, up, back, near }, use, vertex, index);
       else if (o.kind === 'billboard') this.billboard(o, { eye, right, up, back, near }, use, vertex, index);
+      else if (o.kind === 'tracer') this.tracer(o, eye, use, vertex, index);
       else this.quadParticle(o, back, lit, use, vertex, index);
     }
     if (run) this.geometry.addGroup((run as Batch).start, index.length - (run as Batch).start, this.list.length - 1);
@@ -494,6 +497,32 @@ export class ParticleLayer {
       k.push(vertex([c.x + right.x * hx * sx + up.x * hy * sy, c.y + right.y * hx * sx + up.y * hy * sy, c.z + right.z * hx * sx + up.z * hy * sy], u, v, pc, ec, [1, 1, 1, 1]));
     }
     index.push(k[0], k[1], k[2], k[0], k[2], k[3]);
+  }
+
+  /**
+   * beam_drawTracer: the quad of tracerQuad, frame 0 of gEffectAnimTextures[texture] (clamped, its tile at (256, 256) so
+   * that the 0x2000 offset of the texture coordinates lands on texel 0; the texture scale is taken as 1: the tracer's
+   * setup leaves gSPTexture as the draw before it set it), G_CC_DECALRGBA, G_RM_ZB_XLU_SURF in one cycle with bilerp.
+   */
+  private tracer(t: Tracer, eye: THREE.Vector3, use: (m: THREE.ShaderMaterial) => void, vertex: VertexFn, index: number[]) {
+    const entry = this.tex.anims?.[t.texture];
+    if (!entry || !entry.frameCount) return;
+    const q = tracerQuad(t, [eye.x, eye.y, eye.z]);
+    if (!q) return;
+    const m = this.material(`a${t.texture}/0`, entry.images[0], TRACER_COMBINE, TRACER_OTHER_MODE_H, TRACER_OTHER_MODE_L);
+    if (!m) return;
+    use(m);
+    const sMax = entry.width - 1;
+    const tMax = entry.height - 1;
+    const tc = [
+      [sMax, 0],
+      [sMax, tMax],
+      [0, 0],
+      [0, tMax],
+    ];
+    const white = [255, 255, 255, 255];
+    const k = q.map((p, i) => vertex(p, (tc[i][0] + 0.5) / entry.width, (tc[i][1] + 0.5) / entry.height, white, white, [1, 1, 1, 1]));
+    index.push(k[0], k[1], k[3], k[0], k[3], k[2]);
   }
 
   /**
@@ -713,3 +742,9 @@ type VertexFn = (p: readonly number[], u: number, v: number, pc: readonly number
  * do not matter here).
  */
 const QUAD_OTHER_MODE_H = (0x80000 | 0x2000 | 0xc00) >>> 0;
+/** gTracerRenderSetupDl's G_CC_DECALRGBA in both cycles. */
+const TRACER_COMBINE = { w0: 0xffffff, w1: 0xfffcf279 };
+/** beam_drawTracer's math_gfxSetOtherMode: perspective, bilerp, G_TC_FILT, noise dither (gSpriteTlutMode: the decoded
+ *  images need no TLUT) and G_RM_ZB_XLU_SURF, G_RM_ZB_XLU_SURF2. */
+const TRACER_OTHER_MODE_H = (0x80000 | 0x2000 | 0xc00 | 0x80 | 0x20) >>> 0;
+const TRACER_OTHER_MODE_L = 0x504a50;
