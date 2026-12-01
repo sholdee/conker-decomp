@@ -18,7 +18,7 @@ us_address	left_object	right_object	grade	evidence	note
 0x10003930	init/Heap/ExpansionPak/expansionpak	init/Heap/MemoryLayout/memorylayout	proven	padding-us,padding-eu,flags-change	eu: 4 zero bytes before 0x100039C0; flags -O2 -mips2 -o32 game | -O2 -g3 -mips2 -o32 game
 0x100039B0	init/Heap/MemoryLayout/memorylayout	init/Boot/VoidStub/voidstub	proven	padding-us,padding-eu	eu: 8 zero bytes before 0x10003A40
 0x100039C0	init/Boot/VoidStub/voidstub	init/Boot/ScreenInit/screeninit	proven	padding-us,padding-eu	eu: 8 zero bytes before 0x10003A50
-0x10003BD0	init/Boot/ScreenInit/screeninit	init/Heap/Allocator/allocator	proven	padding-us,data-edge	data at 0x8002AC30
+0x10003BD0	init/Boot/ScreenInit/screeninit	init/Heap/Allocator/allocator	proven	padding-us,padding-eu,data-edge	eu: 12 zero bytes before 0x10003E20; data at 0x8002AC30
 0x10004470	init/Heap/Allocator/allocator	init/Rom/RomDma/romdma	proven	padding-us,padding-eu,padding-ects	eu: 12 zero bytes before 0x100046C0; ects: 8 zero bytes before 0x10003EF0
 0x100049E0	init/Rom/RomDma/romdma	init/Sched/Scheduler/scheduler	proven	padding-us,padding-eu	eu: 8 zero bytes before 0x10004C30; ects: order differs; debug: order differs
 0x100050A0	init/Sched/Scheduler/scheduler	init/Sched/SchedInit/schedinit	proven	padding-us	debug: order differs
@@ -66,7 +66,7 @@ us_address	left_object	right_object	grade	evidence	note
 0x10018D50	libultra/audio/n_cspsetvol	init/Audio/SeqPause/seqpause	unproven	none	
 0x10018DA0	init/Audio/SeqPause/seqpause	libultra/audio/n_sl	proven	padding-us,padding-eu,padding-ects,padding-debug	eu: 12 zero bytes before 0x10019090; ects: 12 zero bytes before 0x151D9980; debug: 12 zero bytes before 0x151FC140
 0x10018E60	libultra/audio/n_sl	libultra/audio/n_synthesizer	proven	padding-us,padding-eu,padding-ects,padding-debug	eu: 8 zero bytes before 0x10019150; ects: 8 zero bytes before 0x151D9A70; debug: 8 zero bytes before 0x151FC200
-0x10019AB0	libultra/audio/n_synthesizer	libultra/audio/cents2ratio	proven	padding-us,padding-ects,padding-debug,data-edge	ects: 12 zero bytes before 0x151DA6C0; debug: 4 zero bytes before 0x151FCEC0; rodata at 0x8002C760
+0x10019AB0	libultra/audio/n_synthesizer	libultra/audio/cents2ratio	proven	padding-us,padding-eu,padding-ects,padding-debug,data-edge	eu: 12 zero bytes before 0x10019DA0; ects: 12 zero bytes before 0x151DA6C0; debug: 4 zero bytes before 0x151FCEC0; rodata at 0x8002C760
 0x10019B50	libultra/audio/cents2ratio	init/Audio/SeqCtrl/seqctrl	proven	padding-us,padding-eu	eu: 12 zero bytes before 0x10019E40; ects: order differs; debug: order differs
 0x1001AAE0	init/Audio/SeqCtrl/seqctrl	libultra/audio/n_seqplayer	proven	padding-us,padding-eu	eu: 8 zero bytes before 0x1001ADD0; ects: order differs; debug: order differs
 0x1001C060	libultra/audio/n_seqplayer	libultra/audio/n_event	proven	padding-us,padding-eu	eu: 4 zero bytes before 0x1001C350; ects: order differs; debug: order differs
@@ -168,7 +168,7 @@ us_address	left_object	right_object	grade	evidence	note
 0x10026800	libultra/io/pirawread	libultra/libc/ll	proven	padding-us,padding-eu,padding-ects,padding-debug,flags-change	eu: 12 zero bytes before 0x10026B30; flags -O1 -mips2 -o32 ultralib | -O1 -mips3 -32 ultralib; ects: 12 zero bytes before 0x10008E70; debug: 12 zero bytes before 0x100095A0
 0x10026AC0	libultra/libc/ll	libultra/os/sethwinterrupt	proven	flags-change	flags -O1 -mips3 -32 ultralib | -O1 -mips2 -o32 ultralib
 0x10026B10	libultra/os/sethwinterrupt	libultra/io/leointerrupt	unproven	none	
-0x100273D0	libultra/io/leointerrupt	libultra/os/probetlb	proven	padding-us,padding-ects,padding-debug,flags-change	flags -O1 -mips2 -o32 ultralib | asm; ects: 8 zero bytes before 0x10009A40; debug: 8 zero bytes before 0x1000A170; padding next to hand-written asm is not a proof (asm can hold .align, data and nops)
+0x100273D0	libultra/io/leointerrupt	libultra/os/probetlb	proven	padding-us,padding-eu,padding-ects,padding-debug,flags-change	eu: 8 zero bytes before 0x10027700; flags -O1 -mips2 -o32 ultralib | asm; ects: 8 zero bytes before 0x10009A40; debug: 8 zero bytes before 0x1000A170; padding next to hand-written asm is not a proof (asm can hold .align, data and nops)
 0x10027490	libultra/os/probetlb	libultra/os/setcompare	likely	padding-us,padding-eu,padding-ects,padding-debug	eu: 8 zero bytes before 0x100277C0; ects: 8 zero bytes before 0x10009B00; debug: 8 zero bytes before 0x1000A230; padding next to hand-written asm is not a proof (asm can hold .align, data and nops)
 0x100274A0	libultra/os/setcompare	libultra/os/jammesg	proven	padding-us,padding-eu,padding-ects,padding-debug,flags-change	eu: 4 zero bytes before 0x100277D0; flags asm | -O1 -mips2 -o32 ultralib; ects: 4 zero bytes before 0x10009B10; debug: 4 zero bytes before 0x1000A240; padding next to hand-written asm is not a proof (asm can hold .align, data and nops)
 0x100275F0	libultra/os/jammesg	libultra/io/pigetcmdq	unproven	none	
@@ -178,7 +178,8 @@ us_address	left_object	right_object	grade	evidence	note
 0x10027820	libultra/io/pfsinit	libultra/io/leodiskinit	unproven	none	ects: order differs; debug: order differs
 0x10027910	libultra/io/leodiskinit	libultra/io/contpfs	proven	padding-us,padding-eu	eu: 4 zero bytes before 0x10027C40; ects: order differs; debug: order differs
 0x10028670	libultra/io/contpfs	libultra/io/pfschecker	proven	padding-us,padding-eu	eu: 8 zero bytes before 0x100289A0
-0x15000940	game/Audio/LevelMusic/levelmusic	game/Level/LevelTints/leveltints	proven	padding-us,padding-eu,padding-debug	eu: 8 zero bytes before 0x15000940; debug: 8 zero bytes before 0x150008D0
+0x150006E0	game/Audio/LevelMusic/levelmusic	game/Audio/LevelViewState/levelviewstate	proven	padding-debug	debug: 4 zero bytes before 0x150006E0
+0x15000940	game/Audio/LevelViewState/levelviewstate	game/Level/LevelTints/leveltints	proven	padding-us,padding-eu,padding-debug	eu: 8 zero bytes before 0x15000940; debug: 8 zero bytes before 0x150008D0
 0x15000AC0	game/Level/LevelTints/leveltints	game/Collision/MapBackground/mapbackground	proven	padding-us,padding-eu,padding-debug	eu: 4 zero bytes before 0x15000AC0; debug: 4 zero bytes before 0x15000A50
 0x15001460	game/Collision/MapBackground/mapbackground	game/Collision/QuadTree/quadtree	proven	padding-debug,data-edge	debug: 12 zero bytes before 0x15001420; rodata at 0x80091AF0
 0x15003120	game/Collision/QuadTree/quadtree	game/Level/LevelModels/levelmodels	proven	padding-us,padding-eu,padding-debug,data-edge	eu: 12 zero bytes before 0x15003120; debug: 4 zero bytes before 0x15003130; rodata at 0x80091D20
@@ -219,7 +220,8 @@ us_address	left_object	right_object	grade	evidence	note
 0x15007830	game/Save/SaveData/savedata	game/Boot/GameMain/gamemain	proven	padding-us,padding-eu,padding-ects,padding-debug,data-edge	eu: 8 zero bytes before 0x150077E0; ects: 12 zero bytes before 0x150022D0; debug: 8 zero bytes before 0x150078B0; rodata at 0x80095A30
 0x15007A20	game/Boot/GameMain/gamemain	game/Game/ClearBss/clearbss	proven	padding-us,padding-eu,padding-debug	eu: 4 zero bytes before 0x150079D0; debug: 8 zero bytes before 0x15007AC0
 0x15007A70	game/Game/ClearBss/clearbss	game/Game/LevelStart/levelstart	proven	padding-us,padding-eu,padding-debug	eu: 12 zero bytes before 0x15007A20; debug: 12 zero bytes before 0x15007B10
-0x15008340	game/Game/LevelStart/levelstart	game/Zone/RandomPoint/randompoint	proven	padding-us,padding-eu,padding-debug,data-edge	eu: 8 zero bytes before 0x150082F0; debug: 8 zero bytes before 0x150082F0; rodata at 0x80095B10
+0x15008230	game/Game/LevelStart/levelstart	game/Game/PendingCutscene/pendingcutscene	proven	padding-debug	debug: 8 zero bytes before 0x150081B0
+0x15008340	game/Game/PendingCutscene/pendingcutscene	game/Zone/RandomPoint/randompoint	proven	padding-us,padding-eu,padding-debug	eu: 8 zero bytes before 0x150082F0; debug: 8 zero bytes before 0x150082F0
 0x15008840	game/Zone/RandomPoint/randompoint	game/Effects/HomingReset/homingreset	proven	padding-us,padding-eu,padding-ects,padding-debug	eu: 8 zero bytes before 0x150087F0; ects: 8 zero bytes before 0x15003160; debug: 8 zero bytes before 0x150087F0
 0x15008870	game/Effects/HomingReset/homingreset	game/Effects/ObjectReset/objectreset	proven	padding-us,padding-eu,padding-debug	eu: 8 zero bytes before 0x15008820; debug: 8 zero bytes before 0x15008820
 0x150089D0	game/Effects/ObjectReset/objectreset	game/Particle/StyleTimerReset/styletimerreset	proven	padding-us,padding-eu	eu: 8 zero bytes before 0x15008980
@@ -300,7 +302,8 @@ us_address	left_object	right_object	grade	evidence	note
 0x1501C730	game/Cont/PadRead/padread	game/Game/LevelChange/levelchange	proven	padding-us,padding-eu,data-edge	eu: 12 zero bytes before 0x1501C710; ects: order differs; debug: order differs; rodata at 0x800969A0
 0x1501C860	game/Game/LevelChange/levelchange	game/Game/FrameStub/framestub	proven	padding-us,padding-eu,padding-ects,padding-debug	eu: 8 zero bytes before 0x1501C840; ects: 8 zero bytes before 0x15015F90; debug: 8 zero bytes before 0x1501C780
 0x1501C870	game/Game/FrameStub/framestub	game/Game/UpdateStub/updatestub	proven	padding-us,padding-eu,padding-ects	eu: 8 zero bytes before 0x1501C850; ects: 8 zero bytes before 0x15015FA0
-0x1501C880	game/Game/UpdateStub/updatestub	game/Cutscene/Sequence/sequence	proven	padding-us,padding-eu,padding-ects	eu: 8 zero bytes before 0x1501C860; ects: 8 zero bytes before 0x15015FB0 (not pinned: func_1501C870..cutscene_clearActiveEvents)
+0x1501C880	game/Game/UpdateStub/updatestub	game/Cutscene/GfxTask/gfxtask	proven	padding-us,padding-eu	eu: 8 zero bytes before 0x1501C860
+0x1501CDC0	game/Cutscene/GfxTask/gfxtask	game/Cutscene/Sequence/sequence	proven	padding-debug	debug: 12 zero bytes before 0x1501CD30
 0x15023870	game/Cutscene/Sequence/sequence	game/Cutscene/StartCallback/startcallback	proven	padding-us,padding-eu,padding-ects,padding-debug	eu: 12 zero bytes before 0x15023920; ects: 8 zero bytes before 0x1501CBD0; debug: 12 zero bytes before 0x15023850
 0x150238D0	game/Cutscene/StartCallback/startcallback	game/Cutscene/SeqEvents/seqevents	proven	padding-us,padding-eu,padding-ects,padding-debug	eu: 8 zero bytes before 0x15023980; ects: 8 zero bytes before 0x1501CC30; debug: 8 zero bytes before 0x150238B0
 0x1502AAF0	game/Cutscene/SeqEvents/seqevents	game/Rom/RomTable/romtable	proven	padding-us,padding-debug	debug: 8 zero bytes before 0x1502A860
@@ -537,7 +540,8 @@ us_address	left_object	right_object	grade	evidence	note
 0x150DF820	game/Effects/Explosion/explosion	game/Camera/LevelHookHarbour/levelhookharbour	proven	padding-us,padding-eu,data-edge	eu: 12 zero bytes before 0x150DFDA0; rodata at 0x800A0F60
 0x150DF8C0	game/Camera/LevelHookHarbour/levelhookharbour	game/Effects/MaterialScroll/materialscroll	proven	padding-us,padding-eu,data-edge	eu: 8 zero bytes before 0x150DFE40; rodata at 0x800A0F70
 0x150E0870	game/Effects/MaterialScroll/materialscroll	game/Effects/SplashBurst/splashburst	proven	padding-us,padding-eu,padding-ects,padding-debug	eu: 4 zero bytes before 0x150E0DF0; ects: 12 zero bytes before 0x150CED40 (not pinned: func_150DFDD0..effect_spawnScorchExplosion); debug: 8 zero bytes before 0x150DEC60
-0x150E0D90	game/Effects/SplashBurst/splashburst	game/Effects/LevelHook12/levelhook12	proven	padding-us,padding-eu	eu: 8 zero bytes before 0x150E1310
+0x150E0BE0	game/Effects/SplashBurst/splashburst	game/Effects/PushableActor/pushableactor	proven	padding-debug	debug: 4 zero bytes before 0x150DEFD0
+0x150E0D90	game/Effects/PushableActor/pushableactor	game/Effects/LevelHook12/levelhook12	proven	padding-us,padding-eu	eu: 8 zero bytes before 0x150E1310
 0x150E1060	game/Effects/LevelHook12/levelhook12	game/Effects/PropEmitter/propemitter	proven	padding-eu	eu: 8 zero bytes before 0x150E15E0
 0x150E1570	game/Effects/PropEmitter/propemitter	game/Collision/ObjectRay/objectray	proven	padding-us,padding-eu,padding-ects,padding-debug	eu: 8 zero bytes before 0x150E1AF0; ects: 8 zero bytes before 0x150CF770; debug: 8 zero bytes before 0x150DF7D0
 0x150E1800	game/Collision/ObjectRay/objectray	game/Camera/LevelHookMachineGunNest/levelhookmachinegunnest	proven	padding-us,padding-eu	eu: 12 zero bytes before 0x150E1D80
