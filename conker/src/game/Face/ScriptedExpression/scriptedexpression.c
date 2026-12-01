@@ -43,12 +43,8 @@ void face_processMessages(void) {
     s32 morphDuration;
 
     while (mp3_popMessage(message, sizeof(message)) != 0) {
-#if VERSION >= VERSION_US
-        if (message[0] == 0x4C) {
-#else
         switch (message[0]) {
         case 0x4C:
-#endif
             // 28-bit value packed 7 bits per byte, most significant first
             morphDuration = message[4] & 0x7F;
             morphDuration = (message[5] & 0x7F) | (morphDuration << 7);
@@ -68,8 +64,8 @@ void face_processMessages(void) {
 #endif
             }
             face_applyScriptedExpression(&movement_obj[gExpressionTarget], message[3] - 1, morphDuration);
-#if VERSION == VERSION_DEBUG
             break;
+#if VERSION == VERSION_DEBUG
         case 0x42:
             if (D_debug_800AB9C0 == 0) {
                 func_debug_15111680(message[3] - 1);

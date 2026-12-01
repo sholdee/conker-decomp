@@ -45,7 +45,7 @@ D_debug_1600FF74 = gBaseSpawnRecords + 0x4;   /* debug-only debugger code (debug
 D_debug_1600FF78 = gBaseSpawnRecords + 0x8;
 D_debug_1600FF7C = gBaseSpawnRecords + 0xC;
 D_debug_800ABA40 = gContextTextBoxConfig;      /* actor_updateContextB */
-D_debug_8006AAAE = n_eqpower + 0xFE;          /* n_eqpower[127]: mp3player's whole asm */
+D_debug_8006AAAE = n_eqpower + 0xFE;          /* n_eqpower[127]: mp3voice's whole asm */
 
 /* The same for link-time values outside every section that the ROM's asm names by number: section ends, the
    regions after them and ROM positions (each is the name that US code uses, defined below) */

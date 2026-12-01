@@ -321,7 +321,7 @@ s32 audio_loadChannelProgram(N_ALSeqPlayer *seqp, s32 instNum, s32 chan) {
 
     inst = audio_loadInstrument(seqp->drvr, &seqp->bank->instArray[instNum], -1);
     if (seqp->chanState[chan].instrument != NULL) {
-#if VERSION == VERSION_DEBUG
+#if VERSION < VERSION_US
         seqp->drvr->bankDecRef(seqp->bank->instArray[seqp->chanState[chan].instNum]);
 #endif
         seqp->drvr->bankRelease(seqp->bank->instArray[seqp->chanState[chan].instNum]);
@@ -350,7 +350,7 @@ s32 audio_loadChannelProgram(N_ALSeqPlayer *seqp, s32 instNum, s32 chan) {
             seqp->chanState[chan].attackVolume = sound->envelope->attackVolume;
             seqp->chanState[chan].decayVolume = sound->envelope->decayVolume;
         }
-#if VERSION == VERSION_DEBUG
+#if VERSION < VERSION_US
         if (inst->soundCount == 0) {
             return 0;
         }
@@ -377,7 +377,7 @@ s32 audio_loadChannelProgram(N_ALSeqPlayer *seqp, s32 instNum, s32 chan) {
     seqp->chanState[chan].detune = 0;
     seqp->chanState[chan].useEnv = 0;
     seqp->chanState[chan].unk35 = 0;
-#if VERSION == VERSION_DEBUG
+#if VERSION < VERSION_US
     seqp->chanState[chan].instrument = inst;
 #endif
     seqp->chanState[chan].instNum = instNum;
