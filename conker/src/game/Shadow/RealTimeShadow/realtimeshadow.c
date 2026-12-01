@@ -45,6 +45,7 @@ f32 gShadowLightDist; /* light-to-object distance */
 #include "conker/model.h"
 #include "conker/shadow.h"
 #include "conker/view.h"
+#include "version.h"
 
 static s32 gShadowVtxBudget = 0; /* shadow vertex budget for this frame */
 /* The viewport of the 64x64 shadow texture. */
@@ -974,7 +975,9 @@ void shadow_initLevelSettings(s32 levelId) {
     gShadowMaxLights = 1;
     gShadowLightDistScale = 1.0f;
     gShadowRaiseLight = 1;
+#if VERSION >= VERSION_US
     gShadowFlaggedFacesOnly = 1;
+#endif
 
     switch (levelId) {
     case LEVEL_WFRONTEND_TABLE:
@@ -994,7 +997,12 @@ void shadow_initLevelSettings(s32 levelId) {
         gShadowRaiseLight = 0;
         break;
     case LEVEL_W1_DINO_ARENA:
+#if VERSION >= VERSION_US
         gShadowFlaggedFacesOnly = 0;
+#else
+        gShadowUseDefaultLight = 1;
+        gShadowLightDistScale = 2.0f;
+#endif
         break;
     case LEVEL_W1_TRAINING:
         gShadowVtxBudgetMax = 1200;

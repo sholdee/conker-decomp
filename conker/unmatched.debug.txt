@@ -149,12 +149,7 @@ game/Effects/Blood/blood:blood_startBleeding
 game/Effects/BloodDrip/blooddrip:blood_spawnGroundBurst
 game/Effects/BoneFollower/bonefollower:effect_updateFollowerGroup
 game/Effects/BonePointFx/bonepointfx:effect_spawnBonePointShotFx
-game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_burnSwarm
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_drawFlame
-game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_emitFlame
-game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_spawnFlame
-game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_spawnJet
-game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_updateFlame
 game/Effects/ColourFrameBuffer/colourframebuffer:colourfb_drawScreenEffects
 game/Effects/ColourFrameBuffer/colourframebuffer:func_debug_15164458
 game/Effects/ContactEffects/contacteffects:effect_hitReactBloodSpray
@@ -311,7 +306,6 @@ game/Shadow/BlobShadow/blobshadow:shadow_drawBlob
 game/Shadow/BlobShadow/blobshadow:shadow_updateBlob
 game/Shadow/RealTimeShadow/realtimeshadow:shadow_drawRealTime
 game/Shadow/RealTimeShadow/realtimeshadow:shadow_gatherLevelFaces
-game/Shadow/RealTimeShadow/realtimeshadow:shadow_initLevelSettings
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_drawWorld
 game/Sprite/SpriteDraw/spritedraw:sprite_project
