@@ -551,6 +551,7 @@ game/Effects/TintedObject/tintedobject:.data
 game/Effects/Trail/AnchoredTrail/anchoredtrail:.data
 game/Effects/Trail/CharacterTrail/charactertrail:.data
 game/Effects/Trail/LevelStream/levelstream:.data
+game/Effects/Trail/MatrixTrail/matrixtrail:.data
 game/Effects/Trail/SurfaceTrail/surfacetrail:.data
 game/Effects/Trail/TrackerTrail/trackertrail:.data
 game/Effects/Trail/TrailEmitter/trailemitter:.data

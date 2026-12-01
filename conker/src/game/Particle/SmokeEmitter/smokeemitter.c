@@ -300,7 +300,7 @@ void particle_freeCharSpriteEmitters(void) {
     }
     gObjectWalkDepth--;
 #else
-    SpriteEmitter *next;
+    void *next;
 
     for (node = (SpriteEmitter *)gObjectLists[0][17]; node != NULL; node = next) {
         next = node->next;
