@@ -102,7 +102,6 @@ game/Effects/ContactEffects/contacteffects:effect_spawnHitSplash
 game/Effects/FollowEffects/followeffects:effect_drawRibbonTrail
 game/Effects/FollowEffects/followeffects:effect_updateTankSound
 game/Effects/LampParticle/lampparticle:light_spawnLampParticle
-game/Effects/LandingBurst/landingburst:effect_startJointEmitterTask
 game/Effects/ModelEffect/modeleffect:effect_drawModelEffect
 game/Effects/ObjectList/objectlist:effect_drawObjectGroup
 game/Effects/Sight/SightBeam/sightbeam:sight_spawnBeam

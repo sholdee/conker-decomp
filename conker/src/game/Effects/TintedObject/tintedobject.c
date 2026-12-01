@@ -9,6 +9,7 @@
 #include "conker/mp.h"
 #include "conker/sound.h"
 #include "conker/texture.h"
+#include "version.h"
 
 /* matching: movement.c defines actor_seatRider as void, but this file was compiled with an s32 return and tests it */
 s32 actor_seatRider(Actor *mount, f32 height, s32 baseMtx, s32 attachFlags, s32 hideRider, s32 mountWalk, s32 immune,
