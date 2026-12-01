@@ -10,7 +10,10 @@ For every function in the init, game and debugger code segments it determines th
   c     compiled from a C file in conker/src
   hasm  committed hand-written assembly (conker/src/*.s), with the proof rule(s) that apply
 It exits non-zero if anything is left over: a GLOBAL_ASM stub, an inline GLOBAL_ASM block, an
-asm segment outside src/, or a hasm function with no proof.
+asm segment outside src/, a hasm function with no proof, or a linked src/*.s that takes bytes from another
+file (.incbin, an .include other than "macro.inc", or a macro that builds a directive). With --committed (CI),
+it also fails if the build links a src/ file that is not the committed blob (such as the .s that splat writes
+from the ROM for a hasm entry whose file is not committed).
 
 Proof rules (see AGENTS.md "Hand-written asm"). The rules marked * are computed from the instructions here;
 every computed rule was checked to occur 0 times in the 5,761 functions compiled by IDO 5.3.
@@ -26,7 +29,7 @@ every computed rule was checked to occur 0 times in the 5,761 functions compiled
   k* same-object           meets a proven function at a non-16-aligned address (IDO pads C .text to 16)
   s  search                no rule applies; no compiler reproduces it from C (tools/hasm_proofs.tsv)
 """
-import argparse, re, subprocess, sys, collections
+import argparse, collections, hashlib, re, subprocess, sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -216,6 +219,112 @@ def strip_c(text):
     return "".join(out)
 
 
+def linked_sources():
+    """{object: source path relative to conker/} for every object of src/ (C or asm) that the build links."""
+    linked, in_map = {}, False   # the map lists the discarded input sections first: only the memory map is linked
+    for line in (M / build_dir() / f"conker.{VERSION}.map").read_text().splitlines():
+        in_map = in_map or line.startswith("Linker script and memory map")
+        m = re.search(r"\s0x[0-9a-f]+\s+0x[0-9a-f]+\s+(\S+\.[cs]\.o)$", line.rstrip())
+        if in_map and m and m.group(1).startswith(build_dir() + "/src/"):
+            linked[m.group(1)] = m.group(1)[len(build_dir()) + 1:-len(".o")]   # build/<v>/src/<p>.s.o -> src/<p>.s
+    return linked
+
+
+def uncommitted_sources(listing, linked):
+    """Problems: a C or asm source in src/ of an object that the build links, or include/macro.inc (which every
+    such .s includes), that is not a committed file of the tree with the committed contents. A missing .s of a
+    `hasm` yaml entry is not an error for splat: it writes the function's ROM asm there during the build, and
+    that file would pass every other check.
+    `listing` is the output of `git ls-tree -r -z --full-tree HEAD -- conker/src conker/include` for the tree,
+    written before the build (CI: on the host, before the build container runs; the container mounts it
+    read-only)."""
+    blobs = {}
+    for entry in Path(listing).read_bytes().split(b"\0"):
+        if entry:
+            meta, path = entry.split(b"\t", 1)
+            mode, _, oid = meta.decode().split()
+            blobs[path.decode(errors="surrogateescape")] = (mode, oid)
+    if not blobs:
+        return [f"{listing} lists no committed file of conker/src"]
+    problems = [] if linked else [f"conker.{VERSION}.map links no object of {build_dir()}/src/"]
+    for o, rel in sorted(linked.items()) + [("every src/*.s", "include/macro.inc")]:
+        p = M / rel
+        mode, oid = blobs.get(f"conker/{rel}", (None, ""))
+        if mode not in ("100644", "100755"):
+            problems.append(f"conker/{rel} is not a committed file, but the build links {o} (splat writes the ROM's asm "
+                            "for a hasm entry whose .s is missing: commit the file)")
+            continue
+        data = p.read_bytes() if p.is_file() and not p.is_symlink() else None
+        algo = "sha1" if len(oid) == 40 else "sha256"
+        if data is None or hashlib.new(algo, b"blob %d\0" % len(data) + data).hexdigest() != oid:
+            problems.append(f"conker/{rel} in the tree is not the committed blob (the build links {o})")
+    return problems
+
+
+# Directives that define or expand macros: with them, a .s file could build a directive name (.incbin) from pieces
+MACRO_OPS = {".macro", ".endm", ".exitm", ".purgem", ".irp", ".irpc", ".altmacro", ".noaltmacro"}
+
+
+def asm_statements(text, backslash):
+    """The statements of a GNU as file, as the assembler splits them: comments removed (/* */, and # to the end
+    of the line), split at newlines and `;`, labels in front removed. Strings are kept whole, so anything in them
+    is checked too. Returns (statements, problem). A `'` outside comments is a problem (a character constant such
+    as '# would hide the rest of the line from this scan but not from the assembler), and so is a backslash unless
+    `backslash` (macro arguments: \\a\\b joins two of them)."""
+    out, cur, i, n = [], [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            i = n if j < 0 else j + 2
+            cur.append(" ")
+        elif c == "#":
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        elif c == '"':
+            j = text.find('"', i + 1)
+            j = n if j < 0 else j + 1
+            cur.append(text[i:j])
+            i = j
+        elif c == "'" or (c == "\\" and not backslash):
+            return [], f"a {c} outside comments"
+        elif c in "\n;":
+            out.append("".join(cur))
+            cur = []
+            i += 1
+        else:
+            cur.append(c)
+            i += 1
+    out.append("".join(cur))
+    return [t for t in (re.sub(r"^(?:[\w.$\\]+:\s*)+", "", x.strip()) for x in out) if t], None
+
+
+def asm_source_problems(linked):
+    """Problems in the asm that the build assembles from src/: each linked .s must hold its code as text. It may
+    include only "macro.inc" (include/macro.inc; as looks in the current directory first, so conker/macro.inc
+    must not exist), and neither it nor macro.inc may use .incbin, another .include or a macro that builds a
+    directive name. A .s that includes the ROM's bytes (.incbin "conker.<v>.bin", or splat's asm) would match
+    while its committed text is not the code."""
+    problems = []
+    if (M / "macro.inc").exists() or (M / "macro.inc").is_symlink():
+        problems.append("conker/macro.inc exists: `.include \"macro.inc\"` would read it before include/macro.inc")
+    files = [(rel, False) for o, rel in sorted(linked.items()) if rel.endswith(".s")] + [("include/macro.inc", True)]
+    for rel, is_macro_inc in files:
+        p = M / rel
+        text = p.read_text(errors="replace") if p.is_file() else ""
+        stmts, bad = asm_statements(text, backslash=is_macro_inc)
+        if bad:
+            problems.append(f"conker/{rel}: {bad}")
+        for t in stmts:
+            op = t.split(None, 1)[0].lower()
+            if re.search(r"(?i)incbin|include", t) and \
+                    (is_macro_inc or not re.fullmatch(r'(?i)\.include\s+"macro\.inc"', t)):
+                problems.append(f"conker/{rel}: {t[:60]} (only `.include \"macro.inc\"` may include a file)")
+            elif (op in MACRO_OPS and not (is_macro_inc and op in (".macro", ".endm"))) or "\\" in op:
+                problems.append(f"conker/{rel}: {t[:60]} (no macro may build a directive here)")
+    return problems
+
+
 ASM_TOKENS = re.compile(r"\b(GLOBAL_ASM|INCLUDE_ASM|INCLUDE_RODATA|asmproc|__asm__|__asm|asm)\b")
 
 
@@ -251,6 +360,10 @@ def main():
     ap.add_argument("--version", default="us", help="the build to check (default us)")
     ap.add_argument("--base", help="conker/ of the base branch (CI: the trusted checkout): another version's asm is "
                                    "checked against the names that its symbol_addrs file had there (default: the tree's)")
+    ap.add_argument("--committed", metavar="LISTING",
+                    help="`git ls-tree -r -z --full-tree HEAD -- conker/src conker/include` of the tree, written before "
+                         "the build (CI): every src/ file that the build links, and include/macro.inc, must be a committed "
+                         "file with the committed contents")
     a = ap.parse_args()
     global REPO, M, VERSION
     VERSION = a.version
@@ -267,6 +380,10 @@ def main():
             listed.setdefault(f, []).append((rule, ev))
 
     problems, pads = source_asm(M)
+    linked_src = linked_sources()
+    problems += asm_source_problems(linked_src)
+    if a.committed:
+        problems += uncommitted_sources(a.committed, linked_src)
     unmatched, us_funcs, base_names, fparts, us_proofs, base_funcs = set(), {}, {}, {}, {}, []
     listed_asm = []   # (object, function, asm file, instructions, D_<v>_ label addresses) of the C copies
     if VERSION != "us":

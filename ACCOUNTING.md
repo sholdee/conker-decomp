@@ -41,6 +41,38 @@ splat's auto-symbol files from shadowing them) and every C function. Functions a
 jump-table label inside a function stays part of it. Bytes before an object's first symbol count as a
 piece of their own.
 
+### Committed sources
+
+Every C and asm source of an object that the build links must be committed, and the committed text must be
+the code. Two holes are closed here:
+
+- A `hasm` yaml entry whose `.s` file is missing is not an error for splat: it writes the ROM's asm into
+  `src/` during the build, and that file passes every other check. So the gate gives the checker
+  `--committed LISTING`, the output of `git ls-tree -r -z --full-tree HEAD -- conker/src conker/include`,
+  written on the host before the build and mounted read-only (`.github/workflows/gate.yml`). The checker
+  fails if a `src/` file of a linked object (its `.c`, a shared `.s`, or a version's own `_<v>.s`), or
+  `include/macro.inc`, is not in that listing, or if its contents are not the committed blob.
+- A committed `.s` can still take its bytes from another file: `.incbin "conker.debug.bin", 0x2510D0, 0xA0`
+  matches the ROM, and so does an `.include` of splat's output. So every linked `src/*.s` may include
+  only `"macro.inc"`, and neither it nor `include/macro.inc` may use `.incbin`, another `.include`, or
+  macros that could build a directive name: no `.macro`, `.irp`, `.irpc` or `.altmacro` in a `.s` file, no
+  backslash outside its comments, and in `macro.inc` no backslash in a directive's place. A `'` outside
+  comments is rejected too, because a character constant such as `'#` hides the rest of its line from the
+  scan but not from the assembler. Directive names are matched without regard to case, as the assembler
+  matches them. `as` looks for `macro.inc` in the current directory (`conker/`) before `include/`, so a
+  `conker/macro.inc` is an error. This scan runs without `--committed` as well.
+
+The landing tools (`mw.py land`, `cw.py land`) run the checker before they commit, so they do not pass
+`--committed`. The gate runs the base branch's workflow and checker, so a change to these checks applies to
+pull requests from the run after it merges. `tools/test_accounting.py` tests both checks (no build needed).
+To run the committed-source check by hand after a commit:
+
+```
+git ls-tree -r -z --full-tree HEAD -- conker/src conker/include > /tmp/src.tree
+python3 tools/accounting.py --committed /tmp/src.tree          # or --version eu|debug --base <master's conker/>
+python3 tools/test_accounting.py
+```
+
 ## Hand-written asm: proof rules
 
 Hand-written functions are committed as `conker/src/*.s` (yaml `hasm` segments). A function is listed as
