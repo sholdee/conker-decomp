@@ -320,13 +320,12 @@ void collision_buildQuadTree(s32 map, s16 *nodeCount, s16 *leafCount) {
     collision_threadQuadTree(root, NULL);
     heap_free(triList);
 
-    /* Buffer overflow check: the debug build stops here; later builds keep the test with an empty body. */
-    if (gQuadBufferSizes[level] < gQuadCursor - gQuadBuffer) {
 #if VERSION == VERSION_DEBUG
+    if (gQuadBufferSizes[level] < gQuadCursor - gQuadBuffer) {
         gDebugStatusCode = 0xC00004B;
         debug_fatalTrap();
-#endif
     }
+#endif
 
     if (nodeCount != NULL) {
         *nodeCount = gQuadNodeCount;
