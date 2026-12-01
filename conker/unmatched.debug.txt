@@ -269,6 +269,7 @@ game/Effects/ContactEffects/contacteffects:.data
 game/Effects/EffectObj/effectobj:.data
 game/Effects/FlagLights/flaglights:.data
 game/Effects/FollowEffects/followeffects:.data
+game/Effects/HoltenRope/holtenrope:.data
 game/Effects/HopSprite/hopsprite:.data
 game/Effects/LampParticle/lampparticle:.data
 game/Effects/ModelEffect/modeleffect:.data
