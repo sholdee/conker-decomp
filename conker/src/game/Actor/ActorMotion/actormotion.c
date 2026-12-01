@@ -3904,11 +3904,17 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
     f32 savedSpeed;
 
     prevJumpState = actor->mv->prop;
+#if VERSION >= VERSION_US
     sound = 0;
+#endif
     speed = 1.0f;
     rate = 0.0f;
     neverSet = 0;
+#if VERSION >= VERSION_US
     if ((actor->stunned != 0) || (actor->energy == 0)) {
+#else
+    if (actor->stunned != 0) {
+#endif
         actor->wantspeed = 0.0f;
         return;
     }
@@ -3920,23 +3926,31 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
         height = actor->shad - 150.0f;
     } else if (actor->mv->transport_surface == 2) {
         height = 0.0f;
+#if VERSION >= VERSION_US
     } else if (actor->yspd > 0.0f) {
         height += 50.0f;
+#endif
     }
     if (actor->slideState != 0) {
         buttons = pad->button & ~0x2000;
     } else {
         buttons = pad->button;
     }
+#if VERSION >= VERSION_US
     if ((actor->inwater != 0) && (actor->mv->ladder == 0) && (actor->animseq.uh != 0x262)) {
+#else
+    if ((actor->inwater != 0) && (actor->mv->ladder == 0)) {
+#endif
         if (actor->inwater == 1) {
             rate = 2.0f;
             anim = 0;
             if ((gActorPressedButtons & 0x8000) && ((level != LEVEL_W1_TRAINING) || (actor->mv->pissed_up <= 0)) &&
                 (((actor->waterHeight - 60.0f) - 30.0f) < actor->ypos)) {
                 actor_leaveWater(actor);
+#if VERSION >= VERSION_US
                 actor->mv->prop = 0;
                 rate = 0.0f;
+#endif
                 if ((actor->mv->inst_context != 7) && (actor->mv->inst_context != 8)) {
                     actor->mv->prop = 1;
                 }
@@ -3948,7 +3962,16 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
                 actor->waterJumpTimer = 0xC;
                 actor->yspd = 46.0f;
                 actor->ygrav = 3.299999952f;
+#if VERSION < VERSION_US
+                rate = 0.0f;
+                if (actor->nojump != 0) {
+
+                    actor->speed = 0.0f;
+                    actor->yspd = 30.0f;
+                }
+#endif
                 actor->count3 = 2;
+
                 actor->count5 = 0;
                 anim = 0x32;
             }
@@ -3993,7 +4016,12 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
             anim = 0xCB;
         }
         if ((actor->mv->weapon_status != WEAPON_STATUS_NONE) || ((actor->mv->rt_context_b != CONTEXT_B_NONE) && (actor->mv->rt_context_b != CONTEXT_B_PUT_ON_ENV_SUIT))) {
+#if VERSION >= VERSION_US
             actor_runPlayerAction(actor, 0, 0, height, 1);
+#else
+            actor_runPlayerAction(actor, buttons, gActorPressedButtons, height, 1);
+#endif
+
         }
         if (anim != 0) {
             actor_playAnim(actor, anim, speed, rate, 0.0f, 0.0f, 0);
@@ -4028,8 +4056,12 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
             return;
         }
     }
+#if VERSION < VERSION_US
+    sound = 0;
+#endif
     idx = actor->attach_char;
     jumpType = 0;
+
     flag = 0;
     anim = 0;
     if (idx != 0) {
@@ -4044,8 +4076,12 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
         jumped = 0;
         animArg4 = 0.0f;
         if (gActorPressedButtons & 0x8000) {
+#if VERSION >= VERSION_US
             if ((actor->mv->weapon_status != WEAPON_STATUS_DRAWING) && (actor->mv->weapon_status != WEAPON_STATUS_PUTTING_AWAY) &&
                 ((jumpType != 0) || ((actor->lifting < 0x64) && (actor->nojump == 0) && (actor->norun != 0xFF)))) {
+#else
+            if ((jumpType != 0) || ((actor->lifting < 0x64) && (actor->nojump == 0) && (actor->norun != 0xFF))) {
+#endif
                 jumped = 1;
                 animArg4 = 15.0f;
                 actor->unk100 &= 0xFE;
@@ -4053,8 +4089,13 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
                     actor_fadeCommand(actor, 1, 0xFF, 0, 0);
                 }
                 if (actor->mv->env_suit != 0) {
+#if VERSION >= VERSION_US
                     animArg4 = 0.0f;
                     anim = 0x279;
+#else
+                    anim = 0x279;
+                    animArg4 = 0.0f;
+#endif
                     speed = 1.25f;
                     actor->animseq.uh = 0;
                     actor->nojump = 0xA;
@@ -4101,7 +4142,11 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
                         }
                         if (actor->mv->transport == 2) {
                             actor->yspd = 80.0f;
+#if VERSION >= VERSION_US
                             sound = 0x7E2;
+#else
+                            sound = 0x170;
+#endif
                         }
                         actor->ygrav = 4.0f;
                         if ((actor->floorMaterial & 0x1F) == 0xC) {
@@ -4127,11 +4172,16 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
                         } else {
                             actor->count3 = 0x81;
                         }
+#if VERSION >= VERSION_US
                         animArg4 = 0.0f;
+#endif
                         speed = 1.080000043f;
                         actor->norun = 0x17;
                         actor->count5 = 0x64;
                         anim = 0xEB;
+#if VERSION < VERSION_US
+                        animArg4 = 0.0f;
+#endif
                         if (gFloorMaterialClass != 0) {
                             actor->speed = savedSpeed;
                             actor->yspd *= 1.399999976f;
@@ -4143,9 +4193,13 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
         }
         if (jumped != 0) {
             if (sound != 0) {
+#if VERSION >= VERSION_US
                 if (event_resolveSoundCommand(actor, &sound, 1) != 0) {
                     actor_playSound(sound, actor);
                 }
+#else
+                actor_playSound(sound, actor);
+#endif
             }
             prevJumpState = 0;
             if (jumpType != 0) {
@@ -4154,13 +4208,20 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
                     actor_setIntelWalk(actor->attach_char - 1, 0xE);
                 } else if (jumpType == 0x8B) {
                     actor_setIntelWalk(actor->attach_char - 1, 5);
+#if VERSION >= VERSION_US
                     actor->speed = 30.0f;
+#else
+                    actor->speed = 27.0f;
+#endif
+#if VERSION >= VERSION_US
                     if (gIsMultiplayer != 0) {
                         actor->langle = 0x3000;
                         if (actor->zpos > 0.0f) {
                             actor->langle = 0xB000;
                         }
                     }
+#endif
+
                 } else if (jumpType == 0x24) {
                     actor_setIntelWalk(actor->attach_char - 1, 0xE);
                     actor->speed = 27.0f;
@@ -4188,7 +4249,12 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
             height = 25.0f;
             actor->vtilt = 0.0f;
             actor->slideState = 0;
+#if VERSION >= VERSION_US
             actor->unk100 &= 0x53;
+#else
+            actor->unk100 &= 0xD3;
+#endif
+
         }
         anim = 0;
     }
@@ -4200,10 +4266,16 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
         actor->angle = actor->langle = actor->mv->press_angle;
         actor->mv->prop = 1;
         actor->count2 = 0xA;
+#if VERSION >= VERSION_US
         actor->count5 = 0;
+#endif
         actor->unk100 |= 8;
         actor->norun = 0;
+#if VERSION >= VERSION_US
         actor->unk100 &= 0xDE;
+#else
+        actor->unk100 &= 0xFE;
+#endif
         anim = 0x37;
         speed = 1.299999952f;
         if (actor->inwater == 0) {
@@ -4215,14 +4287,21 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
             actor->angle = actor->langle = actor->angle + 0x8000;
         }
         actor->mv->ladder = 0;
+#if VERSION >= VERSION_US
         actor->mv->ladderFromTop = 0;
+#endif
         if (actor->mv->rope != 0) {
             rope_release(actor);
         }
         actor->mv->side = 0;
+#if VERSION >= VERSION_US
     } else if ((gActorPressedButtons & 0x8000) && (actor->mv->transport == 0)) {
         if ((actor->animseq.uh != 0x3B) && (actor->animseq.uh != 0x3C) && (actor->ledgeState == 0) && (actor->lifting == 0) &&
             (actor->mv->ladder == 0) && (actor->mv->prop == 0) && (height > 55.0f)) {
+#else
+    } else if (gActorPressedButtons & 0x8000) {
+        if ((actor->lifting == 0) && (actor->mv->ladder == 0) && (actor->mv->prop == 0) && (height > 55.0f)) {
+#endif
             if ((actor->waterHeight != -10000.0f) && ((actor->waterHeight - actor->floorY) > 100.0f)) {
                 actor->ygrav = 6.0f;
                 actor->count3 = 1;
@@ -4230,11 +4309,19 @@ void actor_updatePlayerControls(Actor *actor, OSContPad *pad) {
                 actor->ledgeState = 0;
                 anim = 0x3B;
                 actor->fallStartY = actor->ypos;
+#if VERSION < VERSION_US
+                actor->mv->prop = 0;
+#endif
             }
         }
     }
     }
+#if VERSION >= VERSION_US
     if ((gIsMultiplayer == 0) && (prevJumpState != 0) && (actor->inwater == 0) && (actor->lifting < 0x65) && (actor->character_type != MODEL_CONKER_MATRIX_OUTFIT)) {
+#else
+    if ((gIsMultiplayer == 0) && (prevJumpState != 0) && (actor->character_type != MODEL_CONKER_MATRIX_OUTFIT)) {
+#endif
+
         jumpState = actor->mv->prop;
         if ((jumpState != 0) && (actor->mv->transport == 0)) {
             if (actor->mv->prop < 3) {

@@ -41,7 +41,6 @@ game/Actor/ActorMotion/actormotion:actor_checkGrab
 game/Actor/ActorMotion/actormotion:actor_pushOut
 game/Actor/ActorMotion/actormotion:actor_remove
 game/Actor/ActorMotion/actormotion:actor_updateFloorAndWalls
-game/Actor/ActorMotion/actormotion:actor_updatePlayerControls
 game/Actor/KillRespawn/killrespawn:actor_kill
 game/Actor/KillRespawn/killrespawn:actor_updatePlayerStates
 game/Actor/Movement/movement:actor_updateAll
