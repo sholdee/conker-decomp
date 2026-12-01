@@ -123,6 +123,47 @@ A rule must write a form a programmer writes. A rule never adds one of these:
 `same-line.if-join` gives a form of an accepted residue-device class (same-line). It is off by default and its
 results carry `cls: device:same-line`.
 
+## Precedent index
+
+`tools/idiom/index.py` answers one question before the search starts: which recorded case does this residue look
+like, and how did that case end? `idiom.py run` asks it by itself. It prints the closest precedents and tries the
+rules that matched them first.
+
+```sh
+python3 tools/idiom/index.py lookup FUNC          # the closest precedents of a target's start form
+python3 tools/idiom/idiom.py run FUNC --precedents-only   # only the rules that matched them (seconds)
+python3 tools/idiom/index.py add FUNC --outcome match --rules list-walk.block-next \
+    --note "gated; US keeps its loop under #if" --where permuter-results/<object>/FUNC
+python3 tools/idiom/index.py eval                 # leave-one-out on the cases that a rule matched
+```
+
+- **Signature.** The diff of the start form against the target becomes tokens that name the shape of the
+  residue. `index.py show FUNC` prints them. Examples:
+  - `stack:shift`, `stack:+4`: the same code with slots 4 higher. `frame:+8`: a larger frame.
+  - `reg:v>a`, `reg:before-call`: another register class before a call.
+  - `tgt+branch-likely`, `tgt:latch-likely`, `tgt:likely-delay@load`: a loop latch that the target fills as a
+    branch-likely.
+  - `build+reload`, `moved@const`, `only:stack`, `only:registers`, `only:order`.
+  - From the source: `src:next-walk`, `src:switch`, `src:addr-of-local`, `src:label`.
+- **Ranking.** BM25 over the token counts, computed in `index.py`. There is no service and no package.
+- **Entries.** Two JSON-lines files hold the cases. `tools/idiom/precedents.jsonl` is committed: the 51 cases of
+  the pilot. `$CONKER_WS/idiom/precedents.jsonl` is yours: `add` writes it, and a case there replaces the committed
+  case of the same function. An entry holds tokens with counts, an outcome, rule ids, one short note and folder
+  names relative to `$CONKER_WS`. It holds no ROM bytes, no asm rows and no text from a notes file. The folders hold
+  those, on the machine that has them. `tools/test_idiom_index.py` refuses an entry that breaks this.
+- **Outcomes.** `match`: natural C passed the gate, and `rules` names the rules that found it. When a person found
+  a form that no rule writes, `rules` is empty. `zero-alone`: a rule gave zero for the function alone, but the
+  form is not a match. `device`: only a device matched. `open`: not solved. The last three tell you what to
+  expect, which is as useful as a rule.
+- **Add a case** after its gate result, with `add`. To put it into the committed file, copy its line there.
+  `index.py build` writes an index from run folders and a table of outcomes: that is how the committed file was
+  made.
+
+How good is it? Leave-one-out on the 16 pilot cases that a rule matched: 9 share a rule with another case, so
+only those can hit. The closest precedent names one of the case's rules for 6 of them (the five list walks and
+one more). One of the five best rules of the eight closest precedents does for 8. With 51 cases the index knows
+families, not single cases, and it gets better with each recorded case.
+
 ## What the pilot measured
 
 51 debug residue and control functions, 55,484 compiles, 1,045 s in all at 8 jobs (2026-12-01):
