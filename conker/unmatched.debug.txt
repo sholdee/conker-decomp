@@ -239,7 +239,6 @@ game/Weapon/AttachedGun/attachedgun:weapon_findShotStart
 game/Zone/ZoneState/zonestate:zone_updateActor
 init/Audio/AudioMgr/audiomgr:audio_handleFrame
 init/Audio/AudioMgr/audiomgr:audio_updateBanks
-init/Audio/DynamicSound/dynamicsound:sound_updateRecords
 init/Audio/Tune/tune:func_1000E17C
 init/Audio/Tune/tune:music_updateChannel
 init/Boot/BootMain/bootmain:boot_entry
