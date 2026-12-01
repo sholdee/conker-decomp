@@ -365,7 +365,7 @@ same ticks in the stage and compare.
 ### C3. Other cutscene questions
 - **(c)** An actor that is already in the level at the start (`actor_findOnPath != NULL`) keeps its gameplay
   animation; the stage shows anim 0 at frame 0. Log `AnimInstance` of those actors at the cutscene start.
-- **(d)** Not modelled in playback: the vertex morphs (event type 4, lip-sync `morphTarget`), LODs, the type-5
+- **(d)** Not modelled in playback: the jaw bones (commands 0x16, 0x17, `bone_addLevelCommands`), LODs, the type-5
   effect commands (fades, particles, fog, iris), lights (type 4), billboards (type 5), `heightOffset`. Each is a port
   of a few hundred lines of C.
 - **(d)** One type-2 track on US (two on ECTS) matches no spawn record; it probably names an actor spawned at run

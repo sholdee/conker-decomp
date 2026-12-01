@@ -313,9 +313,12 @@ freezes it (the scripted mouth cycle that it starts never steps, see [voice.md](
 `face_setExpression`. Command 0x7E sets
 `gExpressionTarget` to the object of its track. Before that, the target is 0, which is the player (spawn
 id 1). The stage puts each cue at `clip start + cue seconds × 60` and shows it as an expression of the
-target actor. These parts are not modelled:
-- The vertex morphs (`morphTarget`, bank 13, and event type 4).
-- The scripted cycle (cue 1).
+target actor. The cues, the expression events (type 12) and the morph events (type 4) also move Conker's mouth
+(and the fire imp's) by vertex morph: `StageActor.morph`, see [runtime.md](runtime.md), "Vertex morphs". Type 4
+sets `morphTarget = value` with a duration of half the ticks to the next type-4 event of the track (1 to 255).
+These parts are not modelled:
+- The scripted cycle (cue 1): it never steps (nothing sets `D_800427F0`).
+- The jaw bones of the other characters (commands 0x16 and 0x17, `levelMode`, `bone_addLevelCommands`).
 - `forced_lod` (type 1).
 
 ### World objects (type 3)

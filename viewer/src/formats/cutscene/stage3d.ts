@@ -7,6 +7,7 @@ import { installN64Clip } from '../../render/n64clip.ts';
 import { buildScene, DEFAULT_LIGHTS, type BuiltScene, type SceneLights } from '../../render/scene.ts';
 import { CameraRig } from '../../render/camera.ts';
 import { initialRuntimeState, runtimeFrame, withExpression, type RuntimeState } from '../../runtime/model.ts';
+import { morphOffsets } from '../../runtime/morph.ts';
 import type { Client } from '../../ui/client.ts';
 import type { Bone as AnimBone } from '../anim/eval.ts';
 import type { AnimClipValue } from '../anim/index.ts';
@@ -48,6 +49,10 @@ class ActorModel {
   private nrm: THREE.BufferAttribute;
   private bones: AnimBone[];
   private faceKey = '';
+  /** The model's own positions, and the morphed copy skinning reads while a vertex morph shows (morphKey). */
+  private basePositions: Float32Array;
+  private morphed?: Float32Array;
+  private morphKey = '';
   private rs?: RuntimeState;
   private lights?: SceneLights;
   /** Actor.hiddenBones from its parts (attach_applyOwnerEffects): collapsed in its own mesh only. */
@@ -69,6 +74,7 @@ class ActorModel {
     const geo = this.built.groups[0]?.mesh.geometry;
     this.pos = geo?.getAttribute('position') as THREE.BufferAttribute;
     this.nrm = geo?.getAttribute('normal') as THREE.BufferAttribute;
+    this.basePositions = model.mesh.positions;
     this.src = { positions: model.mesh.positions, normals: model.mesh.normals, matrixIds: model.mesh.matrixIds, bind: bindTranslations(model.bones) };
     this.bones = model.bones.map((b) => ({ parent: b.parent, matrix: b.matrix, channel: b.channel, pos: b.offset }));
     const lf = model.runtime ? runtimeFrame(model.runtime, initialRuntimeState(model.runtime)).lights : undefined;
@@ -97,6 +103,7 @@ class ActorModel {
   /** Poses the mesh for one frame. Returns the matrices used (for the skeleton export and the tests). */
   update(a: ActorFrame, clip: (id: string) => ClipData | undefined, sine: ArrayLike<number> | undefined, gameFrame: number, root: Float32Array = actorRoot(a)) {
     const pose = actorPose(a, this.bones, clip, sine, root) ?? bindPose(this.src.bind, root);
+    this.applyMorph(a.morph);
     if (this.pos) {
       skin(this.src, collapseHiddenBones(pose, this.hiddenBones), root, this.pos.array as Float32Array, this.nrm.array as Float32Array);
       this.pos.needsUpdate = true;
@@ -123,6 +130,26 @@ class ActorModel {
       }
     }
     return pose;
+  }
+
+  /**
+   * The vertex morph (anim_morphVertices writes the model's own vertices, before the bones move them): skinning reads
+   * the model's positions plus keyframe prev + (cur - prev) * blend. Keyframe 0 is the model's own vertices.
+   */
+  private applyMorph(m: ActorFrame['morph']) {
+    const targets = this.model.morph?.targets;
+    const key = m && targets ? `${m.prev}/${m.cur}/${m.blend}` : '';
+    if (key === this.morphKey) return;
+    this.morphKey = key;
+    const off = m && targets ? morphOffsets(targets, m.prev, m.cur, m.blend) : null;
+    if (!off) {
+      this.src.positions = this.basePositions;
+      return;
+    }
+    const base = this.basePositions;
+    const out = this.morphed && this.morphed.length === base.length ? this.morphed : (this.morphed = new Float32Array(base.length));
+    for (let i = 0; i < base.length; i++) out[i] = base[i] + off[i];
+    this.src.positions = out;
   }
 
   dispose() {

@@ -110,6 +110,57 @@ tile sizes (`DlInitialState.tileSizes`; the tiles get `sizeFromState`). `aim_tur
 `headYaw/headPitch` through `ModelDef.headYaw[2]` and `headPitch[2]`. The bombs scroll a progress
 texture instead (`particle_setProgressTextureScroll`, not ported).
 
+## Vertex morphs: the mouth (Conker, the fire imp)
+
+Conker's mouth does not move by texture or by bone. `gVtxMorphGroups` (`src/game/Anim/VertexMorph/vertexmorph.c`)
+gives `MODEL_CONKER` 16 keyframes and `MODEL_FIRE_IMP` 7 of the vertices of three head parts (bank 13, see
+[anim.md](anim.md) and [animation.md](animation.md)). Keyframe 0 is the model's own vertices. At the end of each
+actor update (`objectupdate.c`) `anim_morphVertices(actor->morphTarget, actor->morphDuration, index)` writes the
+model's vertices, before the bones move them:
+
+- A target other than `morph->cur` starts a blend: `prev = cur` (prev stays keyframe 0 the first time, when cur is
+  still 0xFF from `collision_spawnObject`), `cur = target`, `blend = 0`, `rate = 1 / duration` (a duration of 0 is 1).
+  A new target in the middle of a blend starts from the keyframe it was blending to, not from where it stood.
+- Every frame `blend += rate * gFrameTicks` (f32), up to 1, also in the frame that took the new target.
+- The vertices are `prev + (cur - prev) * blend` (stored as s16; the viewer keeps the fraction, under one unit).
+- An actor at another LOD morphs the base model's vertices, not the drawn ones; the stage draws LOD 0.
+
+`Actor.morphTarget` and `morphDuration` have three writers:
+
+| writer | morphTarget | morphDuration |
+|---|---|---|
+| `face_applyExpression` (every expression) | `ExpressionRecord.morphTarget`, only when it differs | the caller's, or the record's for 0, only then |
+| `face_setExpression` | (through `face_applyExpression`) | the caller's, or the record's for 0, always |
+| cutscene event type 4 (`seqevents.c`) | `value` (none with the end marker `unk4`) | half the ticks to the next type-4 event of the track, 1 to 255 |
+
+So the lip sync is the voice streams' `L` cues ([voice.md](voice.md)): `face_processMessages` gives each to
+`face_applyScriptedExpression`, which calls `face_setExpression` with the cue's duration (samples to the next cue
+/ 367, EU / 441, clamped to 1-20). Conker's expressions 4-9, 14-20, 24-29, 34-39 and 84-89, the ones the cues use,
+have morph targets 0-5: the mouth shapes. Cue 0 sets expression 0 over 10 ticks; cue 1 changes nothing.
+`face_update` reverts a timed-out expression to the default over 10 ticks (`face_revertExpression`).
+
+The viewer: `viewer/src/runtime/morph.ts` ports `anim_morphVertices` and the morph part of the expression code.
+The cutscene stage (`stage.ts:morphSchedule`) runs them frame by frame on the 2-tick grid for each actor with a morph
+group, in the order of `game_updateFrame` (`src/game/Game/MainLoop/mainloop.c`): each frame the voice cues of that
+frame (`cutscene_advanceTime`), then `face_update` (`game_updateActors` → `cutscene_updateActors`), then the type 0xC
+and type 4 events (`cutscene_dispatchEvents`, by track and index), then the morph (`actor_updateObjects`). So a timed
+expression reverts in the frame after its timer reaches 0 or less, and an event that frame wins over the revert. `StageActor.morph` lists the frames where a blend starts; `playback.ts:morphAt` gives
+prev, cur and blend at any tick, and the playback view adds `prev + (cur - prev) * blend` of the keyframes'
+offsets (`DecodedModel.morph`) to the mesh before it skins it.
+
+US: 236 actors in 234 cutscenes morph (232 Conker, 4 fire imp); 10,027 voice cues and 463 morph events drive them.
+Before, the stage showed the cues as expressions (eye and swap textures) only, and the mouth never moved.
+Ground truth: a `tools/dyntrace` run that starts W1 Bull Paddock / 1 (`cutscene_start(0, 1, ...)`) and logs the
+arguments of `anim_morphVertices` gives the same 106 blends, with the same keyframes and durations, as the stage.
+The game takes each one 4 to 7 ticks later: the voice stream starts a frame or two after its event, and the
+game's frames are 2 or 3 ticks. The viewer starts the voice audio at the event, so the mouth keeps the same
+place in the sound.
+
+Other characters do not morph. Many of them move a jaw bone while they speak instead: cutscene commands 0x17 and
+0x16 set `Actor.levelMode` / `level2Mode`, and `bone_addLevelCommands` (`bonechannels.c`) turns a random walk of
+`Actor.level` into bone commands on the channels `model_getLevelChannel` names (US: 156 scenes). The stage does not
+run that yet (see "Not ported").
+
 ## Attachments (bank 09): segments 6, 7
 
 `src/game/Attach/Attachment/attachment.c:attach_draw` binds `texture_getAddress(att->seg6Id)` to segment
@@ -458,6 +509,8 @@ game's frame by a mean of 3.1 of 255; before the renderer lit the level meshes t
   flashes: event 0x33) and local light zones, the camera-distance fog, texture UV wobbles (`texture_updateUvWobbles`), the haunted house
   scroll speeds, the object scrolls of the prop behaviours (`scenery.c`, `scrollbob.c`, `propupdates.c`).
 - Bank 09 effect and HUD model textures, and bank 03 object textures that depend on the spawn data.
+- The jaw bones of the characters other than Conker (cutscene commands 0x16 and 0x17, `bone_addLevelCommands`:
+  a random walk on `math_random`, applied as bone commands), and the s16 rounding of the morphed vertices.
 
 ## Open questions
 

@@ -28,7 +28,18 @@ import { levelFog } from '../level/env.ts';
 import { sceneId } from '../level/index.ts';
 import { headerLayout } from '../leveldata/index.ts';
 import { newParts, readLevelHeader, readObjectSpawns, type ObjectSpawn } from '../leveldata/structs.ts';
-import { rootOffsetYOf } from '../modeldef/index.ts';
+import { expressionMorphsOf, rootOffsetYOf } from '../modeldef/index.ts';
+import { VTX_MORPH_GROUPS } from '../anim/morph.ts';
+import {
+  applyScriptedExpressionMorph,
+  requestExpressionMorph,
+  setDefaultExpressionMorph,
+  spawnMorph,
+  spawnMorphActor,
+  stepMorph,
+  updateFaceMorph,
+  type MorphExpression,
+} from '../../runtime/morph.ts';
 import { readSpawnRecord, SPAWN_RECORD_SIZE, type SpawnRecord } from '../spawn/decode.ts';
 import { parseStream } from '../voice/stream.ts';
 import type { SeqFile } from './seqfile.ts';
@@ -76,6 +87,35 @@ export interface StageFace {
   /** A lip-sync cue of a voice stream (face_processMessages -> face_applyScriptedExpression), not an event. */
   lip?: boolean;
 }
+
+/**
+ * The vertex morph of an actor whose model has a morph group (gVtxMorphGroups: Conker, the fire imp): what
+ * anim_morphVertices shows, game frame by game frame. Keyframe 0 is the model's own vertices.
+ */
+export interface StageMorph {
+  /** gVtxMorphGroups index: the bank 13 group. */
+  group: number;
+  /** The frame grid the schedule was run on (gFrameTicks). */
+  ticksPerFrame: number;
+  /** Each frame at which a new target starts a blend, in time order. Before the first one the face is keyframe 0. */
+  changes: StageMorphChange[];
+}
+
+/** anim_morphVertices took a new target at `time`: from keyframe `prev` to `cur`, blend += rate * gFrameTicks a frame. */
+export interface StageMorphChange {
+  time: number;
+  prev: number;
+  cur: number;
+  rate: number;
+}
+
+/** One write to the expression or morph fields of an actor, in the order a game frame applies them. */
+export type MorphOp = { time: number; track?: number; index?: number } & (
+  | { kind: 'cue'; expression: number; duration: number }
+  | { kind: 'request'; expression: number; timer: number; duration: number }
+  | { kind: 'default'; expression: number }
+  | { kind: 'morph'; target: number; duration: number }
+);
 
 /** Actor.eyeCode[eye] = value + 10 (event type 9). */
 export interface StageEye {
@@ -133,6 +173,8 @@ export interface StageActor {
   attach: StageAttach[];
   /** The anim timed events that ran (TimedEvent lists of its anim table, while command 0x15 lets them run). */
   timedEvents: StageTimedEvent[];
+  /** Its vertex morph (lip sync), when its model has a morph group. */
+  morph?: StageMorph;
   notes: string[];
 }
 
@@ -454,6 +496,17 @@ export function faceSchedule(events: { track: number; list: TimedEvent[] }[], en
   return { faces, eyes };
 }
 
+/**
+ * The morph duration face_processMessages passes on for a cue's value (samples to the next cue): value / 367, or 20
+ * when that is 0; EU divides by 441 and defaults to 16. The debug ROM's code has 367 and 20 (its face_processMessages
+ * is asm); ECTS is taken to have them too.
+ * src: src/game/Face/ScriptedExpression/scriptedexpression.c:face_processMessages
+ */
+export function cueMorphDuration(value: number, version: string): number {
+  const eu = version === 'eu';
+  return Math.trunc(value / (eu ? 441 : 367)) || (eu ? 16 : 20);
+}
+
 /** The expression cues of a voice stream (type 0x4C 'L' messages), seconds from the stream's start. */
 function voiceCues(ex: Explorer, mp3: number): { time: number; expression: number; morph: number }[] {
   return ex.memo(`cutscene:voiceCues:${mp3}`, (ex) => {
@@ -462,7 +515,7 @@ function voiceCues(ex: Explorer, mp3: number): { time: number; expression: numbe
     try {
       return parseStream(ex.unpacked(a))
         .cues.filter((c) => c.type === 0x4c && c.expression !== undefined)
-        .map((c) => ({ time: c.time, expression: c.expression!, morph: c.morphDuration ?? 20 }));
+        .map((c) => ({ time: c.time, expression: c.expression!, morph: cueMorphDuration(c.value ?? 0, ex.version.id) }));
     } catch {
       return [];
     }
@@ -495,13 +548,91 @@ function lipSync(ex: Explorer, timeline: CutsceneTimeline, actors: Map<number, S
       const time = Math.round(c.start + q.time * tps);
       if (c.until !== undefined && time >= c.until) continue;
       if (time > timeline.endTime) continue;
-      // Expression 1 is skipped: face_applyScriptedExpression freezes the face (expressionTimer 0xFFFE) and sets
-      // gScriptedExpressionMode 2, whose mouth cycle never steps because nothing sets D_800427F0 (docs/formats/voice.md).
-      if (q.expression === 1) continue;
+      // Expression 1 only freezes the face (expressionTimer 0xFFFE) and sets gScriptedExpressionMode 2, whose mouth
+      // cycle never steps because nothing sets D_800427F0 (docs/formats/voice.md): faceAt skips it, the morph keeps it.
       actors.get(targetAt(time))?.faces.push({ time, expression: q.expression, morph: q.morph, setDefault: false, lip: true });
     }
   }
   for (const a of actors.values()) a.faces.sort((x, y) => x.time - y.time);
+}
+
+/**
+ * The vertex morph of one actor, game frame by game frame on the idealised grid (`ticksPerFrame` ticks) from `start`
+ * to `until`, in the order of game_updateFrame: the voice cues of that frame (cutscene_advanceTime runs
+ * face_processMessages), then face_update (game_updateActors -> cutscene_updateActors: the expression timer and the
+ * revert), then the type 0xC and type 4 events of that frame by track and index (cutscene_dispatchEvents), then
+ * anim_morphVertices(morphTarget, morphDuration) (actor_updateObjects). `recs` is the model's expression table.
+ * src: src/game/Game/MainLoop/mainloop.c:game_updateFrame; sequence.c:cutscene_advanceTime, cutscene_updateActors;
+ *      objectupdate.c (anim_morphVertices at the end of the actor update); seqevents.c:cutscene_handleEvent1 (types 4
+ *      and 0xC); runtime/morph.ts
+ */
+export function morphSchedule(ops: MorphOp[], recs: readonly MorphExpression[], start: number, until: number, ticksPerFrame = 2): StageMorphChange[] {
+  const inOrder = (list: MorphOp[]) =>
+    list
+      .map((o, i) => ({ o, i }))
+      .sort((x, y) => x.o.time - y.o.time || (x.o.track ?? 0) - (y.o.track ?? 0) || (x.o.index ?? 0) - (y.o.index ?? 0) || x.i - y.i)
+      .map((x) => x.o);
+  const cues = inOrder(ops.filter((o) => o.kind === 'cue'));
+  const frameOf = (o: MorphOp) => Math.max(0, Math.ceil((o.time - start) / ticksPerFrame));
+  // Within a frame the dispatcher runs the events track by track.
+  const events = ops
+    .filter((o) => o.kind !== 'cue')
+    .map((o, i) => ({ o, i, k: frameOf(o) }))
+    .sort((x, y) => x.k - y.k || (x.o.track ?? 0) - (y.o.track ?? 0) || (x.o.index ?? 0) - (y.o.index ?? 0) || x.i - y.i)
+    .map((x) => x.o);
+  const a = spawnMorphActor();
+  let m = spawnMorph();
+  const out: StageMorphChange[] = [];
+  let ci = 0;
+  let ei = 0;
+  for (let t = start; t <= until; t += ticksPerFrame) {
+    for (; ci < cues.length && cues[ci].time <= t; ci++) {
+      const o = cues[ci];
+      if (o.kind === 'cue') applyScriptedExpressionMorph(recs, a, o.expression, o.duration);
+    }
+    updateFaceMorph(recs, a, ticksPerFrame);
+    for (; ei < events.length && events[ei].time <= t; ei++) {
+      const o = events[ei];
+      if (o.kind === 'request') requestExpressionMorph(recs, a, o.expression, 3, o.timer, o.duration);
+      else if (o.kind === 'default') setDefaultExpressionMorph(recs, a, o.expression);
+      else if (o.kind === 'morph') {
+        a.morphTarget = o.target & 0xff;
+        a.morphDuration = o.duration;
+      }
+    }
+    const cur = m.cur;
+    m = stepMorph(m, a.morphTarget, a.morphDuration, ticksPerFrame);
+    if (m.cur !== cur) out.push({ time: t, prev: m.prev, cur: m.cur, rate: m.rate });
+  }
+  return out;
+}
+
+/**
+ * The morph writes of an actor's tracks: type 0xC (face_requestExpression with priority 3, the timer up to the next
+ * type-0xC event or 0xFFFF held, morph duration unk4; or face_setDefaultExpression) and type 4 (morphTarget = value,
+ * morphDuration = half the ticks to the next type-4 event, 1 to 255; an end marker writes nothing).
+ * src: seqevents.c:cutscene_handleEvent1 (event->type == 0xC, event->type == 4)
+ */
+export function morphOps(events: { track: number; list: TimedEvent[] }[], endTime: number): MorphOp[] {
+  const ops: MorphOp[] = [];
+  for (const { track, list } of events) {
+    for (const e of list) {
+      if (isMarker(e)) continue;
+      if (e.type === 12 && e.value !== 0) {
+        if (e.a6) ops.push({ time: e.time, track, index: e.index, kind: 'default', expression: e.value });
+        else {
+          const timer = e.a5 ? 0xffff : findEvent(list, e.index, 12, {}, endTime).time - e.time;
+          ops.push({ time: e.time, track, index: e.index, kind: 'request', expression: e.value, timer, duration: e.a4 });
+        }
+      } else if (e.type === 4 && e.a4 === 0) {
+        let duration = Math.trunc((findEvent(list, e.index, 4, {}, endTime).time - e.time) / 2);
+        if (duration >= 0x100) duration = 0xff;
+        else if (duration === 0) duration = 1;
+        ops.push({ time: e.time, track, index: e.index, kind: 'morph', target: e.value, duration });
+      }
+    }
+  }
+  return ops;
 }
 
 /** The StageWorld steps of a scene's commands, in dispatch order (time, then track, then event). */
@@ -559,6 +690,7 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
 
   // ---- actors (type 2) ----
   const byId = new Map<number, StageActor>();
+  const actorEvents = new Map<StageActor, { track: number; list: TimedEvent[] }[]>();
   file.infos.forEach((info, track) => {
     if (info.type !== 2 || !file.paths[track]?.length) return;
     let a = byId.get(info.targetId);
@@ -600,6 +732,7 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
       if (tab) a.animTable = tab.id;
     }
     const evs = a.tracks.map((track) => ({ track, list: timed[track] ?? [] }));
+    actorEvents.set(a, evs);
     const table = a.leader !== undefined ? animTableOf(ex, a.leader) : null;
     const type = a.type;
     const clipBank = a.clipBank;
@@ -650,6 +783,18 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
 
   // ---- lip sync: the voice streams' 'L' cues go to gExpressionTarget ----
   lipSync(ex, timeline, byId);
+
+  // ---- vertex morphs (Conker's and the fire imp's faces): the lip-sync cues, expressions and morph events ----
+  for (const a of byId.values()) {
+    // collision_getModelId is modelIds[0], the actor's type for the actors a track spawns.
+    const group = a.type === undefined ? -1 : VTX_MORPH_GROUPS.findIndex((g) => g.kind === a.type);
+    if (group < 0) continue;
+    const cues: MorphOp[] = a.faces.filter((fc) => fc.lip).map((fc) => ({ time: fc.time, kind: 'cue', expression: fc.expression, duration: fc.morph }));
+    const ops = [...cues, ...morphOps(actorEvents.get(a) ?? [], timeline.endTime)];
+    if (!ops.length) continue;
+    const changes = morphSchedule(ops, expressionMorphsOf(ex, a.type!), timeline.startTime, a.removedAt ?? timeline.endTime, 2);
+    a.morph = { group, ticksPerFrame: 2, changes };
+  }
 
   // ---- world objects (type 3) ----
   const objects: StageObject[] = [];
