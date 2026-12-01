@@ -15,7 +15,11 @@ osRomBase = 0x80000308;
 
 /* second names of code and data labels (debug: one name per address in symbol_addrs.debug.txt) */
 math_randomU8 = math_random;
-/* two US globals that debug code reaches at one address (tools/vermap.py debug: "second names") */
+/* Two US globals that equal debug code reaches at one address (tools/vermap.py debug: "second names"). The
+   debug build has one variable where US has two, or a variable that debug code reaches only at an offset
+   (an array or struct member) and that vermap placed by that offset onto another US global's address. Each
+   pair is a guess of the mapping, which the sha1 checks only for the code that reaches it: correct it when a
+   function that reaches one of them is matched. */
 gSeqEventQueueSize = gCutsceneCashOffset;
 D_800C3D48 = gCutsceneSpawnedActorCounts;
 gLastCutsceneLevel = gCutsceneChained;

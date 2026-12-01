@@ -88,7 +88,7 @@ def version_figures():
         whole, funcs, data = unmatched.parse(lp.read_text(), lp.name)
         code = listcheck.code_entries(yp.read_text(), yp.name)
         bad = []
-        fbytes = listcheck.listed_bytes(m, ver, code, funcs, bad, "")
+        fbytes = listcheck.listed_bytes(m, ver, code, funcs, bad, "", listcheck.func_addrs(m, ver))
         fig = {"code_bytes": 0, "shared_bytes": 0, "asm_bytes": 0, "objects": 0, "objects_shared": 0,
                "functions_listed": sum(map(len, funcs.values())), "listed_function_bytes": sum(fbytes.values()),
                "objects_rom_data": len(data)}
