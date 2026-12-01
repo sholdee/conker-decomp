@@ -314,10 +314,14 @@ typedef struct ModelLink {
     /* 0x00 */ s32 maxLights;              /* light_pickLights's maxLights; 0 = no lights */
     /* 0x04 */ u8 lightCount;              /* light_pickLights's light count */
     /* 0x05 */ u8 pad5[3];
+#if VERSION >= VERSION_US
     /* 0x08 */ PointLightGfx *handles[4];  /* light_allocGfxLights buffers, one per viewport, 0..gScreenLayout */
+#else
+    /* 0x08 */ PointLightGfx *handles[1];  /* debug: one light_allocGfxLights buffer for every viewport */
+#endif
     /* 0x18 */ Ambient *sharedHandle;      /* light_allocAmbients buffer */
     /* 0x1C */ s32 lightMask;              /* light_pickLights's mask */
-} ModelLink; /* size 0x20 */
+} ModelLink; /* size 0x20 (debug 0x14) */
 
 /* A pooled model (physics) particle of game/Particle/ModelParticle/modelparticle.c (at most 300 live, see gModelParticleCount). Bytes 0x10..0x8B are
  * copied from the spawn template (ParticleSpawn) passed to particle_newModelParticleWithFloor; the u8 callback fields index the
@@ -371,8 +375,7 @@ typedef struct ModelParticle {
     /* 0x14A */ s8 squashAngle;
     /* 0x14B */ u8 pad14B;
     /* 0x14C */ ModelLink link;
-    /* 0x16C */ u8 pad16C[4];
-} ModelParticle; /* size 0x170 */
+} ModelParticle; /* size 0x170 (debug 0x160: its ModelLink is smaller) */
 
 /* The kind's data that follows a ModelParticle. */
 #define MODEL_PARTICLE_DATA(particle) ((u8 *)((particle) + 1))
@@ -2099,10 +2102,9 @@ typedef struct DefParticleHead {
     /* 0x075 */ u8 pad75[3];
     /* 0x078 */ CollisionHit ground;      /* cleared at spawn (height -10000); filled by a ground probe */
     /* 0x09C */ ModelLink link;
-    /* 0x0BC */ u8 padBC[4];
     /* 0x0C0 */ Vtx vtxTemplate[4];
     /* 0x100 */ Vtx *vtxBuffers[4];  /* per viewport, refreshed from vtxTemplate */
-} DefParticleHead; /* size 0x110 */
+} DefParticleHead; /* size 0x110 (debug 0x100: its ModelLink is smaller) */
 
 /* Burst effect (effect_spawnDelayedBurst in game/Effects/DelayedBurst/delayedburst.c, effect_spawnBoneBurst in game/Effects/FollowEffects/followeffects.c): an effect object that
  * keeps two sparks (particle_newQuadParticle beams) and two glows (flare_spawnGlow) on its owner actor. */
