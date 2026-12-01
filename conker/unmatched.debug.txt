@@ -59,7 +59,6 @@ game/Audio/LevelViewState/levelviewstate:music_initLevelViewState
 game/Beam/BoltChain/boltchain:beam_drawBolt
 game/Beam/BoltRain/boltrain:beam_findBoltArcEffect
 game/Bone/BoneChain/bonechain:bone_updateChain
-game/Bone/BoneChain/bonechain:bone_updateChainPoseFlags
 game/Camera/AimCamera/aimcamera:camera_enterAim
 game/Camera/AimCamera/aimcamera:camera_setAimDistance
 game/Camera/AimCamera/aimcamera:camera_updateAim
@@ -227,7 +226,6 @@ game/Swarm/ModelSlots/modelslots:swarm_updateModelSlots
 game/Swarm/SwarmActor/swarmactor:swarm_drawFlying
 game/Swarm/SwarmActor/swarmactor:swarm_updateFlight
 game/Swarm/SwarmActor/swarmactor:swarm_updateHoverer
-game/Swarm/SwarmActor/swarmactor:swarm_updatePercher
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateMember
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
 game/Text/FontDraw/fontdraw:text_drawString

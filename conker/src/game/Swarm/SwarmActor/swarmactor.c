@@ -616,7 +616,11 @@ void swarm_updatePercher(SwarmActor *actor) {
                     }
                     if (actor->pitch <= 10.0f) {
                         actor->perchPitchStep = 0.0f;
+#if VERSION >= VERSION_US
                         return;
+#else
+                        break; /* the same exit; debug's branch goes to the shared end label */
+#endif
                     }
                 } else {
                     r = math_random() & 0xFF;
