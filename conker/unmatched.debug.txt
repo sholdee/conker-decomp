@@ -344,13 +344,11 @@ game/Effects/BloodDrip/blooddrip:blood_spawnGroundBurst
 game/Effects/BloodEmitters/bloodemitters:blood_attachBleedDrip
 game/Effects/BloodEmitters/bloodemitters:blood_emitBleedDrop
 game/Effects/BloodEmitters/bloodemitters:blood_spawnBleedDrop
-game/Effects/BoneBeamParticle/bonebeamparticle:effect_spawnBoneBeamParticle
 game/Effects/BoneBeamParticle/bonebeamparticle:effect_updateBoneBeamParticle
 game/Effects/BoneFollower/bonefollower:effect_updateBoneFollower
 game/Effects/BoneFollower/bonefollower:effect_updateFollowerGroup
 game/Effects/BonePointFx/bonepointfx:effect_fireBonePointProjectile
 game/Effects/BonePointFx/bonepointfx:effect_spawnActorRumble
-game/Effects/BonePointFx/bonepointfx:effect_spawnBonePointBeam
 game/Effects/BonePointFx/bonepointfx:effect_spawnBonePointShotFx
 game/Effects/BounceRecords/bouncerecords:effect_bindBounceRecordFrames
 game/Effects/BounceRecords/bouncerecords:effect_randomizeBounceRecordSpeeds
@@ -416,13 +414,11 @@ game/Effects/Light/light:light_createWithEffect
 game/Effects/Light/light:light_followActor
 game/Effects/Light/light:light_setDaylight
 game/Effects/Light/light:light_updateBeam
-game/Effects/MaterialScroll/materialscroll:effect_spawnSlotBoneBeam
 game/Effects/ModelEffect/modeleffect:effect_drawModelEffect
 game/Effects/ModelEffect/modeleffect:effect_newModelEffect
 game/Effects/ObjectList/objectlist:effect_drawObjectGroup
 game/Effects/OwnerEffect/ownereffect:func_debug_150FCC6C
 game/Effects/ParticleCallbacks/particlecallbacks:effect_setParticleIdentityMtx
-game/Effects/PlayerMarker/playermarker:effect_updatePlayerMarker
 game/Effects/ProjectilePuffs/projectilepuffs:effect_spawnProjectile
 game/Effects/ProjectilePuffs/projectilepuffs:effect_updateProjectile
 game/Effects/PulseEffect/pulseeffect:effect_spawnPulseEffect

@@ -17,7 +17,11 @@ typedef struct {
     /* 0x00 */ Actor *target;
     /* 0x04 */ u8 targetId;
     /* 0x08 */ s32 boneOffset; /* byte offset of the bone's matrix in target->ob_matrix_ptr */
+#if VERSION >= VERSION_US
     /* 0x0C */ s16 node;       /* attach_find node, -1: use the bone matrix */
+#else
+    /* 0x0C */ ModelAttachment *node; /* the model node, NULL: use the bone matrix */
+#endif
     /* 0x10 */ s32 bone;
     /* 0x14 */ u8 flags;       /* bit 0: start/end are valid this frame */
     /* 0x18 */ Vec3f start; /* def.pos and def.rot transformed to world space */
@@ -96,9 +100,9 @@ BoneBeamParticle *effect_spawnBoneBeamParticle(Actor *target, u8 bone, const Vec
                   u8 alpha, f32 flashSize, Vec3f *flashPos, u8 viewMask, s32 extraSize, s16 node, u8 arg12,
                   s32 arg13) {
 #else
-BoneBeamParticle *effect_spawnBoneBeamParticle(Actor *target, u8 bone, const Vec3f *start, const Vec3f *end,
-                  ModelAttachment *attachment, ParticleSize *size, s16 lifetime, u8 alpha, f32 flashSize, Vec3f *flashPos,
-                  u8 viewMask, s32 extraSize, u8 arg12, s32 arg13) {
+BoneBeamParticle *effect_spawnBoneBeamParticle(Actor *target, u8 bone, const Vec3f *start, const Vec3f *end, ModelAttachment *node,
+                  ParticleSize *size, s16 lifetime, u8 alpha, f32 flashSize, Vec3f *flashPos, u8 viewMask, s32 extraSize,
+                  u8 arg12, s32 arg13) {
 #endif
     BoneBeamParticle *particle;
     ParticleDef def;
@@ -168,6 +172,9 @@ s32 effect_updateBoneBeamParticle(BoneBeamParticle *particle) {
     BoneBeamData *beam;
     const Vec3f *src[2];
     Vec3f *dst[2];
+#if VERSION <= VERSION_DEBUG
+    ModelAttachment *node;
+#endif
 
     beam = &particle->beam;
     beam->flags &= ~1;
@@ -175,13 +182,18 @@ s32 effect_updateBoneBeamParticle(BoneBeamParticle *particle) {
     if (target->unique_id != beam->targetId || target->type == ACTOR_TYPE_NONE) {
         return 0;
     }
+#if VERSION >= VERSION_US
     if (target->ob_matrix_ptr == NULL || (target->cullMask & 0xF) == 0xF) {
+#else
+    if (target->ob_matrix_ptr == NULL) {
+#endif
         return 1;
     }
     src[0] = &particle->head.def.pos;
     src[1] = &particle->head.def.rot;
     dst[0] = &beam->start;
     dst[1] = &beam->end;
+#if VERSION >= VERSION_US
     if (beam->node != -1) {
         ModelAttachment *node;
 
@@ -193,6 +205,13 @@ s32 effect_updateBoneBeamParticle(BoneBeamParticle *particle) {
             return 0;
         }
     } else {
+#else
+    node = beam->node;
+    if (node != NULL) {
+        if (math_transformAttachmentOffsets(target, node, beam->bone, src, dst, 2) == 0) {            return 0;
+        }
+    } else {
+#endif
         math_transformOffsets(src, dst, (u8 *)target->ob_matrix_ptr + beam->boneOffset, 2);
     }
     beam->flags |= 1;

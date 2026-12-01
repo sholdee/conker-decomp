@@ -733,8 +733,12 @@ WeaponProjectile *beam_fireSlotProjectile(actor, slot, fxOwner, fxList)
     randA = math_random();
     randB = math_random();
     rand0 = math_randomFloat() * 2000.0f + 2000.0f;
+#if VERSION >= VERSION_US
     effect_spawnBoneBeamParticle(actor, gBeamProjectileBones[slot], &gBeamProjectileStarts[slot], &gBeamProjectileEnds[slot], &params,
                   (randA % 3U) + 8, (randB % 1U) + 0xFF, rand0, &muzzle, 0xFF, 0, -1, fxOwner, fxList);
+#else
+    effect_spawnBoneBeamParticle(actor, gBeamProjectileBones[slot], &gBeamProjectileStarts[slot], &gBeamProjectileEnds[slot], NULL, &params, (randA % 3U) + 8, (randB % 1U) + 0xFF, rand0, &muzzle, 0xFF, 0, fxOwner, fxList);
+#endif
     return ret;
 }
 
@@ -1170,8 +1174,12 @@ void beam_spawnMuzzleBurst(actor, slot, variant, fxOwner, fxList)
         randA = math_random();
         randB = math_random();
         rand0 = math_randomFloat() * 1877.0f + 2414.0f;
+#if VERSION >= VERSION_US
         effect_spawnBoneBeamParticle(actor, gBeamMuzzleBurstBones[kind][slot], &gBeamMuzzleBurstStarts[kind][variant][slot],
                       &gBeamMuzzleBurstEnds[kind][variant][slot], &params, (randA % 6U) + 8, (randB % 1U) + 0xFF,
                       rand0, &muzzle, 0xFF, 0, -1, fxOwner, fxList);
+#else
+        effect_spawnBoneBeamParticle(actor, gBeamMuzzleBurstBones[kind][slot], &gBeamMuzzleBurstStarts[kind][variant][slot], &gBeamMuzzleBurstEnds[kind][variant][slot], NULL, &params, (randA % 6U) + 8, (randB % 1U) + 0xFF, rand0, &muzzle, 0xFF, 0, fxOwner, fxList);
+#endif
     }
 }

@@ -95,9 +95,14 @@ void effect_updatePlayerMarker(PlayerMarker *marker) {
     switch (marker->state) {
     case 0:
         info = movement_obj[playerId].mv;
+#if VERSION >= VERSION_US
         kind = (info != NULL) ? info->context_b : 0;
         if (!(kind & 0x80) && (kind != 0x2A) && (kind != 0x2B) && ((kind != 0x42) || !(gSeenTextBits[8] & 4)) &&
             (kind != 0x2C) && (info->SniperState == 0) && (kind != 0) && (kind != 0x1F) && !player->inwater) {
+#else
+        kind = info->context_b;
+        if (!(kind & 0x80) && (kind != 0x2A) && (kind != 0x2B) && (kind != 0x2C) && (info->SniperState == 0) && (kind != 0)) {
+#endif
             marker->state = 1;
             marker->header.state = 120;
             sound_play(0x1EB, 0x7FFF, 0x40, 0, 0);
