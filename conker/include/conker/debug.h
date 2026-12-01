@@ -3,7 +3,6 @@
 
 #include <ultra64.h>
 #include "structs.h"
-#include "version.h"
 
 /*
  * Subsystem "debug": prototypes of the non-static functions and declarations of the globals
@@ -85,11 +84,6 @@ void debug_dumpDlAround(Gfx *gfx);
 void debug_cmdSetPrimDepth(Gfx *gfx);
 void debug_cmdTexture(Gfx *gfx);
 void debug_cmdRdpSetOtherMode(Gfx *gfx);
-#if VERSION == VERSION_DEBUG
-/* The soak test state: the debugger's struct type 6 ("soak test"). The debug yaml puts it in this file's .bss;
- * its owner and layout are not known yet. */
-extern u8 D_debug_800A09F0[];
-#endif
 
 /* game/Debug/PixelMarker/pixelmarker.c */
 void func_15040D90(s32 arg0);
