@@ -23,7 +23,6 @@ math_randomU8 = math_random;
 gSeqEventQueueSize = gCutsceneCashOffset;
 D_800C3D48 = gCutsceneSpawnedActorCounts;
 gLastCutsceneLevel = gCutsceneChained;
-gCutsceneNoSkip = gCutsceneFadeInAtEnd;
 
 /* Address names that the ROM's asm (listed functions) gives an element or a field of a shared variable: IDO folds
    the offset into %hi/%lo, so splat names the address. Each is the symbol and offset of the US C of the same
