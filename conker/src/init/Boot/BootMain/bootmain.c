@@ -56,10 +56,10 @@ void boot_entry(void) {
 void boot_idleThread(void *arg) {
     rom_init(); // create message queues
     osCreateThread(&gMainThread, 3, boot_mainThread, arg, &gMainThreadStackTop[0x80], 10);
-#if VERSION == VERSION_EU
-    if (D_80000310 == 6105) { // osCicId: CIC-NUS-6105
-#else
+#if VERSION == VERSION_US
     if ((gResetPending == 0) && (D_80000310 == 6105)) { // osCicId: CIC-NUS-6105
+#else
+    if (D_80000310 == 6105) { // osCicId: CIC-NUS-6105
 #endif
         osStartThread(&gMainThread);
     }
@@ -77,13 +77,20 @@ void boot_mainThread(void *arg) {
 #if VERSION == VERSION_EU
     s32 pad[2]; // matching: EU's frame has 8 more bytes, between compressedRomAddr and size
 #endif
+#if VERSION >= VERSION_US
     u32 blockCount;
+#endif
     s32 compressedRomAddr;
     void *compressed;
+#if VERSION == VERSION_DEBUG
+    u32 blockCount; // declared after compressed in debug: its frame has compressedRomAddr and compressed 4 bytes higher
+#endif
     s32 romBase;
     s32 clearSize;
     s32 i;
+#if VERSION >= VERSION_US
     u32 framebufferSize;
+#endif
 
 #if VERSION == VERSION_EU
     if (D_8000030C != 0) { // osResetType: warm reset; start the VI (black, in the PAL mode) before the pre-NMI thread
@@ -94,7 +101,9 @@ void boot_mainThread(void *arg) {
         osViSetEvent(&gSchedInterruptQueue, 0, 1);
     }
 #endif
+#if VERSION >= VERSION_US
     sched_startPreNmiThread();
+#endif
     clearSize = 0x80400000 - (s32)gPageSlots;
     if (D_8000030C == 0) { // osResetType: cold reset
         bzero(gPageSlots, clearSize);
@@ -107,9 +116,11 @@ void boot_mainThread(void *arg) {
     heap_initMemoryLayout();
     heap_init();
     boot_initInflateFixedTables();
+#if VERSION >= VERSION_US
     framebufferSize = 0x1ECC0;
     gFramebuffers[0] = heap_alloc(framebufferSize, 0xFF, 3, 1, 0);
     gFramebuffers[1] = heap_alloc(framebufferSize, 0xFF, 3, 1, 0);
+#endif
 #if VERSION == VERSION_EU
     if (D_8000030C == 0) { // osResetType: cold reset (in US, sched_init creates the queue and sets the VI event)
         osCreateMesgQueue(&gSchedInterruptQueue, gSchedInterruptMsgs, 8);
@@ -118,7 +129,7 @@ void boot_mainThread(void *arg) {
         osViBlack(TRUE);
         osViSetEvent(&gSchedInterruptQueue, 0, 1);
     }
-#else
+#elif VERSION == VERSION_US
     osCreateViManager(OS_PRIORITY_VIMGR);
 #endif
 
@@ -140,8 +151,12 @@ void boot_mainThread(void *arg) {
     for (i = 0; i < size; i++) {
         gChunk0Offsets[i] = (gChunk0Offsets[i] ^ 0x8039CCCA) + romBase;
     }
+#if VERSION == VERSION_DEBUG
+    boot_allocPagePool();
+#else
     gPagePool = 0;
     boot_initPaging(0xEB);
+#endif
     boot_clearPageSlots();
     boot_resetPageBitmap();
     boot_runGame();
@@ -153,7 +168,11 @@ void boot_clearPageSlots(void) {
     // (plain loop is byte-identical but uses v0/v1); no idiomatic form found
     s32 zero0 = 0;
     s32 zero1 = 0;
+#if VERSION == VERSION_DEBUG
+    s32 size = 0x10A0;
+#else
     s32 size = 0xFE0;
+#endif
     s32 zero2;
     s32 zero3;
     s32 *p = gPageSlots;
@@ -183,6 +202,7 @@ void boot_stopMainThread(void) {
     osStopThread(&gMainThread);
 }
 
+#if VERSION >= VERSION_US
 /* With interrupts disabled: releases the gPagePool and gPageFreeBitmap blocks (as KSEG0
  * pointers) through heap_free, then hands arg0 to boot_initPaging and clears gPageSlots. */
 void boot_reinitPaging(s32 arg0) {
@@ -200,3 +220,4 @@ void boot_reinitPaging(s32 arg0) {
     boot_resetPageBitmap();
     __osRestoreInt(saveMask);
 }
+#endif

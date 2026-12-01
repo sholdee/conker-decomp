@@ -99,8 +99,8 @@ glabel boot_loadGamePage
     /* 4A8C 10004A8C 3508F000 */  ori        $t0, $t0, (0xFFF000 & 0xFFFF)
     /* 4A90 10004A90 01485024 */  and        $t2, $t2, $t0
     /* 4A94 10004A94 000A5282 */  srl        $t2, $t2, 10
-    /* 4A98 10004A98 3C098001 */  lui        $t1, %hi(D_debug_8001135C)
-    /* 4A9C 10004A9C 8D29135C */  lw         $t1, %lo(D_debug_8001135C)($t1)
+    /* 4A98 10004A98 3C098001 */  lui        $t1, %hi(gChunk0Offsets)
+    /* 4A9C 10004A9C 8D29135C */  lw         $t1, %lo(gChunk0Offsets)($t1)
     /* 4AA0 10004AA0 012A4021 */  addu       $t0, $t1, $t2
     /* 4AA4 10004AA4 8D0A0000 */  lw         $t2, 0x0($t0)
     /* 4AA8 10004AA8 8D080004 */  lw         $t0, 0x4($t0)
@@ -118,8 +118,8 @@ glabel boot_loadGamePage
     /* 4AD4 10004AD4 3C16A460 */  lui        $s6, %hi(D_debug_A4600010)
     /* 4AD8 10004AD8 8ED60010 */  lw         $s6, %lo(D_debug_A4600010)($s6)
     /* 4ADC 10004ADC 3C08A460 */  lui        $t0, %hi(D_debug_A4600000)
-    /* 4AE0 10004AE0 3C098001 */  lui        $t1, %hi(D_debug_80011358)
-    /* 4AE4 10004AE4 8D291358 */  lw         $t1, %lo(D_debug_80011358)($t1)
+    /* 4AE0 10004AE0 3C098001 */  lui        $t1, %hi(gPageDmaBuffer)
+    /* 4AE4 10004AE4 8D291358 */  lw         $t1, %lo(gPageDmaBuffer)($t1)
     /* 4AE8 10004AE8 3C0F0FFF */  lui        $t7, (0xFFFFFFF >> 16)
     /* 4AEC 10004AEC 35EFFFFF */  ori        $t7, $t7, (0xFFFFFFF & 0xFFFF)
     /* 4AF0 10004AF0 012F4824 */  and        $t1, $t1, $t7
@@ -148,8 +148,8 @@ glabel boot_loadGamePage
     /* 4B44 10004B44 31290003 */  andi       $t1, $t1, 0x3
     /* 4B48 10004B48 1520FFFD */  bnez       $t1, .Ldebug_10004B40
     /* 4B4C 10004B4C 00000000 */   nop
-    /* 4B50 10004B50 3C088001 */  lui        $t0, %hi(D_debug_80011358)
-    /* 4B54 10004B54 8D081358 */  lw         $t0, %lo(D_debug_80011358)($t0)
+    /* 4B50 10004B50 3C088001 */  lui        $t0, %hi(gPageDmaBuffer)
+    /* 4B54 10004B54 8D081358 */  lw         $t0, %lo(gPageDmaBuffer)($t0)
     /* 4B58 10004B58 25091000 */  addiu      $t1, $t0, 0x1000
   .Ldebug_10004B5C:
     /* 4B5C 10004B5C BD110000 */  cache      0x11, 0x0($t0) /* handwritten instruction */
@@ -196,8 +196,8 @@ glabel boot_loadGamePage
     /* 4BFC 10004BFC AFBC0070 */  sw         $gp, 0x70($sp)
     /* 4C00 10004C00 AFBD0074 */  sw         $sp, 0x74($sp)
     /* 4C04 10004C04 AFBE0078 */  sw         $fp, 0x78($sp)
-    /* 4C08 10004C08 3C048001 */  lui        $a0, %hi(D_debug_80011358)
-    /* 4C0C 10004C0C 8C841358 */  lw         $a0, %lo(D_debug_80011358)($a0)
+    /* 4C08 10004C08 3C048001 */  lui        $a0, %hi(gPageDmaBuffer)
+    /* 4C0C 10004C0C 8C841358 */  lw         $a0, %lo(gPageDmaBuffer)($a0)
     /* 4C10 10004C10 3C088000 */  lui        $t0, (0x80000000 >> 16)
     /* 4C14 10004C14 02282825 */  or         $a1, $s1, $t0
     /* 4C18 10004C18 27BDFF78 */  addiu      $sp, $sp, -0x88
@@ -229,8 +229,8 @@ glabel boot_loadGamePage
     /* 4C80 10004C80 F7B20070 */  sdc1       $f18, 0x70($sp)
     /* 4C84 10004C84 F7B30078 */  sdc1       $f19, 0x78($sp)
   .Ldebug_10004C88:
-    /* 4C88 10004C88 3C068001 */  lui        $a2, %hi(D_debug_8000FF48)
-    /* 4C8C 10004C8C 24C6FF48 */  addiu      $a2, $a2, %lo(D_debug_8000FF48)
+    /* 4C88 10004C88 3C068001 */  lui        $a2, %hi(gPageInflateWork)
+    /* 4C8C 10004C8C 24C6FF48 */  addiu      $a2, $a2, %lo(gPageInflateWork)
     /* 4C90 10004C90 0C0013ED */  jal        boot_inflateStream
     /* 4C94 10004C94 00000000 */   nop
     /* 4C98 10004C98 8FA70080 */  lw         $a3, 0x80($sp)
