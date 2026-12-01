@@ -2360,9 +2360,9 @@ void event_fireBullet(s32 cmd) {
     ignore.objs[0] = gCurrentActor;
 
     if (level == LEVEL_WMP_BEACH) {
-        impactType = 3;
+        impactType = BULLET_IMPACT_3;
     } else {
-        impactType = 0;
+        impactType = BULLET_IMPACT_0;
     }
     weapon_fireBullet(gCurrentActor, NULL, &ignore, impactType, 0xFF, 1);
     weapon_rumbleShooter(gCurrentActor);

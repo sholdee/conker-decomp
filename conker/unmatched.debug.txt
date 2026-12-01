@@ -283,7 +283,6 @@ game/Collision/Probe/probe:collision_selectSurfaceSets
 game/Collision/Probe/probe:func_15044E40
 game/Collision/QuadTree/quadtree:collision_buildVertexRuns
 game/Collision/QuadTree/quadtree:collision_loadMapSettings
-game/Collision/RayCast/raycast:collision_applyRayHit
 game/Collision/Spawn/spawn:collision_applyModelDefaults
 game/Collision/Spawn/spawn:collision_initModelData
 game/Collision/Spawn/spawn:collision_spawnObject
@@ -549,7 +548,6 @@ game/Env/VtxColourSetup/vtxcoloursetup:env_clearAttachModelRefs
 game/Event/TimedEvent/timedevent:event_dealDamage
 game/Event/TimedEvent/timedevent:event_finishClimbUp
 game/Event/TimedEvent/timedevent:event_finishHardLanding
-game/Event/TimedEvent/timedevent:event_fireBullet
 game/Event/TimedEvent/timedevent:event_fireTankGun
 game/Event/TimedEvent/timedevent:event_hitReactImpactAndKillNonRaptor
 game/Event/TimedEvent/timedevent:event_markContextTextSeen
@@ -832,12 +830,6 @@ game/Weapon/AttachedGun/attachedgun:weapon_fireAttachedGunProjectile
 game/Weapon/AttachedGun/attachedgun:weapon_getAttachmentPos
 game/Weapon/Bullet/bullet:weapon_fireBullet
 game/Weapon/Bullet/bullet:weapon_freeBullet
-game/Weapon/Bullet/bullet:weapon_runImpactAttack
-game/Weapon/GunShot/gunshot:weapon_getShotFrame
-game/Weapon/GunShot/gunshot:weapon_spawnAttackAt
-game/Weapon/GunShot/gunshot:weapon_spawnShotEffects
-game/Weapon/Launcher/launcher:weapon_fireLauncherProjectile
-game/Weapon/Launcher/launcher:weapon_runLauncherMuzzle
 game/Weapon/Projectile/projectile:weapon_setupProjectileRay
 game/Weapon/Projectile/projectile:weapon_spawnHitEffects
 game/Weapon/Projectile/projectile:weapon_spawnProjectile

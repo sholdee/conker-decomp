@@ -2880,12 +2880,27 @@ typedef struct {
 void particle_spawnHitImpact(Vec3f *pos, Vec3f *dir, CollisionTri *surface, u8 kind, u8 owner, s32 list);
 s32 particle_settleWobble(WobbleParticle *particle);
 void particle_getBonePoint(Actor *obj, Vec3f *out, const Vec3f *localPos, u8 bone, f32 yOffset);
+#if VERSION >= VERSION_US
 void particle_runAttackAtMidpoint(Actor *obj, Vec3f *a, Vec3f *b, s32 attackId);
+#else
+/* debug: the attack is at one point */
+void particle_runAttackAtMidpoint(Actor *obj, Vec3f *pos, s32 attackId);
+#endif
 void particle_spawnShortLightFlash(Vec3f *pos, u8 owner, s32 list);
 void particle_spawnLightFlash(const Vec3f *pos, u8 owner, s32 list);
+#if VERSION >= VERSION_US
 void particle_runAttackPairAt(Vec3f *pos, Vec3f *dir, Actor *obj, Actor *target, CollisionTri *surface, s32 firstAttackId, s32 secondAttackId,
                    s32 losSkipSlot);
+#else
+void particle_runAttackPairAt(Vec3f *pos, Vec3f *dir, Actor *obj, Actor *target, CollisionTri *surface, s32 firstAttackId,
+                   s32 secondAttackId);
+#endif
+#if VERSION >= VERSION_US
 void particle_runAttackAlongDir(Vec3f *pos, Vec3f *dir, Actor *obj, CollisionTri *surface, s32 attackId);
+#else
+/* debug: always attack HIT_24 */
+void particle_runAttackAlongDir(Vec3f *pos, Vec3f *dir, Actor *obj, CollisionTri *surface);
+#endif
 void particle_spawnBoneDirParticle(Vec3f *pos, Vec3f *dir, void *mtx, Actor *owner, f32 scale, u8 fxOwner, s32 fxList);
 void particle_detachObjEmitters(Actor *obj);
 void particle_attachPointEmitter(); /* (Actor *obj, u8 posFunc, s16 lifetime, u8 owner, s32 list); K&R definition, declared without a prototype */

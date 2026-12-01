@@ -8,6 +8,7 @@
 #include "conker/game.h"
 #include "conker/light.h"
 #include "conker/particle.h"
+#include "conker/script.h"
 #include "conker/save.h"
 #include "conker/sound.h"
 #include "conker/view.h"
@@ -585,18 +586,32 @@ void weapon_runImpactAttack(Vec3f *pos, Vec3f *dir, Actor *owner, u8 impactType,
     }
 
     switch (impactType) {
-    case 1:
-        particle_runAttackAlongDir(pos, dir, owner, surface, 36);
+    case BULLET_IMPACT_1:
+#if VERSION >= VERSION_US
+        particle_runAttackAlongDir(pos, dir, owner, surface, HIT_24);
+#else
+        particle_runAttackAlongDir(pos, dir, owner, surface);
+#endif
         return;
-    case 2:
-        particle_runAttackAlongDir(pos, dir, owner, surface, 37);
+#if VERSION >= VERSION_US
+    case BULLET_IMPACT_2:
+        particle_runAttackAlongDir(pos, dir, owner, surface, HIT_25);
         return;
-    case 3:
-        particle_runAttackPairAt(pos, dir, owner, 0, surface, 22, 38, 0);
+#endif
+    case BULLET_IMPACT_3:
+#if VERSION >= VERSION_US
+        particle_runAttackPairAt(pos, dir, owner, 0, surface, HIT_16, HIT_26, 0);
+#else
+        particle_runAttackPairAt(pos, dir, owner, 0, surface, HIT_16, HIT_26);
+#endif
         return;
-    case 0:
+    case BULLET_IMPACT_0:
     default:
-        particle_runAttackPairAt(pos, dir, owner, 0, surface, 22, 21, 0);
+#if VERSION >= VERSION_US
+        particle_runAttackPairAt(pos, dir, owner, 0, surface, HIT_16, HIT_15, 0);
+#else
+        particle_runAttackPairAt(pos, dir, owner, 0, surface, HIT_16, HIT_15);
+#endif
         return;
     }
 }

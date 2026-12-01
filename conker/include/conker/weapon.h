@@ -149,6 +149,16 @@ void weapon_spawnHitGrowFade(Vec3f *pos, u8 fxOwner, s32 fxList);
 void weapon_wobbleNearbyCameras(Vec3f *pos, u8 fxOwner, s32 fxList);
 void weapon_rumbleNearbyPlayers(Vec3f *pos, u8 fxOwner, s32 fxList);
 void weapon_startHitRandomEmitter(Vec3f *pos, u8 fxOwner, s32 fxList);
+/* The impactType of weapon_fireBullet: which attack weapon_runImpactAttack runs where the bullet hits. Debug has no
+ * US 2, so US 3 is debug 2. */
+enum BulletImpact {
+    BULLET_IMPACT_0,
+    BULLET_IMPACT_1,
+#if VERSION >= VERSION_US
+    BULLET_IMPACT_2,
+#endif
+    BULLET_IMPACT_3
+};
 void weapon_fireBullet(Actor *shooter, Actor *aimer, IgnoreList *ignore, u8 impactType, u8 fxOwner, s32 fxList);
 s32 weapon_bulletSoundCallback(SoundRecord *emitter, s32 active, void **volume, s32 pan, s32 cents, s32 mix, s16 *sound);
 s32 weapon_updateBullet(Bullet *bullet);

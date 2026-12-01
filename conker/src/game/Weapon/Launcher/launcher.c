@@ -5,6 +5,7 @@
 #include "conker/effect.h"
 #include "conker/game.h"
 #include "conker/particle.h"
+#include "conker/script.h"
 #include "conker/weapon.h"
 
 /* This file's .rodata: the muzzle point, the end of the muzzle flash beam and the launch point, in bone space. */
@@ -22,7 +23,9 @@ WeaponProjectile *weapon_fireLauncherProjectile(Actor *obj, u8 fxOwner, s32 fxLi
     Vec3f dir;
     Vec3f muzzle;
     Vec3f target;
+#if VERSION >= VERSION_US
     Vec3f launch;
+#endif
     u32 random;
     s32 kind;
     f32 rand1;
@@ -33,20 +36,31 @@ WeaponProjectile *weapon_fireLauncherProjectile(Actor *obj, u8 fxOwner, s32 fxLi
     }
 
     math_getActorAim(obj, &target, &dir, NULL, 0.0f);
+#if VERSION >= VERSION_US
     weapon_runLauncherMuzzle(obj, fxOwner, fxList, &muzzle, &launch);
+#else
+    weapon_runLauncherMuzzle(obj, fxOwner, fxList, &muzzle);
+#endif
 
     rand0 = math_randomFloat();
     rand1 = math_randomFloat();
     random = math_random();
-    kind = (level == LEVEL_WMP_BEACH) ? 0x27 : 0x1A;
+    kind = (level == LEVEL_WMP_BEACH) ? HIT_27 : HIT_1A;
 
+#if VERSION >= VERSION_US
     return weapon_spawnProjectile(&launch, NULL, &launch, &target, 0, 0, 300.0f, 0.003333333414f, rand0 * 10.0f + 25.0f,
                          rand1 * 201.0f + 601.0f, 50.0f, (random % 56U) + 200, obj, 1, 1, 0, 0xFF, 1, 1, 0, kind,
                          0.0f, 0xFF, -1, 0, fxOwner, fxList);
+#else
+    return weapon_spawnProjectile(&muzzle, &target, NULL, NULL, 0, 300.0f, 0.003333333414f, rand0 * 10.0f + 25.0f,
+                         rand1 * 201.0f + 601.0f, 50.0f, (random % 56U) + 200, obj, 1, 1, 0, 0xFF, 1, 1, 0, kind,
+                         0.0f, 0xFF, -1, 0, fxOwner, fxList);
+#endif
 }
 
 /* Computes obj's muzzle and launch points (bone gLauncherBone, or 56 above its origin without bone
  * matrices), runs the muzzle effects there and optionally returns both points. */
+#if VERSION >= VERSION_US
 void weapon_runLauncherMuzzle(obj, fxOwner, fxList, muzzleOut, launchOut)
     Actor *obj;
     u8 fxOwner;
@@ -72,7 +86,7 @@ void weapon_runLauncherMuzzle(obj, fxOwner, fxList, muzzleOut, launchOut)
             muzzle.z = obj->zpos;
             launch = muzzle;
         }
-        particle_runAttackAtMidpoint(obj, &muzzle, &launch, (level == LEVEL_WMP_BEACH) ? 0x28 : 0x1E);
+        particle_runAttackAtMidpoint(obj, &muzzle, &launch, (level == LEVEL_WMP_BEACH) ? HIT_28 : HIT_1E);
         particle_spawnShortLightFlash(&muzzle, fxOwner, fxList);
         weapon_spawnLauncherFlash(obj, &muzzle, fxOwner, fxList);
         weapon_rumbleLauncher(obj);
@@ -84,6 +98,27 @@ void weapon_runLauncherMuzzle(obj, fxOwner, fxList, muzzleOut, launchOut)
         }
     }
 }
+#else
+void weapon_runLauncherMuzzle(obj, fxOwner, fxList, muzzleOut)
+    Actor *obj;
+    u8 fxOwner;
+    s32 fxList;
+    Vec3f *muzzleOut;
+{
+    Vec3f muzzle;
+
+    if (obj != NULL) {
+        particle_getBonePoint(obj, &muzzle, &gLauncherMuzzle, gLauncherBone, 56.0f);
+        particle_runAttackAtMidpoint(obj, &muzzle, (level == LEVEL_WMP_BEACH) ? HIT_28 : HIT_1E);
+        particle_spawnShortLightFlash(&muzzle, fxOwner, fxList);
+        weapon_spawnLauncherFlash(obj, &muzzle, fxOwner, fxList);
+        weapon_rumbleLauncher(obj);
+        if (muzzleOut != NULL) {
+            *muzzleOut = muzzle;
+        }
+    }
+}
+#endif
 
 /* Muzzle effect (effect_spawnBoneBeamParticle) at `muzzle` for objects with bone matrices, hidden from the
  * camera of obj's mv target while that has SniperState set. */
