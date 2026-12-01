@@ -29,8 +29,8 @@ glabel collision_gatherActorGroundTris
     /* B1800 150A4550 24C74EE8 */  addiu      $a3, $a2, 0x4EE8
     /* B1804 150A4554 00001025 */  or         $v0, $zero, $zero
     /* B1808 150A4558 241CFFFF */  addiu      $gp, $zero, -0x1
-    /* B180C 150A455C 3C19800B */  lui        $t9, %hi(D_debug_800AE20C)
-    /* B1810 150A4560 9339E20C */  lbu        $t9, %lo(D_debug_800AE20C)($t9)
+    /* B180C 150A455C 3C19800B */  lui        $t9, %hi(gCurrentActorSlot)
+    /* B1810 150A4560 9339E20C */  lbu        $t9, %lo(gCurrentActorSlot)($t9)
     /* B1814 150A4564 2739FFFF */  addiu      $t9, $t9, -0x1
     /* B1818 150A4568 44998000 */  mtc1       $t9, $f16
   .Ldebug_150A456C:

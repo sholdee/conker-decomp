@@ -32,14 +32,11 @@ game/Actor/MountControl/mountcontrol
 game/Attach/FlashingLight/flashinglight
 game/Audio/Mp3Player/mp3player
 game/Audio/Mp3Voice/mp3voice
-game/Camera/AimCamera/aimcamera
 game/Camera/CameraCommands/cameracommands
 game/Camera/CameraMessages/cameramessages
-game/Camera/CameraViews/cameraviews
 game/Camera/DistanceReset/distancereset
 game/Camera/HeightEasing/heighteasing
 game/Camera/LevelCamSetupBarnOutside/levelcamsetupbarnoutside
-game/Camera/LevelCamSetupHorrorIntro/levelcamsetuphorrorintro
 game/Camera/LevelHookBarnInside/levelhookbarninside
 game/Camera/LevelHookBullPaddock/levelhookbullpaddock
 game/Camera/LevelHookCogLand/levelhookcogland
@@ -48,7 +45,6 @@ game/Camera/LevelHookDogFish/levelhookdogfish
 game/Camera/LevelHookDogFishNurseryPart1/levelhookdogfishnurserypart1
 game/Camera/LevelHookHarbour/levelhookharbour
 game/Camera/LevelHookHorrorIntro/levelhookhorrorintro
-game/Camera/LevelHookInsideSafe/levelhookinsidesafe
 game/Camera/LevelHookRaptor/levelhookraptor
 game/Camera/LevelHookTankFactory/levelhooktankfactory
 game/Camera/LevelHookTheWindmill/levelhookthewindmill
@@ -284,6 +280,10 @@ game/Bone/BoneChain/bonechain:bone_updateChainPoseFlags
 game/Bone/BoneCommands/bonecommands:bone_buildCommands
 game/Bone/BoneCommands/bonecommands:bone_collapseMaskedBones
 game/Bone/BoneCommands/bonecommands:bone_updateChainByType
+game/Camera/AimCamera/aimcamera:camera_enterAim
+game/Camera/AimCamera/aimcamera:camera_leaveAim
+game/Camera/AimCamera/aimcamera:camera_setAimDistance
+game/Camera/AimCamera/aimcamera:camera_updateAim
 game/Camera/CameraOcclusion/cameraocclusion:camera_checkOcclusion
 game/Camera/CameraOcclusion/cameraocclusion:camera_collide
 game/Camera/CameraOcclusion/cameraocclusion:camera_getOcclusionOffset
@@ -293,6 +293,8 @@ game/Camera/CameraOcclusion/cameraocclusion:camera_swingIfTooClose
 game/Camera/CameraOcclusion/cameraocclusion:camera_updateFloorHeights
 game/Camera/CameraOcclusion/cameraocclusion:camera_updateOcclusion
 game/Camera/CameraPoses/cameraposes:camera_updatePoseEye
+game/Camera/CameraViews/cameraviews:camera_placeAt
+game/Camera/CameraViews/cameraviews:camera_resetView
 game/Camera/CameraWobble/camerawobble:camera_createWobble
 game/Camera/CameraWobble/camerawobble:camera_updateWobble
 game/Camera/ViewMatrix/viewmatrix:camera_buildViewMatrix
@@ -351,7 +353,6 @@ game/Cutscene/EventEffects/eventeffects:cutscene_startTimer
 game/Cutscene/SeqEvents/seqevents:cutscene_handleEvent1
 game/Cutscene/SeqEvents/seqevents:cutscene_handleEvent2
 game/Cutscene/SeqEvents/seqevents:cutscene_handleEvent3
-game/Cutscene/Sequence/sequence:cutscene_applyObjectTrack
 game/Cutscene/Sequence/sequence:cutscene_canSkip
 game/Cutscene/Sequence/sequence:cutscene_finish
 game/Cutscene/Sequence/sequence:cutscene_freeScene
@@ -939,7 +940,6 @@ game/Prop/DoorsLifts/doorslifts:prop_grabAndSwingCharacter
 game/Prop/LinkedSpinners/linkedspinners:func_150C7870
 game/Prop/MoverSwing/moverswing:prop_segmentHitsCylinders
 game/Prop/MoverSwing/moverswing:prop_spawnFixedExplosion
-game/Prop/MoverSwing/moverswing:prop_springTiltByPlayerDistance
 game/Prop/PropUpdates/propupdates:prop_pulseUntilTouched
 game/Prop/PropUpdates/propupdates:prop_raiseWhileTriggered
 game/Prop/PropUpdates/propupdates:prop_replaceNextWhenTriggered
@@ -1017,7 +1017,6 @@ game/Script/MiscCmd/misccmd:script_miscQuery
 game/Script/MusicCmd/musiccmd:script_streamCommand
 game/Script/ObjScript/objscript:script_attachToObject
 game/Script/ObjScript/objscript:script_callHandler
-game/Script/ObjScript/objscript:script_setFacing
 game/Script/ObjScript/objscript:script_targetUniqueId
 game/Script/ObjScript/objscript:script_testProperty
 game/Script/ObjectCmd/objectcmd:script_worldObjectCommand
@@ -1229,8 +1228,10 @@ game/Beam/WavyBeam/wavybeam:.data
 game/Bone/BoneChain/bonechain:.data
 game/Bone/BoneCommands/bonecommands:.data
 game/Boot/GameMain/gamemain:.data
+game/Camera/AimCamera/aimcamera:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
 game/Camera/CameraPoses/cameraposes:.data
+game/Camera/CameraViews/cameraviews:.data
 game/Camera/CameraWobble/camerawobble:.data
 game/Camera/LevelCamSetup/levelcamsetup:.data
 game/Camera/LevelHookBankEntrance/levelhookbankentrance:.data

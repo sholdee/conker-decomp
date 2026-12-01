@@ -142,7 +142,9 @@ void prop_springTiltByPlayerDistance(WorldObject *obj) {
         if (before == obj->t) {
             obj->task_flag &= ~TASK_FLAG_STATE;
             obj->task_flag |= TASK_FLAG_ON;
+#if VERSION >= VERSION_US
             obj->t = 0.0f;
+#endif
         }
     }
 }
