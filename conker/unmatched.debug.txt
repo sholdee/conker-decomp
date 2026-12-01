@@ -67,7 +67,6 @@ libultra/audio/n_synfreevoice
 libultra/audio/n_synthesizer
 libultra/io/contramread
 libultra/io/contreaddata
-libultra/io/sirawdma2
 
 # Functions (object:function): the build swaps each one for its asm (asm/debug/matchings/) in a
 # copy of the object's C file. A US function that DEBUG does not have is left out of that copy; a
@@ -823,7 +822,6 @@ init/Audio/Tune/tune:music_updateSeq88
 init/Boot/BootMain/bootmain:boot_entry
 init/Boot/BootMain/bootmain:boot_idleThread
 init/Boot/HardwareCheck/hardwarecheck:func_1000390C
-init/Sched/SchedInit/schedinit:sched_init
 init/Sched/Scheduler/scheduler:sched_finishGfxTask
 init/Sched/Scheduler/scheduler:sched_startGfxTask
 init/Sched/Scheduler/scheduler:sched_threadMain

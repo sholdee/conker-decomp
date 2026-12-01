@@ -5649,6 +5649,7 @@ __osContDataCrc = 0x151F1680; // type:func
 func_debug_151F1750 = 0x151F1750; // type:func
 math_rand = 0x151F17C0; // type:func
 osViSetSpecialFeatures = 0x151F17F0; // type:func
+osViSetEvent = 0x151F1B70; // type:func
 func_151EF800 = 0x151F19B0; // type:func
 func_151EF954 = 0x151F1B04; // type:func
 osContStartReadData = 0x151F1BE0; // type:func

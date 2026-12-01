@@ -858,7 +858,7 @@ segments:
       - [0x1FEA70, c, game/Math/Random/random]
       - [0x1FEAA0, c, game/Os/ViSetSpecial/visetspecial]
       - [0x1FEC60, c, libultra/gu/ortho]
-      - [0x1FEE20, c, libultra/io/sirawdma2]
+      - [0x1FEE20, c, libultra/io/visetevent]
       - [0x1FEE90, c, libultra/io/contreaddata]
       - [0x1FF0F0, c, libultra/io/pfsisplug]
       - [0x1FF460, c, libultra/io/siacs]
