@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include <math.h>
+#include "attachmodel.h"
 #include "conker/actor.h"
 #include "conker/anim.h"
 #include "conker/attach.h"
@@ -1081,7 +1082,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
     syncAll = TRUE;
     switch (owner->character_type) {
     case MODEL_SHC_SOLDIER:
-        if (att->model == 0x9B) {
+        if (att->model == ATTACH_MODEL_09B) {
             att->bone = 0x12;
         }
         switch (state) {
@@ -1099,7 +1100,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
             break;
         default:
             animId = 0;
-            if (att->model == 0x9B) {
+            if (att->model == ATTACH_MODEL_09B) {
                 animId = 3;
             }
             break;
@@ -1178,7 +1179,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
         break;
     default:
         switch (att->model) {
-        case 0x9E:
+        case ATTACH_MODEL_09E:
             att->bone = 9;
             att->parentSet = 0x41;
             att->parentMtx = 1;
@@ -1207,7 +1208,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 att->parentSet = 0;
             }
             break;
-        case 0x9B:
+        case ATTACH_MODEL_09B:
             animId = 0;
             if (owner->drawtype == 5) {
                 att->bone = 0;
@@ -1236,7 +1237,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 }
             }
             break;
-        case 0x9F:
+        case ATTACH_MODEL_09F:
             animId = 0;
             if (owner->drawtype == 5) {
                 att->bone = 0;
@@ -1260,10 +1261,10 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 att->bone = 9;
             }
             break;
-        case 0x9C:
+        case ATTACH_MODEL_09C:
             animId = 8;
             break;
-        case 0x9D:
+        case ATTACH_MODEL_09D:
             animId = 0;
             if (owner->drawtype == 5) {
                 att->bone = 0;
@@ -1290,7 +1291,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 }
             }
             break;
-        case 0x9A:
+        case ATTACH_MODEL_09A:
             switch (owner->character_type) {
             case MODEL_SHC_SERGEANT:
                 att->bone = 0x12;
@@ -1361,7 +1362,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 break;
             }
             break;
-        case 0x8D:
+        case ATTACH_MODEL_08D:
             switch (state) {
             case 0x323:
                 animId = 1;
@@ -1374,7 +1375,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 break;
             }
             break;
-        case 0x8E:
+        case ATTACH_MODEL_08E:
             switch (state) {
             case 0xB4:
                 animId = 0;
@@ -1395,8 +1396,8 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 return 1;
             }
             break;
-        case 0x8F:
-        case 0x90:
+        case ATTACH_MODEL_08F:
+        case ATTACH_MODEL_090:
             switch (state) {
             case 0xB9:
                 animId = 1;
@@ -2111,7 +2112,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 break;
             }
             break;
-        case 0x83:
+        case ATTACH_MODEL_083:
             switch (state) {
             case 0x5E:
                 animId = 0;
@@ -2130,7 +2131,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 return 1;
             }
             break;
-        case 0x85:
+        case ATTACH_MODEL_085:
             if (state == 0x13E) {
                 animId = 5;
             } else if (state == 0x13F) {
@@ -2143,7 +2144,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 animId = 0;
             }
             break;
-        case 0x88:
+        case ATTACH_MODEL_088:
             switch (state) {
             default:
                 animId = 2;
@@ -2156,7 +2157,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 break;
             }
             break;
-        case 0x98:
+        case ATTACH_MODEL_098:
             if (owner->character_type == MODEL_SCARECROW) {
                 att->bone = 6;
                 animId = 5;
@@ -2173,7 +2174,9 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 animId = 4;
                 break;
             case 0x12E:
+#if VERSION >= VERSION_US
             case 0x358:
+#endif
                 animId = 2;
                 break;
             case 0x2AA:
@@ -2183,7 +2186,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 return 1;
             }
             break;
-        case 0x87:
+        case ATTACH_MODEL_087:
             switch (state) {
             case 0x172:
                 animId = 0;
@@ -2202,7 +2205,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 return 1;
             }
             break;
-        case 0x89:
+        case ATTACH_MODEL_089:
             if (owner->drawtype == 5) {
                 animId = 3;
                 att->bone = 0;
@@ -2225,7 +2228,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
                 return 1;
             }
             break;
-        case 0x91:
+        case ATTACH_MODEL_091:
             if (owner->drawtype == 5) {
                 att->bone = 0;
                 if (owner->ygrav == 0.0f) {

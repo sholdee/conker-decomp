@@ -167,7 +167,6 @@ game/Anim/VertexMorph/vertexmorph:anim_morphVertices
 game/Attach/Attachment/attachment:attach_add
 game/Attach/Attachment/attachment:attach_applyOwnerEffects
 game/Attach/Attachment/attachment:attach_free
-game/Attach/Attachment/attachment:attach_hookHeldProp
 game/Attach/Attachment/attachment:attach_hookRemoveInWater
 game/Attach/Attachment/attachment:attach_hookScrollTileSound
 game/Attach/Attachment/attachment:attach_hookStateEffect
