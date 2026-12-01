@@ -359,7 +359,11 @@ s32 trail_tracePissTrail(PissTrail *trail) {
                     dir[1] = delta.y * invLen;
                     dir[2] = delta.z * invLen;
                 }
+#if VERSION >= VERSION_US
                 collision_castRay(owner, prev->pos.x, prev->pos.y, prev->pos.z, dir[0], dir[1], dir[2], &hit, cur->len, 0, 0, 1, -1, 0, 0);
+#else
+                collision_castRay(owner, prev->pos.x, prev->pos.y, prev->pos.z, dir[0], dir[1], dir[2], &hit, cur->len, 0, 0, 1, -1, 0);
+#endif
                 if (hit.hitType != 0) {
                     trail_spawnPissImpact(trail, &hit, dir);
                     if (hit.hitType >= 2) {

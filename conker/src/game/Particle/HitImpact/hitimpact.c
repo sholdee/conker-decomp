@@ -884,8 +884,13 @@ void particle_castGunRay(Actor *obj, u8 slot) {
         delta.y = obj->mv->rayHit.pos.y - pos.y;
         delta.z = obj->mv->rayHit.pos.z - pos.z;
         if (math_vec3Normalize(&delta, &delta, &len, NULL) != 0) {
+#if VERSION >= VERSION_US
             collision_castRay(obj, pos.x, pos.y, pos.z, delta.x, delta.y, delta.z,
                           &obj->mv->rayHit, len * 1.00999999f, 0, 0, 0, -1, 0, 0);
+#else
+            collision_castRay(obj, pos.x, pos.y, pos.z, delta.x, delta.y, delta.z,
+                          &obj->mv->rayHit, len * 1.00999999f, 0, 0, 0, -1, 0);
+#endif
         }
     }
     actor_markRayTargetSniped(obj);
