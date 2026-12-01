@@ -283,10 +283,12 @@ void bone_updateChain(s32 objIndex) {
         speed = obj->speed;
         speed = CLAMP(speed, 0.0f, 30.0f);
         bob = 60.0f - (speed + speed);
+#if VERSION >= VERSION_US
         if (gCutsceneStates[0] == 1 && gCutsceneChainBobScale < 100) {
             bob *= gCutsceneChainBobScale;
             bob *= 0.01f;
         }
+#endif
         if (obj->character_type == MODEL_SHC_SOLDIER_VARIANT || obj->character_type == MODEL_SHC_SERGEANT_VARIANT) {
             liftWeights = gChainLiftWeights80B0;
         } else if (anim == 0x1B || anim == 0x18B) {
@@ -298,9 +300,11 @@ void bone_updateChain(s32 objIndex) {
         } else {
             liftWeights = gChainLiftWeights;
         }
+#if VERSION >= VERSION_US
         if (obj->mv->rt_context_b == 0x3B && cam != NULL && cam->Mode == 0x100 && cam->CameraPitch > -17.0f) {
             bob = 0; // matching: an int 0 (0.0f allocates differently)
         }
+#endif
         offsets[0][1] += bob * liftWeights[0];
         offsets[1][1] += bob * liftWeights[1];
         offsets[2][1] += bob * liftWeights[2];

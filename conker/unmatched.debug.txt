@@ -57,7 +57,6 @@ game/Anim/VertexMorph/vertexmorph:anim_morphVertices
 game/Audio/LevelViewState/levelviewstate:music_initLevelViewState
 game/Beam/BoltChain/boltchain:beam_drawBolt
 game/Beam/BoltRain/boltrain:beam_findBoltArcEffect
-game/Bone/BoneChain/bonechain:bone_updateChain
 game/Camera/AimCamera/aimcamera:camera_enterAim
 game/Camera/AimCamera/aimcamera:camera_setAimDistance
 game/Camera/AimCamera/aimcamera:camera_updateAim
@@ -157,7 +156,6 @@ game/Mp/MpGame/mpgame:mp_takeOverPlayer
 game/Mp/MpGame/mpgame:mp_update
 game/Mp/MpGame/mpgame:mp_updatePickups
 game/Mp/Race/race:mp_updateRacer
-game/Particle/BurstConfigs/burstconfigs:particle_spawnDebrisScatter
 game/Particle/HitImpact/hitimpact:particle_getGunAxes
 game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
 game/Particle/ModelParticle/modelparticle:particle_newModelParticleWithFloor
@@ -236,7 +234,6 @@ game/Audio/Mp3Player/mp3player:.data
 game/Beam/BoltChain/boltchain:.data
 game/Beam/CastBeam/castbeam:.data
 game/Beam/WavyBeam/wavybeam:.data
-game/Bone/BoneChain/bonechain:.data
 game/Camera/AimCamera/aimcamera:.data
 game/Camera/CameraCommands/cameracommands:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
