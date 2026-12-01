@@ -102,7 +102,6 @@ game/Effects/ColourFrameBuffer/colourframebuffer:colourfb_drawScreenEffects
 game/Effects/ColourFrameBuffer/colourframebuffer:func_debug_15164458
 game/Effects/ContactEffects/contacteffects:effect_hitReactBloodSpray
 game/Effects/ContactEffects/contacteffects:effect_spawnHitSplash
-game/Effects/EffectObj/effectobj:effect_newEffectObj
 game/Effects/FollowEffects/followeffects:effect_drawRibbonTrail
 game/Effects/FollowEffects/followeffects:effect_updateTankSound
 game/Effects/LampParticle/lampparticle:light_spawnLampParticle
@@ -152,7 +151,6 @@ game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Level/LevelSetupBarnInside/levelsetupbarninside:func_debug_1500EA10
 game/Level/LevelSetupReset/levelsetupreset:level_setEffectDetail
 game/Lighting/PointLight/pointlight:light_pickLights
-game/Model/ModelLoad/modelload:model_freeTextures
 game/Model/Reflection/reflection:model_drawAttachmentReflections
 game/Mp/MpGame/mpgame:mp_checkLineOfSight
 game/Mp/MpGame/mpgame:mp_takeOverPlayer
@@ -291,7 +289,6 @@ game/Effects/BloodDrip/blooddrip:.data
 game/Effects/CharacterFlameThrower/characterflamethrower:.data
 game/Effects/ColourFrameBuffer/colourframebuffer:.data
 game/Effects/ContactEffects/contacteffects:.data
-game/Effects/EffectObj/effectobj:.data
 game/Effects/FollowEffects/followeffects:.data
 game/Effects/HoltenRope/holtenrope:.data
 game/Effects/LampParticle/lampparticle:.data

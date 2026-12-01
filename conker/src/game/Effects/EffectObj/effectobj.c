@@ -11,7 +11,7 @@
 #include "conker/view.h"
 
 /* This file's .rodata: the two object types of the effect objects (effect_newEffectObj), read by game/Effects/Trail/LevelStream/levelstream.c too. */
-const s32 gEffectObjTypes[2] = { 0x4D, 0x22 };
+const s32 gEffectObjTypes[2] = { OBJ_TYPE_4D, OBJ_TYPE_22 };
 
 /*
  * This file's .data. The render setup and reset display lists of the effect objects; their entry in the object
@@ -239,10 +239,6 @@ void effect_freeEffectObj(EffectObj *obj) {
 #if VERSION >= VERSION_US
 void *effect_newEffectObj(EffectTemplate *header, s32 dataSize, s32 itemSize, s32 updateKind, s32 updateKind2,
                     s32 drawKind, s32 maxLights, s32 lightMask, CollisionHit *hit, u8 owner, s32 list) {
-#else
-void *effect_newEffectObj(EffectTemplate *header, s32 unk4, s32 itemSize, s32 updateKind, s32 updateKind2,
-                    s32 drawKind, s32 maxLights, s32 lightMask, CollisionHit *hit, s32 dataSize, u8 owner, s32 list) {
-#endif
     EffectObj *obj;
     u8 type;
     s32 itemsSize;
@@ -255,11 +251,7 @@ void *effect_newEffectObj(EffectTemplate *header, s32 unk4, s32 itemSize, s32 up
         type = OBJ_TYPE_22;
     }
 
-#if VERSION >= VERSION_US
     obj = effect_newObject(type, list, dataSize + itemsSize + sizeof(EffectObj), 1, owner, 1);
-#else
-    obj = effect_newObject(type, list, dataSize + itemsSize + sizeof(EffectObj), 1, owner);
-#endif
     if (obj == NULL) {
         return NULL;
     }
@@ -302,6 +294,61 @@ void *effect_newEffectObj(EffectTemplate *header, s32 unk4, s32 itemSize, s32 up
     bzero(obj->head.buffers, sizeof(obj->head.buffers));
     return obj;
 }
+#else
+/* debug: the items come first (at sizeof(EffectObj)) and the user data last, the kinds are one word, one light
+ * buffer */
+void *effect_newEffectObj(EffectTemplate *header, s32 unk4, s32 itemSize, s32 updateKind, s32 updateKind2,
+                    s32 drawKind, s32 maxLights, s32 lightMask, CollisionHit *hit, s32 dataSize, u8 owner, s32 list) {
+    EffectObj *obj;
+    u8 type;
+    s32 itemsSize;
+    s32 size;
+
+    itemsSize = header->itemCount * itemSize;
+    size = itemsSize + dataSize + sizeof(EffectObj);
+    if (header->flags & 0x40) {
+        type = OBJ_TYPE_4D;
+    } else {
+        type = OBJ_TYPE_22;
+    }
+
+    obj = effect_newObject(type, list, size, 1, owner);
+    if (obj == NULL) {
+        return NULL;
+    }
+
+    obj->head.userData = (u8 *)obj + size - dataSize;
+    obj->head.items = (u8 *)obj + sizeof(EffectObj);
+    memcpy(&obj->head.tmpl, header, sizeof(EffectTemplate));
+    obj->head.count = 0;
+    obj->head.start = 0;
+    obj->head.end = 0;
+    obj->head.kinds = (u32)updateKind | (u32)updateKind2 << 8 | (u32)drawKind << 16;
+
+    if (hit != NULL) {
+        obj->head.collision = *hit;
+    } else {
+        obj->head.collision.flags = 0;
+    }
+
+    obj->head.model.maxLights = maxLights;
+    obj->head.model.lightMask = lightMask;
+    obj->head.model.lightCount = 0;
+    if (maxLights != 0) {
+        obj->head.model.handles[0] = light_allocGfxLights(maxLights);
+        obj->head.model.sharedHandle = light_allocAmbients();
+    } else {
+        obj->head.model.handles[0] = NULL;
+        obj->head.model.sharedHandle = NULL;
+    }
+
+    obj->head.modelPos.x = 0.0f;
+    obj->head.modelPos.y = 0.0f;
+    obj->head.modelPos.z = 0.0f;
+    bzero(obj->head.buffers, sizeof(obj->head.buffers));
+    return obj;
+}
+#endif
 
 /* Draws the object through math_emitPointLights and then its drawKind handler; returns the advanced display list. */
 void *effect_drawEffectObj(void *gfx, EffectObj *obj, s16 view) {
