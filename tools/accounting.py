@@ -10,10 +10,11 @@ For every function in the init, game and debugger code segments it determines th
   c     compiled from a C file in conker/src
   hasm  committed hand-written assembly (conker/src/*.s), with the proof rule(s) that apply
 It exits non-zero if anything is left over: a GLOBAL_ASM stub, an inline GLOBAL_ASM block, an
-asm segment outside src/, a hasm function with no proof, or a linked src/*.s that takes bytes from another
-file (.incbin, an .include other than "macro.inc", or a macro that builds a directive). With --committed (CI),
-it also fails if the build links a src/ file that is not the committed blob (such as the .s that splat writes
-from the ROM for a hasm entry whose file is not committed).
+asm segment outside src/, a hasm function with no proof, or a statement of a linked src/*.s that is not one of
+the forms of a small grammar (instructions with plain operands, labels, a fixed list of directives; data in .text
+only as tools/textdata_allow.tsv allows), so that no .s takes its bytes from another file or writes them as data.
+With --committed (CI), it also fails if the build links a src/ file that is not the committed blob (such as the
+.s that splat writes from the ROM for a hasm entry whose file is not committed).
 
 Proof rules (see AGENTS.md "Hand-written asm"). The rules marked * are computed from the instructions here;
 every computed rule was checked to occur 0 times in the 5,761 functions compiled by IDO 5.3.
@@ -29,7 +30,7 @@ every computed rule was checked to occur 0 times in the 5,761 functions compiled
   k* same-object           meets a proven function at a non-16-aligned address (IDO pads C .text to 16)
   s  search                no rule applies; no compiler reproduces it from C (tools/hasm_proofs.tsv)
 """
-import argparse, collections, hashlib, re, subprocess, sys
+import argparse, collections, hashlib, re, struct, subprocess, sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -261,16 +262,14 @@ def uncommitted_sources(listing, linked):
     return problems
 
 
-# Directives that define or expand macros: with them, a .s file could build a directive name (.incbin) from pieces
-MACRO_OPS = {".macro", ".endm", ".exitm", ".purgem", ".irp", ".irpc", ".altmacro", ".noaltmacro"}
-
-
-def asm_statements(text, backslash):
+def asm_statements(text, backslash, labels=False):
     """The statements of a GNU as file, as the assembler splits them: comments removed (/* */, and # to the end
     of the line), split at newlines and `;`, labels in front removed. Strings are kept whole, so anything in them
-    is checked too. Returns (statements, problem). A `'` outside comments is a problem (a character constant such
-    as '# would hide the rest of the line from this scan but not from the assembler), and so is a backslash unless
-    `backslash` (macro arguments: \\a\\b joins two of them)."""
+    is checked too; a backslash in a string escapes the next character, and a string must end on its line (the
+    assembler ends it there). Returns (statements, problem); with `labels`, the statements are (None, statement)
+    and the labels (label, None), in order. A `'` outside comments is a problem (a character constant such as '#
+    would hide the rest of the line from this scan but not from the assembler), and so is a backslash outside a
+    string unless `backslash` (macro arguments: \\a\\b joins two of them)."""
     out, cur, i, n = [], [], 0, len(text)
     while i < n:
         c = text[i]
@@ -282,10 +281,13 @@ def asm_statements(text, backslash):
             j = text.find("\n", i)
             i = n if j < 0 else j
         elif c == '"':
-            j = text.find('"', i + 1)
-            j = n if j < 0 else j + 1
-            cur.append(text[i:j])
-            i = j
+            j = i + 1   # as the assembler reads a string: a backslash escapes the next character
+            while j < n and text[j] not in '"\n':
+                j += 2 if text[j] == "\\" else 1
+            if j >= n or text[j] != '"':
+                return [], "a string that does not end on its line"
+            cur.append(text[i:j + 1])
+            i = j + 1
         elif c == "'" or (c == "\\" and not backslash):
             return [], f"a {c} outside comments"
         elif c in "\n;":
@@ -296,32 +298,214 @@ def asm_statements(text, backslash):
             cur.append(c)
             i += 1
     out.append("".join(cur))
-    return [t for t in (re.sub(r"^(?:[\w.$\\]+:\s*)+", "", x.strip()) for x in out) if t], None
+    items = []   # (label, None) for each label, (None, statement) for each statement, in order
+    for x in out:
+        x = x.strip()
+        m = re.match(r"(?:[\w.$\\]+:\s*)+", x)
+        if m:
+            items += [(lab, None) for lab in re.findall(r"([\w.$\\]+):", m.group(0))]
+            x = x[m.end():]
+        if x:
+            items.append((None, x))
+    return (items if labels else [t for _, t in items if t]), None
 
 
-def asm_source_problems(linked):
-    """Problems in the asm that the build assembles from src/: each linked .s must hold its code as text. It may
-    include only "macro.inc" (include/macro.inc; as looks in the current directory first, so conker/macro.inc
-    must not exist), and neither it nor macro.inc may use .incbin, another .include or a macro that builds a
-    directive name. A .s that includes the ROM's bytes (.incbin "conker.<v>.bin", or splat's asm) would match
-    while its committed text is not the code."""
-    problems = []
+def asm_source_problems(linked, regions=None):
+    """Problems in the asm that the build assembles from src/: each linked .s must hold its code as text, so every
+    statement must be one of the forms of a small grammar (grammar_problems): instructions with plain operands,
+    labels, glabel, and a fixed list of directives. Data in .text is allowed only in the regions of
+    tools/textdata_allow.tsv. The only file a .s may include is "macro.inc" (include/macro.inc: as looks in the
+    current directory first, so conker/macro.inc must not exist), whose statements must be exactly
+    MACRO_INC_STATEMENTS. A .s that includes the ROM's bytes (.incbin "conker.<v>.bin", or splat's asm), or that
+    writes them as data (.word 0x27BDFFE8) or through a relocation, would match while its committed text is not
+    the code."""
+    problems, allow, used = [], textdata_allow(), set()
     if (M / "macro.inc").exists() or (M / "macro.inc").is_symlink():
         problems.append("conker/macro.inc exists: `.include \"macro.inc\"` would read it before include/macro.inc")
-    files = [(rel, False) for o, rel in sorted(linked.items()) if rel.endswith(".s")] + [("include/macro.inc", True)]
-    for rel, is_macro_inc in files:
+    files = [rel for o, rel in sorted(linked.items()) if rel.endswith(".s")]
+    for rel in files + ["include/macro.inc"]:
         p = M / rel
-        text = p.read_text(errors="replace") if p.is_file() else ""
-        stmts, bad = asm_statements(text, backslash=is_macro_inc)
+        text = p.read_text(errors="replace") if p.is_file() and not p.is_symlink() else ""
+        items, bad = asm_statements(text, backslash=rel == "include/macro.inc", labels=True)
         if bad:
             problems.append(f"conker/{rel}: {bad}")
-        for t in stmts:
-            op = t.split(None, 1)[0].lower()
-            if re.search(r"(?i)incbin|include", t) and \
-                    (is_macro_inc or not re.fullmatch(r'(?i)\.include\s+"macro\.inc"', t)):
-                problems.append(f"conker/{rel}: {t[:60]} (only `.include \"macro.inc\"` may include a file)")
-            elif (op in MACRO_OPS and not (is_macro_inc and op in (".macro", ".endm"))) or "\\" in op:
-                problems.append(f"conker/{rel}: {t[:60]} (no macro may build a directive here)")
+        elif rel == "include/macro.inc":
+            have = tuple(f"{lab}:" if lab is not None else " ".join(t.split()) for lab, t in items)
+            if have != MACRO_INC_STATEMENTS:
+                problems.append(f"conker/{rel}: its statements are not the ones that tools/accounting.py allows "
+                                "(MACRO_INC_STATEMENTS)")
+        else:
+            problems += grammar_problems(rel, items, allow, used, regions)
+    for (rel, start), (end, _ops, _where, _why) in sorted(allow.items()):
+        if (rel, start) not in used and rel in files:
+            problems.append(f"conker/{rel}: tools/textdata_allow.tsv allows data in .text from {start} to {end}, "
+                            f"but the file's .text has no label {start} (remove the line)")
+    return problems
+
+
+# The statements that include/macro.inc may have, exactly (whitespace collapsed): its three address constants and
+# the label macros, which only make a label global (and glabel's a function). A change to macro.inc changes this.
+MACRO_INC_STATEMENTS = (
+    ".set K0BASE, 0x80000000", ".set K1BASE, 0xA0000000", ".set K2BASE, 0xC0000000",
+    ".macro glabel label", ".global \\label", ".type \\label, @function", "\\label:", ".endm",
+    ".macro dlabel label", ".global \\label", "\\label:", ".endm",
+    ".macro jlabel label", ".global \\label", "\\label:", ".endm",
+    ".macro nonmatching name, size", ".endm", ".macro endlabel name", ".endm", ".macro enddlabel name", ".endm")
+
+# The grammar of a linked src/*.s (ACCOUNTING.md, "Committed sources"). Every statement must be one of these forms;
+# anything else (.incbin, .reloc, .pushsection, symbol assignment, .type, .ident, a macro, an escape...) is an error.
+# The forms are the ones the committed files use: widen them here (the trusted checker) when a new file needs one.
+MNEMONICS = set("""
+    abs.s add add.s addi addiu addu and andi b bc1f bc1fl bc1t bc1tl beq beql beqz bgez bgtz bgtzl blez bltz
+    bltzl bne bnel bnez break c.eq.d c.eq.s c.lt.s c.ole.s c.olt.s c.ule.s c.ult.s cache cfc1 ctc1 cvt.s.w
+    cvt.w.s daddiu daddu ddiv div div.s divu dmtc1 dmult dsll dsll32 dsllv dsra32 dsrl dsrl32 dsrlv dsubu eret
+    floor.w.s j jal jalr jr lb lbu ld ldc1 ldl ldr lh lhu lui lw lwc1 lwl lwr mfc0 mfc1 mfhi mflo mov.d mov.s
+    mtc0 mtc1 mthi mtlo mul.s mult neg neg.s negu nop not or ori sb sd sdc1 sdl sdr sh sll sllv slt slti sltiu
+    sltu sqrt.s sra srav srl srlv sub sub.s subu sw swc1 swl syscall tlbp tlbr tlbwi tlbwr trunc.w.s xor
+    xori""".split())
+_NUM = r"-?(?:0x[0-9A-Fa-f]+|\d+)"
+_SYM = r"(?:[A-Za-z_][A-Za-z0-9_]*|\.L[A-Za-z0-9_]+)"
+_REG = r"\$(?:zero|at|v[01]|a[0-3]|t[0-9]|s[0-8]|k[01]|gp|sp|fp|ra|f[0-9]|f[12][0-9]|f3[01]|[0-9]|[12][0-9]|3[01])"
+_RELOC = rf"%(?:hi|lo)\({_SYM}(?: \+ {_NUM})?\)"
+OPERAND = re.compile(rf"{_REG}|{_NUM}|{_SYM}|{_RELOC}|(?:{_NUM}|{_RELOC})?\({_REG}\)|\({_NUM} (?:>>|&) {_NUM}\)")
+LABEL = re.compile(rf"{_SYM}")
+# directives in any section, exactly
+FIXED = {'.include "macro.inc"': None, ".set noat": None, ".set noreorder": None, ".set gp=64": None,
+         '.section .text, "ax"': ".text", ".section .rodata": ".rodata", ".section .data": ".data",
+         ".section .bss": ".bss"}
+# data directives and their arguments: in .rodata/.data/.bss, and in .text only in an allowed region
+DATA = {".word": rf"(?:{_NUM}|{_SYM})", ".half": _NUM, ".short": _NUM, ".byte": _NUM, ".float": r"-?\d+\.\d+",
+        ".asciz": r'"(?:[ !#-\[\]-~]|\\n)*"', ".space": _NUM, ".balign": _NUM}   # printable ASCII and \n
+
+
+def textdata_allow():
+    """tools/textdata_allow.tsv next to this script (CI: the trusted copy): {(src path, start label): (end label,
+    directives, {version: (address, size)}, reason)}. A line allows only those directives in .text from its start
+    label to its end label, with no other label or statement between them, and their bytes must be the linked
+    ELF's bytes at that version's address (region_placement_problems)."""
+    allow, p = {}, Path(__file__).resolve().parent / "textdata_allow.tsv"
+    for line in (p.read_text() if p.is_file() else "").splitlines():
+        if line.strip() and not line.startswith("#"):
+            rel, start, end, ops, places, reason = line.split("\t", 5)
+            where = {v: (int(a, 16), int(n, 16)) for v, a, n in re.findall(r"(\w+):0x(\w+)\+0x(\w+)", places)}
+            allow[(rel, start)] = (end, {o.strip() for o in ops.split(",")}, where, reason)
+    return allow
+
+
+def region_bytes(op, args):
+    """The bytes of a data statement of an allowed region (.float, .asciz, .space), or None."""
+    if op == ".float":
+        return b"".join(struct.pack(">f", float(a)) for a in args.split(","))
+    if op == ".asciz":
+        return args[1:-1].replace("\\n", "\n").encode("ascii") + b"\0"
+    if op == ".space":
+        return bytes(int(args, 0))
+    return None
+
+
+def grammar_problems(rel, items, allow, used, regions=None):
+    """Problems: a statement of the .s file `rel` that is not one of the grammar's forms (`items` is
+    asm_statements(..., labels=True)), data in .text outside an allowed region, an allowed region that is not
+    closed by its end label, or a .globl of a name that the file does not define as a label. `used` collects the
+    allow-list entries that the file uses, and `regions` ({(rel, start label): bytes}) the bytes of each region."""
+    problems, sec, region, defined, globls = [], ".text", None, set(), []
+
+    def bad(t, why):
+        problems.append(f"conker/{rel}: {t[:60]} ({why})")
+
+    for lab, t in items:
+        if lab is not None or t.split(None, 1)[0] in ("glabel", "dlabel", "jlabel"):
+            name = lab if lab is not None else t.split(None, 1)[1].strip() if len(t.split()) == 2 else ""
+            if not LABEL.fullmatch(name):
+                bad(t or lab, "not a label of the grammar")
+                continue
+            defined.add(name)
+            if region is not None:
+                if name != region[0]:
+                    bad(name, f"a label inside the allowed data region that ends at {region[0]}")
+                region = None
+            if sec == ".text" and (rel, name) in allow:
+                used.add((rel, name))
+                region = allow[(rel, name)][:2] + (name,)
+                if regions is not None:
+                    regions[(rel, name)] = b""
+            continue
+        norm = " ".join(t.split())
+        op, _, args = norm.partition(" ")
+        if region is not None and op not in region[1]:
+            bad(t, f"in the allowed data region that ends at {region[0]}, only {', '.join(sorted(region[1]))} may "
+                   "be written")
+            continue
+        if norm in FIXED:
+            sec = FIXED[norm] or sec
+            continue
+        if op == ".globl" and LABEL.fullmatch(args):
+            globls.append(args)
+            continue
+        if op in DATA:
+            ok = all(re.fullmatch(DATA[op], a.strip()) for a in (args.split(",") if op != ".asciz" else [args]))
+            if not ok or (op in (".space", ".balign") and "," in args):
+                bad(t, "not a data form of the grammar (no fill values, expressions or escapes but \\n)")
+            elif (sec == ".text" or op == ".asciz") and (region is None or op not in region[1]):
+                bad(t, "data in .text: write the instructions; real data in .text needs a line in "
+                       "tools/textdata_allow.tsv")
+            elif region is not None:
+                data = region_bytes(op, args)
+                if data is None:
+                    bad(t, "tools/textdata_allow.tsv may allow only .float, .asciz and .space")
+                elif regions is not None:
+                    regions[(rel, region[2])] += data
+            continue
+        if op in MNEMONICS and sec == ".text" and region is None and \
+                all(OPERAND.fullmatch(a.strip()) for a in (args.split(",") if args else [])):
+            continue
+        bad(t, "not a statement of the grammar: an instruction with plain operands in .text, a label, glabel, "
+               "or one of the directives that tools/accounting.py lists")
+    if region is not None:
+        bad(region[0], "the allowed data region does not reach its end label")
+    for g in globls:
+        if g not in defined:
+            bad(f".globl {g}", "a .globl of a name that this file does not define as a label")
+    return problems
+
+
+def elf_reader(path):
+    """read(address, size): the bytes of the allocated sections of a 32-bit big-endian ELF, or None where no
+    section holds all of them (with contents: not .bss)."""
+    data = Path(path).read_bytes()
+    shoff, = struct.unpack_from(">I", data, 0x20)
+    shentsize, shnum = struct.unpack_from(">HH", data, 0x2E)
+    secs = []
+    for k in range(shnum):
+        _name, typ, flags, addr, off, size = struct.unpack_from(">IIIIII", data, shoff + k * shentsize)
+        if typ == 1 and flags & 2:   # SHT_PROGBITS, SHF_ALLOC
+            secs.append((addr, off, size))
+
+    def read(a, n):
+        for addr, off, size in secs:
+            if addr <= a and a + n <= addr + size:
+                return data[off + a - addr:off + a - addr + n]
+        return None
+    return read
+
+
+def region_placement_problems(linked, regions, allow, read, objs):
+    """Problems: an allowed .text data region (tools/textdata_allow.tsv) whose bytes, as its directives write them,
+    are not the bytes at the address and size that the trusted list gives for this version, or that lie outside
+    the .text of the object that links its file. So a region's labels cannot move over code: its bytes can only be
+    the pinned data."""
+    problems = []
+    for (rel, start), data in sorted(regions.items()):
+        end, _ops, where, _why = allow[(rel, start)]
+        if VERSION not in where:
+            problems.append(f"conker/{rel}: tools/textdata_allow.tsv gives no {VERSION} address for the data at "
+                            f"{start}")
+            continue
+        a, n = where[VERSION]
+        span = [(lo, hi) for lo, hi, o in objs if linked.get(o) == rel]
+        if len(data) != n or read(a, n) != data or not any(lo <= a and a + n <= hi for lo, hi in span):
+            problems.append(f"conker/{rel}: the data from {start} to {end} ({len(data)} bytes) is not the linked "
+                            f"bytes at 0x{a:08X} (+0x{n:X}) that tools/textdata_allow.tsv pins for {VERSION}")
     return problems
 
 
@@ -381,7 +565,10 @@ def main():
 
     problems, pads = source_asm(M)
     linked_src = linked_sources()
-    problems += asm_source_problems(linked_src)
+    regions = {}
+    problems += asm_source_problems(linked_src, regions)
+    problems += region_placement_problems(linked_src, regions, textdata_allow(),
+                                          elf_reader(M / build_dir() / f"conker.{VERSION}.elf"), objects())
     if a.committed:
         problems += uncommitted_sources(a.committed, linked_src)
     unmatched, us_funcs, base_names, fparts, us_proofs, base_funcs = set(), {}, {}, {}, {}, []
@@ -669,9 +856,12 @@ def main():
               f"({c['hasm_proven_n']})  hasm search {c['hasm_search']:5,d} ({c['hasm_search_n']})  "
               f"nop pad {c['pad']:3d}  {other}")
     if VERSION != "us":
-        tot = sum(byseg[g][k] for g in CODE_SEGS for k in ("c", "hasm", "asm", "pad"))
+        # the nop padding between objects is not code, as in the US figures (tools/progress.py)
+        tot = sum(byseg[g][k] for g in CODE_SEGS for k in ("c", "hasm", "asm"))
         done = sum(byseg[g][k] for g in CODE_SEGS for k in ("c", "hasm"))
-        print(f"{VERSION.upper()}: {done:,d} of {tot:,d} code bytes ({100 * done / tot:.2f}%) are shared C or hasm")
+        pad = sum(byseg[g]["pad"] for g in CODE_SEGS)
+        print(f"{VERSION.upper()}: {done:,d} of {tot:,d} code bytes ({100 * done / tot:.2f}%) are shared C or hasm "
+              f"(not counted: {pad:,d} bytes of nop padding)")
     if problems:
         print("\n".join(problems))
         sys.exit(f"NOT fully accounted: {len(problems)} problem(s)")
