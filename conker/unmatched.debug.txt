@@ -48,7 +48,6 @@ game/Effects/BloodSpray/bloodspray
 game/Effects/ImpactSplash/impactsplash
 game/Effects/LevelHook12/levelhook12
 game/Effects/TriggerSwap/triggerswap
-game/Flare/FlareReset/flarereset
 game/Game/LevelInit/levelinit
 game/Game/UpdateStub/updatestub
 game/Level/GroundParticles/groundparticles
@@ -792,7 +791,6 @@ game/Beam/Lightning/lightning:.data
 game/Beam/Strip/strip:.data
 game/Beam/WavyBeam/wavybeam:.data
 game/Bone/BoneChain/bonechain:.data
-game/Bone/BoneCommands/bonecommands:.data
 game/Boot/GameMain/gamemain:.data
 game/Camera/AimCamera/aimcamera:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data

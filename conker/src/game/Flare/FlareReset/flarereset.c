@@ -3,13 +3,16 @@
 #include "conker/flare.h"
 #include "conker/level.h"
 #include "conker/light.h"
+#include "version.h"
 
 
 /* Clears the lens flares and, when the level has a sun position, adds the sun flare. */
 void flare_resetFlares(s32 arg0) {
     LensFlare *flare;
 
+#if VERSION >= VERSION_US
     gLensFlares = NULL;
+#endif
     D_800DDD61 = 0;
     gScreenFlash = 0;
     if ((gDaylight != 0) && (gSunPositions[gLevelHeader->sunPosition] != NULL)) {
