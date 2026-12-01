@@ -214,7 +214,11 @@ void trail_detachSurfaceTrail(SurfaceTrail *trail) {
         }
         config->owner = NULL;
     }
+#if VERSION < VERSION_US
+    trail->head.kinds &= ~0xFF00;
+#else
     trail->head.updateKind2 = 0;
+#endif
     trail->head.tmpl.flags &= ~2;
     config->flags |= 1;
 }

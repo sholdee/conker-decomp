@@ -550,7 +550,11 @@ void camera_leaveAim(Camera *camera) {
     if (camera->PadPtr->button & R_TRIG) {
         return;
     }
+#if VERSION >= VERSION_US
     if (camera->MCache[CAMERA_MODE_AIM] == 0x40) {
+#else
+    if (((camera->cmd.type == 5) || (camera->cmd.type == 0xF)) && camera->cmdRunning) {
+#endif
         if (camera->cmd.type == 0xF) {
             camera->rail.eyeEaseA = 0.0f;
             camera->rail.eyeEaseB = 0.0f;
@@ -559,7 +563,7 @@ void camera_leaveAim(Camera *camera) {
         camera->DoingAim = 0;
 #if VERSION == VERSION_EU
         camera->AimTimeOuts = 50; /* 5/6 of US, presumably for PAL's 50 Hz */
-#else
+#elif VERSION >= VERSION_US
         camera->AimTimeOuts = 60;
 #endif
     } else {
@@ -575,8 +579,10 @@ void camera_leaveAim(Camera *camera) {
     camera->Tightness = aim->savedTightness;
     aim->useOverride = FALSE;
     camera->YOffsetTget = 0.0f;
+#if VERSION >= VERSION_US
     camera->sideOffsetTarget = 0.0f;
     camera->XZOffsetTget = 0.0f;
+#endif
     actor_fadeCommand(camera->CharPtr, 2, 0xFF, 0x20, camera->CNumber);
     if (camera->AimTargetOn) {
         sight_resetPlayerEffects(camera);

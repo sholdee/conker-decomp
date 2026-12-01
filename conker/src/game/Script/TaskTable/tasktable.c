@@ -70,6 +70,20 @@ s32 script_findTaskIndex(s32 id) {
     return RESOURCE_COUNT;
 }
 
+#if VERSION == VERSION_DEBUG
+/* The same search as script_findTaskIndex (debug_drawTaskMenu calls it). */
+s32 func_debug_1509C2DC(s32 id) {
+    s32 i;
+
+    for (i = 0; i < RESOURCE_COUNT; i++) {
+        if (gTaskManifest[i].name != NULL && id == (gTaskManifest[i].packedId & 0x1FFFFFFF) + 1) {
+            return i;
+        }
+    }
+    return RESOURCE_COUNT;
+}
+#endif
+
 /* Counts the descriptor slots that are in use. */
 s32 script_countTasks(void) {
     s32 count;

@@ -5,20 +5,23 @@
 // src: src/game/Game/MainLoop/mainloop.c:game_updateFrame (cutscene_dispatchEvents, then effect_updateObjects)
 // src: src/game/Cutscene/SeqEvents/seqevents.c:cutscene_handleEvent2 (0x47, 0x65 sub-command 20), cutscene_handleEvent1
 //      (0x24, 0x3A: particle_throwSplashes; 0x10: blood_sprayFromBone), cutscene_handleEvent2 (0x5F cases 8 and 14:
-//      particle_spawnBlast, cutscene_spawnDebrisBurst; 0x4D, 0x4E: blood_spawnDebris),
+//      particle_spawnBlast, cutscene_spawnDebrisBurst; 0x4D, 0x4E: blood_spawnDebris; 0x1B case 0:
+//      particle_spawnEmitterFollowingPos; 0x0A, 0x0B: particle_newFallingEmitter),
 //      cutscene_dispatchEvent (pos)
 // src: src/game/Actor/ObjectUpdate/objectupdate.c (ob_matrix_ptr in gBonePools[gDrawBufferIndex])
 
 import type { CutsceneValue } from './index.ts';
 import type { StageEffect } from './effects.ts';
 import { ParticleWorld, type WorldOptions } from '../../runtime/particles/world.ts';
-import type { ParticleHost } from '../../runtime/particles/objects.ts';
+import type { ParticleHost, PointRef } from '../../runtime/particles/objects.ts';
 import { startObjDustEmitter } from '../../runtime/particles/dust.ts';
 import { throwSplashes } from '../../runtime/particles/splash.ts';
 import { sprayFromBone } from '../../runtime/particles/blood.ts';
 import { cutsceneDebrisBurst } from '../../runtime/particles/model.ts';
 import { spawnBlast } from '../../runtime/particles/blast.ts';
 import { cutsceneBloodDebris } from '../../runtime/particles/blooddebris.ts';
+import { spawnEmitterFollowingPos } from '../../runtime/particles/style.ts';
+import { cutsceneFallingEmitter } from '../../runtime/particles/billboard.ts';
 import type { Vec3 } from '../../runtime/particles/objects.ts';
 import { sampleFrame } from './playback.ts';
 import { evalTrack } from './evaluate.ts';
@@ -27,7 +30,16 @@ import { evalTrack } from './evaluate.ts';
 const SCENE_TAG = 0;
 
 /** The spawn functions the playback runs (the others are counted as not ported). */
-export const PORTED_SPAWNS = new Set(['particle_startObjDustEmitter', 'particle_throwSplashes', 'blood_sprayFromBone', 'cutscene_spawnDebrisBurst', 'particle_spawnBlast', 'blood_spawnDebris']);
+export const PORTED_SPAWNS = new Set([
+  'particle_startObjDustEmitter',
+  'particle_throwSplashes',
+  'blood_sprayFromBone',
+  'cutscene_spawnDebrisBurst',
+  'particle_spawnBlast',
+  'blood_spawnDebris',
+  'particle_spawnEmitterFollowingPos',
+  'particle_newFallingEmitter',
+]);
 
 /** The scene the particles see at one tick: the actor bones and the floor of that game frame. */
 export type HostAt = (tick: number) => ParticleHost;
@@ -85,7 +97,25 @@ export class CutsceneParticles {
   private runFrame(w: ParticleWorld, frame: number) {
     const tick = this.start + frame * this.ticksPerFrame;
     const prev = frame === 0 ? -Infinity : tick - this.ticksPerFrame;
-    w.host = this.hostAt(tick);
+    const h = this.hostAt(tick);
+    let frameActors: ReturnType<typeof sampleFrame>['actors'] | undefined;
+    w.host = {
+      actorBones: (id) => h.actorBones(id),
+      floorUnder: (p) => h.floorUnder(p),
+      // A followed pointer is read in effect_updateObjects, after cutscene_applyTracks: this frame's position.
+      point: (r) => {
+        if ('track' in r) return this.trackPos(r.track, tick);
+        const i = this.v.stage.actors.findIndex((a) => a.id === r.actor);
+        if (i < 0) return undefined;
+        frameActors ??= sampleFrame(this.v, tick).actors;
+        let a = frameActors[i];
+        // A removed actor's slot keeps the xpos of its last frame, and the pointer goes on reading it (the playback does
+        // not model a later actor taking the slot).
+        const gone = this.v.stage.actors[i].removedAt;
+        if (a.removed && gone !== undefined) a = sampleFrame(this.v, gone - this.ticksPerFrame).actors[i];
+        return [a.pos[0], a.pos[1], a.pos[2]];
+      },
+    };
     for (const e of this.v.stage.effects) if (e.time > prev && e.time <= tick) this.spawn(w, e, tick);
     w.step(this.ticksPerFrame);
   }
@@ -102,8 +132,18 @@ export class CutsceneParticles {
       const a = sampleFrame(this.v, tick - this.ticksPerFrame).actors[i];
       return a.removed ? undefined : [a.pos[0], a.pos[1], a.pos[2]];
     }
-    const s = evalTrack(this.v.file, this.v.paths, e.track, tick);
+    return this.trackPos(e.track, tick);
+  }
+
+  /** The track's state x, y, z at `tick` (cutscene_evalTracks). */
+  private trackPos(track: number, tick: number): Vec3 {
+    const s = evalTrack(this.v.file, this.v.paths, track, tick);
     return [s.x, s.y, s.z];
+  }
+
+  /** cutscene_dispatchEvent's `pos` as a pointer: the actor's xpos of an object track, else the track's state. */
+  static pointOf(e: StageEffect): PointRef {
+    return e.actor !== undefined ? { actor: e.actor } : { track: e.track };
   }
 
   private spawn(w: ParticleWorld, e: StageEffect, tick: number) {
@@ -147,6 +187,19 @@ export class CutsceneParticles {
         const pos = this.eventPos(e, tick);
         if (!pos) return;
         cutsceneBloodDebris(w, e.command, [Math.fround(pos[0]), Math.fround(pos[1]), Math.fround(pos[2])], SCENE_TAG, 1);
+        return;
+      }
+      case 'particle_spawnEmitterFollowingPos': {
+        // 0x1B unk6 0: particle_spawnEmitterFollowingPos(pos, span end - time, unk5, sceneTag, 0). The emitter keeps the
+        // pointer `pos` and reads it every frame. The dispatcher drops the event of an actor that is gone.
+        if (!this.eventPos(e, tick)) return;
+        spawnEmitterFollowingPos(w, CutsceneParticles.pointOf(e), (e.end ?? this.v.timeline.endTime) - e.time, e.a5 & 0xff, SCENE_TAG, 0);
+        return;
+      }
+      case 'particle_newFallingEmitter': {
+        // 0x0A, 0x0B: particle_newFallingEmitter(..., span end - time, pos, sceneTag, 0); the emitter follows `pos`.
+        if (!this.eventPos(e, tick)) return;
+        cutsceneFallingEmitter(w, e.command, CutsceneParticles.pointOf(e), (e.end ?? this.v.timeline.endTime) - e.time, SCENE_TAG, 0);
         return;
       }
       case 'particle_startObjDustEmitter': {

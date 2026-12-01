@@ -22,7 +22,7 @@ Gfx *camera_copyZRow(Gfx *gfx, Camera *camera) {
                         G_TD_CLAMP | G_TP_NONE | G_CYC_COPY | G_PM_NPRIMITIVE | 0xF, // 0xF: blend mask bits
                     G_AC_NONE | G_ZS_PIXEL);
     gDPSetTextureImage(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1,
-                       gZBuffer + (u16)camera->HitsZBufferRowIndex * gScreenWidth);
+                       gZBuffer + camera->HitsZBufferRowIndex * gScreenWidth);
     gDPSetTile(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, 0, 0, 0, 0, 0, 0);
     gDPLoadSync(gfx++);
     gDPLoadBlock(gfx++, G_TX_LOADTILE, 0, 0, gScreenWidth - 1, CALC_DXT(gScreenWidth, G_IM_SIZ_16b_BYTES));

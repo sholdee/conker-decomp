@@ -856,13 +856,21 @@ Gfx *hud_drawWaterSurface(Gfx *gfx) {
 
 /* Loads HUD icon sheet ASSET_0D16 + `sheet` (a 64x64 CI4 texture with its palette after it).
  * Sets *loaded when the texture was available. */
+#if VERSION >= VERSION_US
 Gfx *hud_loadIconSheet(Gfx *gfx, s32 sheet, u8 *loaded) {
+#else
+Gfx *hud_loadIconSheet(Gfx *gfx, s32 sheet) { /* debug: no load flag, no test of the loader's no-asset value */
+#endif
     s32 tex;
 
+#if VERSION >= VERSION_US
     *loaded = FALSE;
+#endif
     tex = texture_getAddress(sheet + (s32)AssetSym_0D16, 0, 3, 0);
 
+#if VERSION >= VERSION_US
     if (tex != 0x80000000) {
+#endif
         gDPSetTextureImage(gfx++, G_IM_FMT_CI, G_IM_SIZ_16b, 1, tex);
         gDPSetTile(gfx++, G_IM_FMT_CI, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP, 6, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, 6, G_TX_NOLOD);
         gDPLoadSync(gfx++);
@@ -875,8 +883,10 @@ Gfx *hud_loadIconSheet(Gfx *gfx, s32 sheet, u8 *loaded) {
         gDPLoadTLUTCmd(gfx++, 6, 15);
         gDPSetOtherMode(gfx++, 0x00AC3F, 0x00504244);
 
+#if VERSION >= VERSION_US
         *loaded = TRUE;
     }
+#endif
 
     return gfx;
 }

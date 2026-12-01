@@ -48,7 +48,9 @@ s32 prop_segmentHitsCylinders(Vec3f *start, Vec3f *end, Vec3f *hit) {
             if (zone_segmentHitsCylinder(&zones[id], start, end, hit)) {
                 zone_setDisabled(id, 1);
                 obj->taskint[1] = i + 1;
+#if VERSION >= VERSION_US
                 prop_spawnCylinderBurst(&zones[id], 0xFF, 1);
+#endif
                 return TRUE;
             }
         }

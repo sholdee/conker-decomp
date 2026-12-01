@@ -1396,7 +1396,12 @@ void blood_spawnImpact(Vec3f *from, Vec3f *to, Vec3f *direction, u8 kind, u8 own
         }
         randomA = math_randomFloat();
         random = math_random();
+#if VERSION >= VERSION_US
         particle_spawnKindPlainSprite(&start, randomA * 192.0f + 192.0f, random % 101U + 0x9B, (math_random() & 7) + 0xF, kind, owner, list);
+#else
+        func_debug_1513F4FC(&start, gKindPlainTextures[kind], randomA * 192.0f + 192.0f, random % 101U + 0x9B,
+                            (math_random() & 7) + 0xF, owner, list);
+#endif
         {
         s32 pad9;
         count = (math_random() & 3) + 4;

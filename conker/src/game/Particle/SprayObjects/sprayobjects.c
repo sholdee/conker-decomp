@@ -278,9 +278,15 @@ void func_150C3994(Actor *obj) {
     }
 }
 
+#if VERSION >= VERSION_US
 s32 particle_decodeTamperAddress(s32 value) {
     return value + 0xEDCBA988;
 }
+#else
+/* Debug has no anti-tamper check yet: the function is empty and nothing calls it. */
+s32 particle_decodeTamperAddress(void) {
+}
+#endif
 
 /* Spawns a falling emitter, scattered models, a style burst, a sprite emitter and a light at obj. Called by
  * func_150C3994 and effect_removeActorWithLavaBallBurst. It also runs an anti-tamper check (below). */

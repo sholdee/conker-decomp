@@ -15,14 +15,19 @@
  * position) reports anything. Called by actor_updateFloorAndWalls. It first runs an anti-tamper check (below).
  */
 void particle_spawnMoveHitBurst(Actor *actor, f32 prevX, f32 prevZ, u8 owner, s32 list) {
+#if VERSION >= VERSION_US
     s32 pad[3]; // matching: unused locals of the original; the frame is 16 bytes larger than the named ones need
     u32 addr;
     u32 end;
     s32 sum;
+#else
+    s32 pad[2]; // matching: debug's frame is 8 bytes larger than the named locals need (permuter-results/game/Particle/MoveHitBurst/movehitburst/particle_spawnMoveHitBurst)
+#endif
 
     if (actor == NULL) {
         return;
     }
+#if VERSION >= VERSION_US
     /* Anti-tamper check: sums the inverted words of save_checkCodeTamper, up to save_spawnMenuCharacter,
        expects 0x3843095E (EU 0x38424614: the code there calls and reads other addresses); on a mismatch
        it sets gPlayerChannels[0] to 0xFF, so player 1 has no controller.
@@ -40,6 +45,7 @@ void particle_spawnMoveHitBurst(Actor *actor, f32 prevX, f32 prevZ, u8 owner, s3
 #endif
         gPlayerChannels[0] = 0xFF;
     }
+#endif
     if ((zone_isInNeutralZone(2, actor->xpos, actor->ypos, actor->zpos) == 0) &&
         (zone_isInNeutralZone(1, actor->xpos, actor->ypos, actor->zpos) == 0)) {
         f32 rayY = actor->ypos + 80.0f;

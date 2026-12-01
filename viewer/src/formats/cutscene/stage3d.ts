@@ -386,7 +386,7 @@ export class CutsceneStage3D {
             this.particleLayer = new ParticleLayer(t);
             this.scene.add(this.particleLayer.mesh);
             // The seed and gCosTable default to the stage's (the ROM's .data values).
-            this.particles = new CutsceneParticles(this.v, (tick) => this.particleHost(tick), { frameCounts: t.entries.map((e) => e.frameCount) });
+            this.particles = new CutsceneParticles(this.v, (tick) => this.particleHost(tick), { frameCounts: t.entries.map((e) => e.frameCount), animFrameCounts: t.anims.map((e) => e?.frameCount ?? 0) });
           } catch (e) {
             this.problems.push(`particles: ${(e as Error).message}`);
           }
