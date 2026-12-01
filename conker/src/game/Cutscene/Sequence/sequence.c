@@ -442,20 +442,29 @@ void cutscene_resetScene(s32 scene) {
 #endif
 }
 
-/* Load cutscene `cutscene` of map `map` into gCutsceneFiles[scene]; returns the file (0 if missing). */
+/* Load cutscene `cutscene` of map `map` into gCutsceneFiles[scene]; returns the file (0 if missing). Debug tests
+ * and returns the size that rom_loadPathTable writes instead (its caller only tests it against 0). */
 SeqFileEntry *cutscene_loadFile(s32 map, s32 cutscene, s32 scene) {
-    s32 size;
-    u32 unused;
+    s32 count;
+    u32 size;
     SeqFileEntry *file;
 
-    file = rom_loadPathTable(&unused, 0, &size, 3, 6, map, cutscene);
+    file = rom_loadPathTable(&size, 0, &count, 3, 6, map, cutscene);
+#if VERSION == VERSION_DEBUG
+    if (size != 0) {
+#else
     if (file != NULL) {
+#endif
         gCutsceneFiles[scene] = file;
     } else {
         gCutsceneFiles[scene] = NULL;
     }
 
+#if VERSION == VERSION_DEBUG
+    return (SeqFileEntry *)size;
+#else
     return file;
+#endif
 }
 
 /* Flag cutscene `cutscene` of map `map` as played (unless gCutsceneIgnorePlayed is set). */
