@@ -57,8 +57,12 @@ void prop_updatePickup(WorldObject *obj) {
                     actor_computeSize(&movement_obj[i], &height, &width, &depth);
                     obj->object_status = 0x31;
                     playerY = movement_obj[i].ypos;
+#if VERSION >= VERSION_US
                     if (playerY < obj->y + 80.0f && obj->y - 80.0f < playerY + height &&
                         movement_obj[i].energy > 0) {
+#else
+                    if (playerY < obj->y + 80.0f && obj->y - 80.0f < playerY + height) {
+#endif
                         if (actor_addHealth(&movement_obj[i], 1)) {
                             if (obj->moveData.word != 0) {
                                 // seconds to frames: x60, EU x50 (presumably for PAL's 50 Hz)

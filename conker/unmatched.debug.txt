@@ -36,7 +36,6 @@ game/Camera/HeightEasing/heighteasing
 game/Camera/LevelCamSetupBarnOutside/levelcamsetupbarnoutside
 game/Camera/LevelHookBarnInside/levelhookbarninside
 game/Camera/LevelHookBullPaddock/levelhookbullpaddock
-game/Camera/LevelHookCogLand/levelhookcogland
 game/Camera/LevelHookDinoArena/levelhookdinoarena
 game/Camera/LevelHookDogFish/levelhookdogfish
 game/Camera/LevelHookDogFishNurseryPart1/levelhookdogfishnurserypart1
@@ -63,10 +62,8 @@ game/Game/LevelChange/levelchange
 game/Game/LevelInit/levelinit
 game/Game/UpdateStub/updatestub
 game/Level/GroundParticles/groundparticles
-game/Level/LevelSetupBankEntrance/levelsetupbankentrance
 game/Particle/FootDust/footdust
 game/Particle/SmallDebris/smalldebris
-game/Prop/Pickup/pickup
 game/Swarm/SwarmReset/swarmreset
 init/Audio/AdpcmLoad/adpcmload
 libultra/audio/bnkf
@@ -294,7 +291,6 @@ game/Cont/Rumble/rumble:cont_handleRumbleMessage
 game/Cont/Rumble/rumble:cont_spawnRumble
 game/Cutscene/EventEffects/eventeffects:cutscene_spawnDebrisBurst
 game/Cutscene/EventEffects/eventeffects:cutscene_spawnTrackEffect
-game/Cutscene/EventEffects/eventeffects:cutscene_startTimer
 game/Cutscene/SeqEvents/seqevents:cutscene_handleEvent1
 game/Cutscene/SeqEvents/seqevents:cutscene_handleEvent2
 game/Cutscene/SeqEvents/seqevents:cutscene_handleEvent3
@@ -302,7 +298,6 @@ game/Cutscene/Sequence/sequence:cutscene_canSkip
 game/Cutscene/Sequence/sequence:cutscene_finish
 game/Cutscene/Sequence/sequence:cutscene_freeScene
 game/Cutscene/Sequence/sequence:cutscene_isActorBound
-game/Cutscene/Sequence/sequence:cutscene_loadFile
 game/Cutscene/Sequence/sequence:cutscene_loadMicrocodes
 game/Cutscene/Sequence/sequence:cutscene_releasePlayer
 game/Cutscene/Sequence/sequence:cutscene_releaseSubtitle
@@ -593,7 +588,6 @@ game/Hud/PlayerOverlay/playeroverlay:hud_drawRadar
 game/Hud/PlayerOverlay/playeroverlay:hud_loadIconSheet
 game/Hud/PlayerOverlay/playeroverlay:hud_printRaceTime
 game/Level/LevelObjects/levelobjects:level_spawnObjects
-game/Level/LevelSetup18/levelsetup18:level_setupCanyon
 game/Level/LevelSetupBarnInside/levelsetupbarninside:func_debug_1500EA10
 game/Level/LevelSetupDinoArena/levelsetupdinoarena:level_initBounceRecords
 game/Level/LevelSetupFrontEnd/levelsetupfrontend:level_setupFrontEnd
@@ -730,7 +724,6 @@ game/Player/PlayerWarp/playerwarp:player_updateWarp
 game/Player/SpawnPoint/spawnpoint:player_moveToSpawn
 game/Player/StatsInit/statsinit:player_initMatch
 game/Prop/DoorsLifts/doorslifts:prop_grabAndSwingCharacter
-game/Prop/LinkedSpinners/linkedspinners:func_150C7870
 game/Prop/MoverSwing/moverswing:prop_segmentHitsCylinders
 game/Prop/MoverSwing/moverswing:prop_spawnFixedExplosion
 game/Prop/PropUpdates/propupdates:prop_pulseUntilTouched
@@ -783,8 +776,6 @@ game/Script/MusicCmd/musiccmd:script_streamCommand
 game/Script/ObjScript/objscript:script_attachToObject
 game/Script/ObjScript/objscript:script_testProperty
 game/Script/TaskCmd/taskcmd:script_taskCommand
-game/Script/TaskSet/taskset:script_runTasks
-game/Script/TaskSet/taskset:script_updateDiveLock
 game/Script/TaskTable/tasktable:func_debug_1509C2DC
 game/Script/TaskTable/tasktable:script_countTasks
 game/Script/TaskTable/tasktable:script_findTaskIndex

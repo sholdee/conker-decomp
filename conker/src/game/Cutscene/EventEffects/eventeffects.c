@@ -4,12 +4,17 @@
 #include "conker/game.h"
 #include "conker/particle.h"
 #include "libc/string.h"
+#include "version.h"
 
 
 /* Starts a timer effect that expires after `duration` frames of gFrameTicks. */
 EvTimer *cutscene_startTimer(s16 duration, EvTimerOwner *owner, u8 keepOwnerLink, f32 *arg3, f32 *arg4, u8 fxOwner,
                        s32 fxList) {
+#if VERSION >= VERSION_US
     EvTimer *timer = effect_newObject(0x26, fxList, sizeof(EvTimer), 1, fxOwner, 1);
+#else
+    EvTimer *timer = effect_newObject(0x26, fxList, sizeof(EvTimer), 1, fxOwner);
+#endif
 
     if (timer == NULL) {
         return NULL;

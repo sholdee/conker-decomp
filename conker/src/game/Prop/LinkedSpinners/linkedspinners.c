@@ -28,9 +28,9 @@ static s32 D_800887F0 = 0; /* not referenced */
 static s32 gInMusicZone = 0; /* set while the camera is inside the zone of prop_levelUpdateMusicAndDebris */
 
 /* Runs prop_updatePush with sound 0x353 (or 0x43 at a lower pitch once object 0's flag bit 2 is set), unless
- * bit 3 of byte 0xA of the 27-byte flag record at gTaskDoneBits is set. */
+ * task 0x53 is done. */
 void func_150C7870(WorldObject *obj) {
-    if (!(gTaskDoneBits[0xA] & 8)) {
+    if (!TASK_IS_DONE(TASK_53)) {
         if (!(db_Object_array[0].task_flag & TASK_FLAG_LOCKED)) {
             prop_updatePush(obj, 1, 0x353, 1000.0f);
         } else {
