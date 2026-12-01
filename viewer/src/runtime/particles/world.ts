@@ -1,0 +1,200 @@
+// The particle playback's object system: the effect object lists, the frame update in the game's order, and the
+// constructors the spawn functions use. Pure: the state is the world's own, and clone() copies it for the
+// playback's snapshots. docs/formats/runtime.md, "Particles".
+//
+// src: src/game/Effects/ObjectList/objectlist.c (gObjectLists, effect_linkObject, effect_newObject,
+//      effect_updateObjects, effect_destroyObject)
+// src: src/game/Effects/TimedEffect/timedeffect.c (effect_newTimedEffect, effect_updateTimedEffect)
+// src: src/game/Particle/SpriteParticle/spriteparticle.c (particle_newSpriteParticleWithFloor, particle_updateSpriteParticle)
+
+import { GameRandom, randomFloat } from '../random.ts';
+import type { DustData, DustEmitterData, EffectObject, ParticleHost, SpriteParticle, TimedEffect, UnportedSpawn, Vec3 } from './objects.ts';
+import { spriteParticleType, stepSpriteDesc, type ParticleDesc } from './sprite.ts';
+import { landDust, pulseDust, updateDustEmitter } from './dust.ts';
+
+/** OBJ_TYPE_COUNT in US and EU: effect_updateObjects walks types 0 to 100. */
+export const OBJECT_TYPES = 101;
+
+/** gTimedEffectTickFuncs indices the playback ports (timedeffect.c). */
+export const TICK = { DUST_EMITTER: 0x1d } as const;
+/** gSpriteUpdateFuncs indices the playback ports (spriteparticle.c). */
+export const SPRITE_UPDATE = { PULSE_DUST: 0xd, LAND_DUST: 0xe, DUST_PARTICLE: 0xf } as const;
+
+export interface WorldOptions {
+  /** The 64-bit gRandomState to start from (the .data initial value, GameTables.seed). */
+  seed?: bigint;
+  /** gCosTable (GameTables.cosTable), for math_cosBinAngleMasked; Math.cos without it. */
+  cosTable?: number[];
+  /** gEffectTextures[i].frameCount, for the sprite animations; 1 without it. */
+  frameCounts?: number[];
+}
+
+export class ParticleWorld {
+  /** gObjectLists[list][type], each from its head (index 0). */
+  lists: EffectObject[][][];
+  rng: GameRandom;
+  /** gFrameTicks and gFrameDelta of the frame being run. */
+  ticks = 2;
+  delta = 1;
+  host: ParticleHost;
+  readonly cosTable?: number[];
+  readonly frameCounts?: number[];
+  /** Spawn calls of functions not ported yet, by function. */
+  unported = new Map<string, number>();
+  private serial = 0;
+
+  constructor(host: ParticleHost, o: WorldOptions = {}) {
+    this.host = host;
+    this.rng = new GameRandom(o.seed ?? 1n);
+    this.cosTable = o.cosTable;
+    this.frameCounts = o.frameCounts;
+    this.lists = [0, 1].map(() => Array.from({ length: OBJECT_TYPES }, () => [] as EffectObject[]));
+  }
+
+  /** A copy of the whole state (objects, random state, counters) on the same host. */
+  clone(): ParticleWorld {
+    const w = new ParticleWorld(this.host, { seed: this.rng.state, cosTable: this.cosTable, frameCounts: this.frameCounts });
+    w.lists = structuredClone(this.lists);
+    w.ticks = this.ticks;
+    w.delta = this.delta;
+    w.unported = new Map(this.unported);
+    w.serial = this.serial;
+    return w;
+  }
+
+  // ---- the random generator and the tables ---------------------------------------------------------------
+
+  /** math_random: the new low 32 bits, unsigned. */
+  random(): number {
+    return this.rng.next();
+  }
+  /** math_randomFloat. */
+  randomFloat(): number {
+    return randomFloat(this.rng);
+  }
+  /** math_cosBinAngleMasked (mathutil.c): gCosTable by the angle's quadrant. */
+  cosBin(angle: number): number {
+    const a = angle & 0xff;
+    const index = a & 0x40 ? 0x40 - (a & 0x3f) : a & 0x3f;
+    const c = this.cosTable ? this.cosTable[index] : Math.fround(Math.cos((index * Math.PI) / 128));
+    const q = a & 0xc0;
+    return q === 0 || q === 0xc0 ? c : -c;
+  }
+
+  // ---- objects ------------------------------------------------------------------------------------------------
+
+  /** effect_newObject + effect_linkObject: the object goes to the head of gObjectLists[list][type]. */
+  link<T extends EffectObject>(o: T): T {
+    o.serial = this.serial++;
+    this.lists[o.list][o.type].unshift(o);
+    return o;
+  }
+
+  /** effect_destroyObject. */
+  destroy(o: EffectObject): void {
+    o.dead = true;
+  }
+
+  /** effect_newTimedEffect (timedeffect.c): type 95 with flag 2, else 35. */
+  newTimedEffect(timer: number, tickCallback: number, flags: number, callbackSet: number, data: DustEmitterData, owner: number, list: number): TimedEffect {
+    return this.link<TimedEffect>({
+      kind: 'timed',
+      type: flags & 2 ? 95 : 35,
+      list,
+      owner,
+      dead: false,
+      serial: 0,
+      state: timer,
+      flags,
+      tickCallback,
+      expireCallback: -1,
+      callbackSet,
+      data,
+    });
+  }
+
+  /** particle_newSpriteParticleWithFloor without a floor (particle_newOwnedSpriteParticle). */
+  newSpriteParticle(desc: ParticleDesc, kind: number, data: DustData | null, owner: number, list: number): SpriteParticle {
+    return this.link<SpriteParticle>({ kind: 'sprite', type: spriteParticleType(kind), list, owner, dead: false, serial: 0, desc, data });
+  }
+
+  /** Counts a spawn call of a function that is not ported. */
+  notPorted(fn: string): void {
+    this.unported.set(fn, (this.unported.get(fn) ?? 0) + 1);
+  }
+
+  unportedSpawns(): UnportedSpawn[] {
+    return [...this.unported].map(([fn, count]) => ({ fn, count }));
+  }
+
+  /** Every live object, in list order (list 0 then 1, types ascending, each from its head). */
+  *objects(): Generator<EffectObject> {
+    for (const l of this.lists) for (const t of l) for (const o of t) if (!o.dead) yield o;
+  }
+
+  // ---- the frame ----------------------------------------------------------------------------------------------
+
+  /**
+   * effect_updateObjects for one frame of `ticks` retraces (gFrameDelta = ticks * 0.5): list 0 then list 1, types 0 to
+   * 100, each list from its head with the next object saved before the call. An object linked at the head of a list
+   * that is being walked waits for the next frame; one linked into a type that comes later is updated this frame.
+   */
+  step(ticks = 2): void {
+    this.ticks = ticks;
+    this.delta = Math.fround(ticks * 0.5);
+    for (let list = 0; list < 2; list++)
+      for (let type = 0; type < OBJECT_TYPES; type++) {
+        const walk = this.lists[list][type];
+        if (!walk.length) continue;
+        for (const o of walk.slice()) if (!o.dead) this.update(o);
+        this.lists[list][type] = this.lists[list][type].filter((o) => !o.dead);
+      }
+  }
+
+  private update(o: EffectObject): void {
+    if (o.kind === 'timed') this.updateTimedEffect(o);
+    else this.updateSpriteParticle(o);
+  }
+
+  /** effect_updateTimedEffect. */
+  private updateTimedEffect(o: TimedEffect): void {
+    if (o.flags & 1) o.state = (o.state - this.ticks) | 0;
+    if (o.tickCallback !== -1) this.tick(o);
+    if (o.state < 0) this.destroy(o);
+  }
+
+  private tick(o: TimedEffect): void {
+    switch (o.tickCallback) {
+      case TICK.DUST_EMITTER:
+        return updateDustEmitter(this, o);
+      default:
+        this.notPorted(`gTimedEffectTickFuncs[${o.tickCallback}]`);
+    }
+  }
+
+  /** particle_updateSpriteParticle (types 0x2B, 0x52, 0x47). */
+  private updateSpriteParticle(p: SpriteParticle): void {
+    const prev: Vec3 = [0, 0, 0];
+    let dead = stepSpriteDesc(p.desc, this.ticks, this.delta, this.frameCounts?.[p.desc.texture] ?? 1, prev);
+    if (p.desc.updateFunc !== -1 && !dead && !this.spriteUpdate(p, prev)) dead = true;
+    // gSpriteDeathFuncs[0] (particle_releasePoolSlot) frees a pool slot that no ported particle takes.
+    if (dead) this.destroy(p);
+  }
+
+  /** gSpriteUpdateFuncs[updateFunc]: false when the particle dies. */
+  private spriteUpdate(p: SpriteParticle, prev: Vec3): boolean {
+    switch (p.desc.updateFunc) {
+      case SPRITE_UPDATE.PULSE_DUST:
+        return pulseDust(this, p);
+      case SPRITE_UPDATE.LAND_DUST:
+        return landDust(this, p);
+      case SPRITE_UPDATE.DUST_PARTICLE:
+        // particle_updateDustParticle: pulse, then land
+        return pulseDust(this, p) && landDust(this, p);
+      default:
+        this.notPorted(`gSpriteUpdateFuncs[${p.desc.updateFunc}]`);
+        void prev;
+        return true;
+    }
+  }
+}
