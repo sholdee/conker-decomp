@@ -308,7 +308,11 @@ builds byte-identically from the first day:
   the old file is gone and the new one exists. A `c` entry may turn `hasm` only where the US yaml does
   too. One exception: the bytes of a function that the base lists (`OBJECT:FUNCTION`) may become a hasm entry
   of the version's own file `<path>_<v>` (with its proof; see "Hand-written assembly"), since that code was
-  the ROM's asm. Shared C that the base does not list never becomes hasm this way. Each code segment keeps its code bytes, and a version's list and yaml cannot be deleted. The
+  the ROM's asm. Shared C that the base does not list never becomes hasm this way. If that file takes the
+  start of a C object, the object's first function starts at the file's end in the change (the debug entry stub
+  `entrypoint_debug.s` takes 0x10001000..0x10001050 of bootmain, so `boot_entry` starts at 0x10001050): the
+  checks read the base's start of that function at the file's end, when the change's `symbol_addrs.<v>.txt`
+  puts it there and the base has no other function start in front of it (`split_moves` in `tools/listcheck.py`). Each code segment keeps its code bytes, and a version's list and yaml cannot be deleted. The
   check reads the yaml line by line, so the segment lists keep the exact entry and key forms they have
   now, each key once; any other line fails it. If an object really has to go back to that ROM's asm, ask the
   maintainer first: the check has no limit file to raise. `tools/accounting.py --version` also fails
