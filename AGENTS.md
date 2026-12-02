@@ -408,7 +408,7 @@ times in the game's IDO-compiled C (an opcode-2 `j`, `cvt.w.s` with no `ctc1`, a
 object boundary and the others in its table). A new rule needs the same 0-occurrence check. Patterns that do
 appear in compiled C are not proof: `ra` saved above the frame, a second sp allocation,
 `addiu r,zero,0`. `tools/accounting.py` checks every function: rules computed from the instructions,
-plus `tools/hasm_proofs.tsv` for rules a, c and the search tier.
+plus `tools/hasm_proofs.tsv` for rules a, c, p (debug) and the search tier.
 Layout notes:
 - The init and game code segments use `subalign: 4`: hasm splits put object boundaries on 4-byte addresses.
 - ASFLAGS has `-no-pad-sections`.

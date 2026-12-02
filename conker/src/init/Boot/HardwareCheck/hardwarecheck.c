@@ -5,8 +5,9 @@
  * func_100038E0, and boot_runGame calls the function after it, which compares the id at 0xBC000000 with a list
  * of ids and returns nonzero when none fits; the game then stops in a loop. That function starts on an address
  * that is not 16-aligned, so it is part of this file. In the US build it only returns 0 (func_1000390C), and
- * nothing calls either function. The debug ROM's copy stays listed in conker/unmatched.debug.txt: its code is
- * patched (the first id test's `lh` is a `nop` and the ids are loaded as constants), and no C compiles to it.
+ * nothing calls either function. The debug ROM's copy is hand-written asm, init/Boot/HardwareCheck/hardwarecheck_debug.s:
+ * its code is patched (the first id test's `lh` is a `nop` and the ids are loaded as constants), and no C compiles
+ * to it.
  */
 
 /* This file's .bss, defined before the headers: IDO lays out .bss in the order it first sees each name. */
@@ -14,6 +15,7 @@ static u32 D_80038070;
 static u16 D_80038074;
 
 #include "conker/boot.h"
+#include "version.h"
 
 
 // matching: permuter result (was best 140): forcing v addressable (p = &v; return *p) keeps v
@@ -30,6 +32,8 @@ s32 func_100038E0(void) {
     return *p;
 }
 
+#if VERSION != VERSION_DEBUG /* debug: the binary-patched copy in hardwarecheck_debug.s */
 s32 func_1000390C(void) {
     return 0;
 }
+#endif

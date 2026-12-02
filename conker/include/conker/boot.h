@@ -80,7 +80,7 @@ void func_debug_1501C2D0(s32 keepViews, s32 arg1);
 void boot_initPaging(s32 pageCount);
 #if VERSION == VERSION_DEBUG
 void boot_allocPagePool(void); // debug: init/Boot/Paging/pagesetup_debug.s
-extern u8 D_debug_80098AF8; // debug: in init/Boot/Paging/pagesetup's .bss; debugger_run widens its framebuffer to 456 pixels unless it is 1
+extern u8 D_debug_80098AF8; // debug: in debug_1501C2D0's .bss; debugger_run widens its framebuffer to 456 pixels unless it is 1
 #endif
 extern s32 gPageFreeBitmap;
 extern s32 gPagePool;

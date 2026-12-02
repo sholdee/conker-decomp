@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 // SoundRecordCallback (structs.h) is called each update for a record with flag 0x10, with the values
 // sound_updateRecords is about to apply. Each callback gives callback_param1/2 its own meaning.
@@ -40,6 +41,10 @@ typedef struct {
  * This file's .bss. It is defined before the subsystem headers: IDO places a variable that an
  * extern declared earlier (conker/sound.h) after the others.
  */
+#if VERSION == VERSION_DEBUG /* debug has these two first */
+static s32 gDynamicSoundCount;            /* records in use in dynamicSounds */
+static SoundSlot gVoiceSlots[32];  /* sound_resetVoices clears all 32; a handle's low 4 bits pick one of the first 16 */
+#endif
 static SoundQueueEntry gSoundStopQueue[16];
 static s32 gSoundStopQueueCount;
 static s32 gSoundVolume;            /* music volume; its low half is what audio_setSoundGroupVolume takes */
@@ -52,8 +57,10 @@ s8 gSoundFxMixBoost;
 u8 D_80041FD9;
 s32 gSoundTargetVolume;
 SoundRecord dynamicSounds[32];
+#if VERSION != VERSION_DEBUG
 static SoundSlot gVoiceSlots[32];  /* sound_resetVoices clears all 32; a handle's low 4 bits pick one of the first 16 */
 static s32 gDynamicSoundCount;            /* records in use in dynamicSounds */
+#endif
 
 #include "conker/actor.h"
 #include "conker/audio.h"
@@ -63,7 +70,6 @@ static s32 gDynamicSoundCount;            /* records in use in dynamicSounds */
 #include "conker/heap.h"
 #include "conker/sound.h"
 #include "conker/view.h"
-#include "version.h"
 
 // The variants of each effect (sound_pickEffectVariant), indexed [effect][variant].
 static const SoundVariant gEffectSoundVariants[20][5] = {
