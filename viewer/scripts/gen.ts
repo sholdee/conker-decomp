@@ -3,14 +3,20 @@
 //   scriptops.ts    the script opcode names (the opcode enums of conker/include/conker/script.h)
 //   rendermodes.ts  the render mode tables of src/game/View/Views/views.c (bound to segment 8)
 //   symbols.us.ts   .data addresses from the US linker map (conker/build/conker.us.map; run `make` first)
-//   map.us.ts       the US symbol table for the code views (linker map + symbol_addrs.us.txt)
-//   syms.other.ts   names and addresses from symbol_addrs.<v>.txt for the versions without a map
+//   map.us.ts       the US symbol table for the code views (linker map + symbol_addrs.us.txt); only --map-refresh
+//                   writes it, from a build of master, and no pull request commits it (CONTRIBUTING.md)
+//   syms.other.ts   names and addresses from symbol_addrs.<v>.txt for the versions without a map; not committed
+//                   (.gitignore): every run writes it, and so do the npm scripts and CI before they need it
 //   levelscroll.ts  the texture scrolls of the level setup routines (speeds from the C, texture words by address)
 //   lighttables.ts  the light callbacks and light effect tables (levellights.c, light.c) and the lab lights
 //   particles.ts    the particle tables: combiner and render modes, effect kind tables, dust emitter presets, blood spray points, particle models
-// Usage: npm run gen
-//        node scripts/gen.ts --check   writes nothing; exits 1 when a committed file differs from what the C gives.
-//                                      Without a linker map it checks the files that need none (CI does this).
+// Usage: npm run gen                    writes every file but map.us.ts (the MAP_FILES only with a US build)
+//        node scripts/gen.ts --check    writes nothing; exits 1 when a committed file differs from what the C gives.
+//                                       Without a linker map it checks the files that need none (CI does this).
+//                                       It checks neither map.us.ts nor syms.other.ts.
+//        node scripts/gen.ts --uncommitted   writes only the files that are not committed (syms.other.ts)
+//        node scripts/gen.ts --map-refresh   writes every file, map.us.ts too; needs the US linker map. Run it on a
+//                                       build of master, and commit map.us.ts in a pull request of its own.
 
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -201,6 +207,23 @@ export function locateDef(name: string): string {
 
 /** The files of src/gen that need the US linker map. */
 export const MAP_FILES = ['symbols.us.ts', 'map.us.ts', 'levelscroll.ts'] as const;
+/** The files of src/gen that are not committed (.gitignore): every run that writes writes them; --check leaves them out. */
+export const UNCOMMITTED = ['syms.other.ts'] as const;
+/**
+ * The files of src/gen that only --map-refresh writes. map.us.ts changes with every line of US C that moves, so
+ * pull requests that each committed it conflicted; it is refreshed from a build of master in a pull request of its own.
+ */
+export const REFRESH_FILES = ['map.us.ts'] as const;
+
+/** The files of src/gen that are not committed, made from the decomp's files (they need no linker map). */
+export function generateUncommitted(read: SourceReader = readFromDisk): Record<string, string> {
+  setSources(read);
+  try {
+    return { 'syms.other.ts': genOtherSyms() };
+  } finally {
+    setSources(readFromDisk);
+  }
+}
 
 export interface GenOptions {
   /** Reads the decomp's files (default: from conker/). */
@@ -240,18 +263,29 @@ function setSources(read: SourceReader) {
 
 function main() {
   const check = process.argv.includes('--check');
+  if (process.argv.includes('--uncommitted')) {
+    for (const [name, text] of Object.entries(generateUncommitted())) writeFileSync(resolve(out, name), text);
+    return;
+  }
+  const refresh = process.argv.includes('--map-refresh');
   const mapPath = process.env.CONKER_MAP ?? resolve(inner, 'build/conker.us.map');
   let map: string | undefined;
   if (existsSync(mapPath)) {
     map = readFileSync(mapPath, 'utf8');
     checkMapFresh(mapPath, map);
+  } else if (refresh) {
+    console.error(`no ${mapPath}: --map-refresh needs the US linker map (build master first)`);
+    process.exitCode = 1;
+    return;
   } else console.warn(`no ${mapPath}; ${check ? 'did not check' : 'kept the existing'} ${MAP_FILES.join(', ')}`);
   const files = generate({ map });
+  if (!refresh) for (const name of REFRESH_FILES) delete files[name];
   if (!check) {
     for (const [name, text] of Object.entries(files)) writeFileSync(resolve(out, name), text);
-    console.log('generated', out);
+    console.log('generated', out, refresh ? '(map.us.ts too)' : '(not map.us.ts: --map-refresh writes it)');
     return;
   }
+  for (const name of UNCOMMITTED) delete files[name];
   let stale = 0;
   for (const [name, text] of Object.entries(files)) {
     const path = resolve(out, name);

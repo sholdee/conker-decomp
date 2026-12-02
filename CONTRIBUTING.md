@@ -387,3 +387,10 @@ ROM, and it commits only a matching result. Use `tools/mvfile.py` to move files 
 - Say in the description what changed and how you checked it.
 - Commits must not include build output (`assets/`, `rzip/`, `build/`, `conker/asm/`,
   `conker/build/`).
+- Generated files that change with almost every change are not part of a pull request, so that pull requests
+  do not conflict in them. `viewer/src/gen/syms.other.ts` is not committed: the viewer's npm scripts and its CI
+  write it (`node scripts/gen.ts --uncommitted`). `viewer/src/gen/map.us.ts` (the US symbol table of the code
+  views) is committed, but no pull request changes it: it is refreshed from a clean US build of master, in a pull
+  request that changes nothing else, with `node scripts/gen.ts --map-refresh` in `viewer/`. Between refreshes its
+  addresses and lines can lag master. The land tools (`cw.py`, `mw.py`, `rename.py`, `mvfile.py`) and
+  `npm run gen` leave it as it is.

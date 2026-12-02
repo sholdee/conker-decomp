@@ -5,3 +5,4 @@ dist/
 *.n64
 *.rom
 src/wasm/*.wasm
+src/gen/syms.other.ts
