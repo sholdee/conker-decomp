@@ -61,7 +61,7 @@ void actor_updatePlayerStates(void) {
                 continue;
             }
             if (i <= gScreenLayout) {
-#if VERSION != VERSION_DEBUG
+#if VERSION >= VERSION_US
                 if (gIsMultiplayer != 0 && (gTakeoverPlayers & (1 << i))) {
                     player->mv->death_State = 2;
                     player->mv->deathTimer = 60;
@@ -103,9 +103,7 @@ void actor_updatePlayerStates(void) {
 #if VERSION >= VERSION_US
                 actor_getTrackPoint(player, &x, &y, &z);
 #else
-                /* No actor_getTrackPoint before US: the same code is written here. The type tests read
-                 * movement_obj[i] (player->type there differs by one scheduling step: the stores to in kill
-                 * a load through player, not one from the array). */
+                /* No actor_getTrackPoint before US: the same code is written here. */
                 if (player->ob_matrix_ptr != NULL) {
                     MtxF *bone;
                     Vec3f in;
@@ -115,9 +113,9 @@ void actor_updatePlayerStates(void) {
                     in.y = player->scale_y * 30.0f;
                     in.z = 0.0f;
                     bone = player->ob_matrix_ptr;
-                    if (movement_obj[i].type == ACTOR_TYPE_PLAYER) {
+                    if (player->type == ACTOR_TYPE_PLAYER) {
                         bone += 12;
-                    } else if (movement_obj[i].type == ACTOR_TYPE_TANK) {
+                    } else if (player->type == ACTOR_TYPE_TANK) {
                         bone += 3;
                     }
                     math_transformOffset(&in, &out, bone);
