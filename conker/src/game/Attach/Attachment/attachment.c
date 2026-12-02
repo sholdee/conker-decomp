@@ -1823,10 +1823,10 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
             case 0x232:
                 animId = 0x61;
                 break;
-#if VERSION == VERSION_DEBUG
-            case 0x21F: // debug has this state one lower (its jump table entry)
-#else
+#if VERSION >= VERSION_US
             case 0x220:
+#else
+            case 0x21F: // debug has this state one lower (its jump table entry)
 #endif
                 animId = 0x60;
                 break;

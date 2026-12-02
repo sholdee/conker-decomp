@@ -154,14 +154,16 @@ describe('scripts/gen.ts', () => {
 
     it('writes ATTACH_MODEL_ names as US bank 09 ids in every version (the viewer gives the hook US ids)', () => {
       expect(fn(sharedTs, 'heldPropChoiceUs')).toContain('if (att.model == 0x9B /* ATTACH_MODEL_09B */) {');
-      // the tree, with its case that only US and EU have: debug and ECTS differ by that case only
+      // the tree, with its case that only US and EU have: debug and ECTS differ by that case and by one case value
+      // (state 0x21F where US has 0x220)
       const both = base['heldprop.ts'];
       expect(uses(both)).toEqual({ us: 'heldPropChoiceUs', eu: 'heldPropChoiceUs', debug: 'heldPropChoiceDebug', ects: 'heldPropChoiceDebug' });
       expect(fn(both, 'heldPropChoiceUs')).toContain('if (att.model == 0x9B /* ATTACH_MODEL_09B */) {');
       expect(fn(both, 'heldPropChoiceDebug')).toContain('if (att.model == 0x9B /* ATTACH_MODEL_09B */) {');
       const lines = (t: string) => t.split('\n').slice(1);
       const us = lines(fn(both, 'heldPropChoiceUs')!);
-      expect(us.filter((l) => !lines(fn(both, 'heldPropChoiceDebug')!).includes(l) || l.includes('case 0x358:'))).toEqual(us.filter((l) => l.includes('case 0x358:')));
+      expect(us.filter((l) => !lines(fn(both, 'heldPropChoiceDebug')!).includes(l) || l.includes('case 0x358:'))).toEqual(us.filter((l) => l.includes('case 0x358:') || l.includes('case 0x220:')));
+      expect(lines(fn(both, 'heldPropChoiceDebug')!).filter((l) => !us.includes(l))).toEqual([expect.stringContaining('case 0x21F:')]);
       expect(us.length - lines(fn(both, 'heldPropChoiceDebug')!).length).toBe(1);
     });
   });
