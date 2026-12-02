@@ -212,6 +212,22 @@ a person finds a form that the stage missed, add it as a rule (tools/idiom/READM
 - **Local widths:** widening an m2c `u8` temporary to `s32` can fix allocation; when only byte
   stack offsets differ, reorder named locals or change their widths. Declaring a loop
   pointer inside the loop body opens a -g3 scope that keeps stores before the increments.
+- **Every later `t` register is one higher (or lower) than the ROM's.** The code generator takes a temporary
+  register for a value even when it emits no instruction for it. Two cases from the debug closeout:
+  `if (!p)` takes one more temporary than `if (p == NULL)` (event_fireTankGun), and `x = f() & 0xFF;` into a
+  `u8` local takes a temporary for the mask although the byte store needs no `andi`
+  (event_resolveSoundCommand). When a residue is only a shift of the `t` numbers from one point on, look at
+  the statement at that point for one of these forms.
+- **A reload that the ROM keeps first in a block.** After a call, the ROM reloads a variable from the stack as
+  the first instruction of an `if` body, and the C puts another instruction before it. Declare the body's own
+  locals in that body (`if (useBullet) { IgnoreList ignore; ... }`). The block start is a barrier for as1,
+  and the block's locals also get lower stack slots than the function's locals, in the order of the blocks.
+  A bare block around the last part of a function does the same (event_fireTankGun, blood_spawnZombieGore).
+- **`s` registers in another order in a loop over a mask table.** The form of the skip test decides the
+  order. `if (masks[i] & mask) { ... }` and `if (!(masks[i] & mask)) { continue; }` give the same
+  instructions with the owner, the list and the mask pointer in other `s` registers. Debug's gore functions
+  use the if-block in the first loop and `continue` in the second (blood_spawnDefaultGore,
+  blood_spawnZombieGore). Try both forms for each loop before the permuter.
 
 IDO idioms: `tools/ido_cookbook.md` (read it), `tools/ido_reference.md`
 (large, grep it for a specific symptom). Matched C in other `src/*.c` files is a good style
