@@ -4752,6 +4752,11 @@ void actor_remove(Actor *actor, s32 mode) {
     if (actor->blobShadow != NULL) {
         effect_destroyObject(actor->blobShadow);
     }
+#if VERSION == VERSION_DEBUG
+    if (actor->mv != NULL) {
+        heap_free((void *)(s32)actor->mv); // matching: cast round trip (fake): IDO loads mv into v0 and copies it to a0 as the ROM does; the plain call loads it straight into a0
+    }
+#endif
     if (actor->gfxLights[0] != 0) {
         s32 i;
         for (i = 0; i <= gScreenLayout; i = (u8)(i + 1)) {
@@ -4771,13 +4776,17 @@ void actor_remove(Actor *actor, s32 mode) {
     if ((actor->mv != NULL) && (actor->mv->boneChain != NULL)) {
         heap_free(actor->mv->boneChain);
     }
+#if VERSION >= VERSION_US
     sound_stopActorSounds(actor);
+#endif
     attach_removeAll(actor);
     actor_releaseCarried(actor);
     trail_removeActorAfterimages(actor);
+#if VERSION >= VERSION_US
     if (actor->mv != NULL) {
         heap_free((void *)(s32)actor->mv); // matching: passing actor->mv directly mismatches
     }
+#endif
     actor_clearSlot(actor);
 }
 

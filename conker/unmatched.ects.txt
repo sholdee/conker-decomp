@@ -173,6 +173,7 @@ game/Level/LevelSetupHarbour/levelsetupharbour
 game/Level/LevelSetupLab/levelsetuplab
 game/Level/LevelSetupReset/levelsetupreset
 game/Level/LevelSetupThroneRoom/levelsetupthroneroom
+game/Level/LevelSetupTraining/levelsetuptraining
 game/Level/LevelSetupW3HauntedHouse/levelsetupw3hauntedhouse
 game/Level/PipeBurstSetup/pipeburstsetup
 game/Level/SpawnTable/spawntable
@@ -202,11 +203,12 @@ game/Script/TaskCmd/taskcmd
 game/Sprite/LevelSprites/levelsprites
 game/Sprite/TexQuad/texquad
 game/Text/FontDraw/fontdraw
+game/Text/MsgRing/msgring
 game/Text/TextBoxCreate/textboxcreate
 game/Text/TextInit/textinit
 game/Text/TextQueue/textqueue
 game/Texture/TextureLoad/textureload
-game/Texture/TextureUse/textureuse
+game/Texture/TextureTint/texturetint
 game/Weapon/ForwardShot/forwardshot
 game/Weapon/GunShot/gunshot
 init/Audio/AdpcmLoad/adpcmload

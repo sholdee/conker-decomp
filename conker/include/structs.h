@@ -291,7 +291,7 @@ typedef struct LevelSettingsAsset {
     /* 0x08 */ u16 *idList;  // gLevelTaskIds, LevelHeader.taskCount entries
 } LevelSettingsAsset;
 
-/* A ring buffer of length-prefixed messages (game/Text/TextQueue/textqueue.c: text_ringInit / text_ringPush / text_ringPop). */
+/* A ring buffer of length-prefixed messages (game/Text/MsgRing/msgring.c: text_ringInit / text_ringPush / text_ringPop). */
 typedef struct MsgRing {
     /* 0x0 */ u8 *buffer;
     /* 0x4 */ s32 capacity;

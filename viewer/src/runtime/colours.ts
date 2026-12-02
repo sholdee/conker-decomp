@@ -19,7 +19,7 @@ export const NO_TINT: Tint = { prim: [0, 0, 0], env: [0, 0, 0] };
  * (Camera.SpecialFlags bit 0, src/game/Camera/camera_camera.c); otherwise the colours stay 0, because
  * env_drawSky clears them every frame (src/game/Env/Sky/sky.c).
  * src: src/game/Level/LevelTints/leveltints.c:level_initTintWaves (phases 0, levels at their targets)
- * src: src/game/Texture/TextureLoad/textureload.c:texture_updateTint (one wave step per frame)
+ * src: src/game/Texture/TextureTint/texturetint.c:texture_updateTint (one wave step per frame)
  */
 export function levelTint(t: Pick<GameTables, 'tint' | 'cosTable'>, preset: number, frame: number, underwater: boolean): Tint | undefined {
   if (!underwater) return NO_TINT;
@@ -68,7 +68,7 @@ export function actorColours(tint: Tint, alpha: number, fogAlpha: number, levelF
 /**
  * World objects: texture_setTintColors(gfx, 255, alpha). The fog colour is not set by the object
  * draw code; the world display list's state stands (fog alpha 255 here: no fade).
- * src: src/game/Gfx/WorldObject/worldobject.c:gfx_drawObject, textureload.c:texture_setTintColors
+ * src: src/game/Gfx/WorldObject/worldobject.c:gfx_drawObject, texturetint.c:texture_setTintColors
  */
 export function worldObjectColours(tint: Tint, alpha: number): DrawColours {
   return {

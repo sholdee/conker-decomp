@@ -917,8 +917,8 @@ s32 func_1508C194(s32 player) {
 }
 
 /* Line-of-sight test between players a and b; sets their visibility bits in sightBits. */
-#if VERSION >= VERSION_US
 void mp_checkLineOfSight(s32 a, s32 b) {
+#if VERSION >= VERSION_US
     s32 blocked;
     s32 seen;
     Actor *from;
@@ -993,7 +993,6 @@ void mp_checkLineOfSight(s32 a, s32 b) {
         }
     }
 #else
-void mp_checkLineOfSight(s32 a, s32 b) {
     s32 blocked;
     s32 seen;
     Actor *from;
