@@ -100,7 +100,11 @@ Rope *rope_create(void *spawn, s32 extraSize) {
     s32 texS2;
     s32 texS3;
 
-    rope = effect_newObject((level == LEVEL_W1_POO_CABIN) ? 0x4E : 0x2F, 0, extraSize + 0x58, 1, 0xFF, 1);
+#if VERSION >= VERSION_US
+    rope = effect_newObject((level == LEVEL_W1_POO_CABIN) ? OBJ_TYPE_4E : OBJ_TYPE_2F, 0, extraSize + 0x58, 1, 0xFF, 1);
+#else
+    rope = effect_newObject(OBJ_TYPE_2F, 0, extraSize + 0x58, 1, 0xFF);
+#endif
     if (rope == NULL) {
         return NULL;
     }
@@ -132,13 +136,13 @@ Rope *rope_create(void *spawn, s32 extraSize) {
         rope->textureId = 0x36;
         shift = 5;
     }
-    r = 0xFF;
-    g = 0xFF;
     if (level == LEVEL_W5_BANK_ENTRANCE) {
         r = 0x58;
         g = 0x4B;
         b = 0x2C;
     } else {
+        r = 0xFF;
+        g = 0xFF;
         b = 0xFF;
     }
     tex = &gEffectTextures[rope->textureId];

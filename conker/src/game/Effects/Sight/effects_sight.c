@@ -527,19 +527,20 @@ void sight_drawLens(SightLensObject *obj, u16 *framebuffer) {
     s32 pad; // matching: unused stack slot
     s32 lensPos[2][2];
 
+#if VERSION >= VERSION_US
     if (gPaused != 0 || gPauseRequested != 0) {
         return;
     }
     if (gPauseCooldown != 0) {
         return;
     }
-    row = 0;
+#endif
     view = obj->lens.view;
     {
         SightLens *lens = &obj->lens;
-        screenOffset = obj->lens.left + obj->lens.topOffset;
-        lensOffset = 0;
-        do {
+        // matching: the three inits on the loop's first line (-g3 line numbers) schedule row's init as the
+        // debug ROM does; permuter 60 -> 0 with a join, see permuter-results/.../sight_drawLens
+        row = 0; screenOffset = obj->lens.left + obj->lens.topOffset; lensOffset = 0; do {
             // matching: byte-pointer form gives IDO's operand order for the address add
             memcpy(lens->pixels + lensOffset, (u8 *)framebuffer + screenOffset * 2, 24 * sizeof(u16));
             row++;
