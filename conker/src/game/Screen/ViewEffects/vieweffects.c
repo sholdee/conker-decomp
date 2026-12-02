@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /* Per-view screen effects: a colour fade, a colour flash, a global tint, an iris wipe and the
  * cutscene letterbox. Per-view arrays are indexed by view (0..gScreenLayout). */
@@ -11,6 +12,7 @@ typedef struct {
 } FadeColor;
 
 /* This unit's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). */
+#if VERSION != VERSION_DEBUG
 u8 gIrisWobbleFrames[4];         // iris: wobble frames left
 u8 gIrisWobbleAngles[4];         // iris: wobble angle
 u8 gIrisOverlayFrames[4];         // iris: overlay animation frame
@@ -22,6 +24,7 @@ u8 gTintAlpha;            // tint: alpha
 u8 gTintPulses;            // tint: nonzero: alpha pulses
 FadeColor gFlashColors[4];  // flash: colour
 u8 gFlashAlphas[4];         // flash: alpha
+#endif
 FadeColor gFadeColors[4];  // fade: colour
 s8 gFadeDirections[4];         // fade: direction (nonzero: fading to the colour)
 s32 gFadeElapsed[4];        // fade: elapsed frames
@@ -41,6 +44,20 @@ u8 gCutsceneIrisOn;            // nonzero: iris driven by the cutscene tracks
 f32 *gCutsceneIrisClosure;          // cutscene iris: closure, percent
 f32 *gCutsceneIrisX;          // cutscene iris: hole x, percent of the view width
 f32 *gCutsceneIrisY;          // cutscene iris: hole y, percent of the view height
+#if VERSION == VERSION_DEBUG
+/* debug's .bss starts at gFadeColors (0x800BE760) and has these after gCutsceneIrisY */
+u8 gIrisWobbleFrames[4];         // iris: wobble frames left
+u8 gIrisWobbleAngles[4];         // iris: wobble angle
+u8 gIrisOverlayFrames[4];         // iris: overlay animation frame
+u16 gIrisHoldFrames[4];        // iris: hold frames left
+u8 gTintPulseSpeed;            // tint: pulse speed (angle step per frame)
+u8 gTintPulseAngle;            // tint: pulse angle
+u8 gTintColorIndex;            // tint: colour pair index into gTintColors
+u8 gTintAlpha;            // tint: alpha
+u8 gTintPulses;            // tint: nonzero: alpha pulses
+FadeColor gFlashColors[4];  // flash: colour
+u8 gFlashAlphas[4];         // flash: alpha
+#endif
 
 #include <math.h>
 #include "conker/actor.h"
@@ -54,7 +71,6 @@ f32 *gCutsceneIrisY;          // cutscene iris: hole y, percent of the view heig
 #include "conker/texture.h"
 #include "conker/view.h"
 #include "libc/string.h"
-#include "version.h"
 
 // matching: IDO orders the index addu as the original only when indexing through this (no-op) cast
 #define gRenderViews ((RenderView *)gViews) // matching: the no-op cast changes the code; plain gViews mismatches
@@ -68,9 +84,14 @@ static Gfx gIrisSetupDl[] = {
                           G_TEXTURE_GEN_LINEAR | G_LOD | G_SHADING_SMOOTH),
     gsSPSetGeometryMode(G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH),
     gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF),
+#if VERSION != VERSION_DEBUG
     gsDPPipeSync(),
+#endif
     gsDPSetCombineMode(G_CC_SHADE, G_CC_SHADE),
     gsDPSetConvert(G_CV_K0, G_CV_K1, G_CV_K2, G_CV_K3, G_CV_K4, G_CV_K5),
+#if VERSION == VERSION_DEBUG
+    gsDPPipeSync(), // debug syncs after the combine mode and the convert
+#endif
     gsSPEndDisplayList(),
 };
 

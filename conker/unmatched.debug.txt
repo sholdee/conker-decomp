@@ -140,7 +140,6 @@ game/Rope/SwingRope/swingrope:.data
 game/Save/FrontEnd/frontend:.data
 game/Save/SaveData/savedata:.data
 game/Screen/Mosaic/mosaic:.data
-game/Screen/ViewEffects/vieweffects:.data
 game/Script/MiscCmd/misccmd:.data
 game/Script/TaskCmd/taskcmd:.data
 game/Script/TaskSet/taskset:.data
