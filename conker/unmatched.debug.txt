@@ -6,7 +6,6 @@
 debug_1503FD50
 debug_15041140
 debug_1508DC90
-debug_16008BC0
 game/Audio/Mp3Voice/mp3voice
 game/Camera/CameraMessages/cameramessages
 
@@ -20,7 +19,6 @@ debugger/Debugger/DebuggerCont/debuggercont:func_debug_16007B0C
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_16007E04
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_16008210
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_160086C4
-debugger/Debugger/DebuggerCont/debuggercont:func_debug_1600898C
 game/Actor/ActorActions/actoractions:actor_updateContextB
 game/Actor/ActorMotion/actormotion:actor_remove
 game/Actor/KillRespawn/killrespawn:actor_updatePlayerStates
@@ -40,11 +38,8 @@ game/Collision/Floor/floor:collision_findFloorCore
 game/Collision/QuadTree/quadtree:collision_buildVertexRuns
 game/Collision/QuadTree/quadtree:collision_loadMapSettings
 game/Collision/Spawn/spawn:collision_spawnObject
-game/Cont/PadRead/padread:cont_readPads
 game/Cutscene/SeqEvents/seqevents:cutscene_handleEvent2
-game/Cutscene/Sequence/sequence:func_debug_150236E4
 game/Debug/DlCheck/dlcheck:debug_dumpDlRange
-game/Debug/TaskMenu/taskmenu:func_debug_1503F888
 game/Debug/TaskMenu/taskmenu:func_debug_1503FA64
 game/Effects/ActorAttachments/actorattachments:effect_spawnAttachments
 game/Effects/Blood/blood:blood_spawnDefaultGore
@@ -141,13 +136,8 @@ game/Camera/CameraWobble/camerawobble:.data
 game/Camera/ViewMatrix/viewmatrix:.data
 game/Camera/camera_camera:.data
 game/Collision/Floor/floor:.data
-game/Collision/GroundQuery/groundquery:.data
-game/Collision/PartSets/partsets:.data
 game/Collision/Probe/probe:.data
-game/Collision/PropBoxQuery/propboxquery:.data
-game/Collision/PropTris/proptris:.data
 game/Collision/Spawn/spawn:.data
-game/Collision/WallCollide/wallcollide:.data
 game/Cont/PadRead/padread:.data
 game/Cont/Rumble/rumble:.data
 game/Cutscene/SeqEvents/seqevents:.data
