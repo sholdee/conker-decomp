@@ -515,7 +515,6 @@ code reaches each one; each becomes a slice of that object:
 | `.rodata` 0x23AA70 | 0x3B0 | modelparticle | blood | particlemodelids: debug's model ids differ |
 | `.bss` 0x8000D2B0 | 0x60 | leodiskinit | bootmain | bootmain (with the split of the debug entry stub) |
 | `.bss` 0x80097E50 | 0x670 | spawntable | codetree_debug | schedinit's thread half (its queue half is at 0x800AD128) |
-| `.bss` 0x80098AF0 | 0x10 | motorinit | levelchange (`gScreenScaleX`/`Y`, screeninit's `.bss` in US, and the screen mode bytes; debug_1501C2D0, debug's screen setup, sets them) |
 | `.bss` 0x800985B0 | 0x50 | views | playerlight | views: `view_initLayouts`, `view_setupView` |
 
 The shift test on `b5836db87` (`--version debug --levels`, variants base, init, game and debugger, emulator modes 0
