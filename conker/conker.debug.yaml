@@ -1789,7 +1789,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800C13F0, name: game/Save/EepromTimedWrite/eepromtimedwrite}
       - {start: 0x248510, type: .bss, vram: 0x800C1400, name: game/Os/EepromWrite/eepromwrite}
       - {start: 0x248510, type: .bss, vram: 0x800C1450, name: game/Save/FrontEnd/frontend}
-      - {start: 0x248510, type: .bss, vram: 0x800C1600, name: game/Hud/HudOverlay/hudoverlay}
+      - {start: 0x248510, type: .bss, vram: 0x800C15F0, name: game/Hud/HudOverlay/hudoverlay}
       - {start: 0x248510, type: .bss, vram: 0x800C1650, name: game/Os/ContInit/continit}
       - {start: 0x248510, type: .bss, vram: 0x800C16E0, name: libultra/io/pfsisplug}
       - {start: 0x248510, type: .bss, vram: 0x800C1720, name: libultra/io/siacs}

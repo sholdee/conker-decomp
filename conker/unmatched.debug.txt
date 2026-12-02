@@ -27,9 +27,7 @@ game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_drawFlame
 game/Effects/FollowEffects/followeffects:effect_drawRibbonTrail
 game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
 game/Effects/Trail/TrackerTrail/trackertrail:trail_sampleTrackerTrail
-game/Hud/HudOverlay/hudoverlay:hud_drawTeamScores
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
-game/Mp/MpGame/mpgame:mp_update
 game/Rope/SwingRope/swingrope:rope_update
 game/Save/FrontEnd/frontend:save_checkMatchOver
 game/Save/FrontEnd/frontend:save_updateMenuPages
@@ -58,11 +56,9 @@ game/Effects/ParticleCallbacks/particlecallbacks:.data
 game/Effects/Trail/LevelStream/levelstream:.data
 game/Effects/Trail/TrackerTrail/trackertrail:.data
 game/Game/LevelChange/levelchange:.data
-game/Hud/HudOverlay/hudoverlay:.data
 game/Hud/PlayerOverlay/playeroverlay:.data
 game/Math/RotateAroundY/rotatearoundy:.data
 game/Model/VertexColour/vertexcolour:.data
-game/Mp/MpGame/mpgame:.data
 game/Particle/QuadParticle/quadparticle:.data
 game/Rope/SwingRope/swingrope:.data
 game/Save/FrontEnd/frontend:.data
