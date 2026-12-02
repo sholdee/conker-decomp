@@ -31,7 +31,6 @@ game/Camera/camera_camera:camera_stepDistancePreset
 game/Collision/Floor/floor:collision_findFloorCore
 game/Collision/MapSettings/mapsettings:collision_loadMapSettings
 game/Collision/Spawn/spawn:collision_spawnObject
-game/Cutscene/SeqEvents/seqevents:cutscene_handleEvent2
 game/Debug/DlCheck/dlcheck:debug_dumpDlRange
 game/Debug/TaskMenu/taskmenu:func_debug_1503FA64
 game/Effects/ActorAttachments/actorattachments:effect_spawnAttachments
@@ -109,7 +108,6 @@ game/Collision/Probe/probe:.data
 game/Collision/Spawn/spawn:.data
 game/Cont/PadRead/padread:.data
 game/Cont/Rumble/rumble:.data
-game/Cutscene/SeqEvents/seqevents:.data
 game/Cutscene/Sequence/sequence:.data
 game/Debug/DlCheck/dlcheck:.data
 game/Debug/TaskMenu/taskmenu:.data
