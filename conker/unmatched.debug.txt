@@ -55,10 +55,6 @@ game/Particle/SprayObjects/sprayobjects:particle_updateBomb
 game/Particle/TwoSidedEmitter/twosidedemitter:particle_spawnSideEffect
 game/Rope/SwingRope/swingrope:rope_update
 game/Save/FrontEnd/frontend:save_checkMatchOver
-game/Save/FrontEnd/frontend:save_drawOptionMenu
-game/Save/FrontEnd/frontend:save_initMenu
-game/Save/FrontEnd/frontend:save_recordHit
-game/Save/FrontEnd/frontend:save_updateListPage
 game/Save/FrontEnd/frontend:save_updateMenuPages
 game/Save/SaveData/savedata:save_writeSlot
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
@@ -102,7 +98,6 @@ game/Event/TimedEvent/timedevent:.data
 game/Flare/Glow/glow:.data
 game/Flare/LensFlare/lensflare:.data
 game/Game/LevelChange/levelchange:.data
-game/Game/MainLoop/mainloop:.data
 game/Hud/HudOverlay/hudoverlay:.data
 game/Hud/PlayerOverlay/playeroverlay:.data
 game/Lighting/PlayerLight/playerlight:.data

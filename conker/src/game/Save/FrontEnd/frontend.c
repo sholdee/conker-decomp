@@ -57,6 +57,9 @@ s8 gTextBankId;
 s32 gTextBank; // the loaded text bank; an integer as in the original (save_loadTextBank converts it to a pointer at each use)
 u8 **gTextStrings; // text strings of the current language ([8 + n]: player names)
 u8 D_800E0BDC;
+#if VERSION == VERSION_DEBUG
+s32 D_debug_800C14D8; /* set to 31 by save_initMenu; nothing else in the ROM reads it */
+#endif
 /*
  * Settings record (option values, see save_drawOptionMenu): SETTING_COUNT entries used here, 0x1C saved to EEPROM by game/Save/SaveData/savedata.c.
  * Defaults and valid [min, max] ranges are gSettingDefaults/gSettingMins/gSettingMaxes.
@@ -439,7 +442,6 @@ void save_updatePauseMenu(void) {
 #if VERSION >= VERSION_US
                 gPauseInputDelay = 10;
 #endif
-
             }
         }
     }
@@ -501,7 +503,6 @@ void save_updatePauseMenu(void) {
             gFrontEndButtons = 0;
         }
 #endif
-
         cont = &gMenuPads[gPausingPlayer];
         stickX = cont->stick_x;
         stickY = cont->stick_y;
@@ -1256,14 +1257,27 @@ void save_updateListPage(void) {
         do {
             offset = 1;
             i = 0; // matching: i is initialised before mask/count, outside the for
+#if VERSION >= VERSION_US
             mask = 0;
+#endif
             count = 0;
             for (; i < gMenuListCategory; i++) {
                 offset += gMenuListCategorySizes[i];
             }
+#if VERSION == VERSION_DEBUG
+            {
+                static s16 D_debug_80068F24 = 0;
+
+                if (gMenuButtonsPressed[0] & 0x2000) {
+                    D_debug_80068F24 = -1;
+                }
+                mask = D_debug_80068F24;
+            }
+#endif
             if (D_800E9D00 & 0x8000) {
                 mask = -1;
             }
+#if VERSION >= VERSION_US
             if ((gMenuListCategory == 8) && (D_800E9D00 & 2)) {
                 mask |= 1;
             }
@@ -1285,6 +1299,7 @@ void save_updateListPage(void) {
             if ((gMenuListCategory == 2) && (D_800E9D00 & 0x04000000)) {
                 mask |= 1;
             }
+#endif
             rowAlpha = script_loadResourceTable(gMenuListCategory, &i); // matching: reuses rowAlpha; a separate local reallocates
             if (gMenuListCategory == 0) {
                 mask |= 1;
@@ -1299,10 +1314,12 @@ void save_updateListPage(void) {
                     }
                 }
                 script_freeResourceTable();
+#if VERSION >= VERSION_US
                 if ((gMenuListCategory == 8) && (D_800BE3DE != 0) && !(mask & 8)) {
                     mask |= 8;
                     count++;
                 }
+#endif
             } else {
                 mask |= 1 << i;
                 count = 1;
@@ -3013,6 +3030,9 @@ void save_drawOptionMenu(s32 optionMask, s32 carousel, s32 showArrows, u8 alpha,
     for (i = 0, j = 1, k = 0; i < SETTING_COUNT; i = j++, k++) { // matching: k (== i) is IDO's separate index var
         kind = gOptionDescriptors[descOff + 1];
         if ((1 << i) & optionMask) {
+#if VERSION == VERSION_DEBUG
+            if (gMenuState->input) {} // matching: empty if on a dead read of the input (a true fake): it steers uopt so that the fade value stays in a register as in the debug ROM
+#endif
             value = gSettings[k];
             if (i == D_8008FE34) {
                 selRow = row;
@@ -3138,11 +3158,21 @@ void save_drawOptionMenu(s32 optionMask, s32 carousel, s32 showArrows, u8 alpha,
                 gSettings[descOff]++;
                 gModeSettingsChanged = 1;
                 i = 1;
+#if VERSION >= VERSION_US
             } else if (gMenuState->input & 2) {
+#else
+            }
+            if (gMenuState->input & 2) {
+#endif
                 gSettings[descOff]--;
                 gModeSettingsChanged = 1;
                 i = 1;
+#if VERSION >= VERSION_US
             } else if (gMenuState->input & 8) {
+#else
+            }
+            if (gMenuState->input & 8) {
+#endif
                 D_8008FE3C = 0.07500000298f;
             } else if (gMenuState->input & 4) {
                 descOff--;
@@ -3161,11 +3191,21 @@ void save_drawOptionMenu(s32 optionMask, s32 carousel, s32 showArrows, u8 alpha,
                 gSettings[descOff]--;
                 gModeSettingsChanged = 1;
                 i = 1;
+#if VERSION >= VERSION_US
             } else if (gMenuState->input & 8) {
+#else
+            }
+            if (gMenuState->input & 8) {
+#endif
                 gSettings[descOff]++;
                 gModeSettingsChanged = 1;
                 i = 1;
+#if VERSION >= VERSION_US
             } else if (gMenuState->input & 2) {
+#else
+            }
+            if (gMenuState->input & 2) {
+#endif
                 D_8008FE3C = 1.0f;
             } else if (gMenuState->input & 1) {
                 descOff--;
@@ -3633,6 +3673,9 @@ void save_initMenu(void) {
     gStartedFromListSelection = 0;
     game_requestLevelChange(6, LEVEL_GENERIC_CUTSCENES, 0, 0, 1);
     gPrevFrontEndState = gFrontEndState;
+#if VERSION == VERSION_DEBUG
+    D_debug_800C14D8 = D_debug_800C14D8 = 31; // matching: chain assignment (a true fake): IDO keeps both stores of 31 through one address register only so; two statements lose the first store
+#endif
 }
 
 /* Per-frame menu update: reads input, loads the text bank and runs the handler for state gFrontEndState. */
@@ -4019,6 +4062,166 @@ s8 save_getScreenCount(void) {
  * then picks a character-specific voice line for the attacker.
  * EU's voice-line delays are 5/6 of US's (25 and 50 frames, not 30 and 60), presumably for PAL's 50 Hz.
  */
+#if VERSION == VERSION_DEBUG
+void save_recordHit(Actor *source, Actor *victim, s32 cause) {
+    Actor *attacker;
+    s32 attackerIdx;
+    s32 victimIdx;
+    s32 sourceState;
+    s32 roll;
+    s32 sound;
+    s32 delay;
+    s32 variants;
+
+    attacker = source;
+    attackerIdx = source - movement_obj;
+    if (attackerIdx >= gPlayerCount) {
+        attackerIdx = source->owner - 1;
+        if (attackerIdx >= 0) {
+            attacker = &movement_obj[attackerIdx];
+        }
+    }
+    if ((attackerIdx >= 0) && (attackerIdx < gPlayerCount) && (attackerIdx < gPlayerCount) /* matching: repeated test, as in the US body; without it debug's code changes */) {
+        victimIdx = victim - movement_obj;
+        gLastAttackers[victimIdx] = attackerIdx | 0x80;
+        if (attackerIdx < gHumanCount) {
+            gMenuState->stats[attackerIdx].hits++;
+            if (cause == 0x2E) {
+                gMenuState->stats[attackerIdx].unk4++;
+            }
+            if ((victim->energy <= 0) && (gRosterTeams[attackerIdx] == gRosterTeams[victimIdx]) && (cause != 0x2D)) {
+                gMenuState->stats[attackerIdx].teamKills++;
+            }
+        }
+        if (victim->energy <= 0) {
+            if ((gMenuState->score[attackerIdx] < 9999) && (gRosterTeams[attackerIdx] != gRosterTeams[victimIdx])) {
+                gMenuState->score[attackerIdx]++;
+            }
+        }
+        if (victimIdx < gHumanCount) {
+            gMenuState->stats[victimIdx].hitsTaken++;
+        }
+        if ((attacker != victim) && (victim->mv != NULL)) {
+            attacker->mv->aimTargetTimer = 0;
+            if (cause == 0x33) {
+                if ((victim->mv->rt_context_b == 0x21) || (victim->mv->rt_context_b == 0x22)) {
+                    sound_playActorUntracked(0x510, victim, 0x61A8, 0x12C, 0x190);
+                }
+            } else if ((attacker->character_type == MODEL_TEDIZ_VARIANT_2) && (victim->energy <= 0)) {
+                if (attacker->character_type == victim->character_type) {
+                    if (gMenuState->stats[victimIdx].teamKills >= 4) {
+                        sound_playActorSound1((math_random() & 3) + 0x665, attacker, 0x6D60, 0x320, 0xBB8);
+                    }
+                } else if (cause == 0x34) {
+                    if ((math_random() & 3) == 3) {
+                        sound_playActorSound1(0x52A, attacker, 0x6D60, 0x320, 0xBB8);
+                    }
+                } else {
+                    sound_playActorSound1((math_random() % 3) + 0x4D1, attacker, 0x6D60, 0x320, 0xBB8);
+                }
+            } else if (attacker->character_type == MODEL_SHC_SOLDIER_VARIANT) {
+                sourceState = -1;
+                sound = 0;
+                delay = 0;
+                variants = 0;
+                if ((source != attacker) && (source->type == ACTOR_TYPE_PROJECTILE)) {
+                    sourceState = source->headEffectState;
+                }
+                if (attacker->character_type == victim->character_type) {
+                    if (gMenuState->stats[victimIdx].teamKills >= 4) {
+                        variants = 8;
+                        sound = 0x65A;
+                    }
+                } else if (sourceState == 2) {
+                    if ((victim->energy <= 0) || ((math_random() & 7) == 0)) {
+                        variants = 3;
+                        sound = 0x571;
+                    }
+                } else if (victim->mv->on_fire != 0) {
+                    if ((cause != 0x21) && ((victim->energy <= 0) || ((math_random() & 3) == 3))) {
+                        variants = 4;
+                        sound = 0x582;
+                        delay = 0x1E;
+                    }
+                } else if (cause == 0x2E) {
+                    delay = 0x1E;
+                    if ((attacker->mv->rt_context_b == 0x23) && ((math_random() & 3) == 0)) {
+                        sound = 0x587;
+                    } else {
+                        sound = 0x579;
+                        variants = 3;
+                    }
+                } else if (cause == 0x2F) {
+                    if (math_random() & 1) {
+                        sound = 0x588;
+                        delay = 0x1E;
+                    }
+                } else if (cause == 0x2C) {
+                    sound = 0x56D;
+                    variants = 7;
+                    delay = 0x3C;
+                } else if (((cause == 0x21) || (cause == 0x20) || (cause == 0x31)) &&
+                           ((victim->energy <= 0) || ((math_random() & 7) == 3))) {
+                    sound = 0x571;
+                    variants = 3;
+                    delay = 0x1E;
+                }
+                if (sound != 0) {
+                    if (variants != 0) {
+                        sound = sound_pickVariant(sound, variants);
+                    }
+                    if (victim) {} // matching: empty if on a dead read of victim (a true fake): it steers uopt's register colouring; without it victim stays in a1 instead of its argument slot
+                    sound_playActorSound1Delayed(sound, attacker, 0x7D00, 0x258, 0x7D0, delay);
+                }
+            } else if (attacker->character_type == MODEL_WEASEL_PATTERNED_SHIRT) {
+                s32 sourceState2;
+
+                sourceState2 = -1;
+                if ((source != attacker) && (source->type == ACTOR_TYPE_PROJECTILE)) {
+                    sourceState2 = source->headEffectState;
+                }
+                if (sourceState2 == 2) {
+                    if ((victim->energy <= 0) || ((math_random() & 7) == 7)) {
+                        sound_playActorSound1((math_random() % 3) + 0x538, attacker, 0x7D00, 0x258, 0x7D0);
+                    }
+                } else if (cause == 0x2E) {
+                    sound_playActorSound1Delayed((math_random() % 3) + 0x52F, attacker, 0x7D00, 0x258, 0x7D0, 0x1E);
+                } else if ((cause == 0x2C) || (cause == 0x2F)) {
+                    sound_playActorSound1Delayed((math_random() & 1) + 0x540, attacker, 0x7D00, 0x258, 0x7D0, 0x3C);
+                } else if ((cause == 0x25) || (cause == 0x26)) {
+                    if (attackerIdx & 1) {
+                        sound_playActorSound1Delayed(0x55F - victim->energy, attacker, 0x7FFF, 0x258, 0x7D0, 0x1E);
+                    } else {
+                        sound_playActorSound1Delayed(0x566 - victim->energy, attacker, 0x7FFF, 0x258, 0x7D0, 0x1E);
+                    }
+                } else if (cause == 0x21) {
+                    if ((math_random() & 3) == 3) {
+                        sound_playActorSound1Delayed(0x52C, attacker, 0x7FFF, 0x258, 0x7D0, 0x1E);
+                    }
+                } else if (cause == 0x20) {
+                    roll = math_random() & 0xF;
+                    if (roll != 0) {
+                        roll++;
+                    }
+                    if (roll < 4) {
+                        sound_playActorSound1Delayed(roll + 0x52B, attacker, 0x7FFF, 0x258, 0x7D0, 0x1E);
+                    }
+                }
+            } else if ((attacker->character_type == MODEL_UGA_BUGA_RED_TUNIC) && (victim->energy <= 0)) {
+                if (cause == 0x34) {
+                    if ((math_random() & 3) == 3) {
+                        sound_playActorSound1(0x52A, attacker, 0x6D60, 0x320, 0xBB8);
+                    }
+                } else if (cause == 0x21) {
+                    sound_playActorSound1(0x41A, attacker, 0x6D60, 0x320, 0xBB8);
+                } else {
+                    sound_playActorSound1Delayed((math_random() % 5) + 0x415, attacker, 0x6D60, 0x320, 0xBB8, 0x1E);
+                }
+            }
+        }
+    }
+}
+#else
 void save_recordHit(Actor *source, Actor *victim, s32 cause) {
     Actor *attacker;
     s32 pad50; // matching: unused stack slot
@@ -4266,6 +4469,7 @@ void save_recordHit(Actor *source, Actor *victim, s32 cause) {
         }
     }
 }
+#endif
 
 
 /*
