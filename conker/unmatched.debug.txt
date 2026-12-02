@@ -80,7 +80,6 @@ game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
 game/Zone/ZoneState/zonestate:zone_updateActor
 init/Audio/Tune/tune:music_updateChannel
 init/Boot/BootMain/bootmain:boot_entry
-init/Boot/HardwareCheck/hardwarecheck:func_1000390C
 init/Sched/Scheduler/scheduler:sched_threadMain
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
