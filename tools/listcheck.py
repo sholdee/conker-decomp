@@ -27,7 +27,12 @@ disappearance counts as a loss. A version whose list is new in the
 change is not compared (it starts its ratchet); a list or yaml that the base has may not be deleted, and
 each code segment (init, game, debugger) keeps its code bytes: one `type: code` segment each, every key
 once (YAML keeps the last of two equal keys). A c entry may become hasm (or back) only where the US
-yaml makes the same change. The yamls are read line by line in the strict forms that they use: any other
+yaml makes the same change, with one exception: code that the base lists by function (OBJECT:FUNCTION, the
+ROM's asm inside a shared C object) may become a hasm entry of the version's own file: exactly `<path>_<v>`
+for a code entry <path> of the US yaml, not itself in the US yaml, with a regular src/<path>_<v>.s that has no
+symlink on its path (own_file), since listed asm turned proven hasm is progress. Only the
+bytes of the base's listed functions, by the base's function starts, may go that way: shared C (not listed
+in the base), another version's file, or a range listed only in another version's list stays a loss. The yamls are read line by line in the strict forms that they use: any other
 line in a segment list fails (it could mean something else to splat's YAML loader). There is no limit to raise: shared code that has to go
 back to asm needs the maintainer (CONTRIBUTING.md, "Versions").
 
@@ -71,9 +76,9 @@ FORMS = [
     ("key", re.compile(r"^    (subalign|align):\s+(\d+)$")),
     ("key", re.compile(rf"^    (bss_size):\s+({HEX})$")),
     ("key", re.compile(r"^    (subsegments):()$")),
-    ("entry", re.compile(rf"^      - \[({HEX}), (c|hasm|asm|\.data|\.rodata|data|rodata|bss)(?:, ([\w/]+))?\]$")),
-    ("entry", re.compile(rf"^      - \{{start: ({HEX}), type: (\.bss|bss), vram: {HEX}, name: ([\w/]+)\}}$")),
-    ("entry", re.compile(rf"^      - \{{start: ({HEX}), type: (\.data), name: ([\w/]+), linker_section_order: \.rodata\}}$")),
+    ("entry", re.compile(rf"^      - \[({HEX}), (c|hasm|asm|\.data|\.rodata|data|rodata|bss)(?:, (\w+(?:/\w+)*))?\]$")),
+    ("entry", re.compile(rf"^      - \{{start: ({HEX}), type: (\.bss|bss), vram: {HEX}, name: (\w+(?:/\w+)*)\}}$")),
+    ("entry", re.compile(rf"^      - \{{start: ({HEX}), type: (\.data), name: (\w+(?:/\w+)*), linker_section_order: \.rodata\}}$")),
 ]
 CODE_SEGS = ("init", "game", "debugger")
 
@@ -345,6 +350,52 @@ def asm_ranges(tree, ver, funcs_addrs, whole, funcs, rename=None):
         else:
             merged.append((lo, hi))
     return merged
+
+
+def listed_function_rom(tree, ver, funcs_addrs, funcs, code):
+    """The ROM ranges [lo, hi) of the listed functions of a tree (OBJECT:FUNCTION lines, not whole objects or
+    asm entries), as asm_ranges cuts them, from vram to ROM by each segment's named entries in `code`."""
+    out = []
+    starts = sorted(set(funcs_addrs.values()) | {int(m.group(1), 16) for fs in funcs.values() for f in fs
+                                                 for m in [re.fullmatch(rf"func_{ver}_([0-9A-F]{{8}})", f)] if m})
+    for _seg, _lo, hi, ents in code_layout(tree, ver):
+        delta = next((code[n][0] - v for v, _, n in ents if n in code), None)
+        for i, (v, typ, n) in enumerate(ents):
+            if n not in funcs or typ != "c" or delta is None:
+                continue
+            end = ents[i + 1][0] if i + 1 < len(ents) else hi
+            for f in funcs[n]:
+                m = re.fullmatch(rf"func_{ver}_([0-9A-F]{{8}})", f)
+                a = int(m.group(1), 16) if m else funcs_addrs.get(f)
+                if a is None or not v <= a < end:
+                    continue
+                k = bisect.bisect_right(starts, a)
+                out.append((a + delta, min(starts[k] if k < len(starts) else end, end) + delta))
+    return merged(out)
+
+
+def own_file(tree, name, ver, us_code):
+    """Whether the code entry `name` is version ver's own hand-written file of a US object: exactly
+    `<path>_<ver>` for a code entry <path> of the US yaml (us_code), a name of plain path parts (no empty part,
+    no leading /), not itself in the US yaml, and a regular file src/<name>.s under the tree's src/ with no
+    symlink on its path."""
+    if not re.fullmatch(r"\w+(?:/\w+)*", name) or name in us_code or not name.endswith(f"_{ver}") \
+            or name[:-len(f"_{ver}")] not in us_code:
+        return False
+    src = tree / "src"
+    p = src
+    for part in f"{name}.s".split("/"):
+        if p.is_symlink():
+            return False
+        p = p / part
+    if p.is_symlink() or not p.is_file():
+        return False
+    return p.resolve().is_relative_to(src.resolve())
+
+
+def intersect(a, b):
+    """The parts of the merged, sorted ranges a that are also in b."""
+    return outside(a, outside(a, b))
 
 
 def merged(ranges):
@@ -624,9 +675,15 @@ def main():
         # does, below)
         h_cover = {t: merged((h_code[n][0], h_code[n][0] + h_code[n][1]) for n in h_sh if h_sh[n][1] == t)
                    for t in ("c", "hasm")}
+        # listed asm turned proven hasm: the base's listed function bytes (by its function starts) that a hasm
+        # entry of this version's own file holds in the change (`<path>_<v>`, a .s in src/, not in the US yaml)
+        own_hasm = merged((a, a + size) for n, (a, size, t) in h_code.items()
+                          if t == "hasm" and n in h_sh and own_file(head, n, ver, hu))
+        to_hasm = intersect(listed_function_rom(base, ver, func_addrs(base, ver), bf, b_code), own_hasm)
         for n, (size, typ) in sorted(b_sh.items()):
             m = moved.get(n, n)
-            kept = not outside([(b_code[n][0], b_code[n][0] + size)], h_cover[typ])
+            kept = not outside(outside([(b_code[n][0], b_code[n][0] + size)], h_cover[typ]),
+                               to_hasm if typ == "c" else [])
             if m not in h_sh:
                 if not kept:
                     bad.append(f"{ver}: {n} is no longer built from the shared source")
@@ -641,6 +698,8 @@ def main():
             m = moved.get(n, n)
             lo = b_code[n][0]
             lost = outside([(lo, lo + size)], h_cover[typ])
+            if typ == "c":
+                lost = outside(lost, to_hasm)
             if m in h_sh and h_sh[m][1] != typ and bu.get(n, (0, 0, None))[2] == typ \
                     and hu.get(m, (0, 0, None))[2] == h_sh[m][1]:
                 lost = outside(lost, [(h_code[m][0], h_code[m][0] + h_code[m][1])])

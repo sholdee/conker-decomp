@@ -594,3 +594,16 @@ glabel func_150A40A8
 glabel func_debug_150A3944
     /* B0BF4 150A3944 03E00008 */  jr         $ra
     /* B0BF8 150A3948 00000000 */   nop
+
+.section .bss
+
+/* Data of game/Collision/GroundQuery/groundquery_debug.s; debug's middle array is 0x98 bytes (US 0x278) */
+glabel gGroundCandidates
+    /* 800AE110 */ .space 0xC
+glabel D_debug_800AE11C
+    /* 800AE11C */ .space 0x98
+glabel D_debug_800AE1B4
+    /* 800AE1B4 */ .space 0x58
+glabel gCurrentActorSlot
+    /* 800AE20C */ .space 0x4
+    .balign 16
