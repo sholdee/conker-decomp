@@ -59,7 +59,6 @@ segments:
       - [0x3700, c, libultra/os/createthread]
       - [0x37D0, c, init/Boot/ArgStub/argstub]
       - [0x37F0, c, init/Boot/HardwareCheck/hardwarecheck]
-      - [0x381C, hasm, init/Boot/HardwareCheck/hardwarecheck_debug]  # binary-patched copy of func_1000390C
       - [0x38F0, c, init/Heap/ExpansionPak/expansionpak]
       - [0x3940, c, init/Heap/MemoryLayout/memorylayout]
       - [0x39C0, c, init/Heap/Allocator/allocator]
