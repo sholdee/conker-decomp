@@ -64,7 +64,7 @@ TCD_SOCK = WS_ROOT / ".tcd.sock"
 # US is the main build (BIN above). Each other version with its own split of the code builds the same
 # shared sources in build/<v>/ (conker/Makefile). The land tools gate every one of them that this tree has
 # extracted: a contributor without that ROM gates US only, and CI gates them all.
-OTHER_VERSIONS = ("eu", "debug")
+OTHER_VERSIONS = ("eu", "debug", "ects")
 
 
 def version_bin(v):
@@ -103,7 +103,7 @@ def clean_build(root, v):
     if v != "us":
         doomed = [b / v]
     else:
-        doomed = [q for q in b.iterdir() if q.name not in OTHER_VERSIONS + ("ects",)] if b.is_dir() else []
+        doomed = [q for q in b.iterdir() if q.name not in OTHER_VERSIONS] if b.is_dir() else []
     for p in doomed:
         if p.is_dir() and not p.is_symlink():
             shutil.rmtree(p)
