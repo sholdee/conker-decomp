@@ -432,9 +432,11 @@ jobs:
 
       - name: Check that no shared code goes back to a version's ROM asm
         # per version: no object or function that the base builds from the shared source is that ROM's asm in
-        # the change, no shared code bytes are lost, and unmatched.<v>.txt gains no line (tools/listcheck.py,
-        # CONTRIBUTING.md "Versions"); it reads only the committed yamls, lists, symbol_addrs files (a
-        # function renamed at its address keeps its line) and file names, so it runs once
+        # the change, no shared code bytes are lost, unmatched.<v>.txt gains no line, and the C body of a
+        # function that the debug list names holds no code that debug reads and US does not (tools/listcheck.py,
+        # CONTRIBUTING.md "Versions"; the version values come from the trusted include/version.h); it reads only
+        # the committed yamls, lists, symbol_addrs files (a function renamed at its address keeps its line),
+        # file names and C files, so it runs once
         if: matrix.version == 'us'
         run: |
           if [ -f trusted/tools/listcheck.py ]; then
