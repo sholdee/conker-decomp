@@ -79,7 +79,6 @@ game/Shadow/BlobShadow/blobshadow:shadow_updateBlob
 game/Shadow/RealTimeShadow/realtimeshadow:shadow_gatherLevelFaces
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_project
-game/Swarm/SwarmCentre/swarmcentre:swarm_updateMember
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
 game/Zone/ZoneState/zonestate:zone_updateActor
 init/Audio/Tune/tune:music_updateChannel
