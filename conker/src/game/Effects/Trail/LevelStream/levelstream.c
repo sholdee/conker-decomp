@@ -1005,7 +1005,14 @@ Gfx *trail_drawWaveRibbon(RibbonActor *ribbon, Gfx *gfx, s16 cameraIdx) {
     gfx = math_gfxSetOtherMode(particle_setCombineMode(gfx, 0x54, &update), gSpriteTlutMode | G_TP_PERSP | G_TF_BILERP | G_TC_FILT | G_CK_NONE | G_CD_NOISE | G_AD_NOISE, gEffectRenderModes[1].cycle1 | gEffectRenderModes[1].cycle2, &update);
     cur = ribbon->head.end - 1;
     if (cur < 0) {
+#if VERSION == VERSION_DEBUG
+        // matching: two statements; with one expression, uopt reloads vtx after each store of the loop's fourth
+        // vertex, where the ROM keeps vtx in a register
+        cur = ribbon->head.tmpl.itemCount;
+        cur--;
+#else
         cur = ribbon->head.tmpl.itemCount - 1;
+#endif
     }
     next = cur - 1;
     if (next < 0) {
