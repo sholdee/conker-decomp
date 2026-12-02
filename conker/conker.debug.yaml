@@ -311,7 +311,7 @@ segments:
       - [0x232F0, c, game/Player/SpawnLoad/spawnload]
       - [0x234D0, c, game/Level/SpawnTable/spawntable]
       - [0x23F40, c, game/Player/StatsInit/statsinit]
-      - [0x240F0, asm, debug_15016E40]  # only DEBUG has this code
+      - [0x240F0, c, debug_15016E40]  # only DEBUG has this code
       - [0x24330, c, game/Player/LinkGroups/linkgroups]
       - [0x24450, c, init/Sched/SchedInit/schedinit]
       - [0x245E0, c, game/Player/HudBlockInit/hudblockinit]
@@ -1275,7 +1275,7 @@ segments:
       - [0x236540, .rodata, game/Script/TaskCmd/taskcmd]
       - [0x2365F0, .rodata, game/Script/ZoneCmd/zonecmd]
       - [0x236640, .rodata, game/Zone/ZoneState/zonestate]
-      - [0x236720, .rodata, game/Collision/PropTris/proptris]
+      - [0x236720, .rodata, game/Collision/PropTris/proptris_debug]
       - [0x236730, .rodata, game/Gfx/CullLevelDl/cullleveldl]
       - [0x236740, .rodata, game/View/QuadInView/quadinview]
       - [0x236750, rodata]  # 0x10 bytes that no US object has
@@ -1283,7 +1283,7 @@ segments:
       - [0x236770, .rodata, game/Math/MtxRotateRPYF/mtxrotaterpyf]
       - [0x236780, .rodata, game/Math/MtxRotScaleF/mtxrotscalef]
       - [0x236790, .rodata, game/Math/TriBoxPointInTri/triboxpointintri]
-      - [0x2367A0, .rodata, game/Collision/WallCollide/wallcollide]
+      - [0x2367A0, .rodata, game/Collision/WallCollide/wallcollide_debug]
       - [0x2367C0, .rodata, game/Math/SinCos/sincos]
       - [0x2367F0, .rodata, game/Math/Rand64/rand64]
       - [0x236800, .rodata, game/Collision/WobbleQuad/wobblequad]
@@ -1668,10 +1668,10 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800ADE00, name: game/Script/TaskCmd/taskcmd}
       - {start: 0x248510, type: .bss, vram: 0x800ADE20, name: game/Script/TimerCmd/timercmd}
       - {start: 0x248510, type: .bss, vram: 0x800ADEA0, name: game/Zone/ZoneState/zonestate}
-      - {start: 0x248510, type: .bss, vram: 0x800AE110, name: game/Collision/GroundQuery/groundquery}
+      - {start: 0x248510, type: .bss, vram: 0x800AE110, name: game/Collision/GroundQuery/groundquery_debug}
       - {start: 0x248510, type: .bss, vram: 0x800AE210, name: game/Gfx/CullDl/culldl}
       - {start: 0x248510, type: .bss, vram: 0x800AE2B0, name: game/Shadow/ShadowFaces/shadowfaces}
-      - {start: 0x248510, type: .bss, vram: 0x800AE410, name: game/Collision/PropBoxQuery/propboxquery}
+      - {start: 0x248510, type: .bss, vram: 0x800AE410, name: game/Collision/PropBoxQuery/propboxquery_debug}
       - {start: 0x248510, type: .bss, vram: 0x800AE470, name: game/Script/ScriptInterp/scriptinterp}
       - {start: 0x248510, type: .bss, vram: 0x800B4490, name: game_data_800D9860}
       - {start: 0x248510, type: .bss, vram: 0x800B44C0, name: game/Sprite/SpriteRoutines/spriteroutines}
