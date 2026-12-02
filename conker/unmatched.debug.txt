@@ -45,7 +45,6 @@ game/Effects/Sight/effects_sight:sight_spawnBasicSight
 game/Effects/Sight/effects_sight:sight_spawnZoomSight
 game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
 game/Effects/Trail/TrackerTrail/trackertrail:trail_sampleTrackerTrail
-game/Event/TimedEvent/timedevent:event_fireTankGun
 game/Flare/Glow/glow:flare_buildGlowQuad
 game/Flare/Glow/glow:flare_sampleGlowDepths
 game/Flare/LensFlare/lensflare:flare_drawAll

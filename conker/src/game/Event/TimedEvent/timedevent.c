@@ -2487,13 +2487,6 @@ void event_fireTankGun(s32 cmd) {
     u8 impactType;
     Actor *aimer;
     u8 idx;
-    IgnoreList ignore;
-    Vec3f localPos;
-    Vec3f endPos;
-    ParticleSize randoms;
-    Vec3f worldPos;
-    const Vec3f *srcs[1];
-    Vec3f *dsts[1];
 
     aimer = NULL;
     if (gCurrentActor->character_type == MODEL_TANK_LARGE) {
@@ -2528,6 +2521,7 @@ void event_fireTankGun(s32 cmd) {
     if (aimer != NULL) {
         weapon_rumbleShooter(aimer);
     }
+#if VERSION >= VERSION_US
     if (gIsMultiplayer != 0) {
         if (gCurrentActor->mv->tankFlags & 0x10) {
             gEventParam = 10;
@@ -2539,33 +2533,67 @@ void event_fireTankGun(s32 cmd) {
     } else {
         gEventParam = 5;
     }
+#endif
     if (useBullet) {
+        IgnoreList ignore;
+
         ignore.count = 3;
         ignore.objs[0] = shooter;
         ignore.objs[1] = aimer;
         ignore.objs[2] = gCurrentActor;
         weapon_fireBullet(shooter, aimer, &ignore, impactType, 0xFF, 1);
     } else {
+#if VERSION == VERSION_DEBUG
+        /* Debug sets the event parameter for the projectile only, and a 0x10 tank keeps its impact type. */
+        if (gIsMultiplayer != 0) {
+            if (gCurrentActor->mv->tankFlags & 0x10) {
+                gEventParam = 10;
+                gCurrentActor->mv->itemRemaining--;
+            } else {
+                gEventParam = 9;
+            }
+        } else {
+            gEventParam = 5;
+        }
+#endif
         event_fireProjectile();
     }
-    if (gCurrentActor->ob_matrix_ptr == NULL) {
+    if (!gCurrentActor->ob_matrix_ptr) {
         return;
     }
+#if VERSION >= VERSION_US
     if ((gCurrentActor->cullMask & 0xF) == 0xF) {
         return;
     }
-    localPos = gTankMuzzleStart;
-    endPos = gTankMuzzleEnd;
-    randoms.width = (math_randomFloat() * 30.0f) + 40.0f;
-    randoms.height = (math_randomFloat() * 2.512f) + 3.5900002f;
-    srcs[0] = &localPos;
-    dsts[0] = &worldPos;
-    math_transformOffsets(srcs, dsts, &gCurrentActor->ob_matrix_ptr[4], 1);
-    effect_spawnBoneBeamParticle(gCurrentActor, 4, &localPos, &endPos, &randoms,
-                  (math_random() % 5U) + 5, (math_random() % 56U) + 200,
-                  (math_randomFloat() * 510.0f) + 1296.0f,
-                  &worldPos, 0xFF, 0, -1, 0xFF, 1);
-    weapon_spawnShortLight(&worldPos, 0xFF, 1);
+#endif
+    {
+        Vec3f localPos;
+        Vec3f endPos;
+        ParticleSize randoms;
+        Vec3f worldPos;
+        const Vec3f *srcs[1];
+        Vec3f *dsts[1];
+
+        localPos = gTankMuzzleStart;
+        endPos = gTankMuzzleEnd;
+        randoms.width = (math_randomFloat() * 30.0f) + 40.0f;
+        randoms.height = (math_randomFloat() * 2.512f) + 3.5900002f;
+        srcs[0] = &localPos;
+        dsts[0] = &worldPos;
+        math_transformOffsets(srcs, dsts, &gCurrentActor->ob_matrix_ptr[4], 1);
+#if VERSION >= VERSION_US
+        effect_spawnBoneBeamParticle(gCurrentActor, 4, &localPos, &endPos, &randoms,
+                      (math_random() % 5U) + 5, (math_random() % 56U) + 200,
+                      (math_randomFloat() * 510.0f) + 1296.0f,
+                      &worldPos, 0xFF, 0, -1, 0xFF, 1);
+#else
+        effect_spawnBoneBeamParticle(gCurrentActor, 4, &localPos, &endPos, NULL, &randoms,
+                      (math_random() % 5U) + 5, (math_random() % 56U) + 200,
+                      (math_randomFloat() * 510.0f) + 1296.0f,
+                      &worldPos, 0xFF, 0, 0xFF, 1);
+#endif
+        weapon_spawnShortLight(&worldPos, 0xFF, 1);
+    }
 }
 
 void event_fireBeamSlot(s32 cmd) {
