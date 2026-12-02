@@ -149,11 +149,10 @@ segments:
       - [0xBF50, .data, libultra/io/pimgr]
       - [0xBF70, .data, libultra/io/vimgr]
       - [0xBF90, .data, init/Heap/Allocator/allocator]
-      - [0xBFB0, data]  # 0x84 bytes that no US object has
-      - [0xC034, .data, init/Boot/Exception/exceptasm]
+      - [0xBFB0, .data, init/Boot/Exception/exceptasm_debug]  # from 0xBFB0: the debug exception ring (0x84 bytes) before __osHwIntTable
       - [0xC048, data]
-      - [0xC1B0, .data, init/Boot/FaultDebugger/faultdebugger]
-      - [0xC204, .data, init/Audio/AudioMgr/audiomgr]  # also holds: libultra/os/initialize
+      - [0xC1B0, .data, init/Boot/FaultDebugger/faultdebugger_debug]
+      - [0xC200, .data, libultra/os/initialize]
       - [0xC220, .data, libultra/libc/xlitob]
       - [0xC250, .data, libultra/os/piacs]
       - [0xC260, .data, libultra/os/timerintr]
@@ -164,9 +163,9 @@ segments:
       - [0xC3A0, .data, libultra/io/vimodentsclan1]
       - [0xC3F0, .rodata, init/Libc/Xldtob/xldtob]
       - [0xC450, .rodata, init/Libc/Xprintf/xprintf]
-      - [0xC550, .rodata, init/Sched/Scheduler/scheduler]
-      - [0xC570, .rodata, init/Boot/Inflate/inflateblock]
-      - [0xC660, .rodata, init/Boot/Exception/exceptasm]
+      - [0xC550, .rodata, init/Os/DevMgr/devmgr]  # __osDevMgrMain's jump table (the debug scheduler has no .rodata)
+      - [0xC570, .rodata, init/Boot/Inflate/inflateblock_debug]
+      - [0xC660, .rodata, init/Boot/Exception/exceptasm_debug]
       - [0xC6B0, .rodata, libultra/os/setintmask]
       - [0xC730, .rodata, init/View/SetupDl/setupdl]
       - [0xC760, rodata]
@@ -177,15 +176,15 @@ segments:
       - {start: 0xD2B0, type: .bss, vram: 0x80015770, name: libultra/io/pimgr}
       - {start: 0xD2B0, type: .bss, vram: 0x800169C0, name: libultra/io/sptask}
       - {start: 0xD2B0, type: .bss, vram: 0x80016A00, name: libultra/io/vimgr}
-      - {start: 0xD2B0, type: .bss, vram: 0x80017CA0, name: init/Boot/Exception/exceptasm}
+      - {start: 0xD2B0, type: .bss, vram: 0x80017CA0, name: init/Boot/Exception/exceptasm_debug}
       - {start: 0xD2B0, type: .bss, vram: 0x80017ED0, name: init/Boot/HardwareCheck/hardwarecheck}
       - {start: 0xD2B0, type: .bss, vram: 0x80017EE0, name: init/Heap/ExpansionPak/expansionpak}
       - {start: 0xD2B0, type: .bss, vram: 0x80017EF0, name: init/Heap/MemoryLayout/memorylayout}
       - {start: 0xD2B0, type: .bss, vram: 0x80017F00, name: init/Heap/Allocator/allocator}
       - {start: 0xD2B0, type: .bss, vram: 0x80017F20, name: init/Rom/RomDma/romdma}
-      - {start: 0xD2B0, type: .bss, vram: 0x8001A3C0, name: init/Boot/Paging/pagesetup}
+      - {start: 0xD2B0, type: .bss, vram: 0x8001A3C0, name: init/Boot/Paging/pagesetup_debug}
       - {start: 0xD2B0, type: .bss, vram: 0x8001A470, name: init/Boot/Inflate/inflatefixed}
-      - {start: 0xD2B0, type: .bss, vram: 0x8001AEC0, name: init/Boot/FaultDebugger/faultdebugger}
+      - {start: 0xD2B0, type: .bss, vram: 0x8001AEC0, name: init/Boot/FaultDebugger/faultdebugger_debug}
       - {start: 0xD2B0, type: .bss, vram: 0x8001AEE0, name: libultra/os/initialize}
       - {start: 0xD2B0, type: .bss, vram: 0x8001AEF0, name: libultra/os/piacs}
       - {start: 0xD2B0, type: .bss, vram: 0x8001AF10, name: libultra/os/seteventmesg}

@@ -17,8 +17,8 @@ glabel __osExceptionPreamble
 
 /* Handwritten function */
 glabel __osException
-    /* 5F30 10005F30 3C1A8001 */  lui        $k0, %hi(D_debug_80017CA0) /* handwritten instruction */
-    /* 5F34 10005F34 275A7CA0 */  addiu      $k0, $k0, %lo(D_debug_80017CA0) /* handwritten instruction */
+    /* 5F30 10005F30 3C1A8001 */  lui        $k0, %hi(__osThreadSave) /* handwritten instruction */
+    /* 5F34 10005F34 275A7CA0 */  addiu      $k0, $k0, %lo(__osThreadSave) /* handwritten instruction */
     /* 5F38 10005F38 FF410020 */  sd         $at, 0x20($k0) /* handwritten instruction */
     /* 5F3C 10005F3C 401B6000 */  mfc0       $k1, $12 /* handwritten instruction */
     /* 5F40 10005F40 AF5B0118 */  sw         $k1, 0x118($k0) /* handwritten instruction */
@@ -337,8 +337,8 @@ glabel __osException
     /* 63D8 100063D8 2401EFFF */  addiu      $at, $zero, -0x1001
     /* 63DC 100063DC 0361D824 */  and        $k1, $k1, $at
     /* 63E0 100063E0 AF5B0118 */  sw         $k1, 0x118($k0) /* handwritten instruction */
-    /* 63E4 100063E4 3C098001 */  lui        $t1, %hi(D_debug_8000C208)
-    /* 63E8 100063E8 2529C208 */  addiu      $t1, $t1, %lo(D_debug_8000C208)
+    /* 63E4 100063E4 3C098001 */  lui        $t1, %hi(__osShutdown)
+    /* 63E8 100063E8 2529C208 */  addiu      $t1, $t1, %lo(__osShutdown)
     /* 63EC 100063EC 8D2A0000 */  lw         $t2, 0x0($t1)
     /* 63F0 100063F0 11400005 */  beqz       $t2, .Ldebug_10006408
     /* 63F4 100063F4 00000000 */   nop
@@ -858,3 +858,57 @@ glabel boot_drawGlyph
     /* 6B20 10006B20 25290010 */  addiu      $t1, $t1, 0x10
     /* 6B24 10006B24 03E00008 */  jr         $ra
     /* 6B28 10006B28 00000000 */   nop
+
+.section .data
+
+/* Debug only: a ring of the last 16 exceptions, one (Cause, EPC) pair each. __osException stores the pair
+ * at the write pointer D_debug_8000C030 and moves it on by 8, back to the start at the end of the ring;
+ * debugger_drawRegisters (debugger/Debugger/CrashScreen/crashscreen.c) prints the ring. */
+glabel D_debug_8000BFB0
+    /* BFB0 8000BFB0 */ .word 0x00000000, 0x00000000, 0x00000000, 0x00000000
+    /* BFC0 8000BFC0 */ .word 0x00000000, 0x00000000, 0x00000000, 0x00000000
+    /* BFD0 8000BFD0 */ .word 0x00000000, 0x00000000, 0x00000000, 0x00000000
+    /* BFE0 8000BFE0 */ .word 0x00000000, 0x00000000, 0x00000000, 0x00000000
+    /* BFF0 8000BFF0 */ .word 0x00000000, 0x00000000, 0x00000000, 0x00000000
+    /* C000 8000C000 */ .word 0x00000000, 0x00000000, 0x00000000, 0x00000000
+    /* C010 8000C010 */ .word 0x00000000, 0x00000000, 0x00000000, 0x00000000
+    /* C020 8000C020 */ .word 0x00000000, 0x00000000
+
+glabel D_debug_8000C028
+    /* C028 8000C028 */ .word 0x00000000, 0x00000000
+
+glabel D_debug_8000C030
+    /* C030 8000C030 */ .word D_debug_8000BFB0
+
+/* Handlers set by __osSetHWIntrRoutine (libultra/os/sethwinterrupt.c): one word per entry.
+ * The crash screen font follows in the ROM: it is an asset, extracted from the ROM. */
+glabel __osHwIntTable
+    /* C034 8000C034 */ .word 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000
+
+.section .rodata
+
+/* For each interrupt-pending mask, the offset of its handler in jtbl_8002C1D0 */
+glabel __osIntOffTable
+    /* C660 8000C660 */ .byte 0x00, 0x14, 0x18, 0x18, 0x1C, 0x1C, 0x1C, 0x1C
+    /* C668 8000C668 */ .byte 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20, 0x20
+    /* C670 8000C670 */ .byte 0x00, 0x04, 0x08, 0x08, 0x0C, 0x0C, 0x0C, 0x0C
+    /* C678 8000C678 */ .byte 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x10
+
+/* __osIntTable: the interrupt handlers */
+glabel jtbl_8002C1D0
+    /* C680 8000C680 */ .word .Ldebug_100064B4
+    /* C684 8000C684 */ .word .Ldebug_1000646C
+    /* C688 8000C688 */ .word .Ldebug_10006444
+    /* C68C 8000C68C */ .word .Ldebug_10006268
+    /* C690 8000C690 */ .word .Ldebug_1000624C
+    /* C694 8000C694 */ .word .Ldebug_100063D4
+    /* C698 8000C698 */ .word .Ldebug_10006204
+    /* C69C 8000C69C */ .word .Ldebug_10006214
+    /* C6A0 8000C6A0 */ .word .Ldebug_10006224
+    /* C6A4 8000C6A4 */ .word 0x00000000, 0x00000000, 0x00000000 /* pad to 16 bytes */
+
+.section .bss
+
+/* The thread context that the exception handler saves into when no thread runs */
+glabel __osThreadSave
+    /* 80017CA0 */ .space 0x230

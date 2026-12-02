@@ -86,8 +86,8 @@ glabel boot_loadGamePage
     /* 4A5C 10004A5C A1280000 */  sb         $t0, 0x0($t1)
     /* 4A60 10004A60 3C0A8002 */  lui        $t2, %hi(gPageFreeBitmap)
     /* 4A64 10004A64 8D4AA450 */  lw         $t2, %lo(gPageFreeBitmap)($t2)
-    /* 4A68 10004A68 3C118002 */  lui        $s1, %hi(D_debug_8001A3C0)
-    /* 4A6C 10004A6C 8E31A3C0 */  lw         $s1, %lo(D_debug_8001A3C0)($s1)
+    /* 4A68 10004A68 3C118002 */  lui        $s1, %hi(gPagePool)
+    /* 4A6C 10004A6C 8E31A3C0 */  lw         $s1, %lo(gPagePool)($s1)
     /* 4A70 10004A70 012A4823 */  subu       $t1, $t1, $t2
     /* 4A74 10004A74 000948C0 */  sll        $t1, $t1, 3
     /* 4A78 10004A78 01C94021 */  addu       $t0, $t6, $t1
