@@ -3,7 +3,6 @@
 # byte-identically for this version too.
 #
 # Whole objects (yaml names): their code and data are the ROM's asm.
-debug_15016E40
 debug_1503FD50
 debug_15041140
 debug_1508DC90

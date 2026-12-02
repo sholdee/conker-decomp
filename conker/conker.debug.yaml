@@ -311,7 +311,7 @@ segments:
       - [0x232F0, c, game/Player/SpawnLoad/spawnload]
       - [0x234D0, c, game/Level/SpawnTable/spawntable]
       - [0x23F40, c, game/Player/StatsInit/statsinit]
-      - [0x240F0, asm, debug_15016E40]  # only DEBUG has this code
+      - [0x240F0, c, debug_15016E40]  # only DEBUG has this code
       - [0x24330, c, game/Player/LinkGroups/linkgroups]
       - [0x24450, c, init/Sched/SchedInit/schedinit]
       - [0x245E0, c, game/Player/HudBlockInit/hudblockinit]
