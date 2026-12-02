@@ -27,7 +27,8 @@ import { ANIM_STOP, decodeAnimTable, type AnimTable } from '../anim/table.ts';
 import { levelFog } from '../level/env.ts';
 import { sceneId } from '../level/index.ts';
 import { headerLayout } from '../leveldata/index.ts';
-import { newParts, readLevelHeader, readObjectSpawns, type ObjectSpawn } from '../leveldata/structs.ts';
+import { newParts, readLevelHeader, readObjectSpawns, readTriggerZones, type ObjectSpawn } from '../leveldata/structs.ts';
+import type { StreamSource } from '../../runtime/particles/stream.ts';
 import { expressionMorphsOf, rootOffsetYOf } from '../modeldef/index.ts';
 import { VTX_MORPH_GROUPS } from '../anim/morph.ts';
 import {
@@ -305,6 +306,9 @@ export interface CutsceneStage {
   cosTable?: number[];
   /** The asset of each particle model (gParticleModelIds index -> bank 09 model of this ROM) that the effects spawn. */
   particleModels?: Record<number, string>;
+  /** The level's stream zones (ZONE_TYPE_EFFECT, subTypeData 10) in table order, when an effect of the scene starts or
+   *  stops a stream: level_spawnZones gives each a stream task at level start. */
+  streams?: StreamSource[];
   /** Command 0x3B: gLetterbox points at the track's unk28 (percent) from `start` to `end`. */
   letterbox: { track: number; start: number; end: number }[];
   /** Asset ids the stage links (models, tables). */
@@ -1013,6 +1017,7 @@ export function buildStage(ex: Explorer, file: SeqFile, timeline: CutsceneTimeli
     objects,
     effects,
     ...(particleModels ? { particleModels } : {}),
+    ...(effects.some((e) => e.spawn === 'trail_startStream' || e.spawn === 'trail_stopStream') ? { streams: levelStreams(ex, level) } : {}),
     randomSeed: gameTables(ex).seed?.toString(16),
     cosTable: gameTables(ex).cosTable,
     letterbox: letterbox.sort((a, b) => a.start - b.start),
@@ -1044,6 +1049,26 @@ export function activePartSets(p: StageActor['partSets'], t: number, start: numb
     } else if (created.has(e.set)) (e.action === 2 ? seg6 : seg7).set(e.set, e.texture);
   }
   return { sets: [...created.keys()], created, seg6, seg7 };
+}
+
+/**
+ * The stream zones of the level (bank 0x0C entry 5, TriggerZone records): type 12 (ZONE_TYPE_EFFECT) with subTypeData
+ * 10 (gEffectZoneSpawnHandlers[10], level_spawnStreamZone), in table order. data1 is the id (s32), data2's low byte the
+ * texture index.
+ * src: src/game/Level/ZoneSpawn/zonespawn.c (level_spawnZones, level_spawnEffectZone, level_spawnStreamZone)
+ */
+function levelStreams(ex: Explorer, level: number): StreamSource[] {
+  return ex.memo(`cutscene:streams:${level}`, (ex) => {
+    const a = ex.retailAsset([0x0c, level, 5]);
+    if (!a) return [];
+    try {
+      return readTriggerZones(ex.unpacked(a), newParts())
+        .filter((z) => z.type === 12 && z.subTypeData === 10)
+        .map((z) => ({ x: z.x, y: z.y, z: z.z, xSize: z.xSize, ySize: z.ySize, id: z.data1 | 0, textureIndex: z.data2 & 0xff }));
+    } catch {
+      return [];
+    }
+  });
 }
 
 /** The bank 09 asset of each particle model the effects spawn (particle_loadModel: gParticleModelIds, US ids, through

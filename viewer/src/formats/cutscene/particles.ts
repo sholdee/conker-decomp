@@ -11,7 +11,8 @@
 //      (0x1A: beam_spawnTracer), cutscene_handleEvent2 (0x02, 0x27: particle_spawnModelDroplets, particle_spawnDroplets;
 //      0x48: blood_spawnSplat; 0x52: blood_scatterDecals; 0x65 sub-command 13: cutscene_spawnTrackEffect),
 //      cutscene_handleEvent1 (0x21: blood_startShortTrail), cutscene_handleEvent2 (0x1B cases 3 and 4:
-//      particle_startColorEmitter)
+//      particle_startColorEmitter), cutscene_handleEvent1 (0x6C cases 6 and 18: trail_startStream, trail_stopStream)
+// src: src/game/Level/ZoneSpawn/zonespawn.c:level_spawnZones (the stream tasks at level start)
 // src: src/game/Game/MainLoop/mainloop.c (trail_updateBoneTrails(0) after the events; bone_collapseAllMaskedBones,
 //      actor_flushBoneMatrices and trail_limitHistorySpacing(0) after the display list, before cutscene_sendGfxTask)
 // src: src/game/Actor/ObjectUpdate/objectupdate.c (ob_matrix_ptr in gBonePools[gDrawBufferIndex])
@@ -33,6 +34,7 @@ import { cutsceneDroplets } from '../../runtime/particles/droplets.ts';
 import { cutsceneBloodSplat } from '../../runtime/particles/screensprite.ts';
 import { scatterDecals, startShortTrail } from '../../runtime/particles/blood.ts';
 import { startColorEmitter } from '../../runtime/particles/coloremitter.ts';
+import { spawnStreamTasks, startStream, stopStream } from '../../runtime/particles/stream.ts';
 import { limitHistorySpacing, removeActorAfterimages, startActorAfterimage, updateBoneTrails } from '../../runtime/particles/afterimage.ts';
 import type { Vec3 } from '../../runtime/particles/objects.ts';
 import { sampleFrame } from './playback.ts';
@@ -60,6 +62,8 @@ export const PORTED_SPAWNS = new Set([
   'blood_scatterDecals',
   'cutscene_spawnTrackEffect',
   'particle_startColorEmitter',
+  'trail_startStream',
+  'trail_stopStream',
 ]);
 
 /** The scene the particles see at one tick: the actor bones and the floor of that game frame. */
@@ -102,7 +106,7 @@ export class CutsceneParticles {
     let cur = this.current;
     if (!cur || cur.frame > n) {
       const k = Math.min(Math.floor(n / SNAPSHOT_EVERY), this.snapshots.length - 1);
-      cur = k >= 0 ? { frame: k * SNAPSHOT_EVERY, world: this.snapshots[k].clone() } : { frame: -1, world: new ParticleWorld(this.hostAt(this.start), this.opts) };
+      cur = k >= 0 ? { frame: k * SNAPSHOT_EVERY, world: this.snapshots[k].clone() } : { frame: -1, world: this.levelWorld() };
     }
     while (cur.frame < n) {
       cur.frame++;
@@ -111,6 +115,14 @@ export class CutsceneParticles {
     }
     this.current = cur;
     return cur.world;
+  }
+
+  /** The world as the level leaves it before the scene: level_spawnZones's stream tasks (owner 0xFF, list 1). The other
+   *  effects the level and the play before the scene make are not in it. */
+  private levelWorld(): ParticleWorld {
+    const w = new ParticleWorld(this.hostAt(this.start), this.opts);
+    spawnStreamTasks(w, this.v.stage.streams ?? []);
+    return w;
   }
 
   /** One game frame: the effect events up to its tick, the afterimages (trail_updateBoneTrails), effect_updateObjects,
@@ -247,6 +259,13 @@ export class CutsceneParticles {
         startColorEmitter(w, [Math.fround(pos[0]), Math.fround(pos[1]), Math.fround(pos[2])], (e.end ?? this.v.timeline.endTime) - e.time, flags, flags, SCENE_TAG, 0);
         return;
       }
+      case 'trail_startStream':
+        // 0x6C case 6: trail_startStream(unk5); case 18: trail_stopStream(unk5).
+        startStream(w, e.a5);
+        return;
+      case 'trail_stopStream':
+        stopStream(w, e.a5);
+        return;
       case 'particle_newFallingEmitter': {
         // 0x0A, 0x0B: particle_newFallingEmitter(..., span end - time, pos, sceneTag, 0); the emitter follows `pos`.
         if (!this.eventPos(e, tick)) return;

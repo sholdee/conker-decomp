@@ -23,6 +23,7 @@
 // src: src/game/Particle/ColorEmitter/coloremitter.c:particle_updateColorEmitter (tick 0x5B);
 //      src/game/Screen/ViewEffects/vieweffects.c:screen_updateFlash (tick 0x39);
 //      src/game/Particle/SmokeEmitter/smokeemitter.c:particle_wobbleSmoke (sprite update 0x16)
+// src: src/game/Effects/Trail/LevelStream/levelstream.c (the level streams: type 0x22, update kinds 9)
 // src: src/game/Effects/ObjectList/objectlist.c:effect_updateBillboard (types 5, 0x42);
 //      src/game/Particle/FallingParticle/fallingparticle.c:particle_updateFallingEmitter (type 7)
 
@@ -44,6 +45,7 @@ import { updateBillboard, updateFallingEmitter } from './billboard.ts';
 import type { BoneTrail } from './afterimage.ts';
 import { updateTracer } from './tracer.ts';
 import { updateScreenSprite } from './screensprite.ts';
+import { streamEnded, updateStream } from './stream.ts';
 import { updateColorEmitter, updateScreenFlash, wobbleSmoke } from './coloremitter.ts';
 
 /** OBJ_TYPE_COUNT in US and EU: effect_updateObjects walks types 0 to 100. */
@@ -246,6 +248,13 @@ export class ParticleWorld {
         return;
       case 'screenSprite':
         if (updateScreenSprite(this, o)) this.destroy(o);
+        return;
+      case 'stream':
+        // trail_destroyStreamEmitter runs at once: the spawners of its id forget it.
+        if (updateStream(this, o)) {
+          this.destroy(o);
+          streamEnded(this, o);
+        }
         return;
     }
   }
