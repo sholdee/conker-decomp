@@ -2887,7 +2887,7 @@ typedef struct {
 #if VERSION >= VERSION_US
     /* 0x06 */ s16 posFuncArg;
 #else
-    /* 0x08 */ s32 posFuncArg; /* debug: a word, attach_find(obj, 0x82, 0) for posFunc 6 */
+    /* 0x08 */ ModelAttachment *posFuncArg; /* debug: attach_find(obj, 0x82, 0) for posFunc 6, else NULL */
 #endif
     /* US offsets from here on; debug's are 4 higher (posFunc at 0x0C) */
     /* 0x08 */ u8 posFunc;

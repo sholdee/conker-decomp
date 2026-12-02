@@ -42,6 +42,7 @@ void particle_levelUpdateScrollingHazardProps(s32 unused) {
                 entry = gfx_findObjectById(0xFA - i);
                 entryIndex = entry - db_Object_array;
                 if (gWorldObjectContacts[entryIndex] & 1) {
+#if VERSION >= VERSION_US
                     if (player->lifting) {
                         actor_remove(&movement_obj[player->lifting - 100], 0);
                     }
@@ -51,6 +52,12 @@ void particle_levelUpdateScrollingHazardProps(s32 unused) {
                     func_15145A50(movement_obj);
                     actor_kill(movement_obj, 6);
                     break;
+#else
+                    blood_spawnHitEffects(movement_obj, 0, 0, 1, 1, 0, 0xFF, 1);
+                    func_15145A50(movement_obj);
+                    player->type = ACTOR_TYPE_INERT;
+                    actor_kill(movement_obj, 6);
+#endif
                 }
             }
             obj = collision_findObjectById(0xE);

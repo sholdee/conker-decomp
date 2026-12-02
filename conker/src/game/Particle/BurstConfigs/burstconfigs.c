@@ -220,7 +220,11 @@ void particle_spawnDebrisScatter(DebrisScatter *config, AngleRange *angles, u8 o
     spawn.scale.y = 1.0f;
     spawn.scale.z = 1.0f;
     spawn.rotVel.y = 0.0f;
+#if VERSION >= VERSION_US
     spawn.flags = 0x1 | 0x8 | 0x20 | 0x40 | 0x80 | 0x100 | ((config->flags & 1) ? 0x800 : 0) | 0x2000 | 0x10000;
+#else
+    spawn.flags = 0x1 | 0x8 | 0x20 | 0x40 | 0x80 | 0x100 | 0x200 | 0x800 | 0x2000 | 0x10000;
+#endif
     spawn.variant = 0;
     spawn.zone = 0;
     spawn.alpha = 0xFF;
@@ -236,6 +240,9 @@ void particle_spawnDebrisScatter(DebrisScatter *config, AngleRange *angles, u8 o
     spawn.ownerId = 0;
     spawn.fadeStart = 12;
     spawn.fadeRate = 21;
+#if VERSION < VERSION_US
+    spawn.unk71 = 0;
+#endif
     spawn.sound = 0;
     count = (math_random() % (config->countRange + 1)) + config->countBase;
     while (count != 0) {
@@ -263,15 +270,23 @@ void particle_spawnDebrisScatter(DebrisScatter *config, AngleRange *angles, u8 o
         spawn.pos.z += config->origin.z;
         {
         u32 variant;
-        ModelParticle *piece;
         variant = math_random() % config->variantCount;
         spawn.model = config->variantIds[variant];
         spawn.sizeY = (config->scaleBase + (math_randomFloat() * config->scaleRange)) * config->variantScales[variant];
         spawn.sizeXZ = spawn.sizeY;
         spawn.radius = config->radiusScale * spawn.sizeXZ;
-        piece = particle_newModelParticleWithFloor(&spawn, (config->flags & 1) ? 3 : 0, 0xFF, config->floor, config->extraSize, owner, list);
-        if (config->extraSize > 0 && piece != NULL) {
-            memcpy(piece + 1, config->extraData, config->extraSize);
+        {
+            ModelParticle *piece;
+
+#if VERSION >= VERSION_US
+            piece = particle_newModelParticleWithFloor(&spawn, (config->flags & 1) ? 3 : 0, 0xFF, config->floor, config->extraSize,
+                          owner, list);
+#else
+            piece = particle_newModelParticleWithFloor(&spawn, 3, 0xFF, config->floor, config->extraSize, owner, list);
+#endif
+            if (config->extraSize > 0 && piece != NULL) {
+                memcpy(piece + 1, config->extraData, config->extraSize);
+            }
         }
         }
         count--;

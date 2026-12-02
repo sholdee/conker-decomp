@@ -14,6 +14,9 @@
 // src: src/game/Effects/ObjectList/objectlist.c:effect_drawBillboard
 // src: src/game/Particle/StyleParticle/styleparticle.c:particle_drawStyleParticle; spritedraw.c (sprite_drawWorld,
 //      sprite_project, sprite_place)
+// src: src/game/Beam/Tracer/tracer.c:beam_drawTracer, gTracerRenderSetupDl
+// src: src/game/Sprite/ScreenSprite/screensprite.c:sprite_drawScreenSprite; mainloop.c:game_drawViewOverlays (group 4);
+//      src/game/View/Views/views.c (the viewport: vscale (width + 10) / 2 pixels, vtrans the view's centre)
 // src: src/game/Effects/ObjectList/objectlist.c:effect_drawObjectGroup, effect_getDrawGroupTypes;
 //      src/game/Game/MainLoop/mainloop.c:game_drawMainPass (the draw order)
 
@@ -24,7 +27,9 @@ import { decodeCombine, decodeOtherModeH } from '../n64/gbi.ts';
 import type { DlMaterial } from '../n64/dl.ts';
 import type { EffectTextureEntry } from '../formats/effecttextures/index.ts';
 import type { ParticleWorld } from '../runtime/particles/world.ts';
-import type { Billboard, EffectObject, FallingTrail, MotionTrail, QuadParticle, QuadSprite, SpriteParticle, StyleParticle, Vec3 } from '../runtime/particles/objects.ts';
+import type { Billboard, EffectObject, FallingTrail, MotionTrail, QuadParticle, QuadSprite, ScreenSprite, SpriteParticle, StyleParticle, Tracer, Vec3 } from '../runtime/particles/objects.ts';
+import { SCREEN_SPRITE } from '../runtime/particles/screensprite.ts';
+import { tracerQuad } from '../runtime/particles/tracer.ts';
 import { BILLBOARD } from '../runtime/particles/billboard.ts';
 import { TRAIL_BURST } from '../runtime/particles/fallingtrail.ts';
 import { PARTICLE, spriteEnvColor, spritePrimColor } from '../runtime/particles/sprite.ts';
@@ -103,7 +108,7 @@ const GROUPS: Record<number, [number, number]> = { 0: [0x01, 0x41], 1: [0x42, 0x
 /** game_drawMainPass without Camera.SpecialFlags bit 0: group 1, then group 0, then (after the second actor pass) group 2. */
 const GROUP_ORDER = [1, 0, 2];
 
-type Drawn = SpriteParticle | QuadSprite | MotionTrail | QuadParticle | FallingTrail | StyleParticle | Billboard;
+type Drawn = SpriteParticle | QuadSprite | MotionTrail | QuadParticle | FallingTrail | StyleParticle | Billboard | Tracer;
 
 /** The camera of a draw: its eye, its right, up and back axes, and the near plane. */
 interface Cam {
@@ -123,7 +128,7 @@ const FALLING_TRAIL_TEXTURE = 66;
 export function drawOrder(w: ParticleWorld): Drawn[] {
   const out: Drawn[] = [];
   const drawn = (o: EffectObject): o is Drawn =>
-    o.kind !== 'timed' && o.kind !== 'model' && o.kind !== 'light' && o.kind !== 'bloodTrail' && o.kind !== 'spriteEmitter' && o.kind !== 'fallingEmitter';
+    o.kind !== 'timed' && o.kind !== 'model' && o.kind !== 'light' && o.kind !== 'bloodTrail' && o.kind !== 'spriteEmitter' && o.kind !== 'fallingEmitter' && o.kind !== 'screenSprite';
   for (const g of GROUP_ORDER) {
     const [first, last] = GROUPS[g];
     for (let list = 0; list < 2; list++) for (let type = first; type < last; type++) for (const o of w.lists[list][type] ?? []) if (!o.dead && drawn(o)) out.push(o);
@@ -201,6 +206,35 @@ const BLEND: Record<BlendFactor, THREE.BlendingDstFactor> = {
   srcAlpha: THREE.SrcAlphaFactor,
   oneMinusSrcAlpha: THREE.OneMinusSrcAlphaFactor,
 };
+
+/** The screen sprites' vertex shader: the positions are already in clip space (the overlay pass, no camera). */
+const SCREEN_VERTEX = /* glsl */ `
+attribute vec4 prim;
+attribute vec4 env;
+attribute vec4 shade;
+varying vec2 vUv;
+varying vec4 vPrim;
+varying vec4 vEnv;
+varying vec4 vShade;
+void main() {
+  vUv = uv;
+  vPrim = prim;
+  vEnv = env;
+  vShade = shade;
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}`;
+
+/** The screen sprites of `w` in the order the game draws them: type 0x57 in group 2 of the main pass, then group 4
+ *  (type 0x5D) in game_drawViewOverlays; each list 0 then 1, from its head. */
+export function screenDrawOrder(w: ParticleWorld): ScreenSprite[] {
+  const out: ScreenSprite[] = [];
+  for (const type of [0x57, 0x5d]) for (let list = 0; list < 2; list++) for (const o of w.lists[list][type] ?? []) if (!o.dead && o.kind === 'screenSprite') out.push(o);
+  return out;
+}
+
+/** One-player view, half the viewport's vscale: clip x 1 is (292 + 10) / 2 pixels right of the centre, y 1 (216 + 10) / 2 up. */
+const SCREEN_CLIP_X = 1 / (SCREEN_WIDTH / 2 + 5);
+const SCREEN_CLIP_Y = 1 / (SCREEN_HEIGHT / 2 + 5);
 
 const VERTEX = /* glsl */ `
 attribute vec4 prim;
@@ -283,6 +317,10 @@ interface Batch {
 
 export class ParticleLayer {
   readonly mesh: THREE.Mesh;
+  /** The screen sprites, over everything (game_drawViewOverlays). */
+  readonly screen: THREE.Mesh;
+  private screenGeometry = new THREE.BufferGeometry();
+  private screenList: THREE.ShaderMaterial[] = [];
   private geometry = new THREE.BufferGeometry();
   private textures = new Map<string, THREE.DataTexture>();
   private materials = new Map<string, THREE.ShaderMaterial>();
@@ -296,6 +334,9 @@ export class ParticleLayer {
     // Drawn after all the actors. The game draws groups 0 and 1 before the second (translucent) actor pass and group 2
     // after it (game_drawMainPass); the dust particles (type 0x52) are in group 2.
     this.mesh.renderOrder = 1e6;
+    this.screen = new THREE.Mesh(this.screenGeometry, this.screenList);
+    this.screen.frustumCulled = false;
+    this.screen.renderOrder = 3e6;
   }
 
   private texture(key: string, img: Image | null | undefined): THREE.DataTexture | null {
@@ -314,22 +355,23 @@ export class ParticleLayer {
 
   /** A material: the texture, the combiner (a gCombineModes index or the words), and the blender and z modes of
    *  otherModeH / otherModeL. */
-  private material(texKey: string, img: Image | null | undefined, combiner: number | { w0: number; w1: number }, h: number, l: number): THREE.ShaderMaterial | null {
+  private material(texKey: string, img: Image | null | undefined, combiner: number | { w0: number; w1: number }, h: number, l: number, screen = false): THREE.ShaderMaterial | null {
     const tex = this.texture(texKey, img);
     if (!tex) return null;
     const { w0, w1 } = typeof combiner === 'number' ? combineWords(combiner) : combiner;
-    const key = `${texKey}/${w0}/${w1}/${h}/${l}`;
+    const key = `${texKey}/${w0}/${w1}/${h}/${l}${screen ? '/screen' : ''}`;
     let m = this.materials.get(key);
     if (m) return m;
     const twoCycle = decodeOtherModeH(h).cycleType === 1;
     const st = renderState({ otherModeH: h, otherModeL: l, geometryMode: 0 } as DlMaterial);
     m = new THREE.ShaderMaterial({
       uniforms: { uTex: { value: tex } },
-      vertexShader: VERTEX,
+      vertexShader: screen ? SCREEN_VERTEX : VERTEX,
       fragmentShader: fragment(w0, w1, twoCycle),
       transparent: true,
-      depthTest: st.depthTest,
-      depthWrite: st.depthWrite,
+      // A texture rectangle on the screen has no depth of its own (the overlays come after the scene).
+      depthTest: screen ? false : st.depthTest,
+      depthWrite: screen ? false : st.depthWrite,
       side: THREE.DoubleSide,
     });
     if (st.blend) {
@@ -415,6 +457,7 @@ export class ParticleLayer {
       else if (o.kind === 'fallingTrail') this.fallingTrail(o, eye, use, vertex, index);
       else if (o.kind === 'style') this.style(o, { eye, right, up, back, near }, use, vertex, index);
       else if (o.kind === 'billboard') this.billboard(o, { eye, right, up, back, near }, use, vertex, index);
+      else if (o.kind === 'tracer') this.tracer(o, eye, use, vertex, index);
       else this.quadParticle(o, back, lit, use, vertex, index);
     }
     if (run) this.geometry.addGroup((run as Batch).start, index.length - (run as Batch).start, this.list.length - 1);
@@ -425,6 +468,72 @@ export class ParticleLayer {
     this.geometry.setAttribute('shade', new THREE.Float32BufferAttribute(shade, 4));
     this.geometry.setIndex(index);
     this.mesh.visible = index.length > 0;
+    this.updateScreen(w);
+  }
+
+  /**
+   * sprite_drawScreenSprite for each screen sprite: frame 0 of gEffectTextures[texture] over the rectangle centre +- half
+   * size in pixels from the view's centre (y down), the texture across the whole rectangle (flag 2 flips s, 4 flips t),
+   * the colours of math_pickPrimColour and math_pickEnvColour (color2, color1, colorLevel), gCombineModes[combiner] and
+   * gEffectRenderModes[renderMode] in one cycle with bilerp. The quarter-pixel rounding of the rectangle, the scissor
+   * at the screen's edge and flags 0x10, 0x40 (no draw in a cutscene: none of the ported sprites has it), 0x80, 0x100,
+   * 0x200 (wrap, cm 0), 0x400 (the load's asset argument 0x3E) and the iris bits are not ported.
+   */
+  private updateScreen(w: ParticleWorld): void {
+    const pos: number[] = [];
+    const uv: number[] = [];
+    const prim: number[] = [];
+    const env: number[] = [];
+    const shade: number[] = [];
+    const index: number[] = [];
+    this.screenGeometry.clearGroups();
+    this.screenList.length = 0;
+    let run: Batch | null = null;
+    for (const s of screenDrawOrder(w)) {
+      const i = s.info;
+      if (i.texture === 0xff) continue;
+      const entry = this.tex.entries[i.texture];
+      if (!entry || !entry.frameCount) continue;
+      const r = EFFECT_RENDER_MODES[i.renderMode] ?? EFFECT_RENDER_MODES[0];
+      const h = (0x2000 | 0xc00 | i.colorDither | i.alphaDither) >>> 0;
+      const m = this.material(`e${i.texture}/0`, entry.images[0], i.combiner & 0xff, h, (r[0] | r[1]) >>> 0, true);
+      if (!m) continue;
+      if (!run || run.m !== m) {
+        if (run) this.screenGeometry.addGroup(run.start, index.length - run.start, this.screenList.length - 1);
+        this.screenList.push(m);
+        run = { m, start: index.length };
+      }
+      const pc = pickPrimColour(i.color2, i.color1, i.colorLevel, i.primMode);
+      const ec = pickEnvColour(i.color2, i.color1, i.colorLevel, i.envMode);
+      const x0 = (i.pos[0] - i.halfWidth) * SCREEN_CLIP_X;
+      const x1 = (i.pos[0] + i.halfWidth) * SCREEN_CLIP_X;
+      const y0 = -(i.pos[1] - i.halfHeight) * SCREEN_CLIP_Y;
+      const y1 = -(i.pos[1] + i.halfHeight) * SCREEN_CLIP_Y;
+      const u0 = i.flags & SCREEN_SPRITE.FLIP_S ? 1 : 0;
+      const v0 = i.flags & SCREEN_SPRITE.FLIP_T ? 1 : 0;
+      const base = pos.length / 3;
+      for (const [x, y, u, v] of [
+        [x0, y0, u0, v0],
+        [x1, y0, 1 - u0, v0],
+        [x1, y1, 1 - u0, 1 - v0],
+        [x0, y1, u0, 1 - v0],
+      ]) {
+        pos.push(x, y, 0);
+        uv.push(u, v);
+        prim.push(pc[0] / 255, pc[1] / 255, pc[2] / 255, pc[3] / 255);
+        env.push(ec[0] / 255, ec[1] / 255, ec[2] / 255, ec[3] / 255);
+        shade.push(1, 1, 1, 1);
+      }
+      index.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+    if (run) this.screenGeometry.addGroup((run as Batch).start, index.length - (run as Batch).start, this.screenList.length - 1);
+    this.screenGeometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    this.screenGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    this.screenGeometry.setAttribute('prim', new THREE.Float32BufferAttribute(prim, 4));
+    this.screenGeometry.setAttribute('env', new THREE.Float32BufferAttribute(env, 4));
+    this.screenGeometry.setAttribute('shade', new THREE.Float32BufferAttribute(shade, 4));
+    this.screenGeometry.setIndex(index);
+    this.screen.visible = index.length > 0;
   }
 
   /**
@@ -494,6 +603,32 @@ export class ParticleLayer {
       k.push(vertex([c.x + right.x * hx * sx + up.x * hy * sy, c.y + right.y * hx * sx + up.y * hy * sy, c.z + right.z * hx * sx + up.z * hy * sy], u, v, pc, ec, [1, 1, 1, 1]));
     }
     index.push(k[0], k[1], k[2], k[0], k[2], k[3]);
+  }
+
+  /**
+   * beam_drawTracer: the quad of tracerQuad, frame 0 of gEffectAnimTextures[texture] (clamped, its tile at (256, 256) so
+   * that the 0x2000 offset of the texture coordinates lands on texel 0; the texture scale is taken as 1: the tracer's
+   * setup leaves gSPTexture as the draw before it set it), G_CC_DECALRGBA, G_RM_ZB_XLU_SURF in one cycle with bilerp.
+   */
+  private tracer(t: Tracer, eye: THREE.Vector3, use: (m: THREE.ShaderMaterial) => void, vertex: VertexFn, index: number[]) {
+    const entry = this.tex.anims?.[t.texture];
+    if (!entry || !entry.frameCount) return;
+    const q = tracerQuad(t, [eye.x, eye.y, eye.z]);
+    if (!q) return;
+    const m = this.material(`a${t.texture}/0`, entry.images[0], TRACER_COMBINE, TRACER_OTHER_MODE_H, TRACER_OTHER_MODE_L);
+    if (!m) return;
+    use(m);
+    const sMax = entry.width - 1;
+    const tMax = entry.height - 1;
+    const tc = [
+      [sMax, 0],
+      [sMax, tMax],
+      [0, 0],
+      [0, tMax],
+    ];
+    const white = [255, 255, 255, 255];
+    const k = q.map((p, i) => vertex(p, (tc[i][0] + 0.5) / entry.width, (tc[i][1] + 0.5) / entry.height, white, white, [1, 1, 1, 1]));
+    index.push(k[0], k[1], k[3], k[0], k[3], k[2]);
   }
 
   /**
@@ -701,6 +836,7 @@ export class ParticleLayer {
 
   dispose() {
     this.geometry.dispose();
+    this.screenGeometry.dispose();
     for (const t of this.textures.values()) t.dispose();
     for (const m of this.materials.values()) m.dispose();
   }
@@ -713,3 +849,9 @@ type VertexFn = (p: readonly number[], u: number, v: number, pc: readonly number
  * do not matter here).
  */
 const QUAD_OTHER_MODE_H = (0x80000 | 0x2000 | 0xc00) >>> 0;
+/** gTracerRenderSetupDl's G_CC_DECALRGBA in both cycles. */
+const TRACER_COMBINE = { w0: 0xffffff, w1: 0xfffcf279 };
+/** beam_drawTracer's math_gfxSetOtherMode: perspective, bilerp, G_TC_FILT, noise dither (gSpriteTlutMode: the decoded
+ *  images need no TLUT) and G_RM_ZB_XLU_SURF, G_RM_ZB_XLU_SURF2. */
+const TRACER_OTHER_MODE_H = (0x80000 | 0x2000 | 0xc00 | 0x80 | 0x20) >>> 0;
+const TRACER_OTHER_MODE_L = 0x504a50;

@@ -23,7 +23,7 @@ How it uses an older build:
 - It reads the code segments at the ROM offsets of conker.ects.yaml / conker.debug.yaml (the debug game
   code is decompressed with the key of game.debug.rzip.yaml).
 - It checks the pairs against the code. A pairs file can use other addresses than the build's own layout
-  (ects_pairs.json was made from the ECTS game segment read 0x19550 bytes too early, and its function list
+  (ects_pairs.json was made from the ECTS game segment read 0x14F40 bytes too early, and its function list
   misses the ends of that segment); the tool finds that shift from the identical functions and corrects it.
   It takes the end of each code segment from the code (the first `jr ra` at or after the list's end).
 - It adds the function starts that the code shows (jal targets, code addresses built in code or stored in
@@ -86,7 +86,7 @@ SEG_OF_VRAM = {0x10: "init", 0x15: "game", 0x16: "debugger"}
 DATA_KINDS = {".data": "data", "data": "data", ".rodata": "rodata", "rodata": "rodata",
               ".bss": "bss", "bss": "bss"}
 # sha1 of the segment-only forms that --ects / --debug also accept (hashes, not ROM bytes)
-ECTS_GAME_SHA1 = "b108bdc78a40c7d643ea96625ac2dc0f7e124005"   # ECTS ROM from game.ects to debugger.ects
+ECTS_GAME_SHA1 = "620f956c27b59a28a9cb488946afaccc01e870ad"   # ECTS ROM from game.ects to debugger.ects
 DEBUG_GAME_SHA1 = "a1c41378211a6e50c60fd16ffeccedb3909d7bf1"  # debug game code, decompressed
 NEAR = 4                 # a split candidate's partners have at most this many functions between them
 PATH_STRING = re.compile(rb"\.\./[A-Za-z0-9_/]+\.c\x00")

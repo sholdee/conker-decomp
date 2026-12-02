@@ -163,6 +163,7 @@ s32 particle_updateSpiralFadeSound(SpiralParticle *obj) {
         delta.z = obj->pos.z - camera->z;
         dist = math_vec3Length(&delta);
     }
+#if VERSION >= VERSION_US
     if (spiral->flags & SPIRAL_FADE_NEAR) {
         if (dist < 500.0f) {
             obj->alpha = 0;
@@ -180,6 +181,29 @@ s32 particle_updateSpiralFadeSound(SpiralParticle *obj) {
                                         obj->pos.x, obj->pos.y, obj->pos.z, 10000, 20000) << 16;
         }
     }
+#else
+    if (spiral->flags & SPIRAL_FADE_NEAR) {
+        if (dist < 400.0f) {
+            obj->alpha = 0;
+        } else if (dist < 1000.0f) {
+            obj->alpha = (dist - 400.0f) * (1.0 / 600.0) * 255.0;
+        } else {
+            obj->alpha = 255;
+        }
+    }
+    if (spiral->flags & SPIRAL_SOUND) {
+        if (obj->sound >> 16) {
+            if (dist < 400) {
+                sound_setVoiceSpatial(obj->sound >> 16, 0x7FFF, 0, 0, -1, obj->pos.x, obj->pos.y, obj->pos.z, 200, 400);
+            } else {
+                sound_stop(obj->sound >> 16);
+                obj->sound = 0;
+            }
+        } else if (dist < 200.0f) {
+            obj->sound |= sound_playAt(obj->sound & 0xFFFF, 0x7FFF, 0, 0, -1, obj->pos.x, obj->pos.y, obj->pos.z, 200, 400) << 16;
+        }
+    }
+#endif
     return 1;
 }
 
