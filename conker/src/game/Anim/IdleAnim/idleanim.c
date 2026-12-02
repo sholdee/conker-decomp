@@ -903,6 +903,7 @@ static ObjTypeList gIdleWatcherTypes = { { 0x15, 0x16, 0x17 } };
  * Returns 1 when the actor stands in a trigger zone (type 4, subtype 5 or 11) and one of the
  * objects of the three gIdleWatcherTypes types is within 1000 units and inside its 90-degree view.
  */
+#if VERSION >= VERSION_US
 s32 anim_isIdleWatched(Actor *actor) {
     TriggerZone *inZone;
     s32 i;
@@ -942,3 +943,48 @@ s32 anim_isIdleWatched(Actor *actor) {
     }
     return FALSE;
 }
+#else
+/* debug reads the next object before the tests and keeps the actor's slot in a local */
+s32 anim_isIdleWatched(Actor *actor) {
+    s32 i;
+    ListObject *obj;
+    ListObject *next;
+    ObjTypeList types;
+    TriggerZone *inZone;
+    f32 x;
+    f32 y;
+    f32 z;
+    f32 distSq;
+    f32 out[3];
+    s32 type;
+    s32 slot;
+
+    inZone = zone_findAt(ZONE_TYPE_MINI_SHAPE, 5, actor->xpos, actor->ypos, actor->zpos);
+    if (!inZone) {
+        inZone = zone_findAt(ZONE_TYPE_MINI_SHAPE, 11, actor->xpos, actor->ypos, actor->zpos);
+    }
+    if (inZone) {
+        slot = actor - movement_obj;
+        types = gIdleWatcherTypes;
+        for (i = 0; i < 3; i++) {
+            type = types.type[i];
+            obj = (ListObject *)gObjectLists[0][type]; // the lists are indexed flat: type runs over both rows
+            while (obj != NULL) {
+                next = obj->next;
+                x = obj->x;
+                y = obj->y;
+                z = obj->z;
+                distSq = (x - actor->xpos) * (x - actor->xpos) +
+                         (y - actor->ypos) * (y - actor->ypos) +
+                         (z - actor->zpos) * (z - actor->zpos);
+                if (distSq < 1000000.0f &&
+                    aim_isPointInCone(slot, 0, 0, x, y, z, out, 90.0f, 0, 0) != 0) {
+                    return TRUE;
+                }
+                obj = next;
+            }
+        }
+    }
+    return FALSE;
+}
+#endif

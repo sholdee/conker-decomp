@@ -9,6 +9,7 @@
 #include "conker/mp.h"
 #include "conker/sound.h"
 #include "conker/texture.h"
+#include "version.h"
 
 /* matching: movement.c defines actor_seatRider as void, but this file was compiled with an s32 return and tests it */
 s32 actor_seatRider(Actor *mount, f32 height, s32 baseMtx, s32 attachFlags, s32 hideRider, s32 mountWalk, s32 immune,
@@ -210,11 +211,11 @@ void effect_updateRideableActor(Actor *obj) {
     s16 *src;
     s32 i;
     s32 timer;
-    f32 pad; // matching: unused stack slot keeps the frame size
+    s32 targetAngle; /* the rider's target angle */
     u8 id;
     u16 angle;
     f32 scratch; /* obj's speed across actor_updatePhysics, later the rounded size stored in padC8 */
-    s32 n; /* the rider's target angle, later the player loop index */
+    s32 n;
     f32 offset;
 
     playerIndex = obj->owner;
@@ -232,7 +233,7 @@ void effect_updateRideableActor(Actor *obj) {
         obj->unk90 = obj->bodyRadius;
     }
     if (obj->lifting != 0 && (player = &movement_obj[playerIndex])->mv->transport != 0) {
-        n = player->langle;
+        targetAngle = player->langle;
         obj->bodyRadius = 0;
         obj->floorY = player->floorY;
         obj->floorMaterial = player->floorMaterial;
@@ -263,7 +264,7 @@ void effect_updateRideableActor(Actor *obj) {
             obj->yspd = 0.0f;
         }
         angle = obj->scriptTimer;
-        obj->scriptTimer = angle + (s16)(n - angle) / 3;
+        obj->scriptTimer = angle + (s16)(targetAngle - angle) / 3;
         obj->langle = angle;
         obj->angle = angle;
         obj->speed = player->speed;
@@ -299,8 +300,12 @@ void effect_updateRideableActor(Actor *obj) {
         } else {
             for (n = 0; n != 2; n++) {
                 if (movement_obj[n].type == ACTOR_TYPE_PLAYER) {
+#if VERSION >= VERSION_US
                     if (movement_obj[n].mv->rt_context_b == CONTEXT_B_NONE && movement_obj[n].mv->weapon_status == WEAPON_STATUS_NONE && (gCollidedActors & (1 << n)) &&
                         movement_obj[n].yspd < 0.0f) {
+#else
+                    if (movement_obj[n].mv->rt_context_b == CONTEXT_B_NONE && (gCollidedActors & (1 << n)) && movement_obj[n].yspd < 0.0f) {
+#endif
                         obj->owner = n;
                         offset = 39.0f;
                         if (id == 0x48) {
@@ -347,11 +352,17 @@ void effect_updateRideableActor(Actor *obj) {
             if (obj->lifting != 0) {
                 movement_obj[obj->owner].heightOffset = 0;
                 movement_obj[obj->owner].mv->transport = 0;
+#if VERSION >= VERSION_US
                 movement_obj[obj->owner].inwater = 0;
                 movement_obj[obj->owner].ygrav = 4.0f;
+#endif
             }
             sound_stopActorSound2(obj);
+#if VERSION >= VERSION_US
             sound_playOnActor(0, 0x51, 0x6D60, 0, 0, obj);
+#else
+            sound_playActorUntracked(0x51, obj, 0x6D60, 500, 1000);
+#endif
             obj->energy = 0;
         }
         if (obj->scale_y < 1.0f) {
@@ -378,7 +389,11 @@ void effect_updateRideableActor(Actor *obj) {
         } else {
             obj->rootOffsetY = 44.0f;
         }
+#if VERSION >= VERSION_US
         if (speed > 0.2f && obj->shad < 10.0f && obj->energy != 0 && gCutsceneStates[0] != 1) {
+#else
+        if (speed > 0.2f && obj->shad < 10.0f && obj->energy != 0) {
+#endif
             volume = 1000.0f * speed;
             if (volume > 18000) {
                 volume = 18000;

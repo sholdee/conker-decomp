@@ -3683,7 +3683,11 @@ typedef struct PathNode {
 /* Entries of the per-model texture tables gModelTextures[id] (gModelTextureCounts[id] entries each). */
 typedef struct ObjTexture {
     /* 0x0 */ u32 addr;   // loaded address (>= 0x10000000 once loaded), or 0x80000000 if the load failed
+#if VERSION >= VERSION_US
     /* 0x4 */ s32 id;     // texture id passed to texture_getAddress
+#else
+    /* 0x4 */ u32 id;     // texture id; unsigned in debug (model_freeTextures)
+#endif
     /* 0x8 */ u16 width;
     /* 0xA */ u16 height;
 } ObjTexture; /* size 0xC */
