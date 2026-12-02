@@ -124,6 +124,7 @@ from `tools/hasm_proofs.tsv`.
 | i*   | 6 or more `mul.s`, every one followed by a `nop` (compiled C reaches at most 67%) | 2 |
 | k*   | Same object as a proven function, which it meets at a non-16-aligned address (IDO pads every C object's `.text` to 16 bytes at both ends: all 758 C objects with code) | 7 |
 | s    | Search tier (below) | 8 |
+| p    | Binary patch of compiled code (debug only, `tools/hasm_proofs.tsv`): a `nop` right after a `lui`, or a constant load (`addiu r, $zero, n`) that is written again before any read in straight-line code. Neither occurs in the C that IDO 5.3 compiles in this game (5,761 US and EU, 5,573 debug functions) | 1 |
 
 **Rule b and `-mips3`.** The 64-bit part of rule b is proof only for `-mips2` objects. With `-mips3`,
 IDO 5.3 emits `ld`, `sd` and `d*` instructions for `long long` code (`libultra/ll.c` is built that way).
@@ -161,6 +162,9 @@ assembles to `addu rd,rs,zero`, which appears 9 times in all compiled C and neve
   second pass converted 17 more functions by them, and `func_150ADAF0`.
 - 2026-11-25: a third pass added the rules that are now part of b (`syscall`), f, g, h, i and k, each
   found 0 times in compiled C.
+- 2026-12-01: rule p for the debug ROM's `func_1000390C` (`src/init/Boot/HardwareCheck/hardwarecheck_debug.s`),
+  whose compiled code was patched in the binary: the census ran on `objdump -z` output (two adjacent `nop`s are
+  no proof: IDO emits them 155 times, before `mult`/`div` after `mflo`).
 - Rule a includes `bzero` and `__osSetFpcCsr`: their ultralib source, assembled by the full IDO 5.3
   toolchain in the image (`/opt/ido/5.3/cc -O1`, with `as0`), gives the same bytes.
 
