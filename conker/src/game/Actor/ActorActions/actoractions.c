@@ -481,7 +481,9 @@ void actor_runInstContextAndBMove(Actor *actor, s32 buttons, f32 height, s32 noP
     blend = 4.0f;
     if (lockB) {
         buttons &= ~B_BUTTON;
+#if VERSION >= VERSION_US
         gActorNewButtons &= ~B_BUTTON;
+#endif
     }
     if (actor->mv->inst_context != 0) {
         switch (actor->mv->inst_context) {
@@ -513,10 +515,14 @@ void actor_runInstContextAndBMove(Actor *actor, s32 buttons, f32 height, s32 noP
                 collision_createPartSet(actor, PART_SET_GAS_MASK, 1.0f, 0);
                 actor->mv->weapon_status = WEAPON_STATUS_READY;
             } else {
-                actor->norun = 0xFF;
-                actor->nojump = 0xFF;
-                actor->count5 = 0xFF;
                 speed = 3.0f;
+                actor->norun = 0xFF;
+#if VERSION >= VERSION_US
+                actor->nojump = 0xFF;
+#else
+                actor->nojump = 40;
+#endif
+                actor->count5 = 0xFF;
                 anim = 0x151;
                 actor->mv->weapon_status = WEAPON_STATUS_DRAWING;
             }
@@ -528,10 +534,14 @@ void actor_runInstContextAndBMove(Actor *actor, s32 buttons, f32 height, s32 noP
                 collision_removePartSet(actor, PART_SET_GAS_MASK);
                 actor->mv->weapon_status = WEAPON_STATUS_NONE;
             } else {
-                actor->norun = 0xFF;
-                actor->nojump = 0xFF;
-                actor->count5 = 0xFF;
                 speed = 3.0f;
+                actor->norun = 0xFF;
+#if VERSION >= VERSION_US
+                actor->nojump = 0xFF;
+#else
+                actor->nojump = 40;
+#endif
+                actor->count5 = 0xFF;
                 anim = 0x14E;
                 actor->mv->weapon_status = WEAPON_STATUS_PUTTING_AWAY;
             }
@@ -561,7 +571,11 @@ void actor_runInstContextAndBMove(Actor *actor, s32 buttons, f32 height, s32 noP
             break;
         case 6:
         case 8:
+#if VERSION >= VERSION_US
             if ((buttons & B_BUTTON) && (height <= 0.0f)) {
+#else
+            if (buttons & B_BUTTON) {
+#endif
                 speed = 2.0f;
                 actor->count5 = 0xFF;
                 actor->norun = 0xFF;
@@ -574,13 +588,24 @@ void actor_runInstContextAndBMove(Actor *actor, s32 buttons, f32 height, s32 noP
             actor->count5 = 0xFF;
             break;
         case 10:
+#if VERSION >= VERSION_US
             if (actor->shad <= 1.0f) {
                 anim = 0x19A;
                 actor->count5 = 0xFF;
             }
             actor->norun = 0xC8;
             actor->nojump = 0xC8;
+#else
+            if (actor->team == 0) {
+                anim = 0x19A;
+            } else {
+                anim = 0x247;
+            }
+            actor->norun = 0xFF;
+            actor->count5 = 0xFF;
+#endif
             break;
+#if VERSION >= VERSION_US
         case 12:
             if (actor->shad <= 1.0f) {
                 anim = 0x2E7;
@@ -589,6 +614,7 @@ void actor_runInstContextAndBMove(Actor *actor, s32 buttons, f32 height, s32 noP
             actor->norun = 0xC8;
             actor->nojump = 0xC8;
             break;
+#endif
         case 11:
             dx = actor->xpos - -1884.0f;
             dz = actor->zpos - 100.0f;
@@ -606,7 +632,11 @@ void actor_runInstContextAndBMove(Actor *actor, s32 buttons, f32 height, s32 noP
         }
         actor->mv->inst_context = 0;
     }
+#if VERSION >= VERSION_US
     if (actor->mv->AimState == 0 && anim == 0 && (buttons & B_BUTTON) && (actor->mv->transport & 0xF) != 1 &&
+#else
+    if (actor->mv->AimState == 0 && anim == 0 && (buttons & B_BUTTON) && actor->mv->transport != 0x81 &&
+#endif
         height <= 0.0f && actor->norun != 0xFF) {
         if (actor->lifting >= 100) {
             if (!(actor->task_attrib & 0x20)) {
@@ -622,7 +652,11 @@ void actor_runInstContextAndBMove(Actor *actor, s32 buttons, f32 height, s32 noP
                 actor->count5 = 0xFF;
                 actor->norun = 0xFF;
             }
+#if VERSION >= VERSION_US
         } else if ((actor->mv->context_b == 0 && actor->mv->defaultContext == 0) || actor->mv->transport == 2) {
+#else
+        } else if (actor->mv->context_b == 0 || actor->mv->transport == 2) {
+#endif
             if (level != LEVEL_WMP_MAIN_WAR && level != LEVEL_WMP_BEACH && level != LEVEL_WMP_BEACH_WAR && level != LEVEL_WMP_TUNNELS) {
                 anim = 0x33;
                 if (actor->mv->pissed_up != 0) {
@@ -631,6 +665,7 @@ void actor_runInstContextAndBMove(Actor *actor, s32 buttons, f32 height, s32 noP
                     speed = 1.600000024f;
                 } else {
                     actor->count5 = 0xFF;
+#if VERSION >= VERSION_US
                     if (gIsMultiplayer == 0) {
                         anim = 0x1DC;
                     } else if (D_800E9D00 & 0x400) {
@@ -644,6 +679,12 @@ void actor_runInstContextAndBMove(Actor *actor, s32 buttons, f32 height, s32 noP
                     if (actor->mv->bot == 0 && actor->mv->transport == 0) {
                         actor->norun = 0xFF;
                         actor->yspd = -4.0f;
+#else
+                    anim = 0x1DC;
+                    speed = 1.350000024f;
+                    if (actor->mv->transport == 0) {
+                        actor->norun = 0xFF;
+#endif
                         actor->angle = actor->mv->press_angle;
                         speed = 1.0;  // matching: double literal; 1.0f drops its .rodata entry
                         anim = 0x46;

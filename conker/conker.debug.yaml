@@ -986,7 +986,6 @@ segments:
       - [0x21BFC0, .data, game/Text/FontDraw/fontdraw]
       - [0x21C030, .data, game/Text/TextQueue/textqueue]
       - [0x21C370, .data, game/Collision/ActorWalls/actorwalls]
-      - [0x21C510, data]  # 0x10 bytes that no US object has
       - [0x21C520, .data, game/Collision/Probe/probe]
       - [0x21C540, .data, libultra/gu/cosf]
       - [0x21C550, .data, libultra/gu/sinf]
@@ -1237,21 +1236,23 @@ segments:
       - [0x230350, .rodata, game/Math/Quaternion/quaternion]
       - [0x230360, .rodata, game/Math/Expf/expf]
       - [0x230370, .rodata, game/Math/Logf/logf]
-      - [0x230380, .rodata, game/Actor/Movement/movement]  # also holds: game/Actor/ActorMotion/actormotion, game/Actor/ActorActions/actoractions
+      - [0x230380, .rodata, game/Actor/Movement/movement]
+      - [0x2306F0, .rodata, game/Actor/ActorMotion/actormotion]
+      - [0x230960, .rodata, game/Actor/ActorActions/actoractions]
       - [0x230CC0, .rodata, game/Actor/MovementHit/movementhit]
       - [0x230CE0, .rodata, game/Event/TimedEvent/timedevent]
       - [0x2313C0, .rodata, game/Script/ObjScript/objscript]
       - [0x2314B0, .rodata, game_22B560]
       - [0x23256C, .rodata, game/Actor/ObjectSize/objectsize]
-      - [0x23275C, .rodata, game/Actor/KillRespawn/killrespawn]
-      - [0x23296C, rodata]  # 0x4 bytes that no US object has
+      - [0x232760, .rodata, game/Actor/KillRespawn/killrespawn]
       - [0x232970, .rodata, game/Face/Expression/expression]
       - [0x232980, .rodata, game/Anim/IdleAnim/idleanim]
       - [0x232DE0, .rodata, game/Face/ScriptedExpression/scriptedexpression]
       - [0x232E00, .rodata, game/Collision/HitSphere/hitsphere]
       - [0x233CB0, .rodata, game/Collision/RayCast/raycast]
       - [0x233D00, .rodata, game/Collision/Spawn/spawn]
-      - [0x233EA0, .rodata, game/Collision/PartSets/partsets]  # also holds: game/Player/SpawnPoint/spawnpoint
+      - [0x233EA0, .rodata, game/Collision/PartSets/partsets]
+      - [0x2349E0, .rodata, game/Player/SpawnPoint/spawnpoint]
       - [0x234A30, .rodata, game/Player/PlayerStats/playerstats]
       - [0x234A80, .rodata, game/Path/PathGraph/pathgraph]
       - [0x234AA0, .rodata, game/Mp/Race/race]
@@ -1631,7 +1632,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800A09A0, name: game/Debug/DlCheck/dlcheck}
       - {start: 0x248510, type: .bss, vram: 0x800A0A10, name: game/Text/FontDraw/fontdraw}
       - {start: 0x248510, type: .bss, vram: 0x800A5EC0, name: game/Text/TextQueue/textqueue}
-      - {start: 0x248510, type: .bss, vram: 0x800A5EF0, name: game/Collision/ActorWalls/actorwalls}
+      - {start: 0x248510, type: .bss, vram: 0x800A5EE0, name: game/Collision/ActorWalls/actorwalls}
       - {start: 0x248510, type: .bss, vram: 0x800A5F60, name: game/Collision/Probe/probe}
       - {start: 0x248510, type: .bss, vram: 0x800A5F70, name: game_data_800CBE10}
       - {start: 0x248510, type: .bss, vram: 0x800A6370, name: game/Math/TriBox/tribox}

@@ -1013,8 +1013,10 @@ u16, 0 from 0xE9 on, on the event's track for the span, list 1; the stage loads 
 while the scene is skipped, so the trail ends by its timer). The colour emitter (command 0x1B with `unk4` 0: `unk6` 3 calls
 `particle_startColorEmitter(pos, (s16)span, 1, 1, sceneTag, 0)`, with the flash burst and the random colours; `unk6` 4
 calls it with 0, 0) takes a copy of the dispatcher's `pos`. The US census has 8 events, all `unk6` 3, in 5 scenes. The
-playback runs the US and EU form in every version: the debug ROM's function has no `burst` and `randomColors` (it always
-bursts and always picks a random pair). The streams (command 0x6C case 6: `trail_startStream(unk5)`; case 18: `trail_stopStream(unk5)`;
+debug ROM's function has no `burst` and `randomColors` (it always bursts and always picks a random pair), and its
+`cutscene_handleEvent2` has only `unk6` 3, called with (pos, span, sceneTag, 0): the same emitter as the US call with 1,
+1. So the one debug difference is that `unk6` 4 does nothing there; the playback skips it on the debug ROM (the ECTS
+prototype is not checked). The streams (command 0x6C case 6: `trail_startStream(unk5)`; case 18: `trail_stopStream(unk5)`;
 5 US scenes each start and stop one: W1 Bull Paddock / 2 and W3 Haunted House / 9 to 12) start from the tasks of the
 level's stream zones. The playback starts each scene with no stream running: in the game a stream that gameplay or an
 earlier scene started may still run (a START then makes no second one). The playback runs the trail update after the events, with

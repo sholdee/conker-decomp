@@ -244,6 +244,93 @@ class DropSections(unittest.TestCase):
             oc.drop_sections(elf(self.SECTIONS), {".bss": 0x20})
 
 
+def elf_with_symbols(symbols):
+    """A big-endian ELF32 object: .text (0x40 bytes), .data (0x20), .rel.data (one relocation of .data), .symtab
+    with `symbols` [(name, value, size, STT type, section index)] and its .strtab, and .shstrtab."""
+    strtab = b"\0" + b"".join(n.encode() + b"\0" for n, *_ in symbols)
+    symtab = bytes(16) + b"".join(struct.pack(">IIIBBH", 1 + sum(len(m) + 1 for m, *_ in symbols[:k]), v, sz,
+                                              0x10 | typ, 0, shndx)
+                                  for k, (_, v, sz, typ, shndx) in enumerate(symbols))
+    rel = struct.pack(">II", 4, (1 << 8) | 2)
+    names = [".text", ".data", ".rel.data", ".symtab", ".strtab", ".shstrtab"]
+    shstr = b"\0" + b"".join(n.encode() + b"\0" for n in names)
+    blobs = [bytes(0x40), bytes(0x20), rel, symtab, strtab, shstr]
+    body = bytearray(0x34)
+    body[:4] = b"\x7fELF"
+    offs = []
+    for b in blobs:
+        offs.append(len(body))
+        body += b + bytes(-len(b) % 4)
+    shoff = len(body)
+    struct.pack_into(">I", body, 0x20, shoff)
+    struct.pack_into(">HHH", body, 0x2E, 40, len(names) + 1, len(names))
+    body += bytes(40)
+    types = [(oc.SHT_PROGBITS, 0x6, 0, 0), (oc.SHT_PROGBITS, 0x3, 0, 0), (oc.SHT_REL, 0, 4, 2), (oc.SHT_SYMTAB, 0, 5, 0),
+             (3, 0, 0, 0), (3, 0, 0, 0)]
+    for k, (n, (t, fl, link, info)) in enumerate(zip(names, types)):
+        body += struct.pack(">10I", 1 + sum(len(m) + 1 for m in names[:k]), t, fl, 0, offs[k], len(blobs[k]),
+                            link, info, 4, 16 if t == oc.SHT_SYMTAB else 8 if t == oc.SHT_REL else 0)
+    return body
+
+
+def symbols_of(data):
+    """{name: (value, size, section index)} of the ELF object `data`."""
+    out = {}
+    secs = oc.elf_sections(data)
+    sym = next(off for n, off, t, _, _ in secs if t == oc.SHT_SYMTAB)
+    so, ss, link = struct.unpack_from(">III", data, sym + 16)
+    strtab = struct.unpack_from(">I", data, secs[link][1] + 16)[0]
+    for off in range(so + 16, so + ss, 16):
+        st_name, value, size, _, _, shndx = struct.unpack_from(">IIIBBH", data, off)
+        out[data[strtab + st_name:data.index(b"\0", strtab + st_name)].decode()] = (value, size, shndx)
+    return out
+
+
+class DropDataOfTheRom(unittest.TestCase):
+    """An object whose data is the ROM's (OBJECT:.data): its .data is discarded, with relocations and symbols."""
+    SYMS = [("func_a", 0, 0x20, 2, 1), ("func_b", 0x20, 0x20, 2, 1), ("gTable", 0x10, 0, 1, 2), ("gWord", 0, 4, 1, 2)]
+
+    def test_relocations_and_symbols_go_with_the_section(self):
+        data = elf_with_symbols(self.SYMS)
+        self.assertEqual(oc.drop_sections(data, {".data": 0x20}), [(".data", 0x20)])
+        sizes = {n: sz for n, _, _, _, sz in oc.elf_sections(data) if n}
+        self.assertEqual((sizes[".data"], sizes[".rel.data"], sizes[".text"]), (0, 0, 0x40))
+        syms = symbols_of(data)
+        self.assertEqual(syms["gTable"], (0, 0, 2))      # at the start of the empty section, size 0
+        self.assertEqual(syms["gWord"], (0, 0, 2))
+        self.assertEqual(syms["func_a"], (0, 0x20, 1))   # the code keeps its symbols
+        self.assertEqual(syms["func_b"], (0x20, 0x20, 1))
+
+    def test_text_relocations_stay(self):
+        data = elf_with_symbols(self.SYMS)
+        oc.drop_sections(data, {})
+        self.assertEqual(data, elf_with_symbols(self.SYMS))
+
+
+class ListedFunctions(unittest.TestCase):
+    """An object with OBJECT:FUNCTION lines: its listed functions are the ROM's asm, so the base copy lacks them
+    and the unit is not complete."""
+    def test_base_copy_has_no_listed_function(self):
+        data = elf_with_symbols(DropDataOfTheRom.SYMS)
+        self.assertEqual(oc.undefine_functions(data, {"func_b", "gWord", "func_absent"}), ["func_b"])
+        syms = symbols_of(data)
+        self.assertEqual(syms["func_b"], (0, 0, 0))      # undefined
+        self.assertEqual(syms["func_a"], (0, 0x20, 1))
+        self.assertEqual(syms["gWord"], (0, 4, 2))       # not a function: unchanged
+
+    def test_listed_unit_is_not_complete(self):
+        objs = [("build/ects/src/game/A/a.c.o", "game", 0x40), ("build/ects/src/game/B/b.c.o", "game", 0x40),
+                ("build/ects/src/game/C/c.s.o", "game", 0x10)]
+        us = oc.units(objs, "build/ects", {"game/A/a": {"func_b"}})
+        self.assertEqual([u["metadata"]["complete"] for u in us], [False, True, True])
+
+    def test_list_read_from_the_tree(self):
+        with mock.patch.object(Path, "is_file", return_value=True), \
+                mock.patch.object(Path, "read_text", return_value="# c\ngame/A/a:func_b\ngame/A/a:.data\ngame/X/x\n"):
+            self.assertEqual(oc.listed_functions(Path("conker"), "ects"), {"game/A/a": {"func_b"}})
+        self.assertEqual(oc.listed_functions(Path("conker"), "us"), {})
+
+
 class ProgressFigures(unittest.TestCase):
     def test_committed_yamls(self):
         # every key has its slice, at its listed size (data_figures fails otherwise)
