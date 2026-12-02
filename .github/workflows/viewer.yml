@@ -64,6 +64,9 @@ jobs:
         run: node scripts/gen.ts --check
       # src/gen/syms.other.ts is not committed (every change to a symbol_addrs file changed it, so pull requests
       # conflicted in it); the typecheck, the tests and the site need it, so it is made here from the checkout.
+      - name: Check that src/gen/syms.other.ts is not committed
+        # a merge that brings the file back (an old branch that changed it) would hide what the step below writes
+        run: '! git ls-files --error-unmatch src/gen/syms.other.ts'
       - name: Generate the uncommitted files of src/gen
         run: node scripts/gen.ts --uncommitted
       # viewer/src/wasm/conker_audio.wasm and conker_gfx.wasm. The script downloads the wasi-sdk release
