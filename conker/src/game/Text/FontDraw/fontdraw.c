@@ -1,6 +1,6 @@
 #include <ultra64.h>
 #include "structs.h"
-
+#include "version.h"
 /*
  * This file's .bss, in the original order. IDO lays out .bss in an order that depends on the declarations
  * before it, so it is defined before the subsystem headers.
@@ -130,12 +130,14 @@ Gfx *text_drawString(Gfx *gfx, f32 x, f32 y, u8 *str, u8 r, u8 g, u8 b, u8 a, f3
     s32 h;
     s32 prevW;
     s32 prevH;
-    f32 ty; // matching: unused, holds a stack slot
     s32 ix;
     s32 iy;
+#if VERSION >= VERSION_US
     s32 dsdx;
-    s32 i;
     s32 dtdy;
+#endif
+    s32 i;
+    f32 ty; // matching: unused, holds a stack slot
     s32 full;
     s32 pad15C; // matching: stack-slot pads (frame layout of the IDO original)
     s32 pad158;
@@ -374,9 +376,13 @@ Gfx *text_drawString(Gfx *gfx, f32 x, f32 y, u8 *str, u8 r, u8 g, u8 b, u8 a, f3
                 }
                 // matching: IDO allocates differently without the dead store in "frame <<= 8"
                 gfx = sprite_loadDescFrame(gfx, tex, frame <<= 8, &sprite, 0, 0, 0, 2, 3);
+#if VERSION >= VERSION_US
                 if (gSpriteLastTexFrame != (u8 *)0x80000000) {
                     gfx = sprite_drawScreen(gfx, &sprite, x, y - yOff);
                 }
+#else
+                gfx = sprite_drawScreen(gfx, &sprite, x, y - yOff);
+#endif
                 gSPDisplayList(gfx++, gSpriteEndDl);
                 gSPDisplayList(gfx++, gText2DSetupDL);
                 gSpriteKeepPrimColor = 0;
@@ -394,19 +400,28 @@ Gfx *text_drawString(Gfx *gfx, f32 x, f32 y, u8 *str, u8 r, u8 g, u8 b, u8 a, f3
             gy = 0.0f;
             w = gFontGlyphs[font][c].w;
             h = gFontGlyphs[font][c].h;
+#if VERSION >= VERSION_US
             sx = scaleX * 0.000244140625f;
             sy = scaleY * 0.000244140625f;
+#endif
             if (gTextWaveOn != 0) {
                 gy += wave;
             }
+#if VERSION >= VERSION_US
             x += gFontGlyphs[font][c].x * gScreenScaleX * sx;
             y += (gFontGlyphs[font][c].y - gy) * gScreenScaleY * sy;
+#else
+            x += gFontGlyphs[font][c].x * gScreenScaleX;
+            y += (gFontGlyphs[font][c].y - gy) * gScreenScaleY;
+#endif
             ix = scaleX;
             iy = scaleY;
             if (gViews[gCurrentView].left <= x + w * gScreenScaleX && x < gViews[gCurrentView].right &&
                 gViews[gCurrentView].top <= y + h * gScreenScaleY && y < gViews[gCurrentView].bottom) {
+#if VERSION >= VERSION_US
                 dsdx = 0x400000 / ix;
                 dtdy = 0x400000 / iy;
+#endif
                 if (w != prevW || h != prevH) {
                     gDPSetTile(gfx++, G_IM_FMT_I, G_IM_SIZ_8b, ((w + 7) >> 3), 0, 3, 0, G_TX_CLAMP, 0, 0, G_TX_CLAMP, 0, 0);
                     gDPSetTileSize(gfx++, 3, 0, 0, (((w + 7) & 0xFFF8) - 1) << 2, h << 2);
@@ -418,10 +433,19 @@ Gfx *text_drawString(Gfx *gfx, f32 x, f32 y, u8 *str, u8 r, u8 g, u8 b, u8 a, f3
                     (x * 4), yi * 4,
                     (x * 4 + (f32)((w * ix) / 4096) * 4),
                     ((s32)(f32)((h * iy) / 4096) + yi) * 4,
+#if VERSION >= VERSION_US
                     3, 0, ((-(s32)((y - yi) * 32.0f) * 4096) + 0x20000) / iy, dsdx, dtdy);
+#else
+                    3, 0, ((-(s32)((y - yi) * 32.0f) * 4096) + 0x20000) / iy, 0x400000 / ix, 0x400000 / iy);
+#endif
             }
+#if VERSION >= VERSION_US
             y -= (gFontGlyphs[font][c].y - gy) * gScreenScaleY * sx;
             x += (gFontGlyphs[font][c].w - 1) * gScreenScaleX * sy;
+#else
+            y -= (gFontGlyphs[font][c].y - gy) * gScreenScaleY;
+            x += (gFontGlyphs[font][c].w - 1) * gScreenScaleX;
+#endif
         }
         i++;
         prevW = w;
