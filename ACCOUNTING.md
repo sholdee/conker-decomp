@@ -431,7 +431,7 @@ same object.)
 | Assets and padding (not counted) | 17,968 | 17,924 |
 | Data that no object owns (the six pieces of section "EU") | 1,168 | 1,168 |
 | Debug-only data that no object owns (the three pieces below) | - | 48 |
-| Unnamed data slices that no object has yet (below) | 0 | 16,488 |
+| Unnamed data slices that no object has yet (below) | 0 | 16,472 |
 | Shift test (`--levels`: attract mode and levels 4 and 28; init and game code moved, in debug the debugger code too) | PASS | PASS |
 
 `tools/progress.py` on master does not set the debug assets and padding aside yet. It counts them as asm, so its
