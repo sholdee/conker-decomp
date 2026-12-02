@@ -16,7 +16,6 @@ game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Save/FrontEnd/frontend:save_updateMenuPages
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_project
-init/Sched/Scheduler/scheduler:sched_threadMain
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
 game/Beam/BoltChain/boltchain:.data
@@ -27,4 +26,3 @@ game/Effects/Blood/blood:.data
 game/Hud/PlayerOverlay/playeroverlay:.data
 game/Save/FrontEnd/frontend:.data
 game/Sprite/SpriteDraw/spritedraw:.data
-init/Sched/Scheduler/scheduler:.data

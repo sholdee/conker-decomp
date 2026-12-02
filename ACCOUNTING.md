@@ -431,7 +431,7 @@ same object.)
 | Assets and padding (not counted) | 17,968 | 17,924 |
 | Data that no object owns (the six pieces of section "EU") | 1,168 | 1,168 |
 | Debug-only data that no object owns (the three pieces below) | - | 48 |
-| Unnamed data slices that no object has yet (below) | 0 | 6,224 |
+| Unnamed data slices that no object has yet (below) | 0 | 6,176 |
 | Shift test (`--levels`: attract mode and levels 4 and 28; init and game code moved, in debug the debugger code too) | PASS | PASS |
 
 `tools/accounting.py --version debug` checks the last two totals: each must be the sum of the Size column of its
@@ -518,7 +518,6 @@ script with `--check`.
 | Slice | Size | Before | After | Owner (by its references) |
 |---|---:|---|---|---|
 | `.rodata` 0x227140 | 0x1820 | hudoverlay | random | texturetables: its C does not build debug's asset ids yet |
-| `.rodata` 0x234D50 | 0x30 | rotatearoundy | playeroverlay | scheduler: `sched_threadMain` (`"CPU LOCKUP"` and its jump table) |
 <!-- end generated: debug-slices -->
 
 The shift test on `b5836db87` (`--version debug --levels`, variants base, init, game and debugger, emulator modes 0
