@@ -11,12 +11,12 @@
 /* Handwritten function */
 glabel debugger_readTlb
     /* 252CF0 1600A7E0 24080000 */  addiu      $t0, $zero, 0x0
-    /* 252CF4 1600A7E4 3C041601 */  lui        $a0, %hi(D_debug_1600A9F8)
-    /* 252CF8 1600A7E8 2484A9F8 */  addiu      $a0, $a0, %lo(D_debug_1600A9F8)
-    /* 252CFC 1600A7EC 3C051601 */  lui        $a1, %hi(D_debug_1600AA78)
-    /* 252D00 1600A7F0 24A5AA78 */  addiu      $a1, $a1, %lo(D_debug_1600AA78)
-    /* 252D04 1600A7F4 3C061601 */  lui        $a2, %hi(D_debug_1600AAF8)
-    /* 252D08 1600A7F8 24C6AAF8 */  addiu      $a2, $a2, %lo(D_debug_1600AAF8)
+    /* 252CF4 1600A7E4 3C041601 */  lui        $a0, %hi(gTlbEntryLo0)
+    /* 252CF8 1600A7E8 2484A9F8 */  addiu      $a0, $a0, %lo(gTlbEntryLo0)
+    /* 252CFC 1600A7EC 3C051601 */  lui        $a1, %hi(gTlbEntryLo1)
+    /* 252D00 1600A7F0 24A5AA78 */  addiu      $a1, $a1, %lo(gTlbEntryLo1)
+    /* 252D04 1600A7F4 3C061601 */  lui        $a2, %hi(gTlbEntryHi)
+    /* 252D08 1600A7F8 24C6AAF8 */  addiu      $a2, $a2, %lo(gTlbEntryHi)
   .Ldebug_1600A7FC:
     /* 252D0C 1600A7FC 40880000 */  mtc0       $t0, $0 /* handwritten instruction */
     /* 252D10 1600A800 00000000 */  nop
@@ -43,9 +43,3 @@ glabel debugger_readTlb
     /* 252D64 1600A854 20C60004 */   addi      $a2, $a2, 0x4 /* handwritten instruction */
     /* 252D68 1600A858 03E00008 */  jr         $ra
     /* 252D6C 1600A85C 00000000 */   nop
-
-glabel func_debug_1600A860
-    /* 252D70 1600A860 00000000 */  nop
-    /* 252D74 1600A864 00000000 */  nop
-    /* 252D78 1600A868 00000000 */  nop
-    /* 252D7C 1600A86C 00000000 */  nop
