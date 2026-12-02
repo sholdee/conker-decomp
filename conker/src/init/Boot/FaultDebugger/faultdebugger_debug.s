@@ -82,8 +82,8 @@ glabel boot_runFaultDebugger
     /* 6C44 10006C44 00000000 */   nop
     /* 6C48 10006C48 3C16A460 */  lui        $s6, %hi(D_debug_A4600010)
     /* 6C4C 10006C4C 8ED60010 */  lw         $s6, %lo(D_debug_A4600010)($s6)
-    /* 6C50 10006C50 3C118002 */  lui        $s1, %hi(D_debug_8001A3C0)
-    /* 6C54 10006C54 8E31A3C0 */  lw         $s1, %lo(D_debug_8001A3C0)($s1)
+    /* 6C50 10006C50 3C118002 */  lui        $s1, %hi(gPagePool)
+    /* 6C54 10006C54 8E31A3C0 */  lw         $s1, %lo(gPagePool)($s1)
     /* 6C58 10006C58 3C01FFFF */  lui        $at, (0xFFFF0000 >> 16)
     /* 6C5C 10006C5C 02218824 */  and        $s1, $s1, $at
     /* 6C60 10006C60 3C018001 */  lui        $at, (0x80010000 >> 16)

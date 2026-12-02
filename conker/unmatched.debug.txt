@@ -133,7 +133,6 @@ game/Math/MathUtil/mathutil:.data
 game/Math/RotateAroundY/rotatearoundy:.data
 game/Model/VertexColour/vertexcolour:.data
 game/Mp/MpGame/mpgame:.data
-game/Os/ContInit/continit:.data
 game/Particle/BoneBurst/boneburst:.data
 game/Particle/ModelParticle/modelparticle:.data
 game/Particle/QuadParticle/quadparticle:.data
@@ -164,10 +163,8 @@ init/Audio/DynamicSound/dynamicsound:.data
 init/Audio/MixSelector/mixselector:.data
 init/Audio/Tune/tune:.data
 init/Boot/BootMain/bootmain:.data
-init/Boot/Paging/pagesetup:.data
 init/Cont/Motor/motor:.data
 init/Os/DevMgr/devmgr:.data
-init/Rom/RomDma/romdma:.data
 init/Sched/SchedInit/schedinit:.data
 init/Sched/Scheduler/scheduler:.data
 libultra/io/leointerrupt:.data

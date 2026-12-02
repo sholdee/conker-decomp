@@ -181,7 +181,7 @@ segments:
       - {start: 0xD2B0, type: .bss, vram: 0x80017EF0, name: init/Heap/MemoryLayout/memorylayout}
       - {start: 0xD2B0, type: .bss, vram: 0x80017F00, name: init/Heap/Allocator/allocator}
       - {start: 0xD2B0, type: .bss, vram: 0x80017F20, name: init/Rom/RomDma/romdma}
-      - {start: 0xD2B0, type: .bss, vram: 0x8001A3C0, name: init/Boot/Paging/pagesetup}
+      - {start: 0xD2B0, type: .bss, vram: 0x8001A3C0, name: init/Boot/Paging/pagesetup_debug}
       - {start: 0xD2B0, type: .bss, vram: 0x8001A470, name: init/Boot/Inflate/inflatefixed}
       - {start: 0xD2B0, type: .bss, vram: 0x8001AEC0, name: init/Boot/FaultDebugger/faultdebugger_debug}
       - {start: 0xD2B0, type: .bss, vram: 0x8001AEE0, name: libultra/os/initialize}
