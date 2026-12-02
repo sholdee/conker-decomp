@@ -113,7 +113,6 @@ game/Math/RotateAroundY/rotatearoundy:.data
 game/Model/VertexColour/vertexcolour:.data
 game/Mp/MpGame/mpgame:.data
 game/Os/ContInit/continit:.data
-game/Particle/ModelParticle/modelparticle:.data
 game/Particle/QuadParticle/quadparticle:.data
 game/Particle/TwoSidedEmitter/twosidedemitter:.data
 game/Player/FlyControl/flycontrol:.data
