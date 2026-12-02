@@ -124,6 +124,7 @@ from `tools/hasm_proofs.tsv`.
 | i*   | 6 or more `mul.s`, every one followed by a `nop` (compiled C reaches at most 67%) | 2 |
 | k*   | Same object as a proven function, which it meets at a non-16-aligned address (IDO pads every C object's `.text` to 16 bytes at both ends: all 758 C objects with code) | 7 |
 | s    | Search tier (below) | 8 |
+| p    | Code patched after the compiler (debug only, `tools/hasm_proofs.tsv`): a `nop` right after a `lui`, or a constant load (`addiu r, $zero, n`) that is written again before any read in straight-line code. Neither occurs in the C that IDO 5.3 compiles in this game (5,761 US and EU, 5,655 debug and 2,394 ECTS functions) | 1 (debug) |
 
 **Rule b and `-mips3`.** The 64-bit part of rule b is proof only for `-mips2` objects. With `-mips3`,
 IDO 5.3 emits `ld`, `sd` and `d*` instructions for `long long` code (`libultra/ll.c` is built that way).
@@ -161,6 +162,12 @@ assembles to `addu rd,rs,zero`, which appears 9 times in all compiled C and neve
   second pass converted 17 more functions by them, and `func_150ADAF0`.
 - 2026-11-25: a third pass added the rules that are now part of b (`syscall`), f, g, h, i and k, each
   found 0 times in compiled C.
+- 2026-12-01: rule p for the debug ROM's `func_1000390C` (`src/init/Boot/HardwareCheck/hardwarecheck_debug.s`),
+  whose compiled code was patched after the compiler: the census ran on `objdump -z` output (two adjacent `nop`s are
+  no proof: IDO emits them 155 times, before `mult`/`div` after `mflo`). The census was run again on 2026-12-02 on
+  the C functions of all four builds, with 0 occurrences of either pattern. The ECTS ROM has an earlier state of the
+  same patch (`func_ects_1000361C`: both loads of the first id test are still there, and constant loads stand where
+  its two branches were), so the patch was made again for each build and is not a damaged ROM.
 - Rule a includes `bzero` and `__osSetFpcCsr`: their ultralib source, assembled by the full IDO 5.3
   toolchain in the image (`/opt/ido/5.3/cc -O1`, with `as0`), gives the same bytes.
 
@@ -234,7 +241,8 @@ change the layout. It writes two tables, which hold addresses, names and grades 
 Where an older build proves a split but no US evidence pins its US address, the owner's rule picks the
 address (the code between the candidates decides if it points one way, otherwise the lower address). The
 tool's `CHOSEN` table then adds "US address chosen, not proven" to that row's note (quadtree | mapsettings,
-0x15002F40).
+0x15002F40; probe | lookatmtx, 0x15047390, where the debug `.rodata` pins the split and the code is flush in
+every build).
 
 The tool uses these facts:
 
@@ -507,7 +515,6 @@ code reaches each one; each becomes a slice of that object:
 | `.rodata` 0x23AA70 | 0x3B0 | modelparticle | blood | particlemodelids: debug's model ids differ |
 | `.bss` 0x8000D2B0 | 0x60 | leodiskinit | bootmain | bootmain (with the split of the debug entry stub) |
 | `.bss` 0x80097E50 | 0x670 | spawntable | codetree_debug | schedinit's thread half (its queue half is at 0x800AD128) |
-| `.bss` 0x80098AF0 | 0x10 | motorinit | levelchange (`gScreenScaleX`/`Y`, screeninit's `.bss` in US, and the screen mode bytes; debug_1501C2D0, debug's screen setup, sets them) |
 | `.bss` 0x800985B0 | 0x50 | views | playerlight | views: `view_initLayouts`, `view_setupView` |
 
 The shift test on `b5836db87` (`--version debug --levels`, variants base, init, game and debugger, emulator modes 0
