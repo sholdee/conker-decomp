@@ -48,8 +48,8 @@ void actor_updatePlayerStates(void) {
     Actor *player;
 
     if (gPaused == 0) {
-        player = movement_obj;
-        for (i = 0; i < gPlayerCount; i++, player++) {
+        for (i = 0; i < gPlayerCount; i++) {
+            player = &movement_obj[i];
             if (player->mv == NULL) {
                 continue;
             }
@@ -61,10 +61,12 @@ void actor_updatePlayerStates(void) {
                 continue;
             }
             if (i <= gScreenLayout) {
+#if VERSION != VERSION_DEBUG
                 if (gIsMultiplayer != 0 && (gTakeoverPlayers & (1 << i))) {
                     player->mv->death_State = 2;
                     player->mv->deathTimer = 60;
                 }
+#endif
                 if (player->mv->death_State == 11) {
                     screen_startViewFade(0, 0, 0, 15, 1, i);
                     player->mv->death_State = 12;
@@ -98,7 +100,36 @@ void actor_updatePlayerStates(void) {
                 if (gMatchFlags & 0x80) {
                     player->mv->respawnReady = FALSE;
                 }
+#if VERSION >= VERSION_US
                 actor_getTrackPoint(player, &x, &y, &z);
+#else
+                /* No actor_getTrackPoint before US: the same code is written here. The type tests read
+                 * movement_obj[i] (player->type there differs by one scheduling step: the stores to in kill
+                 * a load through player, not one from the array). */
+                if (player->ob_matrix_ptr != NULL) {
+                    MtxF *bone;
+                    Vec3f in;
+                    Vec3f out;
+
+                    in.x = 0.0f;
+                    in.y = player->scale_y * 30.0f;
+                    in.z = 0.0f;
+                    bone = player->ob_matrix_ptr;
+                    if (movement_obj[i].type == ACTOR_TYPE_PLAYER) {
+                        bone += 12;
+                    } else if (movement_obj[i].type == ACTOR_TYPE_TANK) {
+                        bone += 3;
+                    }
+                    math_transformOffset(&in, &out, bone);
+                    x = out.x;
+                    y = out.y;
+                    z = out.z;
+                } else {
+                    x = player->xpos;
+                    y = player->ypos;
+                    z = player->zpos;
+                }
+#endif
                 screen_moveIris(0, x, y, z, i);
                 if (player->mv->respawnReady && player->mv->death_State == 5) {
                     player->mv->death_State = 6;
