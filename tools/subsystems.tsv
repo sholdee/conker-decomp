@@ -638,6 +638,7 @@ src/game/Text/ContextText/contexttext.c	text	object text slots and text queueing
 src/game/Text/FixedFont/fixedfont.c	text	font glyph lookup and string drawing
 src/game/Text/FontDraw/fontdraw.c	text	glyph sprites, icon glyphs
 src/game/Text/FontLoad/fontload.c	text	font loading from ROM and glyph unpacking
+src/game/Text/MsgRing/msgring.c	text	ring buffer of length-prefixed messages (MsgRing)
 src/game/Text/TextBox/textbox.c	text	text box drawing and logic
 src/game/Text/TextBoxCreate/textboxcreate.c	text	text box creation
 src/game/Text/TextInit/textinit.c	text	text box config table setup
