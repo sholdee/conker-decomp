@@ -405,7 +405,11 @@ f32 actor_updateSwim(Actor *obj, f32 surfaceDelta) {
             targetPitch = 0.0f;
         }
         actor_applyWaterCurrent(obj);
+#if VERSION >= VERSION_US
         if ((obj->stunned != 0 && (obj->energy != 0 || obj->yspd >= 60.0f)) || obj->animseq.uh == 0x262) {
+#else
+        if (obj->stunned != 0 && (obj->energy != 0 || obj->yspd >= 60.0f)) {
+#endif
             return 0.0f;
         }
         if (delta > 0.0f && obj->animseq.uh != 0x22) {
@@ -501,9 +505,11 @@ f32 actor_updateSwim(Actor *obj, f32 surfaceDelta) {
             }
         }
         obj->unkBC = targetPitch - obj->vtilt;
+#if VERSION >= VERSION_US
         if (2.7f * gActorTimeStep > fabsf(obj->unkBC)) {
             obj->vtilt = targetPitch;
         } else {
+#endif
             if (obj->unkBC > 2.7f) {
                 obj->unkBC = 2.7f;
             }
@@ -511,7 +517,9 @@ f32 actor_updateSwim(Actor *obj, f32 surfaceDelta) {
                 obj->unkBC = -2.7f;
             }
             obj->vtilt += obj->unkBC * gActorTimeStep;
+#if VERSION >= VERSION_US
         }
+#endif
         if (obj->vtilt < -90.0f) {
             obj->vtilt = -90.0f;
         }
@@ -2528,7 +2536,15 @@ void actor_updateSlopeTilt(Actor *actor, f32 x, f32 z, u16 facing) {
     roll = 0.0f;
     bumped = 0;
     blend = 0.200000003f;
+#if VERSION >= VERSION_US
     height = actor->shad;
+#else
+    if (actor->mv->unk6A != 0) {
+        return;
+    }
+    height = actor->shad - 20.0f;
+    roll = 0.0f;
+#endif
     pitch = 0.0f;
     if (actor->inwater == 0) {
         s32 wasSliding;
@@ -2559,16 +2575,26 @@ void actor_updateSlopeTilt(Actor *actor, f32 x, f32 z, u16 facing) {
                     mp_alignRacerToTrack(dc_glbl_CharNum, actor);
                 }
             }
+#if VERSION >= VERSION_US
             if (height >= 0.0f) {
+#else
+            if (height > 0.0f) {
+#endif
                 normalX = 0.0f;
                 normalZ = 0.0f;
                 roll = 0.0f;
                 pitch = 0.0f;
                 leanRate = 3.0f;
             }
+#if VERSION >= VERSION_US
         } else if (((height <= 0.0f) || (actor->slideState != 0)) && (actor->mv->transport_surface == 0)) {
             collision_getTriSlope(NULL, actor->floorTri.v, &normalX, &normalZ, &leanRate, &roll, &pitch);
         }
+#else
+        } else if (((height < 0.0f) || (actor->slideState != 0)) && (actor->mv->transport_surface == 0)) {
+            collision_getTriSlope(actor->floorTriVerts, actor->floorTri.v, &normalX, &normalZ, &leanRate, &roll, &pitch);
+        }
+#endif
         if ((actor->mv->transport == 0) && (actor->mv->bot == 0) &&
             (((gFloorMaterialClass == 0) && ((((roll * roll) + (pitch * pitch)) > 1.0f) || (((actor->floorMaterial >> 12) & 0xF) == 4))) ||
              ((gFloorMaterialClass != 0) && (actor->mv->env_suit != 0))) &&
@@ -2665,14 +2691,22 @@ void actor_updateSlopeTilt(Actor *actor, f32 x, f32 z, u16 facing) {
         if (actor->slideState != 0) {
             actor->mv->xslopeangle = actor_getDirectionAngle(actor->xpos - actor->old_xpos, actor->old_zpos - actor->zpos, 0);
             if ((actor->animseq.uh == 0x28E) || (actor->animseq.uh == 0x101) || (actor->animseq.uh == 0xD0)) {
+#if VERSION >= VERSION_US
                 if ((actor->mv->weapon_status != WEAPON_STATUS_DRAWING) && (actor->mv->weapon_status != WEAPON_STATUS_PUTTING_AWAY)) {
                     actor->count5 = gFrameSteps + 1;
                 }
+#else
+                actor->count5 = gFrameSteps + 1;
+#endif
             }
             if (gFloorMaterialClass == 0) {
                 if (actor->slideState == 2) {
                     actor->mv->xslopeangle = actor->angle = actor->slopeAngle;
+#if VERSION >= VERSION_US
                     if ((actor->speed < 2.0f) && (actor->shad == 0.0f)) {
+#else
+                    if (actor->speed < 2.0f) {
+#endif
                         if (actor->stunned == 0) {
                             actor_playAnim(actor, 0xA5, 1.39999998f, 5.0f, 0.0f, 0.0f, 0);
                             actor->count5 = 0x3C;
@@ -2689,7 +2723,11 @@ void actor_updateSlopeTilt(Actor *actor, f32 x, f32 z, u16 facing) {
                 }
             }
         }
+#if VERSION >= VERSION_US
         if (height <= 0.0f) {
+#else
+        if (height < 0.0f) {
+#endif
             roll = actor_slopeToAngles(actor, roll, pitch, &pitch, 50.0f);
             if (actor->mv->transport != 2) {
                 if ((actor->mv->duck_tilt == 0) && (actor->slideState == 0) && ((actor->mv->transport & 0xF) != 1)) {
@@ -2698,10 +2736,12 @@ void actor_updateSlopeTilt(Actor *actor, f32 x, f32 z, u16 facing) {
                 } else {
                     roll *= 0.800000012f;
                     pitch *= 0.800000012f;
+#if VERSION >= VERSION_US
                     if ((actor->mv->transport & 0xF) == 1) {
                         roll *= 0.5f;
                         pitch = 0.0f;
                     }
+#endif
                 }
             }
         }
@@ -2723,7 +2763,11 @@ void actor_updateSlopeTilt(Actor *actor, f32 x, f32 z, u16 facing) {
                 sway += shake;
                 blend = 0.25f;
             }
+#if VERSION >= VERSION_US
             if ((fabsf(actor->lean_angle) > 70.0f) && (gIsMultiplayer == 0) && (actor->energy != 0) && (actor->mv->gun_before_reload == 0)) {
+#else
+            if ((fabsf(actor->lean_angle) > 70.0f) && (actor->mv->gun_before_reload == 0)) {
+#endif
                 gEventParam = 0xFF020146;
                 event_playSound1Range1800();
                 actor->mv->gun_before_reload = 1;
@@ -3447,31 +3491,43 @@ void actor_updateProjectile(Actor *obj) {
                 maxStep = 30.0f;
             }
             mp_updateRacer(slot, 0, dist);
+#if VERSION >= VERSION_US
             obj->radarColor = 1; // 0x328
+#endif
             if (obj->waypointStep == -1) {
                 target = mp_findAdjacentRacer(slot, searchDir, &slotValue, &slotFlag);
+#if VERSION >= VERSION_US
                 if ((obj->owner != 0) && (target + 1 == &movement_obj[obj->owner])) {
                     target = NULL;
                 }
+#endif
             } else {
                 target = &movement_obj[obj->waypointStep];
             }
+#if VERSION >= VERSION_US
             if ((target != NULL) && ((target->mv->death_State != 0) || (target->imune > 0))) {
                 target = NULL;
                 obj->waypointStep = -1;
             }
+#endif
             if (target != NULL) {
                 dx = target->xpos - obj->xpos;
                 dy = target->ypos - obj->ypos;
                 dz = target->zpos - obj->zpos;
                 dist = (dx * dx) + (dz * dz);
             } else {
+#if VERSION >= VERSION_US
                 slotFlag = (gMatchFlags & 0x40) != 0;
+#else
+                slotFlag = 0;
+#endif
                 slotValue = 0.5f;
             }
+#if VERSION >= VERSION_US
             if (obj->count3 < 10) {
                 target = NULL;
             }
+#endif
             if ((target == NULL) || (dist > 1000000.0f) || (kind == 14)) {
                 dx = gRaceTargetX - obj->xpos;
                 dy = (gRaceTargetY + 100.0f) - obj->ypos;
@@ -3490,7 +3546,9 @@ void actor_updateProjectile(Actor *obj) {
                 dx *= dist;
                 dy *= dist;
                 dz *= dist;
+#if VERSION >= VERSION_US
                 obj->angle = actor_getDirectionAngle(-dx, dz, 0);
+#endif
             }
             obj->xpos += dx;
             obj->ypos += dy;
@@ -3517,9 +3575,16 @@ void actor_updateProjectile(Actor *obj) {
             obj->count5 = 1;
             done = 1;
         }
+#if VERSION >= VERSION_US
         if (obj->count3 < 10) {
             obj->count3++;
         }
+#else
+        obj->count3++;
+        if (obj->count3 > 20) {
+            obj->owner = 0;
+        }
+#endif
     }
     if (obj->count2 < 100) {
         s32 pad[2]; // matching: unused; shifts the block's stack slots to the target's offsets
@@ -3630,7 +3695,11 @@ void actor_updateProjectile(Actor *obj) {
         dir[0] *= inv;
         dir[1] *= inv;
         dir[2] *= inv;
+#if VERSION >= VERSION_US
         collision_castRay(obj, obj->old_xpos, obj->old_ypos, obj->old_zpos, dir[0], dir[1], dir[2], &obj->mv->rayHit, len, 0, 0, 0, -1, 0, 0);
+#else
+        collision_castRay(obj, obj->old_xpos, obj->old_ypos, obj->old_zpos, dir[0], dir[1], dir[2], &obj->mv->rayHit, len, 0, 0, 0, -1, 0);
+#endif
         hit = collision_applyRayHit(obj, &obj->mv->rayHit, kind);
         if (hit != 0) {
             done = 1;
@@ -3848,6 +3917,7 @@ void actor_updateWeaponProp(Actor *obj) {
     if (obj->character_type != MODEL_CROSSBOW && obj->character_type != MODEL_CROSSBOW_WITH_LASER && obj->character_type != MODEL_BONE_CROSSBOW) {
         return;
     }
+#if VERSION >= VERSION_US
     if (obj->attach_char == 0 || other->attach_char != 0 || other->energy == 0) {
         actor_removeWeaponProp(obj, other);
         return;
@@ -3857,6 +3927,14 @@ void actor_updateWeaponProp(Actor *obj) {
         actor_removeWeaponProp(obj, other);
         return;
     }
+#else
+    if (obj->attach_char == 0 || other->energy == 0) {
+        other->mv->weapon_status = WEAPON_STATUS_NONE;
+        particle_stopObjEffect(other);
+        actor_remove(obj, 0);
+        return;
+    }
+#endif
     if (obj->character_type == MODEL_CROSSBOW) {
         enter = 0xC4;
         hold = 0xC7;
@@ -3870,12 +3948,27 @@ void actor_updateWeaponProp(Actor *obj) {
         hold = 0x2C9;
         action = 0x51;
     }
+#if VERSION >= VERSION_US
     if (other->lifting != 0) {
         actor_removeWeaponProp(obj, other);
         return;
     }
+#else
+    if (other->lifting != 0 || (other->animseq.uh == 0xC6 && otherAnim->frame[0] >= 14.0f)) {
+        other->mv->weapon_status = WEAPON_STATUS_NONE;
+        particle_stopObjEffect(other);
+        actor_remove(obj, 0);
+        return;
+    }
+#endif
     if (obj->character_type == MODEL_CROSSBOW && other->stunned != 0) {
+#if VERSION >= VERSION_US
         actor_removeWeaponProp(obj, other);
+#else
+        other->mv->weapon_status = WEAPON_STATUS_NONE;
+        particle_stopObjEffect(other);
+        actor_remove(obj, 0);
+#endif
         return;
     }
     attach = 1;
@@ -3913,6 +4006,7 @@ void actor_updateWeaponProp(Actor *obj) {
         ready = 1;
     } else {
         ready = state->SniperState;
+#if VERSION >= VERSION_US
         if (state->bot == 0) {
             index = other - movement_obj;
             // gPadTable[0] points to the per-player controller pads
@@ -3920,9 +4014,14 @@ void actor_updateWeaponProp(Actor *obj) {
                 ready = 0;
             }
         }
+#endif
     }
+#if VERSION >= VERSION_US
     if (other->animseq.uh == 0x10A && otherAnim->blendTimer <= 0 && ready &&
         (state->buttons & 0x2000)) {
+#else
+    if (motion == 1 && ready && (state->buttons & 0x2000)) {
+#endif
         if (obj->taskint[1] == 0) {
             particle_startObjRayBeam(other, -1, 3, 1, 0xFF, 1);
             obj->taskint[1] = 1;
