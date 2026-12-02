@@ -26,7 +26,6 @@ game/Actor/ObjectSize/objectsize:actor_computeSize
 game/Anim/VertexMorph/vertexmorph:anim_morphVertices
 game/Beam/BoltChain/boltchain:beam_drawBolt
 game/Camera/CameraOcclusion/cameraocclusion:camera_updateFloorHeights
-game/Camera/ViewMatrix/viewmatrix:camera_buildViewMatrix
 game/Camera/camera_camera:camera_stepDistancePreset
 game/Collision/Floor/floor:collision_findFloorCore
 game/Collision/QuadTree/quadtree:collision_buildVertexRuns
