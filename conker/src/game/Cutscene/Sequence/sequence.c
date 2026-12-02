@@ -2631,3 +2631,34 @@ void cutscene_updateActors(void) {
 
     actor_updateTypeAnims();
 }
+
+#if VERSION == VERSION_DEBUG
+/* Debug only (cutscene_start calls it when D_debug_800A09F0[0] is 4): starts the fade of view 0 in the
+ * direction of the first fade event (type 5, value 1) of the scene's tracks, or a fade out when there is none. */
+void func_debug_150236E4(s32 scene) {
+    s32 i;
+    SeqEvent *found;
+    SeqEvent *events;
+    s32 faded;
+
+    faded = FALSE;
+    for (i = 0; i < gSeqTrackCounts[scene]; i++) {
+        events = gSeqEventTracks[scene][i];
+        if (events != NULL) {
+            if (gSeqTrackEventCounts[scene][i] == 0) {
+                continue;
+            }
+            found = NULL;
+            cutscene_findEvent(&events[3], 5, i, &found, 1, 1, 1, 0, 0, 0, scene);
+            if (found != NULL) {
+                faded = TRUE;
+                screen_startViewFade(0, 0, 0, 1, found->u.cmd.unk6, 0);
+                break;
+            }
+        }
+    }
+    if (!faded) {
+        screen_startViewFade(0, 0, 0, 1, 0, 0);
+    }
+}
+#endif

@@ -88,8 +88,6 @@ merge	0x151D15D0	game/Effects/Trail/LevelStream/levelstream	game/Effects/Trail/T
 merge	0x16001700	debugger/Debugger/CrashScreen/crashscreen	debugger/Debugger/DebuggerCont/debuggercont	debugger_returnArg	debugger_contStartReadData	debug	debugger_contStartReadData starts at 0x160032B4 right after debugger_returnArg, not 16-aligned	yes	yes	silent	flush	
 split	0x15002F40	game/Collision/QuadTree/quadtree	game/Collision/QuadTree/quadtree	collision_buildVertexRuns	collision_loadMapSettings	debug	debug: 4 zero bytes before 0x15002FD0	yes	yes (2 places: 0x15002F40,0x15002FA0)	no partners	flush	
 split	0x1500C2F0	game/Particle/AreaParticles/areaparticles	game/Particle/AreaParticles/areaparticles	particle_resetModelList	particle_spawnAreaParticles	ects	ects: 8 zero bytes before 0x1500AFE0	yes	yes	silent	flush	
-split	0x1500E890	game/Level/LevelSetupReset/levelsetupreset	game/Level/LevelSetupReset/levelsetupreset	level_setEffectDetail	level_setupTraining	debug	debug: 12 zero bytes before 0x1500E780	yes	yes	agrees	flush	
-split	0x1500E890	game/Level/LevelSetupReset/levelsetupreset	game/Level/LevelSetupReset/levelsetupreset	level_setEffectDetail	level_setupTraining	ects	ects: 8 zero bytes before 0x1500D510	yes	yes	agrees	flush	
 split	0x15010880	game/Level/LevelSetup18/levelsetup18	game/Level/LevelSetup18/levelsetup18	level_setupWarboss	level_setupMachineGunNest	ects	ects: 12 zero bytes before 0x1500F3D0	yes	yes (2 places: 0x15010880,0x150109D0)	silent	flush	
 split	0x15012F90	game/Env/VtxColourSetup/vtxcoloursetup	game/Env/VtxColourSetup/vtxcoloursetup	env_recordEnvColours	env_clearAttachModelRefs	ects	ects: 4 zero bytes before 0x15010EF0	yes	yes	silent	flush	
 split	0x15013000	game/Level/ZoneSpawn/zonespawn	game/Level/ZoneSpawn/zonespawn	level_resetScreenCopy	level_spawnZones	ects	ects: 8 zero bytes before 0x15010F50	yes	yes	silent	flush	
@@ -106,4 +104,3 @@ split	0x1510CE60	game/Texture/TextureLoad/textureload	game/Texture/TextureLoad/t
 split	0x1515BE50	game/Sprite/TexQuad/texquad	game/Sprite/TexQuad/texquad	func_1515BE48	sprite_newActorTracker	ects	ects: 8 zero bytes before 0x1514B870	yes	yes	silent	flush	
 split	0x15171600	game/Effects/ModelBurst/modelburst	game/Effects/ModelBurst/modelburst	effect_scatterModels	effect_spawnObjectRectangleParticles	ects	ects: 12 zero bytes before 0x151605B0	yes	yes	silent	flush	
 split	0x151C9740	game/Effects/Sight/SightBeam/sightbeam	game/Effects/Sight/SightBeam/sightbeam	sight_sendBeamCommand	sight_explodeAtActor	ects	ects: 4 zero bytes before 0x151B5080	yes	yes	silent	flush	
-split	0x151D5D60	game/Particle/HitImpact/hitimpact	game/Particle/HitImpact/hitimpact	particle_getGunAxes	particle_getViewBuffer	debug	debug: 8 zero bytes before 0x151D8680	yes	yes	no partners	flush	
