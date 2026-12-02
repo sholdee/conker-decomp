@@ -66,6 +66,9 @@ void level_loadSpawnTable(s32 levelId) {
     switch (levelId) {
     case LEVEL_WMP_HEIST:
     case LEVEL_WMP_TANK:
+#if VERSION == VERSION_DEBUG
+    case LEVEL_WMP_ARENA:
+#endif
     case LEVEL_WMP_BEACH:
     case LEVEL_WMP_MAIN_WAR:
     case LEVEL_WMP_BEACH_WAR:
