@@ -14,6 +14,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import listcheck  # noqa: E402
 
+# The tests' trees are not the real one: no row of the real tools/listcheck_reclass.tsv applies to them (a test that
+# needs rows writes its own file, Splits.run_check)
+listcheck.RECLASS = Path(__file__).resolve().parent / "testdata" / "no-listcheck_reclass.tsv"
+
 # The game segment of every version: ROM 0x2000.., vram 0x15000000.. (one address space for all three).
 GAME_VRAM = 0x15000000
 GAME_ROM = 0x2000
