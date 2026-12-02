@@ -35,8 +35,8 @@ REPO = Path(__file__).resolve().parent.parent
 # an address name: func_XXXXXXXX, an asm label D_XXXXXXXX, or a name that only adds a word to an address
 ADDR_NAME = re.compile(r"^(?:func|D)_[0-9A-F]{8}$|_[0-9A-F]{8}$")
 # Data that stays extracted on purpose (assets and game text, see tools/PERFILE.md rule 5), by ROM start,
-# per version: (size, what it is). EU has the same pieces, with the same bytes, at its own positions
-# (conker/conker.eu.yaml). The size is the yaml slice's, which is also the extracted object's in the link map.
+# per version: (size, what it is). EU and debug have the same pieces, with the same bytes, at their own positions
+# (conker/conker.<v>.yaml; debug's manifest slice is shorter, and debug has one of the padding pieces). The size is the yaml slice's, which is also the extracted object's in the link map.
 ASSET_DATA = {
     "us": {
         0x290D0: (0x1A00, "rspboot and audio microcode text"),
@@ -54,6 +54,14 @@ ASSET_DATA = {
         0x25A130: (0x300, "debugger font"),
         0x243AC0: (0xC60, "resource manifest lists and names"),
     },
+    "debug": {
+        0xA4E0: (0x1A00, "rspboot and audio microcode text"),
+        0xC048: (0x168, "crash screen font"),
+        0xC760: (0xB50, "audio microcode data"),
+        0x21AFC0: (0x1000, "font texture"),
+        0x253950: (0x300, "debugger font"),
+        0x23553C: (0xC44, "resource manifest lists and names"),
+    },
 }
 # Gaps that are padding, not data (reviewed): ROM start for .data/.rodata, address for .bss; (size, what it is).
 PADDING_DATA = {
@@ -66,6 +74,9 @@ PADDING_DATA = {
         0x24D668: (0x8, "unit padding at the end of the actoremitter unit's .rodata"),
         0x25ADB0: (0x8, "ROM fill between the debugger code and the 8-aligned spawn tables"),
         0x8003BFC8: (0x8, "unit padding in the .bss of the scheduler unit"),
+    },
+    "debug": {
+        0x23F1F8: (0x8, "padding after the anchoremitter unit's .rodata"),
     },
 }
 COLOURS = {"c": "#3fb950", "hasm": "#388bfd"}
