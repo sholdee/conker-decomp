@@ -7411,6 +7411,7 @@ gCachedEnvR = 0x800BDBC0;
 gCachedEnvG = 0x800BDBC2;
 gCachedEnvB = 0x800BDBC4;
 gCachedEnvA = 0x800BDBC6;
+gMainCameraAngleSinCos = 0x800BDBC8;
 gCameraAngleSines = 0x800BDBD0;
 gCameraAngleCosines = 0x800BDBE0;
 gCachedGeomSetBits = 0x800BDBF4;
