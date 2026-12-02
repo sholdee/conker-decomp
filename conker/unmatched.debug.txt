@@ -3,7 +3,6 @@
 # byte-identically for this version too.
 #
 # Whole objects (yaml names): their code and data are the ROM's asm.
-debug_15016E40
 debug_1503FD50
 debug_15041140
 debug_1508DC90
@@ -25,27 +24,18 @@ debugger/Debugger/DebuggerCont/debuggercont:func_debug_1600898C
 game/Actor/ActorActions/actoractions:actor_updateContextB
 game/Actor/ActorMotion/actormotion:actor_remove
 game/Actor/KillRespawn/killrespawn:actor_updatePlayerStates
-game/Actor/Movement/movement:actor_updateAll
 game/Actor/Movement/movement:actor_updatePlayer
 game/Actor/ObjectSize/objectsize:actor_computeSize
 game/Anim/VertexMorph/vertexmorph:anim_morphVertices
 game/Beam/BoltChain/boltchain:beam_drawBolt
-game/Camera/AimCamera/aimcamera:camera_enterAim
 game/Camera/AimCamera/aimcamera:camera_updateAim
 game/Camera/CameraOcclusion/cameraocclusion:camera_checkOcclusion
 game/Camera/CameraOcclusion/cameraocclusion:camera_collide
-game/Camera/CameraOcclusion/cameraocclusion:camera_getOcclusionOffset
 game/Camera/CameraOcclusion/cameraocclusion:camera_keepOutsideCircle
 game/Camera/CameraOcclusion/cameraocclusion:camera_updateFloorHeights
 game/Camera/CameraViews/cameraviews:camera_resetView
 game/Camera/ViewMatrix/viewmatrix:camera_buildViewMatrix
-game/Camera/camera_camera:camera_filterButtons
-game/Camera/camera_camera:camera_getTargetHeight
 game/Camera/camera_camera:camera_stepDistancePreset
-game/Camera/camera_camera:camera_updateAimTrigger
-game/Camera/camera_camera:camera_updateFirstPersonAim
-game/Camera/camera_camera:camera_updateFocus
-game/Camera/camera_camera:camera_updateFollow
 game/Collision/Floor/floor:collision_findFloorCore
 game/Collision/QuadTree/quadtree:collision_buildVertexRuns
 game/Collision/QuadTree/quadtree:collision_loadMapSettings
@@ -92,16 +82,12 @@ game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Level/LevelSetupReset/levelsetupreset:level_setEffectDetail
 game/Lighting/PointLight/pointlight:light_pickLights
 game/Model/Reflection/reflection:model_drawAttachmentReflections
-game/Mp/MpGame/mpgame:mp_checkLineOfSight
-game/Mp/MpGame/mpgame:mp_takeOverPlayer
 game/Mp/MpGame/mpgame:mp_update
-game/Mp/MpGame/mpgame:mp_updatePickups
 game/Particle/HitImpact/hitimpact:particle_getGunAxes
 game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
 game/Particle/ModelParticle/modelparticle:particle_newModelParticleWithFloor
 game/Particle/SprayObjects/sprayobjects:particle_updateBomb
 game/Particle/TwoSidedEmitter/twosidedemitter:particle_spawnSideEffect
-game/Player/FlyControl/flycontrol:player_updateFlying
 game/Prop/Scenery/scenery:prop_scatterPieces
 game/Prop/Scenery/scenery:prop_updateSinkingPlatform
 game/Rope/SwingRope/swingrope:rope_placeRider
