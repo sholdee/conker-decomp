@@ -5725,8 +5725,8 @@ particle_spawnBoneSegmentParticle	0x151D5714	228	game	c		build/src/game/Particle
 particle_castGunRay	0x151D57F8	544	game	c		build/src/game/Particle/HitImpact/hitimpact.c.o
 particle_getGunAxes	0x151D5A18	340	game	c		build/src/game/Particle/HitImpact/hitimpact.c.o
 particle_raySphereObjectMask	0x151D5B6C	500	game	c		build/src/game/Particle/HitImpact/hitimpact.c.o
-particle_getViewBuffer	0x151D5D60	208	game	c		build/src/game/Particle/HitImpact/hitimpact.c.o
-particle_freeViewBuffers	0x151D5E30	96	game	c		build/src/game/Particle/HitImpact/hitimpact.c.o
+particle_getViewBuffer	0x151D5D60	208	game	c		build/src/game/Particle/ViewBuffer/viewbuffer.c.o
+particle_freeViewBuffers	0x151D5E30	96	game	c		build/src/game/Particle/ViewBuffer/viewbuffer.c.o
 screen_drawImage	0x151D5E90	800	game	c		build/src/game/Screen/FrameImage/frameimage.c.o
 screen_blurImage	0x151D61B0	616	game	c		build/src/game/Screen/FrameImage/frameimage.c.o
 screen_drawImageAlpha	0x151D6418	728	game	c		build/src/game/Screen/FrameImage/frameimage.c.o

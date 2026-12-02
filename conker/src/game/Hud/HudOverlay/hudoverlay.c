@@ -1155,7 +1155,7 @@ Gfx *hud_drawFadingMessage(Gfx *gfx) {
 }
 
 /* Draws a timed full-screen sequence over black: a growing title, a page of text lines, then an image.
- * EU's times are 5/6 of US's, presumably for PAL's 50 Hz. */
+ * EU's times are 5/6 of US's, presumably for PAL's 50 Hz. Debug draws only the legal page, in one pass. */
 #if VERSION >= VERSION_US
 Gfx *hud_drawStartupScene(Gfx *gfx) {
     s32 alpha;

@@ -2049,10 +2049,8 @@ game/Particle/HitImpact/hitimpact:particle_attachTwinEmitters
 game/Particle/HitImpact/hitimpact:particle_castGunRay
 game/Particle/HitImpact/hitimpact:particle_countShot
 game/Particle/HitImpact/hitimpact:particle_detachObjEmitters
-game/Particle/HitImpact/hitimpact:particle_freeViewBuffers
 game/Particle/HitImpact/hitimpact:particle_getBonePoint
 game/Particle/HitImpact/hitimpact:particle_getGunAxes
-game/Particle/HitImpact/hitimpact:particle_getViewBuffer
 game/Particle/HitImpact/hitimpact:particle_intersectAimPlane
 game/Particle/HitImpact/hitimpact:particle_onPointEmitterMsg
 game/Particle/HitImpact/hitimpact:particle_runAttackAlongDir
@@ -2864,7 +2862,6 @@ init/Audio/AudioMgr/audiomgr:audio_fetchBank
 init/Audio/AudioMgr/audiomgr:audio_handleFrame
 init/Audio/AudioMgr/audiomgr:audio_releaseRawBanks
 init/Audio/AudioMgr/audiomgr:audio_threadMain
-init/Audio/AudioMgr/audiomgr:audio_updateBanks
 init/Audio/AudioMgr/audiomgr:func_ects_150F54F8
 init/Audio/AudioMgr/audiomgr:func_ects_150F58A0
 init/Audio/DynamicSound/dynamicsound:func_ects_150FB59C
@@ -2987,7 +2984,6 @@ init/Sched/Scheduler/scheduler:sched_swapOrWait
 init/Sched/Scheduler/scheduler:sched_threadMain
 libultra/audio/n_drvrNew:alN_PVoiceNew
 libultra/audio/n_env:_pullSubFrame
-libultra/audio/n_sndplayer:_n_handleEvent
 libultra/audio/n_sndplayer:n_alSndpNew
 libultra/io/pidma:osPiStartDma
 libultra/io/pigetcmdq:osPiGetCmdQueue

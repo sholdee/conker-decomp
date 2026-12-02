@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "conker/particle.h"
+#include "version.h"
 
 /*
  * A data-only unit after the game/Particle/ActorEmitter/actoremitter..game/Effects/BurnDamage/burndamage unit in the link. Its .data (0x232150) starts on a 16-byte
@@ -467,7 +468,13 @@ static EmitterInfo D_8008EF40 = {
     28.8f, 65.8f, 0.0f, 0.0f, 0.0f, 0.0f, 0,
 };
 static EmitterInfo D_8008EF78 = {
-    &D_8008EB80, 20, NULL, 5.5f, 7, 8, 8, 1, 2, { 0 },
+    &D_8008EB80, 20, NULL, 5.5f,
+#if VERSION >= VERSION_US
+    7,
+#else
+    10,
+#endif
+    8, 8, 1, 2, { 0 },
     110.3f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0,
 };
 static EmitterInfo D_8008EFB0 = {
