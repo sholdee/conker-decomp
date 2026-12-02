@@ -33,8 +33,6 @@
 #   isolated mode from a read-only mount, and so do the checkers' unit tests (tools/test_*.py, US pushes only).
 #   linkcheck fails if an address-named symbol is not at its address (the sha1 cannot see .bss), on pinned
 #   addresses, and on pointers or jumps written as numbers.
-# - tools/accounting_doc.py --check (ACCOUNTING.md's generated debug tables) runs from the trusted checkout in the
-#   toolchain container with `--network none`, on the committed blobs.
 # - tools/assetids.py --check also runs from the trusted checkout. Only if it fails and the change
 #   modifies the script (since its merge base, found before the build) does the change's own copy check
 #   the committed outputs, inside the toolchain container with `--network none` and read-only mounts,
@@ -42,6 +40,8 @@
 # - The build itself (Makefiles, splat and its extensions, the compression tools, the submodules) runs
 #   from the pull request. The summary lists every such file the pull request changes, for review by
 #   hand; `tools/**` covers all of the build scripts and the submodule pointers.
+# - tools/accounting_doc.py --check (ACCOUNTING.md's generated debug tables) runs from the trusted checkout in the
+#   toolchain container with `--network none`, on the committed blobs.
 # - Build outputs contain game data, so they are never uploaded. The one upload is the objdiff progress
 #   report of US, EU and ECTS (`<version>_report`, report.json alone; decomp.fun and bytematch.dev read it), only
 #   for a push to master, as the job's last step. objdiff-cli (a pinned release, sha256-checked on the host)
@@ -402,6 +402,23 @@ jobs:
             echo "::notice::The base branch has no tools/assetids.py yet; this check starts after it merges."
           fi
 
+      - name: Check the generated parts of ACCOUNTING.md
+        # tools/accounting_doc.py writes the debug tables of unnamed data slices and their totals from
+        # conker/conker.debug.yaml and tools/debug_slices.tsv; the committed document must be what the trusted script
+        # writes. It reads only the committed blobs, in the toolchain container (PyYAML) with no network.
+        if: matrix.version == 'us'
+        run: |
+          if [ -f trusted/tools/accounting_doc.py ]; then
+            rm -rf "$RUNNER_TEMP/doc" && mkdir -p "$RUNNER_TEMP/doc"
+            git -C test archive HEAD -- ACCOUNTING.md conker/conker.debug.yaml tools/debug_slices.tsv \
+              | tar -x -C "$RUNNER_TEMP/doc"
+            docker run --rm --network none --user "$(id -u):$(id -g)" \
+              --volume "$RUNNER_TEMP/doc:/repo:ro" --volume "$GITHUB_WORKSPACE/trusted/tools:/trusted-tools:ro" "$IMAGE" \
+              python3 -I /trusted-tools/accounting_doc.py --repo /repo --check
+          else
+            echo "::notice::The base branch has no tools/accounting_doc.py yet; this check starts after it merges."
+          fi
+
       - name: Check that no shared code goes back to a version's ROM asm
         # per version: no object or function that the base builds from the shared source is that ROM's asm in
         # the change, no shared code bytes are lost, unmatched.<v>.txt gains no line, and the C body of a
@@ -420,23 +437,6 @@ jobs:
             python3 -I trusted/tools/listcheck.py trusted/conker "$RUNNER_TEMP/committed/conker"
           else
             echo "::notice::The base branch has no list check yet; this check starts after it merges."
-          fi
-
-      - name: Check the generated parts of ACCOUNTING.md
-        # tools/accounting_doc.py writes the debug tables of unnamed data slices and their totals from
-        # conker/conker.debug.yaml and tools/debug_slices.tsv; the committed document must be what the trusted script
-        # writes. It reads only the committed blobs, in the toolchain container (PyYAML) with no network.
-        if: matrix.version == 'us'
-        run: |
-          if [ -f trusted/tools/accounting_doc.py ]; then
-            rm -rf "$RUNNER_TEMP/doc" && mkdir -p "$RUNNER_TEMP/doc"
-            git -C test archive HEAD -- ACCOUNTING.md conker/conker.debug.yaml tools/debug_slices.tsv \
-              | tar -x -C "$RUNNER_TEMP/doc"
-            docker run --rm --network none --user "$(id -u):$(id -g)" \
-              --volume "$RUNNER_TEMP/doc:/repo:ro" --volume "$GITHUB_WORKSPACE/trusted/tools:/trusted-tools:ro" "$IMAGE" \
-              python3 -I /trusted-tools/accounting_doc.py --repo /repo --check
-          else
-            echo "::notice::The base branch has no tools/accounting_doc.py yet; this check starts after it merges."
           fi
 
       # The last step, so that only a run whose every check passed uploads. Pushes to master only.
