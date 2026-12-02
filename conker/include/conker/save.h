@@ -100,6 +100,9 @@ void save_endMatch(s32 flag);
 void save_resetControllerMap(void);
 void save_updatePulse(void);
 void func_151E562C(void);
+#if VERSION == VERSION_DEBUG
+void func_debug_151E7224(void);
+#endif
 s8 save_isFreeForAll(void);
 s32 save_checkMatchOver(void);
 s32 save_getTeam(s32 player);
