@@ -25,7 +25,6 @@ game/Actor/Movement/movement:actor_updatePlayer
 game/Actor/ObjectSize/objectsize:actor_computeSize
 game/Anim/VertexMorph/vertexmorph:anim_morphVertices
 game/Beam/BoltChain/boltchain:beam_drawBolt
-game/Camera/AimCamera/aimcamera:camera_updateAim
 game/Camera/CameraOcclusion/cameraocclusion:camera_updateFloorHeights
 game/Camera/ViewMatrix/viewmatrix:camera_buildViewMatrix
 game/Camera/camera_camera:camera_stepDistancePreset
@@ -127,7 +126,6 @@ game/Audio/Mp3Frame/mp3frame:.data
 game/Audio/Mp3Player/mp3player:.data
 game/Beam/BoltChain/boltchain:.data
 game/Beam/CastBeam/castbeam:.data
-game/Camera/AimCamera/aimcamera:.data
 game/Camera/CameraCommands/cameracommands:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
 game/Camera/ViewMatrix/viewmatrix:.data
