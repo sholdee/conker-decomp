@@ -43,18 +43,12 @@ game/Effects/Blood/blood:blood_spawnZombieGore
 game/Effects/Blood/blood:blood_startBleeding
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_drawFlame
 game/Effects/ColourFrameBuffer/colourframebuffer:colourfb_drawScreenEffects
-game/Effects/ColourFrameBuffer/colourframebuffer:func_debug_15164458
 game/Effects/ContactEffects/contacteffects:effect_hitReactBloodSpray
 game/Effects/ContactEffects/contacteffects:effect_spawnHitSplash
 game/Effects/FollowEffects/followeffects:effect_drawRibbonTrail
 game/Effects/FollowEffects/followeffects:effect_updateTankSound
-game/Effects/ModelEffect/modeleffect:effect_drawModelEffect
-game/Effects/ObjectList/objectlist:effect_drawObjectGroup
 game/Effects/Sight/effects_sight:sight_spawnBasicSight
 game/Effects/Sight/effects_sight:sight_spawnZoomSight
-game/Effects/StatCounter/statcounter:effect_showStatCounter
-game/Effects/StatCounter/statcounter:effect_updateStatCounter
-game/Effects/StatCounter/statcounter:func_151BEEE0
 game/Effects/Trail/LevelStream/levelstream:trail_drawStream
 game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
 game/Effects/Trail/TrackerTrail/trackertrail:trail_sampleTrackerTrail
@@ -81,7 +75,6 @@ game/Save/FrontEnd/frontend:save_recordHit
 game/Save/FrontEnd/frontend:save_updateListPage
 game/Save/FrontEnd/frontend:save_updateMenuPages
 game/Save/SaveData/savedata:save_writeSlot
-game/Screen/Mosaic/mosaic:screen_updateMosaic
 game/Shadow/BlobShadow/blobshadow:shadow_drawBlob
 game/Shadow/BlobShadow/blobshadow:shadow_updateBlob
 game/Shadow/RealTimeShadow/realtimeshadow:shadow_gatherLevelFaces
@@ -128,7 +121,6 @@ game/Effects/CharacterFlameThrower/characterflamethrower:.data
 game/Effects/ColourFrameBuffer/colourframebuffer:.data
 game/Effects/ContactEffects/contacteffects:.data
 game/Effects/FollowEffects/followeffects:.data
-game/Effects/ModelEffect/modeleffect:.data
 game/Effects/ObjectList/objectlist:.data
 game/Effects/ParticleCallbacks/particlecallbacks:.data
 game/Effects/Sight/effects_sight:.data
