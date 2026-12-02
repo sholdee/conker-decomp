@@ -18,8 +18,10 @@
 /* Each view's orthographic projection (view_buildOrthoMatrices of game/View/ViewOrtho/viewortho builds them). */
 Mtx gViewOrthoMtxs[4];
 
+#if VERSION >= VERSION_US
 /* The model effect types, for effect_sendEventToModelEffects's event. */
 const s32 gModelEffectTypes[3] = { OBJ_TYPE_36, OBJ_TYPE_4C, OBJ_TYPE_5B };
+#endif
 
 /* The model effect type's render setup and teardown display lists (object type table). */
 Gfx gModelEffectRenderSetupDl[] = {
@@ -37,7 +39,12 @@ Gfx gModelEffectRenderTeardownDl[] = {
    is done. Declared without a prototype where the entries take their own effect views. */
 s32 (*gModelEffectUpdateFuncs[])() = { effect_moveModelEffect, effect_updateStatPickup, particle_bobEffect, effect_updateFadeInEffect };
 s32 (*gModelEffectUpdate2Funcs[])(ModelEffect *) = { effect_resetModelEffectRoot, effect_setModelEffectRootRotScale };
-s32 (*gModelEffectUpdate2FuncsTail[])() = { effect_buildStatPickupMatrix, text_updateCashModel, effect_placeScreenCashModel, effect_setModelEffectRootFromExtra, func_150C52CC };
+s32 (*gModelEffectUpdate2FuncsTail[])() = {
+    effect_buildStatPickupMatrix, text_updateCashModel, effect_placeScreenCashModel, effect_setModelEffectRootFromExtra,
+#if VERSION >= VERSION_US
+    func_150C52CC,
+#endif
+};
 
 /* Pre-draw and post-draw callbacks (EffectParams.preDrawFunc, .postDrawFunc). */
 Gfx *(*gModelEffectPreDrawFuncs[])(Gfx *, ModelEffect *, s32, u8 *, u8 *) = {
