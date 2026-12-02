@@ -230,7 +230,6 @@ game/Mp/MpGame/mpgame:.data
 game/Mp/Race/race:.data
 game/Os/ContInit/continit:.data
 game/Particle/ActorEmitter/actoremitter:.data
-game/Particle/ActorEmitterData/actoremitterdata:.data
 game/Particle/BoneBurst/boneburst:.data
 game/Particle/HitImpact/hitimpact:.data
 game/Particle/ModelParticle/modelparticle:.data
