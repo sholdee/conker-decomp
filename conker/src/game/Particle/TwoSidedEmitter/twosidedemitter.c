@@ -166,7 +166,9 @@ void particle_spawnSideEffect(Actor *obj, u8 side, f32 timeOffset, u8 skipTarget
     }
 #if VERSION >= VERSION_US
     if ((obj->cullMask & 0xF) != 0xF) {
-        if (!(math_random() & 7)) {
+        if (!(math_random() & 7))
+#endif
+        {
             LightEffectHeader spark;
             Vec3i sparkPos;
 
@@ -179,7 +181,10 @@ void particle_spawnSideEffect(Actor *obj, u8 side, f32 timeOffset, u8 skipTarget
             sparkPos.z = origin.z;
             light_createWithEffect(&spark, &sparkPos, (math_random() % 31U) + 70, 0xFF, 0xFF, 0xFF, 0xFF, 0, 0, owner, list);
         }
-        if (!(math_random() & 1)) {
+#if VERSION >= VERSION_US
+        if (!(math_random() & 1))
+#endif
+        {
             ParticleSize trailParams;
             u8 trailCameraMask;
 
@@ -190,41 +195,19 @@ void particle_spawnSideEffect(Actor *obj, u8 side, f32 timeOffset, u8 skipTarget
             } else {
                 trailCameraMask = ~(1 << target->CameraPtr->CNumber) & 0xFF;
             }
+#if VERSION >= VERSION_US
             effect_spawnBoneBeamParticle(obj, (obj->character_type == MODEL_BEEHIVE_TURRET) ? gSideEffectBonesType23[side] : gSideEffectBones[side], (obj->character_type == MODEL_BEEHIVE_TURRET) ? &gSideEffectOriginsType23[side] : &gSideEffectOrigins[side],
                           (obj->character_type == MODEL_BEEHIVE_TURRET) ? &gSideEffectDirPointsType23[side] : &gSideEffectDirPoints[side], &trailParams,
                           (math_random() % 3U) + 4, (math_random() % 101U) + 155, (math_randomFloat() * 1012.0f) + 1497.0f, &origin,
                           trailCameraMask, 0, -1, owner, list);
-        }
-    }
 #else
-    {
-        LightEffectHeader spark;
-        Vec3i sparkPos;
-
-        spark.flags = LIGHT_EFFECT_TIMED | LIGHT_EFFECT_OWNS_LIGHT;
-        spark.update = -1;
-        spark.lifetime = (math_random() % 5U) + 4;
-        spark.lightType = 0;
-        sparkPos.x = origin.x;
-        sparkPos.y = origin.y;
-        sparkPos.z = origin.z;
-        light_createWithEffect(&spark, &sparkPos, (math_random() % 31U) + 70, 0xFF, 0xFF, 0xFF, 0xFF, 0, 0, owner, list);
-    }
-    {
-        ParticleSize trailParams;
-        u8 trailCameraMask;
-
-        trailParams.height = (math_randomFloat() * 2.435000181f) + 3.534000158f;
-        trailParams.width = (math_randomFloat() * 43.40000153f) + 48.40000153f;
-        if (!useTarget || target->CameraPtr == NULL) {
-            trailCameraMask = 0xFF;
-        } else {
-            trailCameraMask = ~(1 << target->CameraPtr->CNumber) & 0xFF;
+            effect_spawnBoneBeamParticle(obj, (obj->character_type == MODEL_BEEHIVE_TURRET) ? gSideEffectBonesType23[side] : gSideEffectBones[side], (obj->character_type == MODEL_BEEHIVE_TURRET) ? &gSideEffectOriginsType23[side] : &gSideEffectOrigins[side],
+                          (obj->character_type == MODEL_BEEHIVE_TURRET) ? &gSideEffectDirPointsType23[side] : &gSideEffectDirPoints[side], NULL, &trailParams,
+                          (math_random() % 3U) + 4, (math_random() % 101U) + 155, (math_randomFloat() * 1012.0f) + 1497.0f, &origin,
+                          trailCameraMask, 0, owner, list);
+#endif
         }
-        effect_spawnBoneBeamParticle(obj, (obj->character_type == MODEL_BEEHIVE_TURRET) ? gSideEffectBonesType23[side] : gSideEffectBones[side], (obj->character_type == MODEL_BEEHIVE_TURRET) ? &gSideEffectOriginsType23[side] : &gSideEffectOrigins[side],
-                      (obj->character_type == MODEL_BEEHIVE_TURRET) ? &gSideEffectDirPointsType23[side] : &gSideEffectDirPoints[side], NULL, &trailParams,
-                      (math_random() % 3U) + 4, (math_random() % 101U) + 155, (math_randomFloat() * 1012.0f) + 1497.0f, &origin,
-                      trailCameraMask, 0, owner, list);
+#if VERSION >= VERSION_US
     }
 #endif
     if (useTarget && target->CameraPtr != NULL) {
