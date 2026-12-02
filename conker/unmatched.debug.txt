@@ -62,7 +62,6 @@ game/Camera/CameraOcclusion/cameraocclusion:.data
 game/Collision/Floor/floor:.data
 game/Collision/Probe/probe:.data
 game/Cont/PadRead/padread:.data
-game/Cutscene/Sequence/sequence:.data
 game/Debug/DlCheck/dlcheck:.data
 game/Effects/ActorAttachments/actorattachments:.data
 game/Effects/Blood/blood:.data
@@ -94,7 +93,6 @@ game/Save/FrontEnd/frontend:.data
 game/Save/SaveData/savedata:.data
 game/Screen/Mosaic/mosaic:.data
 game/Screen/ViewEffects/vieweffects:.data
-game/Script/TaskSet/taskset:.data
 game/Shadow/RealTimeShadow/realtimeshadow:.data
 game/Sprite/SpriteDraw/spritedraw:.data
 game/Sprite/SpriteRoutines/spriteroutines:.data

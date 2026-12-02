@@ -15,15 +15,6 @@ osRomBase = 0x80000308;
 
 /* second names of code and data labels (debug: one name per address in symbol_addrs.debug.txt) */
 math_randomU8 = math_random;
-/* Two US globals that equal debug code reaches at one address (tools/vermap.py debug: "second names"). The
-   debug build has one variable where US has two, or a variable that debug code reaches only at an offset
-   (an array or struct member) and that vermap placed by that offset onto another US global's address. Each
-   pair is a guess of the mapping, which the sha1 checks only for the code that reaches it: correct it when a
-   function that reaches one of them is matched. */
-gSeqEventQueueSize = gCutsceneCashOffset;
-D_800C3D48 = gCutsceneSpawnedActorCounts;
-gLastCutsceneLevel = gCutsceneChained;
-
 /* Address names that the ROM's asm (listed functions) gives an element or a field of a shared variable: IDO folds
    the offset into %hi/%lo, so splat names the address. Each is the symbol and offset of the US C of the same
    function (or, for debug-only code, the variable that holds the address), so that it moves with the symbol
