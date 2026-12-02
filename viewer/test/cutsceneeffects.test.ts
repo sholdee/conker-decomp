@@ -113,7 +113,7 @@ describe.skipIf(!hasRom('us'))('cutscene effect census on US', () => {
       if (fns.size) scenes++;
     }
     const n = (fn: string) => [byFn.get(fn)?.events ?? 0, byFn.get(fn)?.scenes ?? 0];
-    expect({ scenes, functions: byFn.size }).toEqual({ scenes: 170, functions: 84 });
+    expect({ scenes, functions: byFn.size }).toEqual({ scenes: 170, functions: 85 });
     // [events, scenes] of the spawns that the census in docs/formats/runtime.md ("Particles") lists first.
     expect(n('particle_throwSplashes')).toEqual([426, 60]);
     expect(n('beam_spawnTracer')).toEqual([315, 8]);
@@ -129,6 +129,8 @@ describe.skipIf(!hasRom('us'))('cutscene effect census on US', () => {
     expect(n('weapon_spawnSegmentBeam')).toEqual([32, 3]);
     expect(n('trail_startActorAfterimage')).toEqual([30, 21]);
     expect(n('particle_startObjDustEmitter')).toEqual([19, 4]);
+    // command 0x6C: the streams start (case 6) and stop (case 18)
+    expect([n('trail_startStream'), n('trail_stopStream')]).toEqual([[5, 5], [5, 5]]);
   });
 
   it('gives the dust emitter of W1 Bull Paddock / 4 its spans', async () => {
