@@ -3,6 +3,7 @@
 
 #include <ultra64.h>
 #include <PR/sched.h>
+#include "version.h"
 
 /*
  * Subsystem "sched": prototypes of the non-static functions and declarations of the globals
@@ -57,5 +58,15 @@ extern OSMesgQueue gPreNmiQueue;
 extern OSMesg gPreNmiMsgs[2];
 extern OSThread gPreNmiThread; /* pre-NMI thread */
 extern u64 D_8003BBA0[0x10];
+#if VERSION == VERSION_DEBUG
+/* debug only: the scheduler's timings in CPU counts (osGetCount), which func_debug_1503F888 shows */
+extern u8 D_debug_800AD1A0;
+extern u32 D_debug_800AD1A4;
+extern s32 D_debug_800AD1A8;
+extern s32 D_debug_800AD1AC;
+extern s32 D_debug_800AD1B0;
+extern s32 D_debug_800AD1B4;
+extern s32 D_debug_800AD1B8;
+#endif
 
 #endif
