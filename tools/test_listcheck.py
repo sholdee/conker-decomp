@@ -77,9 +77,9 @@ class Tree:
 
 
 class Splits(unittest.TestCase):
-    def run_check(self, base_list=BASE_LIST, drop_src=(), **head):
+    def run_check(self, base_list=BASE_LIST, drop_src=(), link_src=None, **head):
         """listcheck's failures for the base tree (its debug list base_list) and a head tree made with Tree(**head)
-        (without the source files drop_src)."""
+        (without the source files drop_src, and with the symlinks link_src {file: target})."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         base, change = Path(tmp.name) / "base", Path(tmp.name) / "head"
@@ -87,6 +87,9 @@ class Splits(unittest.TestCase):
         Tree(change, **head)
         for f in drop_src:
             (change / "src" / f).unlink()
+        for f, target in (link_src or {}).items():
+            (change / "src" / f).unlink()
+            (change / "src" / f).symlink_to(target)
         out = io.StringIO()
         argv = sys.argv
         sys.argv = ["listcheck.py", str(base), str(change)]
@@ -251,6 +254,16 @@ class Splits(unittest.TestCase):
         # g_two is the ROM's asm in debug only: EU shares it, so EU's own hasm file may not take it
         eu = BASE + [("game/G/g_eu", 0x780, "hasm")]
         self.assertFails("eu: ROM 0x2780-0x2800 of game/G/g is c code in the base", eu_objs=eu)
+
+    def test_own_hasm_while_the_line_stays(self):
+        dbg = BASE + [("game/G/g_debug", 0x780, "hasm")]
+        self.assertFails("lists game/G/g:g_two, which the base symbol_addrs.debug.txt does not put in that object",
+                         debug_objs=dbg)
+
+    def test_own_hasm_source_is_a_symlink(self):
+        dbg = BASE + [("game/G/g_debug", 0x780, "hasm")]
+        out = self.run_check(debug_objs=dbg, debug_list=self.LIST_NO_G2, link_src={"game/G/g_debug.s": "g.c"})
+        self.assertIn("debug: ROM 0x2780-0x2800 of game/G/g is c code in the base", out)
 
     def test_own_hasm_without_its_source_file(self):
         dbg = BASE + [("game/G/g_debug", 0x780, "hasm")]
