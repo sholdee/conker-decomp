@@ -401,7 +401,8 @@ it from the debug ROM's asm:
 - debug asm of a line of the list.
 
 So a line of the list is work still to do, not an error. `tools/listcheck.py` fails a change that adds a line to the
-list. The list can only get shorter.
+list, so no new code or data can go onto it. (A whole-object line may become function and `.data` lines of the
+same object.)
 
 | | US | Debug |
 |---|---:|---:|
@@ -415,7 +416,7 @@ list. The list can only get shorter.
 | Assets and padding (not counted) | 17,968 | 17,924 |
 | Data that no object owns (the six pieces of section "EU") | 1,168 | 1,152 |
 | Unnamed data slices that no object has yet (below) | 0 | 4,308 |
-| Shift test (`--levels`: attract mode and levels 4 and 28; init, game and debugger code moved) | PASS | PASS (also `debugger`) |
+| Shift test (`--levels`: attract mode and levels 4 and 28; init and game code moved, in debug the debugger code too) | PASS | PASS |
 
 `tools/progress.py` on master does not set the debug assets and padding aside yet. It counts them as asm, so its
 debug data figure is 25.49%. Draft pull request #240 adds the debug rows; the figure is then 26.35%.
@@ -451,11 +452,18 @@ The manifest is shorter.
 | debugger font | 0x253950 | 0x300 | same bytes |
 | padding after the anchoremitter `.rodata` | 0x23F1F8 | 0x8 | same bytes |
 
-The debug data of the listed objects holds no player-visible text. Its strings are format strings, debug labels
-and developer identifiers, for example the debugger's lists of task names (`D_TASKS_POO_BOSS`) in crashscreen.
-Owner rules allow those in the source. Player-visible text is in the compressed assets, as in US. A `.data` line
-that comes off the list must keep any game text it holds extracted. That text then becomes an unnamed slice
-of its own, with a debug row in `ASSET_DATA` (`tools/progress.py`).
+A scan of the printable runs in the data of every listed object (`conker/conker.debug.bin`) finds one
+piece of player-visible text that US does not have in its data: the legal text of the front end
+(`frontend` `.rodata`, 0x242C88 to 0x242E00: "For mature audiences only", the Dolby and Miles Sound System
+notices). When the `frontend:.data` line comes off the list, that text stays extracted, as an unnamed slice
+with a debug row in `ASSET_DATA` (`tools/progress.py`). Any other game text found in a `.data` line is
+handled the same way. The other strings are format strings (`lap %d/%d`, which the US source already has),
+debug labels, source file paths and effect names.
+
+Open question for the owner: crashscreen's `.rodata` (0x46D0 bytes, about 900 strings) holds the debugger's
+lists of task names as identifiers (`D_TASKS_POO_BOSS`). PERFILE.md rule 5 counts "the tables of task, level,
+character and item names" as game text. The debug owner rules allow developer identifiers and debug labels.
+Which rule applies to these lists decides whether they go into C or stay extracted.
 
 Section "EU" describes the six data pieces that no object owns. The debug positions are `.bss` 0x80015370
 (0x400), `.rodata` 0x21EBE0 (`"%d\n"`, 0x10), `.rodata` 0x21F190 (0x10), and `.bss` 0x800B4680 (0x10),
@@ -484,9 +492,10 @@ object, or the same evidence as the six pieces above:
 
 The shift test on `b5836db87` (`--version debug --levels`, variants base, init, game and debugger, emulator modes 0
 and 2) passes. The base ROM matches the debug ROM. The pad files are the first C files that the list does not name:
-`xldtob` (init, 152 functions move), `levelmusic` (game, 5,702 functions move) and `debuggerprintf`
-(debugger, 1,068 functions move). Every attract-mode and level run has all its screenshots and ends in its
-level. The test moves code; it does not move the addresses of the game data.
+`xldtob` (init, 152 function symbols move), `levelmusic` (game, 5,702 move) and `debuggerprintf` (debugger,
+1,068 move). Every attract-mode and level run has all its screenshots and ends in its level. The test moves
+code; it does not move the addresses of the game data. The 16 bytes of padding stay inside the last 4 KB page
+of the game code (0x20BE50 is below 0x20C000), so the test does not exercise the page count of the handler.
 
 ### Nothing left over
 
