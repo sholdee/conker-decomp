@@ -768,16 +768,24 @@ void audio_updateBanks(void) {
     s32 found;
     s32 received;
     OSIoMesg *message;
+#if VERSION >= VERSION_US
     BankRecord *record;
     BankRecord *next;
+#endif
     AudioInstrument *instrument;
+#if VERSION >= VERSION_US
     AudioWaveState *wave;
     s32 busy;
+#endif
 
     received = 0;
     message = NULL;
     for (i = 0; i < gBankDmaCount; i++) {
         if (osRecvMesg(&gBankDmaQueue, (OSMesg *)&message, OS_MESG_NOBLOCK) != -1) {
+#if VERSION == VERSION_DEBUG /* only this loop uses it in debug */
+            BankRecord *record;
+#endif
+
             record = BANK_STATE.pendingList;
             received++;
             found = FALSE;
@@ -793,8 +801,10 @@ void audio_updateBanks(void) {
                         LIST_LINK(BankRecord, record, BANK_STATE.loadedList);
                     } else {
                         BANK_STATE.loadedList = record;
+#if VERSION >= VERSION_US
                         record->next = NULL;
                         record->prev = NULL;
+#endif
                     }
                     if (record->mode == 1) {
                         instrument = record->buffer;
@@ -814,6 +824,7 @@ void audio_updateBanks(void) {
     }
     gBankDmaCount -= received;
 
+#if VERSION >= VERSION_US
     record = BANK_STATE.releaseList;
     if (record != NULL) {
         do {
@@ -860,6 +871,7 @@ void audio_updateBanks(void) {
             record = next;
         } while (next != NULL);
     }
+#endif
     if (gReleaseRawBanksPending != 0) {
         audio_releaseRawBanks();
         gReleaseRawBanksPending = 0;
