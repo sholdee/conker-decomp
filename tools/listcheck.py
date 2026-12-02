@@ -2,6 +2,7 @@
 """listcheck.py — the ratchet of the other versions: shared code never goes back to asm.
 
     listcheck.py BASE_CODE_DIR CODE_DIR
+    listcheck.py --bodies CODE_DIR
 
 BASE_CODE_DIR is conker/ of the base branch (CI: the trusted checkout), CODE_DIR is conker/ of the change.
 For each other version v (a conker/conker.<v>.yaml with a conker/unmatched.<v>.txt), it reads both trees'
@@ -28,6 +29,22 @@ once (YAML keeps the last of two equal keys). A c entry may become hasm (or back
 yaml makes the same change. The yamls are read line by line in the strict forms that they use: any other
 line in a segment list fails (it could mean something else to splat's YAML loader). There is no limit to raise: shared code that has to go
 back to asm needs the maintainer (CONTRIBUTING.md, "Versions").
+
+Listed function bodies (also alone, on one tree: --bodies CODE_DIR, which reads CODE_DIR/include/version.h;
+the comparison reads the base's): a function that conker/unmatched.<v>.txt lists (OBJECT:FUNCTION) is that
+ROM's asm in v's build, so its C body holds no code for v only, which no build would compile or check. A
+version conditional that starts inside the body fails when v reads a branch of it that US does not: an #if
+or #elif that is true for v only (`#if VERSION < VERSION_US`, `<= VERSION_DEBUG`, `== VERSION_DEBUG`), or an
+#else that only v reaches (`#if VERSION >= VERSION_US ... #else`). These pass: a guard that is false for v
+and has no #else, which only hides US code or names that v's headers lack (`#if VERSION >= VERSION_US`, an
+EU-only #if); a branch that v and US both read (the #else of `#if VERSION == VERSION_EU`, US code that the
+EU build checks); and a conditional around the definition's head (a declaration, not the body). But v's own
+code under such a head conditional fails too, line by line: a whole second definition for v, or statements
+before the head conditional's #endif (the brace line's text after the brace too). A conditional in the body
+tests only VERSION, the VERSION_<V> names of include/version.h and integers (no #ifdef, no other macro: a
+name could hide a version test), and no directive in the file has a comment that runs past its line or a
+continuation inside its word (a directive is read by its lines).
+The function's v form goes into C when its line is removed. BODY_VERSIONS names the lists that are read (debug).
 
 Plain Python with no third-party module: CI runs it from the base branch, outside the toolchain image.
 """
@@ -360,7 +377,162 @@ def outside(ranges, cover):
     return out
 
 
+DIRECTIVE = re.compile(r"^[ \t]*#[ \t]*(if|ifdef|ifndef|elif|else|endif)\b(.*)$")
+
+
+# The versions whose function lines --bodies (and the base-against-change check) read. ECTS joins when its
+# split lists functions: add "ects" here and give test_listcheck.py its cases (VERSION_ECTS < VERSION_DEBUG, so
+# `<= VERSION_DEBUG` and `< VERSION_US` are true for it too).
+BODY_VERSIONS = ("debug",)
+
+
+def body_version_ifs(text, ver, values, where=""):
+    """[(function, line, directive)] for the C text: each version conditional that starts inside a function's
+    body and of which VERSION_<ver> reads a branch that VERSION_US does not: an #if or #elif that is true for
+    the version only (`#if VERSION < VERSION_US`, `== VERSION_DEBUG`), or an #else that only the version
+    reaches (`#if VERSION >= VERSION_US ... #else`). A guard that is false for the version and has no #else
+    (`#if VERSION >= VERSION_US` around US-only code) passes, and so does a branch that both read (the #else
+    of `#if VERSION == VERSION_EU`). Every definition that the version or US compiles is read; a conditional
+    around a definition's head is not in the body, but the version's own code under it is: a second
+    definition for the version, or statements before the head conditional's #endif (line by line, below). A
+    plain #elif in a version chain is read as #else, as devicecheck.py reads it."""
+    import devicecheck  # noqa: E402  (next to this script, plain Python)
+    both = (values[f"VERSION_{ver.upper()}"], values["VERSION_US"])
+    plain = unmatched.blank_comments(text)
+    lines = plain.split("\n")
+    out = []
+    # A comment that runs past the end of a directive's line hides the rest of the directive from a reader
+    # that, like this one and devicecheck.py, reads a directive by its lines: `#if VERSION /*` newline
+    # `*/ < VERSION_US` would read as `#if VERSION`. Anywhere in the file (it can also be a head's).
+    # (On the comment-blanked text: a comment before the # does not hide the directive.)
+    for m in unmatched._TOKENS.finditer(text):
+        if not m.group(0).startswith("/*") or "\n" not in m.group(0):
+            continue
+        k = text.count("\n", 0, m.start())   # 0-based line of the comment's start; back over continuations
+        while k > 0 and lines[k - 1].rstrip().endswith("\\"):
+            k -= 1
+        if lines[k].lstrip().startswith("#"):
+            out.append((None, k + 1, lines[k].strip()[:60] + " (a comment runs past the directive's line)"))
+    # A continuation inside a directive's word (`#i\` newline `f`): the C preprocessor splices it to `#if`, but
+    # devicecheck.py's reader (which the head and line checks use) joins lines with a space.
+    for k, line in enumerate(lines):
+        if re.match(r"\s*#\s*\w*\\\s*$", line):
+            out.append((None, k + 1, line.strip()[:60] + " (a continuation splits the directive's word)"))
+    defs = {}
+    for version in both:
+        for name, _st, en, _act, brace in unmatched.functions_in(text, version, values):
+            defs[brace] = (name, en)
+    spans = []   # the lines of the conditionals reported
+    for brace, (name, en) in sorted(defs.items()):
+        first, last = plain.count("\n", 0, brace), plain.count("\n", 0, en)   # 0-based lines of { and }
+        # per conditional opened in the body: None (not a version test), or [its line, its directive, the
+        # branch that the version and US take (-1: none yet), the branch number]
+        stack = []
+        k = first
+        while k <= last:
+            j = k
+            while lines[j].rstrip().endswith("\\") and j < last:
+                j += 1
+            # spliced as the C preprocessor splices them: the backslash and newline go, nothing comes between
+            m = DIRECTIVE.match("".join(l.rstrip()[:-1] if i < j - k else l for i, l in enumerate(lines[k:j + 1])))
+            k, at = j + 1, k + 1
+            if not m:
+                continue
+            word, rest = m.group(1), m.group(2)
+            versioned = word in ("if", "elif") and devicecheck.VERSION_TEST.match(word + rest)
+            # a test of anything but VERSION, the VERSION_<V> names of version.h and integers (a macro, #ifdef,
+            # an unknown VERSION_DBG, which reads as 0) could hide a version test behind a name: in a body it fails
+            if word in ("ifdef", "ifndef") or (word in ("if", "elif") and any(
+                    ident != "VERSION" and ident not in values for ident in re.findall(r"[A-Za-z_]\w*", rest))):
+                item = (name, at, f"#{word}{rest}".strip() + " (tests something other than VERSION)")
+                if item not in out:
+                    out.append(item)
+            if word in ("if", "ifdef", "ifndef"):
+                if not versioned:
+                    stack.append(None)
+                    continue
+                take = [0 if devicecheck.version_test(word + rest, word, v, values, f"{where}:{at}") else -1
+                        for v in both]
+                stack.append([at, f"#{word}{rest}".strip(), take, 0])
+            elif word in ("elif", "else") and stack and stack[-1]:
+                c = stack[-1]
+                c[3] += 1
+                for i, v in enumerate(both):
+                    if c[2][i] < 0 and (not versioned or
+                                        devicecheck.version_test(word + rest, word, v, values, f"{where}:{at}")):
+                        c[2][i] = c[3]
+            elif word == "endif" and stack:
+                c = stack.pop()
+                if c and c[2][0] >= 0 and c[2][0] != c[2][1]:
+                    spans.append((c[0], at))
+                    if (name, c[0], c[1]) not in out:
+                        out.append((name, c[0], c[1]))   # once: two definitions (a head under #if) share a body
+    # Code that the version reads and US does not, outside those conditionals: a whole second definition
+    # for the version (`#if VERSION >= VERSION_US f() {...} #else f() {...} #endif`), or statements between
+    # its opening brace and the #endif of a conditional around the head. Line by line, as the preprocessor
+    # reads each version: a line after the version's opening brace that it keeps and US blanks.
+    _, unread_v, _ = devicecheck.preprocess(plain, both[0], values, where)
+    _, unread_us, _ = devicecheck.preprocess(plain, both[1], values, where)
+    for name, _st, en, _act, brace in unmatched.functions_in(text, both[0], values):
+        first, last = plain.count("\n", 0, brace) + 1, plain.count("\n", 0, en) + 1   # 1-based
+        for k in range(first, last + 1):
+            line = lines[k - 1]
+            if k == first:   # the brace line: only what follows the opening brace is the body
+                line = line[brace - (plain.rfind("\n", 0, brace) + 1) + 1:]
+            line = line.strip()
+            if (k in unread_us and k not in unread_v and line and not line.startswith("#")
+                    and not any(a <= k <= b for a, b in spans)):
+                out.append((name, k, f"{line[:60]} (read by {ver} only, under no #if in the body)"))
+                break
+    return out
+
+
+def listed_bodies(code_dir, values=None):
+    """['<v>: OBJECT:FUNCTION: src/...c:N: #if ...'] for every function line of the lists of BODY_VERSIONS whose
+    C body has a version conditional that the version reads a branch of (see the module docstring). values:
+    the VERSION_<V> values (CI: the base branch's include/version.h), else code_dir's."""
+    import devicecheck  # noqa: E402
+    if values is None:
+        values = devicecheck.version_values(code_dir)
+    bad = []
+    for ver in BODY_VERSIONS:
+        lp = code_dir / f"unmatched.{ver}.txt"
+        if not lp.exists():
+            continue
+        if f"VERSION_{ver.upper()}" not in values:
+            bad.append(f"{ver}: include/version.h has no VERSION_{ver.upper()}")
+            continue
+        try:
+            _, funcs, _ = unmatched.parse(read(lp), lp.name)
+        except unmatched.ListError as e:
+            bad.append(f"{ver}: {e}")
+            continue
+        for obj, fs in sorted(funcs.items()):
+            src = code_dir / "src" / f"{obj}.c"
+            if not src.is_file() or src.is_symlink():
+                bad.append(f"{ver}: {obj} has function lines but no C file src/{obj}.c")
+                continue
+            try:
+                hits = body_version_ifs(src.read_text(encoding="latin-1"), ver, values, f"src/{obj}.c")
+            except unmatched.ListError as e:
+                bad.append(f"{ver}: src/{obj}.c: {e}")
+                continue
+            for name, line, directive in hits:
+                if name is None:   # the whole file's
+                    bad.append(f"{ver}: {obj}: src/{obj}.c:{line}: {directive}")
+                elif name in fs:
+                    bad.append(f"{ver}: {obj}:{name}: src/{obj}.c:{line}: {directive}")
+    return bad
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--bodies":
+        bad = listed_bodies(Path(sys.argv[2]))
+        if bad:
+            print("\n".join(bad))
+            sys.exit(f"FAIL: {len(bad)} places in the bodies of listed functions with code that only their version reads")
+        print("listcheck.py --bodies: no listed function has code in its body that only its version reads")
+        return
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     base, head = Path(sys.argv[1]), Path(sys.argv[2])
@@ -504,9 +676,16 @@ def main():
               f"listed {nh} (base {nb})")
         if ht < bt:
             bad.append(f"{ver}: the shared code bytes go down")
+    # no listed function of BODY_VERSIONS has code for that version in its C body (--bodies), by the base
+    # branch's VERSION_<V> values
+    import devicecheck  # noqa: E402
+    body_bad = listed_bodies(head, devicecheck.version_values(base))
+    print(f"listed function bodies: {len(body_bad)} places with code that only the listed version reads")
+    bad += body_bad
     if bad:
         print("\n".join(bad))
-        sys.exit("FAIL: shared code may not go back to a version's ROM asm (CONTRIBUTING.md, \"Versions\")")
+        sys.exit("FAIL: shared code may not go back to a version's ROM asm, and a listed function's body holds no "
+                 "code for that version only (CONTRIBUTING.md, \"Versions\")")
 
 
 if __name__ == "__main__":

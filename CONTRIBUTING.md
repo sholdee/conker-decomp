@@ -35,7 +35,7 @@ succeeds only when every version's job succeeds; it is the check that a pull req
 | `tools/warncheck.py` | The number of IDO warnings is not above the limit in `tools/warnings_max.txt`. If you remove warnings, lower the limit in the same change. A file that tests `VERSION` includes `version.h` |
 | `tools/devicecheck.py` | No class of matching device has more sites than its limit in `tools/devices_max.txt`, and a count that went down has its new limit in your change (see "Matching devices") |
 | `tools/assetids.py --check` | `conker/include/assetids.h` and `conker/assetsyms.<v>.txt` are what the script writes from `config/`, and every id in symbol form is used in `conker/src` (AGENTS.md, "Asset ids") |
-| `tools/listcheck.py` | No shared object or function of another version goes back to that ROM's asm, and no `conker/unmatched.<v>.txt` gains a line (see "Versions") |
+| `tools/listcheck.py` | No shared object or function of another version goes back to that ROM's asm, no `conker/unmatched.<v>.txt` gains a line, and a function of the debug list has no debug-only code in its C body (see "Versions") |
 | Other versions | One job for each other version: the EU and debug code bins and ROMs (shared source plus the ROM asm of `conker/unmatched.<v>.txt`), `tools/accounting.py --version <v>` (that ROM's asm only for what the list names), and the IDO warnings that the version's build has and the US build does not, against `tools/warnings_max.<v>.txt`, and `tools/linkcheck.py --version <v>`; the ECTS ROM, extracted and linked again |
 
 CI uses the check scripts of the base branch, not the copies in your change. If you change a check,
@@ -270,7 +270,16 @@ builds byte-identically from the first day:
   left out, a function that only debug has is added), so the other functions of the object are shared C
   from the first day. Data stays by object: an `OBJECT:.data` line takes the object's `.data`, `.rodata`
   and `.bss` from the ROM, because IDO lays out a file's data as a whole. There are no stubs in the C
-  files. To match an object or a function for a version, make its source build both versions' bytes,
+  files. A listed function's C body holds no debug-only code: no `#else` that only debug reaches and no
+  block under a test that is true for debug and not for US (`< VERSION_US`, `<= VERSION_DEBUG`,
+  `== VERSION_DEBUG`). No build would compile or check that code. A `#if VERSION >= VERSION_US` (or
+  EU-only) guard with no `#else`, which only hides US code or names that debug's headers lack, is fine,
+  and so is a version `#if` on the definition's head (but not a second, debug-only definition under it).
+  A conditional in such a body tests only `VERSION` and `VERSION_<V>` (no `#ifdef`, no other macro), and
+  a US/EU difference there is written `#if VERSION == VERSION_EU <EU> #else <US> #endif`, not
+  `#if VERSION == VERSION_US ... #else`, whose `#else` debug would read.
+  `tools/listcheck.py` checks this (`--bodies conker`
+  runs it alone). To match an object or a function for a version, make its source build both versions' bytes,
   then remove its line. A hand-written file whose code differs in a version has that version's own file,
   `src/<path>_<v>.s`, with its own proof (see "Hand-written assembly").
 - **Shared code never goes back to asm.** `tools/listcheck.py` (run from the base branch, like
