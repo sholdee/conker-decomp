@@ -70,7 +70,6 @@ game/Save/SaveData/savedata:save_writeSlot
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_project
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
-game/Zone/ZoneState/zonestate:zone_updateActor
 init/Boot/BootMain/bootmain:boot_entry
 init/Sched/Scheduler/scheduler:sched_threadMain
 
@@ -144,7 +143,6 @@ game/Sprite/SpriteRoutines/spriteroutines:.data
 game/Swarm/SwarmCentre/swarmcentre:.data
 game/Text/TextQueue/textqueue:.data
 game/View/Views/views:.data
-game/Zone/ZoneState/zonestate:.data
 init/Audio/AudioMgr/audiomgr:.data
 init/Boot/BootMain/bootmain:.data
 init/Boot/Exception/exceptasm:.data
