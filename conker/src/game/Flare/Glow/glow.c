@@ -61,7 +61,7 @@ static GlowMsgFn gGlowMsgHandlers[] = {
     NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, beam_glowMessage, particle_onBoneGlowSwap, effect_handleTintMessageRedFrom1,
     effect_handleTintMessageRedFrom2, effect_handleTintMessageGreenOnly, effect_burstGlowMessage, effect_burstGlowMessage, effect_showHideGlowMessage,
 };
-static IdList2 gGlowEventTypes = { { 0x1C, 0x56 } }; /* effect-object kinds */
+static IdList2 gGlowEventTypes = { { OBJ_TYPE_1C, OBJ_TYPE_56 } }; /* object types */
 
 /*
  * Spawns a glow through particle_newQuadParticleWhite and copies paramSize bytes of params into it.
