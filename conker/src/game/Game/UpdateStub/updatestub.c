@@ -1,9 +1,7 @@
 #include <ultra64.h>
-#include "version.h"
-#if VERSION == VERSION_DEBUG
 #include "conker/boot.h"
 #include "conker/cont.h"
-#endif
+#include "version.h"
 
 /* Empty in US. Debug: all four C buttons pressed together stop the game in the debugger (status 0x0D000000). */
 void func_1501C870(void) {
