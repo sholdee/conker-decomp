@@ -3681,7 +3681,7 @@ void save_updateFrontEnd(void) {
     }
 
 #if VERSION == VERSION_DEBUG
-    if (D_debug_800A09F0[0] != 0) {
+    if (D_debug_800A09F0.state != SOAK_NOT_STARTED) {
         return;
     }
 #endif
@@ -4911,7 +4911,7 @@ void save_clearMenuCharacters(void) {
 /* Switches to state 8 once gFrontEndTimer passes 160 frames (held at 0 while screen_areViewsCovered() returns 0). */
 void save_startCredits(void) {
 #if VERSION == VERSION_DEBUG
-    if (D_debug_800A09F0[0] != 0) {
+    if (D_debug_800A09F0.state != SOAK_NOT_STARTED) {
         func_debug_15041A64();
         return;
     }
