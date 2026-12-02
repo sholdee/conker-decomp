@@ -123,7 +123,6 @@ static u8 gBankListsReady;          /* the lists are set up */
 static struct BankRecord *gLoadedBanks; /* loaded */
 static struct BankRecord *gFreeBanks; /* free */
 static struct BankRecord *gDmaBanks; /* DMA in flight */
-#define BANK_STATE (*(BankState *)&gBankListsReady)
 
 static struct BankRecord gBankRecords[NUM_BANK_RECORDS];
 s32 messageNotServicedCount;
@@ -173,7 +172,6 @@ static struct BankRecord *gLoadedBanks; /* loaded */
 static struct BankRecord *gFreeBanks; /* free */
 static struct BankRecord *gDmaBanks; /* DMA in flight */
 static struct BankRecord *gReleaseBanks; /* unreferenced, buffer still allocated */
-#define BANK_STATE (*(BankState *)&gBankListsReady)
 
 static DMABuffer gAudioDmaBuffers[NUM_DMA_BUFFERS];
 static struct BankRecord gBankRecords[NUM_BANK_RECORDS];
@@ -190,6 +188,8 @@ static OSIoMesg gBankDmaMsgs[MAX_BANK_DMAS];
 static OSMesgQueue gBankDmaQueue;      /* bank DMA completions */
 static OSMesg gBankDmaMesgBuf[MAX_BANK_DMAS];
 #endif
+
+#define BANK_STATE (*(BankState *)&gBankListsReady)
 
 #include "conker/audio.h"
 #include "conker/boot.h"
