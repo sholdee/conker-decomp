@@ -37,7 +37,6 @@ game/Effects/Blood/blood:blood_spawnGreggGore
 game/Effects/Blood/blood:blood_spawnZombieGore
 game/Effects/Blood/blood:blood_startBleeding
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_drawFlame
-game/Effects/FollowEffects/followeffects:effect_drawRibbonTrail
 game/Effects/Sight/effects_sight:sight_spawnBasicSight
 game/Effects/Sight/effects_sight:sight_spawnZoomSight
 game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
@@ -97,7 +96,6 @@ game/Debug/DlCheck/dlcheck:.data
 game/Debug/TaskMenu/taskmenu:.data
 game/Effects/Blood/blood:.data
 game/Effects/CharacterFlameThrower/characterflamethrower:.data
-game/Effects/FollowEffects/followeffects:.data
 game/Effects/ParticleCallbacks/particlecallbacks:.data
 game/Effects/Sight/effects_sight:.data
 game/Effects/Trail/AnchoredTrail/anchoredtrail:.data
