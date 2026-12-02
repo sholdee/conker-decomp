@@ -8,6 +8,7 @@
 #include "conker/game.h"
 #include "conker/gfx.h"
 #include "conker/music.h"
+#include "conker/rom.h"
 #include "conker/script.h"
 #include "conker/sched.h"
 #include "conker/sound.h"
@@ -529,6 +530,66 @@ void debugger_drawCpuRegisters(OSThread *thread) {
 static u8 *D_debug_1600AC90 = (u8 *)0x80000000;
 static s8 D_debug_1600AC94 = 0;
 static s8 D_debug_1600AC98 = 0;
+
+/* init/Boot/Paging/pagesetup_debug.s stores the page pool's address here (US: gPagePool) */
+extern u32 D_debug_8001A3C0;
+
+/* Debug's MEMORY screen: 22 words from the address. A word of the game code (0x15000000 up) is read through its
+ * page slot, when the page is loaded and does not lie in the debugger's copy. */
+void func_debug_16000DB0(void) {
+    u32 address = (u32)D_debug_1600AC90;
+    s32 i;
+    s32 pos;
+    s32 page;
+    u32 physical;
+    u32 debuggerCopy;
+    s32 pad[4]; // matching: the ROM's frame (0x68) holds 16 more bytes of locals than the code uses
+
+    debugger_setTextColor(0, 0, 255);
+    debugger_printText(65, "         ");
+    debugger_printText(72 - D_debug_1600AC94, "*");
+    debugger_setTextColor(255, 0, 0);
+    debuggerCopy = (D_debug_8001A3C0 & 0xFFFF0000) + 0x80001000;
+    for (pos = 97, i = 0; i < 22; i++, pos += 32, address += 4) {
+        debugger_printValue(pos, PRINT_HEX, address);
+        debugger_printText(pos + 8, ":");
+        if ((address >= 0x80000000 && address <= 0x80800000) || (address >= 0x10000000 && address <= 0x10400000)
+            || (address >= 0x16000000 && address <= 0x16010000)) {
+            if (D_debug_1600AC98 == 0) {
+                debugger_printValue(pos + 12, PRINT_HEX, *(u32 *)address);
+                debugger_printText(pos + 22, "             ");
+                debugger_printValue(pos + 22, PRINT_DEC, *(u32 *)address);
+            } else {
+                debugger_printText(pos + 12, "                     ");
+                debugger_printValue(pos + 12, PRINT_FLOAT, *(u32 *)address);
+            }
+        } else if (address >= 0x15000000 && address <= 0x15400000) {
+            page = (address - 0x15000000) >> 12;
+            if (page >= 0 && page < 0x214) {
+                debugger_printText(pos + 12, "                    ");
+                physical = gPageSlots[page * 2];
+                if (physical == 0) {
+                    debugger_printText(pos + 12, "   page not loaded   ");
+                } else {
+                    physical |= 0x80000000;
+                    physical += address & 0xFFF;
+                    if (physical >= debuggerCopy && physical <= debuggerCopy + (D_1A33F0 - &debugger_us_ROM_START)) {
+                        debugger_printText(pos + 12, "   page corrupted  ");
+                    } else if (physical > 0x80000000 && physical < 0x807F0000) {
+                        debugger_printValue(pos + 12, PRINT_HEX, physical);
+                        debugger_printText(pos + 22, "             ");
+                        debugger_printValue(pos + 22, PRINT_HEX, *(u32 *)physical);
+                    }
+                }
+            } else {
+                debugger_printText(pos + 12, "                     ");
+            }
+        } else {
+            debugger_printText(pos + 12, "                     ");
+        }
+        debugger_setTextColor(255, 255, 255);
+    }
+}
 
 s32 func_debug_160010D0(void) {
     s32 result = 0;

@@ -9,7 +9,6 @@
 # function that only DEBUG has (func_debug_<address>) is added there.
 debugger/Debugger/CrashScreen/crashscreen:debugger_drawMainMenu
 debugger/Debugger/CrashScreen/crashscreen:debugger_drawRegisters
-debugger/Debugger/CrashScreen/crashscreen:func_debug_16000DB0
 game/Actor/ActorActions/actoractions:actor_updateContextB
 game/Actor/KillRespawn/killrespawn:actor_updatePlayerStates
 game/Actor/Movement/movement:actor_updatePlayer
