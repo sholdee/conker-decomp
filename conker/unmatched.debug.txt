@@ -12,7 +12,6 @@ game/Actor/ObjectSize/objectsize:actor_computeSize
 game/Beam/BoltChain/boltchain:beam_drawBolt
 game/Camera/CameraOcclusion/cameraocclusion:camera_updateFloorHeights
 game/Collision/Floor/floor:collision_findFloorCore
-game/Collision/MapSettings/mapsettings:collision_loadMapSettings
 game/Debug/DlCheck/dlcheck:debug_dumpDlRange
 game/Effects/Blood/blood:blood_spawnFatalHit
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_drawFlame
