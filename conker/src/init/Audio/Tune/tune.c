@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 
 /*
  * This file's .bss. It is defined before the subsystem headers: IDO places a variable that an
@@ -13,13 +14,18 @@ static s32 D_80041880[3];
 static s32 gLastMarkerPos[3];                /* last marker position */
 static s32 gMarkerInterval[3];                /* distance between the last two marker positions */
 static u8 gMarkerBits[3];
+#if VERSION == VERSION_DEBUG
+static u8 D_debug_800B9680[8]; /* not referenced; only the extent (8 bytes here in the debug .bss) is known */
+#endif
 s32 gMusicEventLevels[3][16];                   /* per-channel music event level */
 static u8 gMusicEventToggles[3][16];             /* per-event toggle */
 u8 gLastMarkerChannel;
 struct MusicTrack tuneArray[12];  /* track pool */
 OSMesgQueue gMarkerQueues[3];
 OSMesg gMarkerQueueBufs[3][8];                 /* message buffers of the gMarkerQueues queues */
+#if VERSION != VERSION_DEBUG
 u8 gMusicPaused;
+#endif
 s32 gMusicEventFlags;
 s32 D_80041F08;
 s32 D_80041F0C;
@@ -36,7 +42,6 @@ s32 D_80041F0C;
 #include "conker/music.h"
 #include "conker/sound.h"
 #include "conker/zone.h"
-#include "version.h"
 
 /* Per-frame update hook of a music sequence: takes and returns its private state word. */
 typedef s32 (*MusicCallback)(s32 state, s32 channel, f32 x, f32 y, f32 z);
@@ -84,7 +89,11 @@ static MusicInfo gMusicInfo[150] = {
     /*  27 */ { 32000, 0x00, NULL, 0 },
     /*  28 */ { 18000, 0x00, NULL, 0 },
     /*  29 */ { 32700, 0x01, NULL, 0 },
+#if VERSION == VERSION_DEBUG
+    /*  30 */ { 13000, 0x00, NULL, 0 },
+#else
     /*  30 */ { 13000, 0x10, NULL, 0 },
+#endif
     /*  31 */ { 24000, 0x10, NULL, 0 },
     /*  32 */ { 18000, 0x10, NULL, 0 },
     /*  33 */ { 32000, 0x10, music_updateSeq33, 0 },
@@ -110,7 +119,11 @@ static MusicInfo gMusicInfo[150] = {
     /*  53 */ { 30000, 0x20, NULL, 0 },
     /*  54 */ { 32700, 0x01, NULL, 0 },
     /*  55 */ { 25000, 0x00, NULL, 0 },
+#if VERSION == VERSION_DEBUG
+    /*  56 */ { 26000, 0x02, NULL, 0 },
+#else
     /*  56 */ { 26000, 0x02, NULL, 1 },
+#endif
     /*  57 */ { 18000, 0x02, NULL, 0 },
     /*  58 */ { 22000, 0x00, NULL, 0 },
     /*  59 */ { 18000, 0x00, NULL, 0 },
@@ -142,10 +155,18 @@ static MusicInfo gMusicInfo[150] = {
     /*  85 */ { 18000, 0x01, NULL, 0 },
     /*  86 */ { 18000, 0x01, NULL, 0 },
     /*  87 */ { 18000, 0x01, NULL, 0 },
+#if VERSION == VERSION_DEBUG
+    /*  88 */ { 18000, 0x00, music_updateSeq88, 0 },
+#else
     /*  88 */ { 16000, 0x00, music_updateSeq88, 0 },
+#endif
     /*  89 */ { 32000, 0x58, NULL, 0 },
     /*  90 */ { 20000, 0x00, NULL, 0 },
+#if VERSION == VERSION_DEBUG
+    /*  91 */ { 32767, 0x08, NULL, 0 },
+#else
     /*  91 */ { 32767, 0x18, NULL, 0 },
+#endif
     /*  92 */ { 25000, 0x00, NULL, 0 },
     /*  93 */ { 25000, 0x00, NULL, 0 },
     /*  94 */ { 25000, 0x00, NULL, 0 },
@@ -197,12 +218,28 @@ static MusicInfo gMusicInfo[150] = {
     /* 140 */ { 18000, 0x01, NULL, 0 },
     /* 141 */ { 32000, 0x01, NULL, 0 },
     /* 142 */ { 24000, 0x02, NULL, 1 },
+#if VERSION == VERSION_DEBUG
+    /* 143 */ { 32000, 0x01, NULL, 0 },
+#else
     /* 143 */ { 32767, 0x01, NULL, 0 },
+#endif
     /* 144 */ { 32000, 0x01, NULL, 0 },
     /* 145 */ { 18000, 0x01, NULL, 0 },
+#if VERSION == VERSION_DEBUG
+    /* 146 */ { 18000, 0x00, NULL, 0 },
+#else
     /* 146 */ { 28000, 0x10, NULL, 0 },
+#endif
+#if VERSION == VERSION_DEBUG
+    /* 147 */ { 18000, 0x00, NULL, 0 },
+#else
     /* 147 */ { 32767, 0x10, music_updateSeq147, 0 },
+#endif
+#if VERSION == VERSION_DEBUG
+    /* 148 */ { 18000, 0x00, NULL, 0 },
+#else
     /* 148 */ { 18000, 0x03, NULL, 0 },
+#endif
     /* 149 */ { 18000, 0x00, NULL, 0 },
 };
 
