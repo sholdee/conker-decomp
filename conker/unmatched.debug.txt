@@ -286,7 +286,6 @@ game/Effects/LampParticle/lampparticle:.data
 game/Effects/ModelEffect/modeleffect:.data
 game/Effects/ObjectList/objectlist:.data
 game/Effects/ParticleCallbacks/particlecallbacks:.data
-game/Effects/RotatingZone/rotatingzone:.data
 game/Effects/Sight/SightBeam/sightbeam:.data
 game/Effects/Sight/effects_sight:.data
 game/Effects/StatCounter/statcounter:.data
