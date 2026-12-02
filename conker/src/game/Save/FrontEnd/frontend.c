@@ -4081,7 +4081,7 @@ void save_recordHit(Actor *source, Actor *victim, s32 cause) {
             attacker = &movement_obj[attackerIdx];
         }
     }
-    if ((attackerIdx >= 0) && (attackerIdx < gPlayerCount) && (attackerIdx < gPlayerCount)) {
+    if ((attackerIdx >= 0) && (attackerIdx < gPlayerCount) && (attackerIdx < gPlayerCount) /* matching: repeated test, as in the US body; without it debug's code changes */) {
         victimIdx = victim - movement_obj;
         gLastAttackers[victimIdx] = attackerIdx | 0x80;
         if (attackerIdx < gHumanCount) {
