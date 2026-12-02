@@ -1448,13 +1448,17 @@ segments:
       - [0x23A7F0, .rodata, game/Camera/CameraMessages/cameramessages]
       - [0x23A830, .rodata, game/Camera/CameraPoses/cameraposes]
       - [0x23A840, .rodata, game/Camera/FreeFlyCamera/freeflycamera]
-      - [0x23A870, .rodata, game/Camera/CameraOcclusion/cameraocclusion]  # also holds: game/Camera/ViewMatrix/viewmatrix
+      - [0x23A870, .rodata, game/Camera/CameraOcclusion/cameraocclusion]
+      - [0x23A8B0, .rodata, game/Camera/ViewMatrix/viewmatrix]
       - [0x23A8F0, .rodata, game/Camera/ManualOrbit/manualorbit]
       - [0x23A900, .rodata, game/Camera/ViewEnvelope/viewenvelope]
       - [0x23A920, .rodata, game/Camera/RailCamera/railcamera]
       - [0x23A930, .rodata, game/Camera/HeightEasing/heighteasing]
       - [0x23A940, .rodata, game/Camera/AimAtObject/aimatobject]
-      - [0x23A950, .rodata, game/Camera/CameraCommands/cameracommands]  # also holds: game/Particle/SpriteParticle/spriteparticle, game/Particle/ModelParticle/modelparticle, game/Particle/ParticleModelIds/particlemodelids
+      - [0x23A950, .rodata, game/Camera/CameraCommands/cameracommands]
+      - [0x23A9E0, .rodata, game/Particle/SpriteParticle/spriteparticle]
+      - [0x23AA50, .rodata, game/Particle/ModelParticle/modelparticle]
+      - [0x23AA70, rodata]  # particlemodelids' debug table (US size 0x3B0): debug's model ids differ
       - [0x23AE20, .rodata, game/Effects/Blood/blood]
       - [0x23BBB0, .rodata, game/Effects/DynModel/dynmodel]
       - [0x23BC90, .rodata, game/Particle/QuadParticle/quadparticle]  # also holds: game/Flare/Glow/glow
