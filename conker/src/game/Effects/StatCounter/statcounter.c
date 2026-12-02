@@ -513,7 +513,7 @@ void effect_showStatCounter(u8 owner, s32 kind) {
                 digitArg.render.alphaDither = 0x20;
                 digitArg.viewport = 0;
 #if VERSION == VERSION_DEBUG
-                digitArg.scaleX = 1.f;
+                digitArg.scaleX = 1.f; // matching: spelling it 1.0f swaps the FP registers of 0.0f and 1.0f
                 digitArg.scaleY = 1.f;
                 digitArg.offsetS = 0.0f;
                 digitArg.offsetT = 0.0f;
