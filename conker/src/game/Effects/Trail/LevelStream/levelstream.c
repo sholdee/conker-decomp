@@ -362,10 +362,10 @@ Gfx *trail_drawStream(LevelStream *emitter, Gfx *gfx, s16 view) {
 #if VERSION >= VERSION_US
             gfx = math_gfxUpdateGeometryMode(gfx, 0x200005, 0x1F0600);
 #else
-            // matching: the no-op mask on G_CULL_BOTH keeps IDO from holding 0x80000 in a saved register
+            // matching: G_CULL_BOTH as unsigned (u32); with the plain int constant IDO holds 0x80000 in a saved register
             gfx = math_gfxUpdateGeometryMode(gfx,
                                 G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | (emitter->head.model.handles[0] != NULL ? G_LIGHTING : 0),
-                                (emitter->head.model.handles[0] != NULL ? 0 : G_LIGHTING) | (G_CULL_BOTH & 0xFFFFFFFF) | G_FOG | G_TEXTURE_GEN |
+                                (emitter->head.model.handles[0] != NULL ? 0 : G_LIGHTING) | (u32)G_CULL_BOTH | G_FOG | G_TEXTURE_GEN |
                                     G_TEXTURE_GEN_LINEAR | G_LOD);
 #endif
             gfx = math_gfxSetOtherMode(gfx,
