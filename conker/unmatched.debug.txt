@@ -96,7 +96,6 @@ game/Audio/Mp3Decoder/mp3decoder:.data
 game/Audio/Mp3Frame/mp3frame:.data
 game/Audio/Mp3Player/mp3player:.data
 game/Beam/BoltChain/boltchain:.data
-game/Beam/CastBeam/castbeam:.data
 game/Camera/AimCamera/aimcamera:.data
 game/Camera/CameraCommands/cameracommands:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
