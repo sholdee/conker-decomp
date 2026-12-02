@@ -640,7 +640,7 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
             s32 spawnPoint;
 
 #if VERSION == VERSION_DEBUG
-            if (D_debug_800A09F0[0] != 0) {
+            if (D_debug_800A09F0.state != SOAK_NOT_STARTED) {
                 func_debug_15041A64();
                 return 1;
             }
@@ -1089,7 +1089,7 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
             }
         } else if (event->value == 0x67) {
 #if VERSION == VERSION_DEBUG
-            if (D_debug_800A09F0[0] != 0) {
+            if (D_debug_800A09F0.state != SOAK_NOT_STARTED) {
                 func_debug_15041A64();
                 return 1;
             }
@@ -1097,7 +1097,7 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
             func_151DE7D4();
         } else if (event->value == 0x73) {
 #if VERSION == VERSION_DEBUG
-            if (D_debug_800A09F0[0] != 0) {
+            if (D_debug_800A09F0.state != SOAK_NOT_STARTED) {
                 func_debug_15041A64();
                 return 1;
             }

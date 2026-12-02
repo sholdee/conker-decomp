@@ -60,10 +60,6 @@ u8 gFrameDeltaHistoryCount; // the number of filled slots of gFrameDeltaHistory
 #include "conker/view.h"
 #include "conker/zone.h"
 
-#if VERSION == VERSION_DEBUG
-void func_debug_150413E8(void);
-#endif
-
 /* Game main loop: runs frames until game_processMessage says to stop. */
 void game_mainLoop(void) {
     boot_resetPaging();
