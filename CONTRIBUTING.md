@@ -306,7 +306,9 @@ builds byte-identically from the first day:
   names a function fail too. A renamed file counts as the same object only when it is a real move, as
   `tools/mvfile.py` makes it: the US yaml has the new name at the old name's start, and in `conker/src`
   the old file is gone and the new one exists. A `c` entry may turn `hasm` only where the US yaml does
-  too. Each code segment keeps its code bytes, and a version's list and yaml cannot be deleted. The
+  too. One exception: the bytes of a function that the base lists (`OBJECT:FUNCTION`) may become a hasm entry
+  of the version's own file `<path>_<v>` (with its proof; see "Hand-written assembly"), since that code was
+  the ROM's asm. Shared C that the base does not list never becomes hasm this way. Each code segment keeps its code bytes, and a version's list and yaml cannot be deleted. The
   check reads the yaml line by line, so the segment lists keep the exact entry and key forms they have
   now, each key once; any other line fails it. If an object really has to go back to that ROM's asm, ask the
   maintainer first: the check has no limit file to raise. `tools/accounting.py --version` also fails

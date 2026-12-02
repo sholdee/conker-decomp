@@ -958,6 +958,7 @@ segments:
       - [0x200480, c, game/Screen/Overlay/overlay]
       - [0x200870, c, game/Effects/BoneFollower/bonefollower]
       - [0x201240, c, game/Particle/HitImpact/hitimpact]
+      - [0x203B20, c, game/Particle/ViewBuffer/viewbuffer]
       - [0x203C50, c, game/Screen/FrameImage/frameimage]
       - [0x204730, c, game/Text/AmountText/amounttext]
       - [0x204F70, c, game/Effects/Trail/AnchoredTrail/anchoredtrail]
