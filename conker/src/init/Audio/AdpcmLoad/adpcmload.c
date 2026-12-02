@@ -32,6 +32,7 @@ Acmd *n_alAdpcmPull(N_PVoice *f, s16 *outp, s32 outCount, Acmd *p) {
     }
 
     inp = N_AL_DECODER_IN;
+#if VERSION >= VERSION_US
     if (e->dc_table == NULL) {
         aClearBuffer(ptr++, *outp, outCount << 1);
         return ptr;
@@ -46,6 +47,7 @@ Acmd *n_alAdpcmPull(N_PVoice *f, s16 *outp, s32 outCount, Acmd *p) {
         boot_debugTrap();
 #endif
     }
+#endif
 
     n_aLoadADPCM(ptr++, e->dc_bookSize, K0_TO_PHYS(e->dc_table->waveInfo.adpcmWave.book->book));
 
@@ -159,6 +161,10 @@ s32 audio_setDecoderParam(N_PVoice *f, s32 paramID, void *param) {
         case 5:
             f->dc_table = param;
             f->dc_memin = (s32)f->dc_table->base;
+#if VERSION == VERSION_DEBUG
+            f->unk94 = f->dc_table->unk14;
+            f->unk98 = 0;
+#endif
             f->dc_sample = 0;
             f->dc_table->len = f->dc_table->len / 9 * 9;
             if (((u32)f->dc_table->waveInfo.adpcmWave.book & 0xFF000003) != 0x80000000) {
@@ -187,6 +193,10 @@ s32 audio_setDecoderParam(N_PVoice *f, s32 paramID, void *param) {
             f->dc_sample = 0;
             if (f->dc_table) {
                 f->dc_memin = (s32)f->dc_table->base;
+#if VERSION == VERSION_DEBUG
+                f->unk94 = f->dc_table->unk14;
+                f->unk98 = 0;
+#endif
                 f->dc_loop.count = 0;
             }
             break;
@@ -207,12 +217,14 @@ static Acmd *_decodeChunk(Acmd *p, N_PVoice *f, s32 nframes, s32 nbytes, s16 dme
 
     if (nbytes > 0) {
         addr = f->dc_dma(f->dc_memin, nbytes, f->dc_dmaState);
+#if VERSION >= VERSION_US
         if (addr == 0) {
             f->em_first = 1;
             f->em_volume = 0;
             f->dc_first = 0;
             return p;
         }
+#endif
         offset = addr & 7;
         nbytes += offset;
         n_aLoadBuffer(p++, nbytes - (nbytes & 7) + 8, dmemIn, addr - offset);

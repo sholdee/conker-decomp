@@ -1,6 +1,7 @@
 #include <ultra64.h>
 #include <n_libaudio.h>
 #include "n_abi.h"
+#include "version.h"
 #include "structs.h"
 #include "conker/audio.h"
 #include "conker/mp3.h"
@@ -29,10 +30,21 @@ Acmd *n_alMainBusPull(s32 sampleOffset, Acmd *cmdList) {
     s32      bus;
 
     p = cmdList;
+#if VERSION == VERSION_DEBUG
+    if (mp3_pullFrame(0xB8, &p) == 0) {
+#else
     if ((gStreamVoice.playState == 0) || (mp3_pullFrame(0xB8, &p) == 0)) {
+#endif
         aClearBuffer(p++, 0x4E0, 0x2E0);
         aClearBuffer(p++, 0x7C0, 0x2E0);
     }
+#if VERSION == VERSION_DEBUG
+    if (func_debug_151116F0(0xB8, &p, 0x4E0) != 0) {
+        aClearBuffer(p++, 0x650, 0x170);
+        aClearBuffer(p++, 0x7C0, 0x2E0);
+        aMix(p++, 0, 0x7FFF, 0x4E0, 0x650);
+    }
+#endif
     bus = 0;
     for (i = 1; i < n_syn->maxAuxBusses; i++) {
         if (n_syn->auxBus[i].lowPass->fgain > 0) {
