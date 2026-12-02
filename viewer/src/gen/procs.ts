@@ -65,7 +65,7 @@ export const ANIM_STATE_PROCS: readonly string[] = [
   'event_finishLadderGrabFromTop',
 ];
 
-/** gTimedEventProcs (src/game/Event/TimedEvent/timedevent.c) */
+/** gTimedEventProcs (src/game/Event/TimedEvent/timedevent.c): the retail table (US and EU); debug has other entries */
 export const TIMED_EVENT_PROCS: readonly string[] = [
   'event_doNothing',
   'event_setYSpeed',
@@ -234,7 +234,7 @@ export const TIMED_EVENT_PROCS: readonly string[] = [
   'event_lightHelmetLamp',
 ];
 
-/** gAnimCommandProcs (src/game/Event/TimedEvent/timedevent.c) */
+/** gAnimCommandProcs (src/game/Event/TimedEvent/timedevent.c): the retail table (US and EU); debug has other entries */
 export const ANIM_COMMAND_PROCS: readonly string[] = [
   'event_spawnCheeseParticle',
   'event_throwCheeseParticle',
@@ -349,7 +349,7 @@ export const ANIM_COMMAND_PROCS: readonly string[] = [
   'event_spawnImpactBurstNearBone',
 ];
 
-/** gHitReactionProcs (src/game/Event/TimedEvent/timedevent.c) */
+/** gHitReactionProcs (src/game/Event/TimedEvent/timedevent.c): the retail table (US and EU); debug has other entries */
 export const HIT_REACTION_PROCS: readonly string[] = [
   'event_emptyHitReaction0',
   'event_emptyHitReaction1',

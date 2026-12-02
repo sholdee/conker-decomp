@@ -309,7 +309,7 @@ void debugger_drawMainMenu(void) {
         debugger_printText(746, *reason);
         if ((trace == 12) && (((u32)gDebugStatusCode & 0xFFFFFF) >= 50) &&
             (((u32)gDebugStatusCode & 0xFFFFFF) < 82)) {
-            // matching: the range test is unsigned, but the call takes the value as signed
+            // matching: the range test is unsigned (sltiu); the value goes to the call as signed
             debugger_printValue(778, PRINT_DEC, (s32)((u32)gDebugStatusCode & 0xFFFFFF));
             debugger_printText(800, gDebuggerLockupReasons[((u32)gDebugStatusCode & 0xFFFFFF) - 34]);
         } else {
@@ -685,9 +685,6 @@ static u8 *D_debug_1600AC90 = (u8 *)0x80000000;
 static s8 D_debug_1600AC94 = 0;
 static s8 D_debug_1600AC98 = 0;
 
-/* init/Boot/Paging/pagesetup_debug.s stores the page pool's address here (US: gPagePool) */
-extern u32 D_debug_8001A3C0;
-
 /* Debug's MEMORY screen: 22 words from the address. A word of the game code (0x15000000 up) is read through its
  * page slot, when the page is loaded and does not lie in the debugger's copy. */
 void func_debug_16000DB0(void) {
@@ -706,7 +703,7 @@ void func_debug_16000DB0(void) {
     debugger_printText(65, "         ");
     debugger_printText(72 - D_debug_1600AC94, "*");
     debugger_setTextColor(255, 0, 0);
-    debuggerCopy = (D_debug_8001A3C0 & 0xFFFF0000) + 0x80001000;
+    debuggerCopy = (gPagePool & 0xFFFF0000) + 0x80001000;
     for (pos = 97, i = 0; i < 22; i++, pos += 32, address += 4) {
         debugger_printValue(pos, PRINT_HEX, address);
         debugger_printText(pos + 8, ":");

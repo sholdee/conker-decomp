@@ -252,6 +252,7 @@ void save_writeSlot(s32 saveSlot) {
     volatile s32 ret; // matching: the dead save_writeEeprom result is stored to the stack
     u8 *p;
     s32 eepromSlot;
+    u16 *check = (u16 *)gEepromBuffer; /* the record's checksum word */
     s32 sequence;
     u8 bit;
     u8 byte;
@@ -270,6 +271,7 @@ void save_writeSlot(s32 saveSlot) {
             eepromSlot = i;
         }
     }
+#if VERSION >= VERSION_US
     gSaveSlots[saveSlot].eepromSlot = eepromSlot;
     gSaveSlots[saveSlot].sequence = sequence;
     if (gResetPending == 0) {
@@ -277,6 +279,7 @@ void save_writeSlot(s32 saveSlot) {
         osWritebackDCacheAll();
         osEepromWrite(&gSiMesgQueue, (eepromSlot << 4) + 0x13, gEepromBuffer);
     }
+#endif
     if (gSaveEntryBits == NULL) {
         gSaveEntryBits = (u8 *)rom_loadPath(NULL, 1, 7) + 8;
     }
@@ -297,7 +300,11 @@ void save_writeSlot(s32 saveSlot) {
     *p++ = ((u32)gPlayTime >> 16) & 0xFF;
     *p++ = ((u32)gPlayTime >> 8) & 0xFF;
     *p++ = gPlayTime & 0xFF;
+#if VERSION >= VERSION_US
     for (i = 0; i < 69; i++) { p[i] = 0; }
+#else
+    for (i = 0; i < 65; i++) { p[i] = 0; }
+#endif
     byte = 0;
     bit = 0x80;
     for (i = 0; i < LEVEL_COUNT; i++) {
@@ -316,12 +323,18 @@ void save_writeSlot(s32 saveSlot) {
             mask >>= 1;
         }
     }
+#if VERSION >= VERSION_US
     sum = 0xCC;
-    for (i = 2; i < 0x80; i++) { sum += gEepromBuffer[i] << (i & 3); }
-    *(u16 *)gEepromBuffer = sum;
+#else
+    sum = 0xCA;
+#endif
+    for (i = 2; i < SAVE_FILE_SIZE; i++) { sum += gEepromBuffer[i] << (i & 3); }
+    *check = sum;
+#if VERSION >= VERSION_US
     osWritebackDCacheAll();
+#endif
     if (gResetPending == 0) {
-        ret = save_writeEeprom(&gSiMesgQueue, (eepromSlot << 4) + 4, gEepromBuffer, 0x80);
+        ret = save_writeEeprom(&gSiMesgQueue, eepromSlot * (SAVE_FILE_SIZE / 8) + 4, gEepromBuffer, SAVE_FILE_SIZE);
     }
 }
 /* Erases every EEPROM save file loaded as save slot `saveSlot` by overwriting its first two blocks. */

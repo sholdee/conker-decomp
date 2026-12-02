@@ -683,7 +683,8 @@ VIEWER_GEN = "viewer/src/gen"
 def regen_viewer():
     """Regenerate viewer/src/gen from the tree (viewer/scripts/gen.ts: the C, the symbol_addrs files and, when main
     has been built, the US linker map) so that a land, a rename or a move commits it with the change that it follows,
-    and the viewer workflow's `gen.ts --check` passes. Call it after the build gate, with main built. Returns the
+    and the viewer workflow's `gen.ts --check` passes. It does not write map.us.ts (only `gen.ts --map-refresh`
+    does, from a build of master), and syms.other.ts is not committed (.gitignore), so `git add` skips it. Call it after the build gate, with main built. Returns the
     pathspecs to add to the commit, or None when the generator fails (it printed why)."""
     gen = REPO / "viewer" / "scripts" / "gen.ts"
     if not gen.exists():

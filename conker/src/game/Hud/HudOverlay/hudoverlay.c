@@ -1,7 +1,11 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
-/* .bss, linked at 0x800E0C30..0x800E0C90 in this order. */
+/* .bss, linked at 0x800E0C30..0x800E0C90 in this order. Debug (0x800C15F0..0x800C1650) has gHudSlotAlphas first. */
+#if VERSION == VERSION_DEBUG
+static u8 gHudSlotAlphas[4]; /* alpha of each player slot */
+#endif
 static s16 gSinglePlayerHudAlpha; /* alpha of the single-player HUD (fades in) */
 static Mtx gHudOrthoMtx; /* the HUD's orthographic projection */
 static s16 D_800E0C78;
@@ -12,7 +16,9 @@ static s8 gCodeEntryKeyPress;
 static s8 gCodeEntryLength;
 static s8 gCodeEntryRepeatCount;
 static u8 gHudImagePanelImage; /* not referenced */
+#if VERSION != VERSION_DEBUG
 static u8 gHudSlotAlphas[4]; /* alpha of each player slot */
+#endif
 
 #include <math.h>
 #include "assetids.h"
@@ -42,7 +48,6 @@ static u8 gHudSlotAlphas[4]; /* alpha of each player slot */
 #include "conker/text.h"
 #include "conker/texture.h"
 #include "conker/view.h"
-#include "version.h"
 #include "rombank.h"
 #include "attachmodel.h"
 
@@ -201,12 +206,14 @@ Gfx *hud_drawTeamScores(Gfx *gfx, s32 unused, s32 alpha) {
     u8 flags;
     s8 started;
     s8 done;
-    s32 rowOffset;
     s32 t;
+    s32 s;
     f32 px;
     f32 py;
     f32 pz;
-    s32 s;
+#if VERSION >= VERSION_US
+    s32 rowOffset;
+#endif
 
     flags = 0;
     gMatchFlags &= ~0x10;
@@ -224,6 +231,7 @@ Gfx *hud_drawTeamScores(Gfx *gfx, s32 unused, s32 alpha) {
     nearTarget = 0;
     team = -1;
     for (i = 0; i < gPlayerCount; i++) {
+        if (0) {} // matching: empty test; without it IDO puts the spill of team in the mp_findNodeById delay slot (debug)
         obj = &movement_obj[i];
         sub = obj->mv;
         kind = sub->context_b & 0x7F;
@@ -275,8 +283,10 @@ Gfx *hud_drawTeamScores(Gfx *gfx, s32 unused, s32 alpha) {
             gDPSetTile(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 8, 0, G_TX_RENDERTILE, 0, G_TX_CLAMP, 5, 0, G_TX_CLAMP, 5, 0);
             gDPSetTileSize(gfx++, G_TX_RENDERTILE, 0, 0, 0x7C, 0x7C);
             gDPSetOtherMode(gfx++, 0x002C3F, 0x504244);
+#if VERSION >= VERSION_US
         } else {
             image = 0;
+#endif
         }
     }
     if ((gMatchHudFlags & 8) && (image != 0)) {
@@ -341,6 +351,7 @@ Gfx *hud_drawTeamScores(Gfx *gfx, s32 unused, s32 alpha) {
                 if (gMatchHudFlags & 0x4000) {
                     gfx = hud_texRectScaled(gfx, 0x220, 0xC, 0x250, 0x48, 0, 0x600, 0x540, 0x400, 0x400);
                 } else {
+#if VERSION >= VERSION_US
                     rowOffset = 0;
                     if (gMatchHudFlags & 1) {
                         t = 0x1A;
@@ -349,6 +360,14 @@ Gfx *hud_drawTeamScores(Gfx *gfx, s32 unused, s32 alpha) {
                         rowOffset = 0xB;
                     }
                     gfx = hud_texRectScaled(gfx, 0x238, (rowOffset + 3) << 2, 0x268, (rowOffset + 0xE) << 2, 0, 0x640, t << 5, 0x400, 0x400);
+#else
+                    if (gMatchHudFlags & 1) {
+                        t = 0x1A;
+                    } else {
+                        t = 0x26;
+                    }
+                    gfx = hud_texRectScaled(gfx, 0x238, 0xC, 0x268, 0x38, 0, 0x640, t << 5, 0x400, 0x400);
+#endif
                 }
             }
         }
@@ -1301,11 +1320,7 @@ Gfx *hud_drawStartupScene(Gfx *gfx) {
     return gfx;
 }
 #else
-/* The legal lines of the startup screen: extracted .rodata (game text). */
-extern char D_debug_80084C88[], D_debug_80084CA4[], D_debug_80084CC4[], D_debug_80084CE8[], D_debug_80084D0C[];
-extern char D_debug_80084D30[], D_debug_80084D58[], D_debug_80084D80[], D_debug_80084DA0[], D_debug_80084DC0[];
-extern char D_debug_80084DE8[];
-
+/* Debug's legal lines are string literals in the code; US and EU read theirs from the text bank. */
 Gfx *hud_drawStartupScene(Gfx *gfx) {
     s32 alpha;
     s32 red;
@@ -1334,21 +1349,21 @@ Gfx *hud_drawStartupScene(Gfx *gfx) {
     }
     red = 0xFF - (red << 1);
     text_setColor(red, 0, 0, alpha);
-    text_printAt(0x94, 3, 1, D_debug_80084C88);
+    text_printAt(0x94, 3, 1, "For mature audiences only");
     text_setColor(0xFF, 0xFF, 0xFF, alpha);
     text_printAt(0x94, 0x9D, 1, (char *)gTextStrings[0x81]);
     text_printAt(0x94, 0xAA, 1, (char *)gTextStrings[0x82]);
     text_printAt(0x94, 0xBC, 1, (char *)gTextStrings[0x83]);
-    text_printAt(0x94, 0x2D, 1, D_debug_80084CA4);
-    text_printAt(0x94, 0x37, 1, D_debug_80084CC4);
-    text_printAt(0x94, 0x41, 1, D_debug_80084CE8);
-    text_printAt(0x94, 0x4B, 1, D_debug_80084D0C);
-    text_printAt(0x94, 0x55, 1, D_debug_80084D30);
-    text_printAt(0x94, 0x5F, 1, D_debug_80084D58);
-    text_printAt(0x94, 0x69, 1, D_debug_80084D80);
-    text_printAt(0x94, 0x73, 1, D_debug_80084DA0);
-    text_printAt(0x94, 0x7D, 1, D_debug_80084DC0);
-    text_printAt(0x94, 0x87, 1, D_debug_80084DE8);
+    text_printAt(0x94, 0x2D, 1, "Presented in Dolby Surround.");
+    text_printAt(0x94, 0x37, 1, "Dolby and the double-D symbols are");
+    text_printAt(0x94, 0x41, 1, "trademarks of Dolby Laboratories.");
+    text_printAt(0x94, 0x4B, 1, "Uses Miles Sound System copyright");
+    text_printAt(0x94, 0x55, 1, "1991-1999 RAD Tools Inc. MPEG Layer-3");
+    text_printAt(0x94, 0x5F, 1, "playback supplied with the Miles Sound");
+    text_printAt(0x94, 0x69, 1, "System from RAD Game Tools Inc.");
+    text_printAt(0x94, 0x73, 1, "MPEG Layer-3 audio compression");
+    text_printAt(0x94, 0x7D, 1, "technology licensed by Fraunhofer IIS");
+    text_printAt(0x94, 0x87, 1, "and THOMPSON multimedia.");
     gDPPipeSync(gfx++);
     gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, alpha);
     gHudSprite.texId = AssetSym_089C;

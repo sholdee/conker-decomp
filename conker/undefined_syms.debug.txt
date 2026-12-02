@@ -15,15 +15,6 @@ osRomBase = 0x80000308;
 
 /* second names of code and data labels (debug: one name per address in symbol_addrs.debug.txt) */
 math_randomU8 = math_random;
-/* Two US globals that equal debug code reaches at one address (tools/vermap.py debug: "second names"). The
-   debug build has one variable where US has two, or a variable that debug code reaches only at an offset
-   (an array or struct member) and that vermap placed by that offset onto another US global's address. Each
-   pair is a guess of the mapping, which the sha1 checks only for the code that reaches it: correct it when a
-   function that reaches one of them is matched. */
-gSeqEventQueueSize = gCutsceneCashOffset;
-D_800C3D48 = gCutsceneSpawnedActorCounts;
-gLastCutsceneLevel = gCutsceneChained;
-
 /* Address names that the ROM's asm (listed functions) gives an element or a field of a shared variable: IDO folds
    the offset into %hi/%lo, so splat names the address. Each is the symbol and offset of the US C of the same
    function (or, for debug-only code, the variable that holds the address), so that it moves with the symbol
@@ -33,9 +24,12 @@ D_debug_800A6143 = movement_obj - 0x2ED;      /* [-1] + 0x3B: cutscene_isActorBo
 D_debug_800A618C = movement_obj - 0x2A4;      /* [-1] + 0x84: particle_updateBomb */
 D_debug_800A624C = movement_obj - 0x1E4;      /* [-1] + 0x144: collision_initModelData */
 D_debug_80092894 = movement_obj - 0x13B9C;    /* [-100] + 0x4 (character_type): actor_computeSize, actor_updatePlayer */
+D_debug_800A6434 = movement_obj + 0x4;        /* [i].character_type: collision_findFloorCore */
+D_debug_800A6748 = movement_obj + 0x318;      /* [0].mv: actor_updateContextB, debug_15041140 */
 D_debug_8008A554 = gLevelDisplayLists + 4;    /* gLevelDisplayLists[1]: view_buildWorldDisplayList (C in #281) */
 D_debug_8008A558 = gLevelDisplayLists + 8;    /* gLevelDisplayLists[2]: view_buildWorldDisplayList (C in #281) */
 D_debug_800AC430 = gMatchState + 0x208;
+D_debug_80098B5B = gLastPlayerIndex + 3;      /* the low byte of gLastPlayerIndex: effect_updateDiskEmitter, particle_fireShake, prop_spawnFixedExplosion, prop_updateSinkingPlatform */
 D_debug_800BCD50 = gViewEnvelopes + 0x50;
 D_debug_800BCD60 = gViewEnvelopes + 0x60;
 D_debug_80068D00 = gKindParticleTexturePickers + 0x30; /* beam_spawnGlow: gKindParticleTexturePickers[12] */
@@ -43,6 +37,7 @@ D_debug_800A5F70 = gRspDramStack;             /* cutscene_sendGfxTask: the task'
 D_debug_80015360 = gMainThreadStack + 0x4000; /* boot_idleThread: the top of the main thread stack */
 D_debug_1000A4E0 = rspbootTextStart;          /* audio_handleFrame, cutscene_sendGfxTask: the task's ucode_boot */
 D_debug_1000A5B0 = rspbootTextEnd;
+D_debug_80098843 = gMenuPads + 3;             /* gMenuPads[0].stick_y: save_updateListPage */
 D_debug_800ABA40 = gContextTextBoxConfig;      /* actor_updateContextB */
 D_debug_1600A7F0 = D_debug_1600A8A8 - 0xB8;   /* debugger_drawMainMenu: a crashscreen table read with status codes 0x32..0x51 (IDO folds the index offset) */
 
@@ -58,9 +53,9 @@ D_debug_001998A0 = D_1A34E0;
 D_debug_00199BA0 = compressed_ROM_START;
 D_debug_16010F68 = debugger_BSS_START + 0xFF8; /* faultdebugger_debug.s: the fault debugger's stack top, 0xFF8 bytes past the loaded image (US D_16005958) */
 
-/* second names of game_79F10.c's gCameraYawAngle and D_800CC2BC (see the comment there) */
+/* second names of game_79F10.c's gCameraYawAngle and debug_conker (see the comment there) */
 D_800cc280 = gCameraYawAngle;
-D_800cc2bc = D_800CC2BC;
+D_800cc2bc = debug_conker;
 
 
 /* Section ends and the regions that follow them: aliases of linker symbols, so they move with the
@@ -103,7 +98,7 @@ D_16005958 = debugger_VRAM_END + 0xC00;
 /* Fixed sizes in hand-written code, where a symbol would change the instructions. The link fails before
    such a limit breaks the game at run time. */
 ASSERT(game_TEXT_END - game_VRAM <= 0x214000, "the game code is larger than 0x214000 bytes: the debug page-fault handler (its pagefault.s) pages in only 0x15000000..0x15214000, and gPageSlots has 532 page slots");
-/* (US also asserts the low half of init_data_BSS_SIZE for its entrypoint.s; debug has its own entry point, its ROM asm) */
+ASSERT(init_data_BSS_SIZE < 0x10000, "entrypoint_debug.s loads init_data_BSS_SIZE with one ori from $zero: it must be below 0x10000");
 
 /* Fixed addresses of the memory map that the code reaches as absolute symbols (they do not move):
    0x20000000..: values that starfield.s builds through %hi/%lo (not RAM); 0x80000000..: low RAM (exception vectors, the boot

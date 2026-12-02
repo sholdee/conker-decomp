@@ -14,7 +14,14 @@
 /* Update and draw handlers per screen effect kind (EffectDesc.updateIndex, drawIndex). Declared without
  * a prototype: each handler takes the effect as its own type. */
 static s32 (*gScreenEffectUpdateProcs[])() = { colourfb_readTunables, screen_updateMosaic };
-static void (*gScreenEffectDrawProcs[])() = { screen_drawMosaic, sight_drawLens, particle_drawGreyscaleScreen };
+static void (*gScreenEffectDrawProcs[])() = {
+#if VERSION == VERSION_DEBUG
+    func_debug_15164458, // debug has this handler first
+#endif
+    screen_drawMosaic,
+    sight_drawLens,
+    particle_drawGreyscaleScreen,
+};
 /* Message handlers per kind (EffectDesc.messageIndex), as colourfb_dispatchMessage calls them; the handlers take
  * the effect and the message as their own types. */
 static void (*gScreenEffectMessageProcs[])(ScreenEffect *, s32, u8) = { NULL, sight_handleLensMessage, screen_handleMosaicMessage };
@@ -24,10 +31,34 @@ void colourfb_drawScreenEffects(void *framebuffer) {
     u8 list;
     u8 visible;
 
+#if VERSION == VERSION_DEBUG
+    if (gPaused || gPauseRequested || gPauseCooldown) {
+        return;
+    }
+#endif
     for (list = 0; list < 2; list++) {
         ScreenEffect *effect;
 
         effect = (ScreenEffect *)gObjectLists[list][OBJ_TYPE_SCREEN_EFFECT];
+#if VERSION == VERSION_DEBUG
+        /* Debug has no walk stack: the next effect is a local of the loop's block, and there is no iris test. */
+        while (effect != NULL) {
+            ScreenEffect *next = effect->next;
+
+            if (effect->desc.flags & 4) {
+                effect->desc.flags &= ~4;
+            } else if (effect->desc.drawIndex != -1) {
+                visible = TRUE;
+                if ((effect->desc.flags & 2) && (gCutsceneStates[0] == 1)) {
+                    visible = FALSE;
+                }
+                if (visible) {
+                    gScreenEffectDrawProcs[effect->desc.drawIndex](effect, framebuffer);
+                }
+            }
+            effect = next;
+        }
+#else
         gObjectWalkDepth++;
         for (; effect != NULL; effect = gObjectWalkNext[gObjectWalkDepth]) {
             gObjectWalkNext[gObjectWalkDepth] = effect->next;
@@ -50,6 +81,7 @@ void colourfb_drawScreenEffects(void *framebuffer) {
             }
         }
         gObjectWalkDepth--;
+#endif
     }
 }
 

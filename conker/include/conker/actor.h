@@ -199,8 +199,8 @@ extern s16 gWaistTiltTarget;
 extern f32 gWaistTiltDamping;
 extern u8 gActorUpdateParity;
 extern u16 gSavedFrameStep; // frame step of the actor being updated
-extern s32 D_800CC2BC;
-/* matching: second names for gCameraYawAngle and D_800CC2BC (aliases in undefined_syms.us.txt), used by the later functions of
+extern s32 debug_conker; // original name: the debug build's movement_move dumper shows it by this name
+/* matching: second names for gCameraYawAngle and debug_conker (aliases in undefined_syms.us.txt), used by the later functions of
  * game/Actor/Movement/movement.c: as separate symbols IDO neither shares their %hi nor reuses loads across them */
 extern s32 D_800cc280;
 extern s32 D_800cc2bc;
@@ -211,9 +211,6 @@ extern Actor movement_obj[26]; // the actors
 extern s32 gActorFrameCount;
 extern Actor *gCurrentActor; // the actor being updated
 extern f32 gActorTimeStep; // frame time step
-#if VERSION == VERSION_DEBUG
-extern s32 debug_conker; // debug only; actor_updateAll clears it, and the movement_move dumper shows it by this name
-#endif
 
 /* game/Actor/ActorMotion/actormotion.c */
 void actor_clampToZoneSet(Actor *actor, s32 zoneSetId);
