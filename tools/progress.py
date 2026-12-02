@@ -103,9 +103,13 @@ UNOWNED_DATA = {
         0x80015370: (0x400, ".bss between xprintf and pimgr"),
         0x21EBE0: (0x10, "\"%d\\n\" after timercmd's gTimerUnitWraps"),
         0x21F190: (0x10, "zeros between delayedburst and launcher"),
-        0x800B4680: (0x10, ".bss between emissionsource and boneburst"),
-        0x800B46B0: (0x30, ".bss between castbeam and areaspray"),
+        0x800B4680: (0x10, ".bss between emissionsource and castbeam (debug's boneburst has no .bss)"),
+        0x800B46A0: (0x40, ".bss between castbeam and areaspray"),
         0x800C13C0: (0x20, ".bss between bonefollower and steam"),
+        # debug only, no reference (owner decision 2026-12-02; ACCOUNTING.md, debug)
+        0x236750: (0x10, "unreferenced .rodata between quadinview and mtxrotaterpy"),
+        0x800ADE00: (0x10, "unreferenced .bss between misccmd and taskcmd"),
+        0x800B4590: (0x10, "unreferenced .bss after game_data_800D9920 (debug's block is 0x10 longer)"),
     },
 }
 COLOURS = {"c": "#3fb950", "hasm": "#388bfd"}
