@@ -1173,8 +1173,13 @@ trails (`trail_drawMotionTrail`).
   `gCameraAngleCosines` (`effect_preDrawObjects`: the camera's `TrueCameraAngleRad`). In the cutscene mode (0x40000,
   not one of `camera_runSpecialModes`' modes) `camera_update` still runs `camera_updateAngles`: the angle is the heading
   of target - eye (`math_vec3Heading`: a view direction of (-sin, -cos) in x and z) minus `YawAngle`, which the cutscene
-  camera messages set to 0. The playback takes the heading of the shot's view of the frame it draws; where
-  `camera_update` runs against the cutscene's camera tracks in the frame was not traced (the angle may be a frame old).
+  camera messages set to 0. It is this frame's: `game_updateFrame` runs `cutscene_applyTracks` (which queues message 7
+  with this frame's `gCamShot`) before `camera_updateAll`, and the draw's `effect_preDrawObjects` comes after. In
+  `camera_update` the eye and target restored from `savedEye` and `savedTarget` (the frame before's, set by
+  `camera_buildViewMatrix`) are overwritten by `camera_processMessages` (message 7: the shot's eye, and its focus or aim
+  target), and `camera_updateAngles` then takes the heading. The playback takes the heading of the shot's view of the
+  frame it draws. (The steps between them in `camera_update`, the focus move, occlusion and collision, are taken not to
+  move the cutscene camera.)
 - An afterimage (`trail_drawActorAfterimage`, `actor_drawModel` mode 4) draws its actor's model again for each history
   frame below `numFilled`, oldest first, at the history's bone matrices (`gBoneTrailMtxs`) and the alpha
   `((i + 3) * 32 * alpha) >> 8` (`gAfterimageAlpha`), times the actor's own alpha `>> 8`; at 0 (or with the actor at
