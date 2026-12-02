@@ -12,8 +12,13 @@
 /* Returns the actor's trail emitter, creating one if its kind has emitter settings. */
 TrailEmitter *trail_getActorEmitter(Actor *actor, u8 owner, s32 list) {
     EffectHeader **heads;
+#if VERSION < VERSION_US
+    TrailEmitter *emitter; /* debug declares it before params (its stack slots are 4 bytes lower) */
+#endif
     TrailEmitterParams params;
+#if VERSION >= VERSION_US
     TrailEmitter *emitter;
+#endif
     s32 i;
 
     if (actor == NULL) {
@@ -21,12 +26,24 @@ TrailEmitter *trail_getActorEmitter(Actor *actor, u8 owner, s32 list) {
     }
     for (i = 0; i < 2; i++) {
         heads = gObjectLists[i];
+#if VERSION >= VERSION_US
         for (emitter = (TrailEmitter *)heads[OBJ_TYPE_TRAIL_EMITTER]; emitter != NULL;
              emitter = (TrailEmitter *)emitter->link.next) {
             if (emitter->params.owner == actor || emitter->params.ownerId == actor->unique_id) {
                 return emitter;
             }
         }
+#else
+        emitter = (TrailEmitter *)heads[OBJ_TYPE_TRAIL_EMITTER];
+        while (emitter != NULL) {
+            TrailEmitter *next = (TrailEmitter *)emitter->link.next;
+
+            if (emitter->params.owner == actor || emitter->params.ownerId == actor->unique_id) {
+                return emitter;
+            }
+            emitter = next;
+        }
+#endif
     }
 
     switch (actor->character_type + 1) {

@@ -87,7 +87,7 @@ jobs:
              inner: 3902ce173a62b73d855cf6819e67d615d97728f5, outer: 3b99222ee76f6277a963142cd807b3df25d5174f,
              us_outer: 4cbadd3c4e0729dec46af64ad018050eada4f47a}
           - {version: ects, label: ECTS, inner_bin: conker/conker.ects.bin,
-             inner: fbddfe3744540836bfeb5b9692056be27270542f, outer: 06597dc935651f8995bfacc30fde6e621d44c3e1}
+             inner: 7adf6d939e572ac59a363678a6a83c06be3fbccd, outer: 06597dc935651f8995bfacc30fde6e621d44c3e1}
     env:
       VERSION: ${{ matrix.version }}
       INNER_BIN: ${{ matrix.inner_bin }}

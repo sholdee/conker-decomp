@@ -12,6 +12,7 @@
 #include "conker/sprite.h"
 #include "conker/weapon.h"
 #include "libc/string.h"
+#include "version.h"
 
 
 
@@ -307,7 +308,11 @@ void particle_updateTwoSidedEmitter(TwoSidedEmitter *obj) {
 
     state = &obj->state;
     owner = state->owner;
+#if VERSION >= VERSION_US
     if ((owner->type == ACTOR_TYPE_NONE) || (owner->character_type == 0xFF) || (owner->unique_id != state->ownerUniqueId) || (gCutsceneStates[0] == 1)) {
+#else
+    if ((owner->type == ACTOR_TYPE_NONE) || (owner->character_type == 0xFF) || (owner->unique_id != state->ownerUniqueId)) {
+#endif
         obj->base.header.state = -1;
         return;
     }
@@ -325,7 +330,11 @@ void particle_updateTwoSidedEmitter(TwoSidedEmitter *obj) {
                 state->other->mv->shotsfired++;
             }
         }
+#if VERSION >= VERSION_US
         state->spawnTimer += 4.0f + (math_randomFloat() * 4.0f);
+#else
+        state->spawnTimer += 3.500000238f + (math_randomFloat() * 3.200000048f);
+#endif
     }
 
     if (state->otherCamera == -1) {
@@ -335,13 +344,21 @@ void particle_updateTwoSidedEmitter(TwoSidedEmitter *obj) {
     if (state->rumbleTimer < 0) {
         spark.flags = 1;
         math_random();
+#if VERSION >= VERSION_US
         spark.duration = 30;
+#else
+        spark.duration = 60;
+#endif
         spark.playerMask = 1 << state->otherCamera;
         spark.strength = (math_random() % 6U) + 3;
         spark.updateKind = -1;
         cont_spawnRumble(&spark, 0, obj->base.header.owner, obj->base.header.kind);
         math_random();
+#if VERSION >= VERSION_US
         state->rumbleTimer = 250;
+#else
+        state->rumbleTimer = 60;
+#endif
     }
 }
 

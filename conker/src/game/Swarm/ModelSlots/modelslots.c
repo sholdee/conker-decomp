@@ -40,7 +40,9 @@ typedef struct ModelResource {
 } ModelResource;
 
 /* The object type of each slot (swarm_callModelSecondDl looks its drawBegin type up here). */
-static const u8 gEffectModelSlotIds[11] = { 10, 10, 21, 22, 23, 24, 20, 19, 68, 69, 19 };
+static const u8 gEffectModelSlotIds[11] = {
+    OBJ_TYPE_0A, OBJ_TYPE_0A, OBJ_TYPE_15, OBJ_TYPE_16, OBJ_TYPE_17, OBJ_TYPE_18, OBJ_TYPE_14, OBJ_TYPE_13, OBJ_TYPE_44, OBJ_TYPE_45, OBJ_TYPE_13,
+};
 /* The wing vertex indices that effect_swingVertices moves, per slot: left half, then right half. */
 static const u8 D_800A72DC[2] = { 13, 16 };
 static const u8 D_800A72E0[2] = { 1, 3 };
@@ -315,11 +317,13 @@ void swarm_updateModelSlots(void) {
     s32 value;
     SwarmFlight *wave;
 
+#if VERSION >= VERSION_US
     for (i = 0; i < 11; i++) {
         if (gEffectModelSlotStates[i] >= -1 && (gEffectModelSlots[i].resource == NULL || gEffectModelSecondDls[i] == NULL)) {
             gEffectModelSlotStates[i] = -2;
         }
     }
+#endif
     for (i = 0; i < 4; i++) {
         if (gSwarmGroupSoundTimers[i] > 0) {
             value = gSwarmGroupSoundTimers[i] - gFrameTicks;

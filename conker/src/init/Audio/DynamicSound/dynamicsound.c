@@ -1340,9 +1340,11 @@ void sound_updateRecords(SoundRecord *records, s32 *count, s32 start, s32 end) {
                          record->z, record->max_volume, record->distance_max,
                          record->distance_loudest, panOut, (s32 *)&volume, &distance);
             }
+#if VERSION >= VERSION_US
             if (gLevelChangeRequest != 0) {
                 volume = 0;
             }
+#endif
             cents = record->pitch_shift_cent;
             mix = record->mix;
             sound = record->sample;

@@ -268,9 +268,12 @@ s32 trail_ageSurfaceTrail(SurfaceTrail *trail) {
             probe.x = point->x;
             probe.y = point->y + 30.0f;
             probe.z = point->z;
+#if VERSION >= VERSION_US
             if (20000.0f < fabsf(probe.x) || 20000.0f < fabsf(probe.z)) {
                 expired = 1;
-            } else if (collision_probeFloorSurfBCached(&probe, 0, point->y - 30.0f, &trail->head.collision) != 0) {
+            } else
+#endif
+            if (collision_probeFloorSurfBCached(&probe, 0, point->y - 30.0f, &trail->head.collision) != 0) {
                 point->y = trail->head.collision.height;
             } else {
                 expired = 1;
@@ -324,11 +327,11 @@ s32 trail_followSurfaceTrail(SurfaceTrail *trail) {
     f32 dz;
     f32 dist;
     f32 ageStep;
-    f32 inv;
+    f32 widthDelta;
     Vec3f cur;
+    f32 inv;
     f32 age;
     f32 width;
-    f32 widthDelta;
     TrailSide *sides;
     TrailSpawner *spawner;
     f32 stepX;
@@ -379,7 +382,11 @@ s32 trail_followSurfaceTrail(SurfaceTrail *trail) {
     dx = trail->head.tmpl.pos.x - config->emitPos.x;
     dy = trail->head.tmpl.pos.y - config->emitPos.y;
     dz = trail->head.tmpl.pos.z - config->emitPos.z;
+#if VERSION >= VERSION_US
     if (0.0001f < fabsf(dx) || 0.0001f < fabsf(dy) || 0.0001f < fabsf(dz)) {
+#else
+    if (dx != 0.0f || dy != 0.0f || dz != 0.0f) {
+#endif
         dist = sqrtf(dx * dx + dy * dy + dz * dz);
         config->pendingPoints += dist * config->pointsPerUnit;
         invDist = 1.0f / dist;
@@ -445,9 +452,12 @@ s32 trail_followSurfaceTrail(SurfaceTrail *trail) {
                     probe.y = actor->waterHeight + 100.0f;
                 }
                 probe.z = point->z;
+#if VERSION >= VERSION_US
                 if (fabsf(probe.x) > 20000.0f || fabsf(probe.z) > 20000.0f) {
                     ok = 0;
-                } else if (collision_probeFloorSurfBCached(&probe, 0, probe.y - 200.0f, &trail->head.collision) != 0) {
+                } else
+#endif
+                if (collision_probeFloorSurfBCached(&probe, 0, probe.y - 200.0f, &trail->head.collision) != 0) {
                     point->y = trail->head.collision.height;
                 } else {
                     ok = 0;
@@ -596,7 +606,11 @@ Gfx *trail_drawSurfaceTrail(SurfaceTrail *trail, Gfx *gfx, s16 view) {
             curAlpha = (points[i].alpha * points[i].fade) >> 8;
             dx = cur.x - prev.x;
             dz = cur.z - prev.z;
+#if VERSION >= VERSION_US
             if (0.0001f < fabsf(dx) || 0.0001f < fabsf(dz)) {
+#else
+            if (dx != 0.0f || dz != 0.0f) {
+#endif
                 invLen = 1.0f / sqrtf(dx * dx + dz * dz);
             } else {
                 invLen = 1.0f;
