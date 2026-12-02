@@ -344,15 +344,11 @@ s32 collision_spawnObject(SpawnRecord *spawn, s32 spawnIdx, s32 arg2, s32 arg3, 
     }
     if ((gExpansionPak == 0) && (level != LEVEL_FRONTEND) && (spawn->keepTime == 0xFF)) {
         found = obj->modelCount;
+#if VERSION == VERSION_DEBUG
+        if (1) {} // matching: empty test (empty_stmt): its block boundary keeps spawn in its stack home, as debug has it
+#endif
         if (found == 0) {
             found = 1;
-#if VERSION == VERSION_DEBUG
-            // matching: two empty tests (empty_stmt): their block boundaries keep spawn in its stack home, as debug has it
-            if (1) {
-            }
-            if (1) {
-            }
-#endif
         }
         for (i = 0; i < found; i++) {
             gModelUnloadTimers[obj->modelIds[i]] = 0xFF;

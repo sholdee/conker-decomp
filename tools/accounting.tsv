@@ -1349,10 +1349,10 @@ collision_retestCachedFloor	0x15047004	172	game	c		build/src/game/Collision/Prob
 collision_retestCachedCeiling	0x150470B0	172	game	c		build/src/game/Collision/Probe/probe.c.o
 collision_initHitFromObject	0x1504715C	356	game	c		build/src/game/Collision/Probe/probe.c.o
 collision_initHitFromRay	0x150472C0	208	game	c		build/src/game/Collision/Probe/probe.c.o
-guLookAtF	0x15047390	760	game	c		build/src/game/Collision/Probe/probe.c.o
-guLookAt	0x15047688	120	game	c		build/src/game/Collision/Probe/probe.c.o
-guLookAtReflectF	0x15047700	1152	game	c		build/src/game/Collision/Probe/probe.c.o
-guLookAtReflect	0x15047B80	128	game	c		build/src/game/Collision/Probe/probe.c.o
+guLookAtF	0x15047390	760	game	c		build/src/game/Math/LookAtMtx/lookatmtx.c.o
+guLookAt	0x15047688	120	game	c		build/src/game/Math/LookAtMtx/lookatmtx.c.o
+guLookAtReflectF	0x15047700	1152	game	c		build/src/game/Math/LookAtMtx/lookatmtx.c.o
+guLookAtReflect	0x15047B80	128	game	c		build/src/game/Math/LookAtMtx/lookatmtx.c.o
 cosf	0x15047C00	352	game	c		build/src/libultra/gu/cosf.c.o
 sinf	0x15047D60	416	game	c		build/src/libultra/gu/sinf.c.o
 guPerspectiveF	0x15047F00	564	game	c		build/src/libultra/gu/guPerspectiveF.c.o

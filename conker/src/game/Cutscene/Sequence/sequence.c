@@ -489,7 +489,7 @@ void cutscene_start(s32 map, s32 cutscene, s32 scene, s32 callback, s32 callback
             cutscene_applyTracks(scene);
             gCameraSnapTimers[0] = 4;
 #if VERSION == VERSION_DEBUG
-            if (D_debug_800A09F0[0] == 4) {
+            if (D_debug_800A09F0.state == SOAK_PLAYING_EACH_CUTSCENE) {
                 func_debug_150236E4(scene);
             }
 #endif
@@ -2633,7 +2633,7 @@ void cutscene_updateActors(void) {
 }
 
 #if VERSION == VERSION_DEBUG
-/* Debug only (cutscene_start calls it when D_debug_800A09F0[0] is 4): starts the fade of view 0 in the
+/* Debug only (cutscene_start calls it when the soak test plays each cutscene): starts the fade of view 0 in the
  * direction of the first fade event (type 5, value 1) of the scene's tracks, or a fade out when there is none. */
 void func_debug_150236E4(s32 scene) {
     s32 i;

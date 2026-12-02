@@ -4,8 +4,6 @@
 #
 # Whole objects (yaml names): their code and data are the ROM's asm.
 debug_1503FD50
-debug_15041140
-game/Audio/Mp3Voice/mp3voice
 
 # Functions (object:function): the build swaps each one for its asm (asm/debug/matchings/) in a
 # copy of the object's C file. A US function that DEBUG does not have is left out of that copy; a
@@ -40,11 +38,8 @@ game/Effects/Blood/blood:blood_spawnZombieGore
 game/Effects/Blood/blood:blood_startBleeding
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_drawFlame
 game/Effects/ColourFrameBuffer/colourframebuffer:colourfb_drawScreenEffects
-game/Effects/ContactEffects/contacteffects:effect_hitReactBloodSpray
 game/Effects/ContactEffects/contacteffects:effect_spawnHitSplash
 game/Effects/FollowEffects/followeffects:effect_drawRibbonTrail
-game/Effects/FollowEffects/followeffects:effect_updateTankSound
-game/Effects/Trail/LevelStream/levelstream:trail_drawStream
 game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
 game/Effects/Trail/TrackerTrail/trackertrail:trail_sampleTrackerTrail
 game/Event/TimedEvent/timedevent:event_fireTankGun
@@ -57,7 +52,6 @@ game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Lighting/PointLight/pointlight:light_pickLights
 game/Mp/MpGame/mpgame:mp_update
 game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
-game/Particle/ModelParticle/modelparticle:particle_newModelParticleWithFloor
 game/Particle/SprayObjects/sprayobjects:particle_updateBomb
 game/Particle/TwoSidedEmitter/twosidedemitter:particle_spawnSideEffect
 game/Rope/SwingRope/swingrope:rope_update
@@ -68,9 +62,6 @@ game/Save/FrontEnd/frontend:save_recordHit
 game/Save/FrontEnd/frontend:save_updateListPage
 game/Save/FrontEnd/frontend:save_updateMenuPages
 game/Save/SaveData/savedata:save_writeSlot
-game/Shadow/BlobShadow/blobshadow:shadow_drawBlob
-game/Shadow/BlobShadow/blobshadow:shadow_updateBlob
-game/Shadow/RealTimeShadow/realtimeshadow:shadow_gatherLevelFaces
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_project
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
@@ -87,11 +78,7 @@ game/Actor/ActorActions/actoractions:.data
 game/Actor/Movement/movement:.data
 game/Actor/ObjectSize/objectsize:.data
 game/Attach/Attachment/attachment:.data
-game/Audio/Mp3Decoder/mp3decoder:.data
-game/Audio/Mp3Frame/mp3frame:.data
-game/Audio/Mp3Player/mp3player:.data
 game/Beam/BoltChain/boltchain:.data
-game/Beam/CastBeam/castbeam:.data
 game/Camera/AimCamera/aimcamera:.data
 game/Camera/CameraCommands/cameracommands:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
@@ -113,7 +100,6 @@ game/Effects/ContactEffects/contacteffects:.data
 game/Effects/FollowEffects/followeffects:.data
 game/Effects/ObjectList/objectlist:.data
 game/Effects/ParticleCallbacks/particlecallbacks:.data
-game/Effects/StatCounter/statcounter:.data
 game/Effects/Trail/AnchoredTrail/anchoredtrail:.data
 game/Effects/Trail/LevelStream/levelstream:.data
 game/Effects/Trail/TrackerTrail/trackertrail:.data
@@ -128,7 +114,6 @@ game/Hud/PlayerOverlay/playeroverlay:.data
 game/Level/ObjectTables/objecttables:.data
 game/Level/SpawnTable/spawntable:.data
 game/Lighting/PlayerLight/playerlight:.data
-game/Math/MathUtil/mathutil:.data
 game/Math/RotateAroundY/rotatearoundy:.data
 game/Model/VertexColour/vertexcolour:.data
 game/Mp/MpGame/mpgame:.data
@@ -147,16 +132,13 @@ game/Screen/ViewEffects/vieweffects:.data
 game/Script/MiscCmd/misccmd:.data
 game/Script/TaskCmd/taskcmd:.data
 game/Script/TaskSet/taskset:.data
-game/Shadow/BlobShadow/blobshadow:.data
 game/Shadow/RealTimeShadow/realtimeshadow:.data
 game/Sprite/SpriteDraw/spritedraw:.data
 game/Sprite/SpriteRoutines/spriteroutines:.data
 game/Swarm/SwarmCentre/swarmcentre:.data
 game/Text/TextQueue/textqueue:.data
-game/Texture/TextureLoad/textureload:.data
 game/View/Views/views:.data
 game/Zone/ZoneState/zonestate:.data
-game_data_800D9920:.data
 init/Audio/AudioMgr/audiomgr:.data
 init/Audio/DynamicSound/dynamicsound:.data
 init/Audio/MixSelector/mixselector:.data
@@ -171,7 +153,6 @@ init/Os/DevMgr/devmgr:.data
 init/Rom/RomDma/romdma:.data
 init/Sched/SchedInit/schedinit:.data
 init/Sched/Scheduler/scheduler:.data
-libultra/audio/n_sndplayer:.data
 libultra/io/leointerrupt:.data
 libultra/os/initialize:.data
 libultra/os/timerintr:.data
