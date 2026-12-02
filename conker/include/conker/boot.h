@@ -71,10 +71,9 @@ void func_eu_10003C10(s32 x, s32 y, f32 scaleX, f32 scaleY);
 #endif
 #if VERSION == VERSION_DEBUG
 /* debug_1501C2D0 (debug only): debug has no init/Boot/ScreenInit; this game-segment object holds its screen
- * setup. func_debug_1501C2D0 sets the screen up for the screen mode D_debug_80098AF8; func_debug_1501C534 fills
- * both framebuffers with one colour, as boot_clearFramebuffers does. */
+ * setup. func_debug_1501C2D0 sets the screen up for the screen mode D_debug_80098AF8, and boot_clearFramebuffers
+ * (declared above) follows it there. */
 void func_debug_1501C2D0(s32 keepViews, s32 arg1);
-void func_debug_1501C534(s32 red, s32 green, s32 blue);
 #endif
 
 /* init/Boot/Paging/pagesetup.s: TLB paging of the game code (virtual 0x15000000) */
