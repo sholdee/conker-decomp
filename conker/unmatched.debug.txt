@@ -133,7 +133,6 @@ game/Screen/ViewEffects/vieweffects:.data
 game/Script/MiscCmd/misccmd:.data
 game/Script/TaskCmd/taskcmd:.data
 game/Script/TaskSet/taskset:.data
-game/Shadow/RealTimeShadow/realtimeshadow:.data
 game/Sprite/LevelSprites/levelsprites:.data
 game/Sprite/SpriteDraw/spritedraw:.data
 game/Sprite/SpriteRoutines/spriteroutines:.data
