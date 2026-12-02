@@ -1752,7 +1752,7 @@ typedef struct DebrisScatter {
     /* 0x3C */ f32 elasticityBase;
     /* 0x40 */ f32 elasticityRange;
     /* 0x44 */ f32 radiusScale;     /* ParticleSpawn.radius = radiusScale * size */
-    /* 0x48 */ s32 *variantIds;
+    /* 0x48 */ const s32 *variantIds;
     /* 0x4C */ const f32 *variantScales;
     /* 0x50 */ u32 variantCount;
     /* 0x54 */ f32 radius;
