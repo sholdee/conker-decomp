@@ -685,7 +685,11 @@ Gfx *env_drawSkybox(Gfx *gfx, f32 x, f32 y, f32 z, f32 pitch, f32 yaw, f32 roll,
     s32 start;
     s32 j;
     s32 axis;
+#if VERSION >= VERSION_US
     s32 texSet;
+#else
+    Gfx *ret;
+#endif
     s32 *texList;
     MtxF rotation;
     MtxF viewProj;
@@ -709,15 +713,24 @@ Gfx *env_drawSkybox(Gfx *gfx, f32 x, f32 y, f32 z, f32 pitch, f32 yaw, f32 roll,
     tlutCounts = gSkyFormatTlutCounts;
     tiles = gSkyFormatTiles;
     gSPTexture(gfx++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
+#if VERSION >= VERSION_US
     gfx = view_setColorImage(view_setScissor(gfx, gCurrentView, 0, 0, 0, 0));
+#else
+    ret = view_setScissor(gfx, gCurrentView, 0, 0, 0, 0);
+    gfx = view_setColorImage(ret);
+#endif
     fov = (gScreenLayout != 1) ? 80.0f : 95.0f;
     if (level == LEVEL_W3_HORROR_INTRO) {
         yaw -= 119.0f;
         if (yaw < 0.0f) {
             yaw += 360.0f;
         }
+#if VERSION >= VERSION_US
     } else if (level == LEVEL_W3_HAUNTED_HOUSE ||
                (level == LEVEL_W2_HARBOUR && gCutsceneStates[0] == 1 && (gCutsceneIds[0] == 2 || gCutsceneIds[0] == 1))) {
+#else
+    } else if (level == LEVEL_W3_HAUNTED_HOUSE) {
+#endif
         gfx = env_fillRect(gfx, RENDER_VIEWS[gCurrentView].left, RENDER_VIEWS[gCurrentView].top,
                             RENDER_VIEWS[gCurrentView].right - 1.0f, RENDER_VIEWS[gCurrentView].bottom, 0, 0, 0);
     }
@@ -755,7 +768,11 @@ Gfx *env_drawSkybox(Gfx *gfx, f32 x, f32 y, f32 z, f32 pitch, f32 yaw, f32 roll,
     if (extent < 0) {
         extent = 0;
     }
+#if VERSION >= VERSION_US
     end = (level == LEVEL_W1_BARN_OUTSIDE) ? 6 : 5;
+#else
+    end = 5;
+#endif
     start = (level != LEVEL_W1_VOLCANO_INSIDE) ? 0 : 4;
     for (i = start; i < end; i++) {
         switch (i) {
@@ -784,6 +801,7 @@ Gfx *env_drawSkybox(Gfx *gfx, f32 x, f32 y, f32 z, f32 pitch, f32 yaw, f32 roll,
                     continue;
                 }
                 break;
+#if VERSION >= VERSION_US
             case 5:
                 if (pitch > 90.0f + fov || pitch < 90.0f - fov) {
                     continue;
@@ -792,6 +810,7 @@ Gfx *env_drawSkybox(Gfx *gfx, f32 x, f32 y, f32 z, f32 pitch, f32 yaw, f32 roll,
                     continue;
                 }
                 break;
+#endif
         }
         if (gSkyFaces[i].x0 == gSkyFaces[i].x1) {
             axis = 'x';
@@ -800,10 +819,16 @@ Gfx *env_drawSkybox(Gfx *gfx, f32 x, f32 y, f32 z, f32 pitch, f32 yaw, f32 roll,
         } else {
             axis = 'z';
         }
+#if VERSION >= VERSION_US
         texSet = (i == 5) ? 0 : i;
         gfx = env_drawSkyFace(gfx, &vtx, texList[texSet], 0, 2, gSkyFaces[i].width, gSkyFaces[i].height, 60, 30,
                             gSkyFaces[i].x0, gSkyFaces[i].y0, gSkyFaces[i].z0, axis, rotation, extent, &vtxCount, &vtxIdx,
                             queue, &lastFormat, sizes.v, shifts.v, palOffsets.v, tlutCounts.v, tiles.v, texSet);
+#else
+        gfx = env_drawSkyFace(gfx, &vtx, texList[i], 0, 2, gSkyFaces[i].width, gSkyFaces[i].height, 60, 30,
+                            gSkyFaces[i].x0, gSkyFaces[i].y0, gSkyFaces[i].z0, axis, rotation, extent, &vtxCount, &vtxIdx,
+                            queue, &lastFormat, sizes.v, shifts.v, palOffsets.v, tlutCounts.v, tiles.v, i);
+#endif
     }
     if (vtxCount != 0) {
         gSPVertex(gfx++, &vtx[vtxIdx], vtxCount, 0);
