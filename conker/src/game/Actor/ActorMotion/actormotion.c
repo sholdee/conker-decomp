@@ -1478,13 +1478,15 @@ void actor_attachToHost(Actor *actor, s32 hostIdx) {
 void actor_checkGrab(Actor *actor) {
     s32 i;
     s32 mask;
-    ActorCtl *movement;
     Actor *player;
 
     mask = gCollidedActors;
     for (i = 0; i < gPlayerCount; i++) {
         player = &movement_obj[i];
-        if (((1 << i) & mask) && (player->lifting == 0) && (player->norun == 0) &&
+        if (((1 << i) & mask) && (player->lifting == 0) &&
+#if VERSION >= VERSION_US
+            (player->norun == 0) &&
+#endif
             (player->type == ACTOR_TYPE_PLAYER) && (player->stunned == 0) && (player->playernumber != 0xFF)) {
             break;
         }
@@ -1492,16 +1494,24 @@ void actor_checkGrab(Actor *actor) {
     if (i != gPlayerCount) {
         player = &movement_obj[i];
         if (player->lifting == 0) {
+            ActorCtl *movement; /* debug declares it but does not use it */
+
+#if VERSION >= VERSION_US
             movement = player->mv;
-            if ((movement->jump_on_char == 0) && (player->energy != 0) && (actor->carried == 0) &&
+#endif
+            if (
+#if VERSION >= VERSION_US
+                (movement->jump_on_char == 0) &&
+#endif
+                (player->energy != 0) && (actor->carried == 0) &&
                 ((actor->stunned != 0) || (actor->task_attrib & 0x1000) || (actor->character_type == MODEL_MONEY_BAG)) &&
                 (actor->shad == 0.0f) && (player->shad == 0.0f) && (actor->task_attrib & 8) &&
-                (movement->GrenadeThrowState == 0) &&
+                (player->mv->GrenadeThrowState == 0) &&
                 ((actor->character_type != MODEL_FLAG_RED) || (player->team == 0)) &&
                 ((actor->character_type != MODEL_FLAG_GREEN) || (player->team != 0))) {
                 player->lifting = dc_glbl_CharNum + 100;
                 player->speed = 0.0f;
-                movement->unk18 = 0;
+                player->mv->unk18 = 0;
                 actor_attachToHost(actor, i);
             }
         }
