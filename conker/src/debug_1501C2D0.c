@@ -1,5 +1,15 @@
 #include <ultra64.h>
 #include "version.h"
+
+#if VERSION == VERSION_DEBUG
+/* This file's .bss, defined before the headers: IDO lays out .bss in the order it first sees each name. In US,
+ * gScreenScaleX and gScreenScaleY are init/Boot/ScreenInit/screeninit's .bss; debug has no screeninit. */
+f32 gScreenScaleX; // screen width / 292
+f32 gScreenScaleY; // screen height / 216
+u8 D_debug_80098AF8; // the screen mode (0-6)
+u8 D_debug_80098AF9; // boot_runGame sets it to 1; nothing reads it
+#endif
+
 #include "conker/boot.h"
 #include "conker/game.h"
 #include "conker/heap.h"

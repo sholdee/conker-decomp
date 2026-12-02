@@ -1,9 +1,12 @@
 #include <ultra64.h>
+#include "version.h"
 
 /* This file's .bss. */
 static s32 gMixRequest;      /* one-shot selector request */
 static s32 gMixOverride;      /* overriding selector */
+#if VERSION != VERSION_DEBUG /* debug has no fallback selector */
 static s32 gMixFallback;      /* fallback selector */
+#endif
 static s32 gMixState;      /* mix state */
 static f32 gMixSentFreqs[2];   /* per channel: frequency last sent */
 static f32 gMixSentGains[2];   /* per channel: gain last sent */
@@ -17,7 +20,6 @@ static f32 gMixWobblePhase;      /* phase of the frequency wobble */
 #include "conker/game.h"
 #include "conker/level.h"
 #include "conker/sound.h"
-#include "version.h"
 
 /* Requests an audio-mix selector for the next update (cleared after each audio_updateMix). */
 void audio_requestMixSelector(s32 selector) {
