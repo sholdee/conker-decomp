@@ -768,12 +768,11 @@ void save_updateMenuPages(void) {
 #if VERSION == VERSION_EU
     /* EU's message times are shorter, presumably for PAL's 50 Hz: most are 5/6 of US's, but the clamp once fully shown is 120 (US 140) */
     static s16 messageTimer = 200;
-#else
+#elif VERSION >= VERSION_US
     static s16 messageTimer = 240;
 #endif
     s32 i;
     s32 j;
-    s16 unused; // matching: unused stack slot sets IDO's frame layout
     OSContPad *cont;
 
     if (gMenuLoadStep < 5) {
@@ -825,9 +824,11 @@ void save_updateMenuPages(void) {
             if (gMenuState->stickX[i] < 50 && cont->stick_x >= 50) {
                 gMenuState->padInput[i] |= MENU_RIGHT;
             }
+#if VERSION >= VERSION_US
             if (gMenuButtonsPressed[i] & START_BUTTON) {
                 gMenuState->padInput[i] |= MENU_ACCEPT;
             }
+#endif
             if (gMenuButtonsPressed[i] & A_BUTTON) {
                 gMenuState->padInput[i] |= MENU_ACCEPT;
             }
@@ -835,7 +836,7 @@ void save_updateMenuPages(void) {
                 gMenuState->padInput[i] |= MENU_BACK;
             }
             if (gMenuButtonsPressed[i] & L_CBUTTONS) {
-                gMenuState->padInput[i] |= MENU_CLEFT;
+                if (1) { gMenuState->padInput[i] |= MENU_CLEFT; } // matching: a dead if; without it the a3/t0 pair swaps
             }
             if (gMenuButtonsPressed[i] & R_CBUTTONS) {
                 gMenuState->padInput[i] |= MENU_CRIGHT;
@@ -859,6 +860,18 @@ void save_updateMenuPages(void) {
                 gMenuState->stickX[i] = 0;
             }
         }
+#if VERSION == VERSION_DEBUG
+        // matching: the stick-Y block indexes through a copy of i (j); with i itself the a0/a1 pair swaps
+        if (gMenuState->stickY[j = i] > -50 && gMenuState->stickY[j] < 50) {
+            gMenuState->repeatY[j] = 0;
+        } else {
+            gMenuState->repeatY[j] += gFrameTicks;
+            if (gMenuState->repeatY[j] > 50) {
+                gMenuState->repeatY[j] = 40;
+                gMenuState->stickY[j] = 0;
+            }
+        }
+#else
         if (gMenuState->stickY[i] > -50 && gMenuState->stickY[i] < 50) {
             gMenuState->repeatY[i] = 0;
         } else {
@@ -868,6 +881,7 @@ void save_updateMenuPages(void) {
                 gMenuState->stickY[i] = 0;
             }
         }
+#endif
     }
     gMenuState->input = gMenuState->padInput[0];
     if (gCutsceneStates[0] == 1) {
@@ -877,6 +891,7 @@ void save_updateMenuPages(void) {
         }
         return;
     }
+#if VERSION >= VERSION_US
     if (messageTimer > 0) {
         messageTimer -= gFrameTicks;
 #if VERSION == VERSION_EU
@@ -928,8 +943,11 @@ void save_updateMenuPages(void) {
             text_printAt(0x94, 0xC0, 0x81, (char *)gTextStrings[0x8F]);
         }
     }
+#endif
     camera_global_Cameras->Mode = 0x80000;
+#if VERSION >= VERSION_US
     music_postEvent(4, gMenuState->menu);
+#endif
     if (gMenuState == NULL || gMenuLoadStep < 5) {
         return;
     }
@@ -995,28 +1013,37 @@ void save_updateMenuPages(void) {
                         save_updateCpuPlayersPage();
                         break;
                 }
-                break;
         }
     } else {
+        s32 k;
+
         gMenuPendingPage = -1;
         gMenuPageFade = 0xFF;
         gMenuState->page = 0;
         gMenuState->cursor = 0;
         gRosterSize = 1;
         gRoster[0] = 0;
+#if VERSION >= VERSION_US
         gPauseCursor = 0;
-        for (i = 1; i < 16; i++) {
-            gRoster[i] = -1;
+#endif
+        for (k = 1; k < 16; k++) {
+            gRoster[k] = -1;
         }
-        for (i = 0; i < 16; i++) {
-            gRosterTeams[i] = 0;
+        for (k = 0; k < 16; k++) {
+            gRosterTeams[k] = 0;
         }
+#if VERSION == VERSION_DEBUG
+        gPauseCursor = 0;
+#endif
         D_8008FE34 = 0;
         D_8008FE38 = 0.0f;
         D_8008FE3C = 0.0f;
         D_8008FDE8 = 0.0f;
         D_8008FDE4 = 0;
     }
+#if VERSION == VERSION_DEBUG
+    music_postEvent(4, gMenuState->menu);
+#endif
 }
 
 

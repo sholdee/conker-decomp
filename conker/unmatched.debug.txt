@@ -16,7 +16,6 @@ game/Debug/DlCheck/dlcheck:debug_dumpDlRange
 game/Effects/Blood/blood:blood_spawnFatalHit
 game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
-game/Save/FrontEnd/frontend:save_updateMenuPages
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_project
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
