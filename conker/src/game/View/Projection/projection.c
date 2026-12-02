@@ -1,11 +1,14 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /* This unit's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). */
+#if VERSION >= VERSION_US /* debug applies FOV and clip changes at once (view_recordFovChange, view_setClipPlanes) */
 Vec3f gFovChanges[4];     // FOV changes view_recordFovChange recorded per view: x = scale (-1.0f: none), y/z = deltas
 u8 gFovChangePending;           // set while a gFovChanges record is pending
 ViewClip gViewClips[4];
 u8 gClipChangePending;           // set while a gViewClips record is pending
+#endif
 f32 gDefaultFar;          // default far plane
 f32 gDefaultNear;          // default near plane
 static Mtx gView0Projection;   // projection spanning view 0
@@ -38,7 +41,6 @@ PointLight *gPickedLights[14];    // point lights light_pickLights picked this f
 #include "conker/light.h"
 #include "conker/texture.h"
 #include "conker/view.h"
-#include "version.h"
 
 /* Loads the default near/far planes from gFogNear/gFogFar and builds the matrix gView0Projection spanning
  * view 0 (+-halfWidth by +-halfHeight, depth 1..10000). */

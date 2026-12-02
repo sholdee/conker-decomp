@@ -1604,7 +1604,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x80097DF0, name: game/Level/ZoneSpawn/zonespawn}
       - {start: 0x248510, type: .bss, vram: 0x80097E00, name: game/Text/TextInit/textinit}
       - {start: 0x248510, type: .bss, vram: 0x80097E10, name: game/Level/SpawnTable/spawntable}
-      - {start: 0x248510, type: .bss, vram: 0x800984C0, name: game/Zone/CodeTree/codetree}
+      - {start: 0x248510, type: .bss, vram: 0x800984C0, name: game/Zone/CodeTree/codetree_debug}
       - {start: 0x248510, type: .bss, vram: 0x800984D0, name: game/Game/MainLoop/mainloop}
       - {start: 0x248510, type: .bss, vram: 0x80098510, name: game/View/Views/views}
       - {start: 0x248510, type: .bss, vram: 0x800985B0, name: game/Lighting/PlayerLight/playerlight}

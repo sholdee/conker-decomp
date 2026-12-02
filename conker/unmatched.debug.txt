@@ -241,9 +241,7 @@ game/Swarm/SwarmCentre/swarmcentre:.data
 game/Text/FontDraw/fontdraw:.data
 game/Text/TextQueue/textqueue:.data
 game/Texture/TextureUse/textureuse:.data
-game/View/Projection/projection:.data
 game/View/Views/views:.data
-game/Zone/CodeTree/codetree:.data
 game/Zone/ZoneState/zonestate:.data
 game_22B560:.data
 game_data_800D9920:.data
