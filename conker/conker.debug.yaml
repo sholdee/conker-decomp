@@ -354,7 +354,7 @@ segments:
       - [0x4D000, asm, debug_1503FD50]  # only DEBUG has this code
       - [0x4D5B0, c, game/Debug/DlCheck/dlcheck]
       - [0x4DEC0, c, game/Debug/PixelMarker/pixelmarker]
-      - [0x4E3F0, asm, debug_15041140]  # only DEBUG has this code
+      - [0x4E3F0, c, debug_15041140]  # only DEBUG has this code
       - [0x4ED60, c, game/Text/FixedFont/fixedfont]
       - [0x4F080, c, game/Text/FontDraw/fontdraw]
       - [0x50790, c, game/Text/TextQueue/textqueue]
@@ -893,8 +893,7 @@ segments:
       - [0x201690, c, libultra/io/spgetstat]
       - [0x2016A0, c, game/Os/MtxCatF/mtxcatf]
       - [0x2018B0, c, init/Audio/OutputMode/outputmode]
-      - [0x201AC0, c, game/Audio/Mp3Voice/mp3voice]
-      - [0x201CE4, c, game/Audio/Mp3Player/mp3player]
+      - [0x201AC0, c, game/Audio/Mp3Player/mp3player]  # debug: mp3_initVoice (US game/Audio/Mp3Voice/mp3voice) is its first function
       - [0x202FD0, c, libultra/audio/n_sndplayer]
       - [0x2052E0, c, libultra/audio/heap]
       - [0x205390, c, libultra/audio/bnkf]
@@ -1175,7 +1174,7 @@ segments:
       - {start: 0x228980, type: .data, name: libultra/audio/n_sndplayer, linker_section_order: .rodata}
       - {start: 0x2289A0, type: .data, name: libultra/audio/n_sl, linker_section_order: .rodata}
       - {start: 0x2289B0, type: .data, name: libultra/audio/n_env, linker_section_order: .rodata}
-      - [0x228AB0, rodata]  # 0xA0 bytes that no US object has
+      - {start: 0x228AB0, type: .data, name: game/Audio/Mp3Decoder/mp3decoder, linker_section_order: .rodata}
       - {start: 0x228B50, type: .data, name: libultra/audio/n_drvrNew, linker_section_order: .rodata}
       - {start: 0x228B80, type: .data, name: init/Audio/SeqCtrl/seqctrl, linker_section_order: .rodata}
       - [0x228D10, .rodata, game/Audio/LevelMusic/levelmusic]
@@ -1594,7 +1593,7 @@ segments:
       - [0x242710, .rodata, game/Save/FrontEnd/frontend]
       - [0x242C50, .rodata, game/Hud/HudOverlay/hudoverlay]
       - [0x242E50, .rodata, libultra/gu/libm_vals]
-      - [0x242E60, rodata]  # 0x10 bytes that no US object has
+      - [0x242E60, .rodata, game/Audio/Mp3Player/mp3player]
       - [0x242E70, .rodata, libultra/audio/n_sndplayer]
       - [0x242F10, .rodata, libultra/audio/osc]
       - [0x242F20, .rodata, libultra/audio/n_csplayer]
@@ -1793,7 +1792,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800C1880, name: libultra/audio/n_csplayer}
       - {start: 0x248510, type: .bss, vram: 0x800C18C0, name: libultra/audio/n_synthesizer}
       - {start: 0x248510, type: .bss, vram: 0x800C18D0, name: game/Audio/Mp3Decoder/mp3decoder}
-      - {start: 0x248510, type: .bss, vram: 0x800C2250, name: game/Audio/Mp3Frame/mp3frame}
+      - {start: 0x248510, type: .bss, vram: 0x800C2320, name: game/Audio/Mp3Frame/mp3frame}
   - name:  debugger
     type:  code
     start: 0x00248510
