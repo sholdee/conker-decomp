@@ -58,9 +58,17 @@ jobs:
       - run: npm ci --ignore-scripts
       # viewer/src/gen is made from the decomp's C by scripts/gen.ts. CI has no linker map, so this runs the parts
       # that need none and fails when a committed file differs from what they make (run `npm run gen` and commit).
-      # symbols.us.ts, map.us.ts and levelscroll.ts need a US build: `npm run gen` makes them when conker/build has one.
+      # symbols.us.ts, map.us.ts and levelscroll.ts need a US build: `npm run gen` makes them when conker/build has one
+      # (map.us.ts only with --map-refresh, from a build of master: no pull request commits it).
       - name: Check that src/gen matches the decomp (the files that need no linker map)
         run: node scripts/gen.ts --check
+      # src/gen/syms.other.ts is not committed (every change to a symbol_addrs file changed it, so pull requests
+      # conflicted in it); the typecheck, the tests and the site need it, so it is made here from the checkout.
+      - name: Check that src/gen/syms.other.ts is not committed
+        # a merge that brings the file back (an old branch that changed it) would hide what the step below writes
+        run: '! git ls-files --error-unmatch src/gen/syms.other.ts'
+      - name: Generate the uncommitted files of src/gen
+        run: node scripts/gen.ts --uncommitted
       # viewer/src/wasm/conker_audio.wasm and conker_gfx.wasm. The script downloads the wasi-sdk release
       # that it pins by version and SHA-256, and checks the digest before it unpacks anything. There is
       # no cache on purpose: a restored toolchain would not be checked again, and this job's output is

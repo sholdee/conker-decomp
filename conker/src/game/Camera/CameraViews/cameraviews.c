@@ -105,12 +105,14 @@ void camera_resetView(Camera *view, s32 index, s16 resource, s32 mode) {
     view->CharPtr = actor;
     view->mv = actor->mv;
     func_151298C0(view, resource, actor);
+    view->FZoneAdjustAngleRad = view->TrueCameraAngleRad;
+    view->CentreBias = 999.0f;
     view->DelayOneFrame = 2;
     view->SHitsPIPOutXZ = -1.0f;
     view->SHitsPIPOutY = -1.0f;
-    view->CentreBias = 999.0f;
-    view->FZoneAdjustAngleRad = view->TrueCameraAngleRad;
+#if VERSION >= VERSION_US
     view->mv->savedCameraYaw = 999.0f;
+#endif
     camera_stopEnvelope(view);
     camera_updateDeepWater(view);
     view->CharTrackingSpeedTarget = 1.0f;
@@ -122,14 +124,21 @@ void camera_resetView(Camera *view, s32 index, s16 resource, s32 mode) {
     view->savedEye = view->eye;
     view->CameraRadius = 50.0f;
     view->ForceSwimAngle = 999.0f;
+#if VERSION >= VERSION_US
     view->HitsZBufferHoriDataPtr = gCameraZRowBuffers[view->CNumber];
+#else
+    view->HitsZBufferHoriDataPtr = allocate_memory(gScreenWidth * 2, 1, 2, 0);
+    do { } while (0); // matching: an empty statement; without it IDO gives view and the loop counter each other's register (s1/s2)
+#endif
     gCameraCutsceneExitSkips = 0;
     gSpawnCutsceneActive = 0;
+#if VERSION >= VERSION_US
     gSavedSniperStates[view->CNumber] = 0;
     gSavedAimStates[view->CNumber] = 0;
+#endif
 #if VERSION == VERSION_EU
     view->boxedInTimer = 50; /* 5/6 of US, presumably for PAL's 50 Hz */
-#else
+#elif VERSION >= VERSION_US
     view->boxedInTimer = 60;
 #endif
     view->Snap = 1;

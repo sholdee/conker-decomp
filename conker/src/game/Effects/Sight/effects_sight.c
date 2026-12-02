@@ -219,11 +219,11 @@ void sight_spawnBasicSight(Camera *player, u8 big) {
     SightSpritePayload payload;
     s32 pad[2]; // matching: unused stack space in the original frame
 
+    payload.player = player;
     payload.kind = 0;
     payload.flags = 0;
     desc.halfHeight = 25.0f;
     desc.halfWidth = 25.0f;
-    payload.player = player;
     payload.alpha = 0.0f;
     payload.targetAlpha = 130.0f;
     if (gScreenLayout > 0) {
@@ -232,7 +232,11 @@ void sight_spawnBasicSight(Camera *player, u8 big) {
         desc.texture = 0x5D;
     }
     desc.timer = 300;
+#if VERSION >= VERSION_US
     desc.flags = (1 << (player->CNumber + 11)) | 0x50;
+#else
+    desc.flags = 0x50;
+#endif
     desc.fadeStart = 1;
     desc.fadeRate = 0xFF;
     desc.kind = 7;
@@ -255,7 +259,12 @@ void sight_spawnBasicSight(Camera *player, u8 big) {
     desc.render.primMode = 0;
     desc.render.envMode = 10;
     desc.viewport = player->CNumber;
+#if VERSION == VERSION_DEBUG
+    // matching: 64-bit literal (literal-type fake): it only keeps IDO from dropping debug's constant store of flags
+    desc.flags &= ~6LL;
+#else
     desc.flags &= ~6;
+#endif
     desc.flags |= 6;
     desc.pos.x = 25.0f;
     desc.pos.y = 25.0f;
@@ -295,7 +304,11 @@ void sight_spawnBasicSight(Camera *player, u8 big) {
         desc.halfHeight = 3.0f;
         desc.halfWidth = 3.0f;
         desc.texture = 0x99;
+#if VERSION >= VERSION_US
         desc.flags = (1 << (player->CNumber + 11)) | 0x50;
+#else
+        desc.flags = 0x50;
+#endif
         desc.render.renderMode = 8;
         desc.render.combiner = 0x44;
         payload.lastValue = 99999.0f;
@@ -434,7 +447,11 @@ void sight_spawnZoomSight(Camera *player, u8 big) {
         desc.texture = 0x65;
     }
     desc.timer = 300;
+#if VERSION >= VERSION_US
     desc.flags = (1 << (player->CNumber + 11)) | 0x50;
+#else
+    desc.flags = 0x50;
+#endif
     desc.fadeStart = 1;
     desc.fadeRate = 0xFF;
     desc.kind = 7;
@@ -457,7 +474,12 @@ void sight_spawnZoomSight(Camera *player, u8 big) {
     desc.render.primMode = 0;
     desc.render.envMode = 10;
     desc.viewport = player->CNumber;
+#if VERSION == VERSION_DEBUG
+    // matching: 64-bit literal (literal-type fake): it only keeps IDO from dropping debug's constant store of flags
+    desc.flags &= ~6LL;
+#else
     desc.flags &= ~6;
+#endif
     desc.flags |= 6;
     desc.pos.x = 25.0f;
     desc.pos.y = 25.0f;
@@ -498,9 +520,17 @@ void sight_spawnZoomSight(Camera *player, u8 big) {
         lens.view = &gViews[player->CNumber];
         lens.left = lens.view->centerX - 12.0f;
         lens.topOffset = (u32)(s32)(lens.view->centerY - 12.0f) * gScreenWidth;
+#if VERSION >= VERSION_US
         spawn.flags = 0xE;
+#else
+        spawn.flags = 6;
+#endif
         spawn.updateIndex = -1;
+#if VERSION >= VERSION_US
         spawn.drawIndex = 1;
+#else
+        spawn.drawIndex = 2;
+#endif
         spawn.lifetime = 300;
         spawn.messageIndex = 1;
         lensObj = (SightLensObject *)colourfb_createScreenEffect(&spawn, 0x498, 0xFF, 1);

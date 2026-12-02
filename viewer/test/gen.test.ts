@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { generate, locateDef, MAP_FILES, readFromDisk, type SourceReader } from '../scripts/gen.ts';
+import { generate, generateUncommitted, locateDef, MAP_FILES, readFromDisk, REFRESH_FILES, UNCOMMITTED, type SourceReader } from '../scripts/gen.ts';
 
 // scripts/gen.ts reads parts of the decomp's C (a table, a function) through scripts/versioncond.ts. These feed it
 // altered C (the files on disk with one change) and check that it ignores a version conditional outside those parts or
@@ -44,6 +44,13 @@ const wrapEu = (re: RegExp, eu: (def: string) => string) => (src: string) => {
 };
 
 describe('scripts/gen.ts', () => {
+  it('writes the uncommitted files alone as the full run does, and refreshes only map files', () => {
+    const all = generate({ map });
+    const own = generateUncommitted();
+    expect(Object.keys(own).sort()).toEqual([...UNCOMMITTED].sort());
+    for (const name of UNCOMMITTED) expect(own[name]).toBe(all[name]);
+    for (const name of REFRESH_FILES) expect(MAP_FILES as readonly string[]).toContain(name);
+  });
   it('reads CRLF sources as LF ones', () => {
     const crlf: SourceReader = (f) => readFromDisk(f).replace(/\r?\n/g, '\r\n');
     expect(generate({ read: crlf, map })).toEqual(generate({ map }));
