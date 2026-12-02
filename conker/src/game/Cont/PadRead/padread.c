@@ -93,7 +93,11 @@ OSContPad **cont_readPads(void) {
     }
     for (player = 0; player < 4; player++) {
         i = gPlayerChannels[player];
+#if VERSION == VERSION_DEBUG /* debug fills every player's pad from its channel */
+        if (i < 4) {
+#else
         if (i < 4 && player < numPlayers) {
+#endif
             gPads[player].button = pads[i].button;
             gPads[player].stick_x = pads[i].stick_x;
             gPads[player].stick_y = pads[i].stick_y;
