@@ -794,18 +794,10 @@ s32 shadow_gatherLevelFaces(s32 x, s32 z, s32 radius, ShadowVtx *out, f32 *mtx, 
  */
 Gfx *shadow_drawRealTime(Gfx *gfx, s32 view) {
     ShadowVtx *recv;
-#if VERSION >= VERSION_US
-    s32 recvCount;
-#else
     u32 recvCount;
-#endif
     Vtx *vtx;
     u32 vtxTotal;
-#if VERSION >= VERSION_US
-    u32 idx;
-#else
     s32 idx;
-#endif
     s32 split;
     u32 j;
     s32 batch;

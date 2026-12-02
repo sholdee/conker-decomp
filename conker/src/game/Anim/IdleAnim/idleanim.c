@@ -964,6 +964,7 @@ s32 anim_isIdleWatched(Actor *actor) {
         inZone = zone_findAt(ZONE_TYPE_MINI_SHAPE, 11, actor->xpos, actor->ypos, actor->zpos);
     }
     if (inZone) {
+        slot = actor - movement_obj;
         types = gIdleWatcherTypes;
         for (i = 0; i < 3; i++) {
             type = types.type[i];
@@ -976,7 +977,6 @@ s32 anim_isIdleWatched(Actor *actor) {
                 distSq = (x - actor->xpos) * (x - actor->xpos) +
                          (y - actor->ypos) * (y - actor->ypos) +
                          (z - actor->zpos) * (z - actor->zpos);
-                slot = actor - movement_obj;
                 if (distSq < 1000000.0f &&
                     aim_isPointInCone(slot, 0, 0, x, y, z, out, 90.0f, 0, 0) != 0) {
                     return TRUE;

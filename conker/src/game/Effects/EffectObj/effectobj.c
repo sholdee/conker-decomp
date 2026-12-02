@@ -239,32 +239,56 @@ void effect_freeEffectObj(EffectObj *obj) {
 #if VERSION >= VERSION_US
 void *effect_newEffectObj(EffectTemplate *header, s32 dataSize, s32 itemSize, s32 updateKind, s32 updateKind2,
                     s32 drawKind, s32 maxLights, s32 lightMask, CollisionHit *hit, u8 owner, s32 list) {
+#else
+void *effect_newEffectObj(EffectTemplate *header, s32 unk4, s32 itemSize, s32 updateKind, s32 updateKind2,
+                    s32 drawKind, s32 maxLights, s32 lightMask, CollisionHit *hit, s32 dataSize, u8 owner, s32 list) {
+#endif
     EffectObj *obj;
     u8 type;
     s32 itemsSize;
+#if VERSION >= VERSION_US
     s32 i;
+#else
+    s32 size;
+#endif
 
     itemsSize = header->itemCount * itemSize;
+#if VERSION < VERSION_US
+    size = itemsSize + dataSize + sizeof(EffectObj);
+#endif
     if (header->flags & 0x40) {
         type = OBJ_TYPE_4D;
     } else {
         type = OBJ_TYPE_22;
     }
 
+#if VERSION >= VERSION_US
     obj = effect_newObject(type, list, dataSize + itemsSize + sizeof(EffectObj), 1, owner, 1);
+#else
+    obj = effect_newObject(type, list, size, 1, owner);
+#endif
     if (obj == NULL) {
         return NULL;
     }
 
+#if VERSION >= VERSION_US
     obj->head.userData = (u8 *)obj + sizeof(EffectObj);
     obj->head.items = (u8 *)obj->head.userData + dataSize;
+#else
+    obj->head.userData = (u8 *)obj + size - dataSize;
+    obj->head.items = (u8 *)obj + sizeof(EffectObj);
+#endif
     memcpy(&obj->head.tmpl, header, sizeof(EffectTemplate));
     obj->head.count = 0;
     obj->head.start = 0;
     obj->head.end = 0;
+#if VERSION >= VERSION_US
     obj->head.updateKind = updateKind;
     obj->head.updateKind2 = updateKind2;
     obj->head.drawKind = drawKind;
+#else
+    obj->head.kinds = (u32)updateKind | updateKind2 << 8 | drawKind << 16;
+#endif
 
     if (hit != NULL) {
         obj->head.collision = *hit;
@@ -276,6 +300,7 @@ void *effect_newEffectObj(EffectTemplate *header, s32 dataSize, s32 itemSize, s3
     obj->head.model.lightMask = lightMask;
     obj->head.model.lightCount = 0;
 
+#if VERSION >= VERSION_US
     for (i = 0; i < 4; i++) {
         obj->head.model.handles[i] = NULL;
     }
@@ -287,53 +312,7 @@ void *effect_newEffectObj(EffectTemplate *header, s32 dataSize, s32 itemSize, s3
         }
         obj->head.model.sharedHandle = light_allocAmbients();
     }
-
-    obj->head.modelPos.x = 0.0f;
-    obj->head.modelPos.y = 0.0f;
-    obj->head.modelPos.z = 0.0f;
-    bzero(obj->head.buffers, sizeof(obj->head.buffers));
-    return obj;
-}
 #else
-/* debug: the items come first (at sizeof(EffectObj)) and the user data last, the kinds are one word, one light
- * buffer */
-void *effect_newEffectObj(EffectTemplate *header, s32 unk4, s32 itemSize, s32 updateKind, s32 updateKind2,
-                    s32 drawKind, s32 maxLights, s32 lightMask, CollisionHit *hit, s32 dataSize, u8 owner, s32 list) {
-    EffectObj *obj;
-    u8 type;
-    s32 itemsSize;
-    s32 size;
-
-    itemsSize = header->itemCount * itemSize;
-    size = itemsSize + dataSize + sizeof(EffectObj);
-    if (header->flags & 0x40) {
-        type = OBJ_TYPE_4D;
-    } else {
-        type = OBJ_TYPE_22;
-    }
-
-    obj = effect_newObject(type, list, size, 1, owner);
-    if (obj == NULL) {
-        return NULL;
-    }
-
-    obj->head.userData = (u8 *)obj + size - dataSize;
-    obj->head.items = (u8 *)obj + sizeof(EffectObj);
-    memcpy(&obj->head.tmpl, header, sizeof(EffectTemplate));
-    obj->head.count = 0;
-    obj->head.start = 0;
-    obj->head.end = 0;
-    obj->head.kinds = (u32)updateKind | (u32)updateKind2 << 8 | (u32)drawKind << 16;
-
-    if (hit != NULL) {
-        obj->head.collision = *hit;
-    } else {
-        obj->head.collision.flags = 0;
-    }
-
-    obj->head.model.maxLights = maxLights;
-    obj->head.model.lightMask = lightMask;
-    obj->head.model.lightCount = 0;
     if (maxLights != 0) {
         obj->head.model.handles[0] = light_allocGfxLights(maxLights);
         obj->head.model.sharedHandle = light_allocAmbients();
@@ -341,6 +320,7 @@ void *effect_newEffectObj(EffectTemplate *header, s32 unk4, s32 itemSize, s32 up
         obj->head.model.handles[0] = NULL;
         obj->head.model.sharedHandle = NULL;
     }
+#endif
 
     obj->head.modelPos.x = 0.0f;
     obj->head.modelPos.y = 0.0f;
@@ -348,7 +328,6 @@ void *effect_newEffectObj(EffectTemplate *header, s32 unk4, s32 itemSize, s32 up
     bzero(obj->head.buffers, sizeof(obj->head.buffers));
     return obj;
 }
-#endif
 
 /* Draws the object through math_emitPointLights and then its drawKind handler; returns the advanced display list. */
 void *effect_drawEffectObj(void *gfx, EffectObj *obj, s16 view) {
