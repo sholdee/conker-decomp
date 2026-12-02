@@ -24,10 +24,6 @@ u64 gGfxYieldBuffer[OS_YIELD_DATA_SIZE / sizeof(u64)]; // the graphics task's yi
 
 #if VERSION == VERSION_DEBUG
 extern s32 D_debug_800AC4D4;
-extern u8 D_debug_800AD1A0;
-extern s32 D_debug_800AD1B4;
-extern s32 D_debug_800AD1B8;
-extern s32 D_debug_800AD1A8;
 #endif
 
 static OSScTask *gSchedGfxTask = NULL; // the current graphics task
@@ -234,7 +230,7 @@ void sched_swapOrWait(void) {
 #if VERSION == VERSION_DEBUG
         D_debug_800AD1A8 = osGetCount() - D_debug_800AC4D4;
         if (gResetPending) {
-            func_debug_1501C534(0, 0, 0);
+            boot_clearFramebuffers(0, 0, 0);
         }
 #endif
     }
