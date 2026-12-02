@@ -16,7 +16,6 @@ game/Camera/CameraMessages/cameramessages
 game/Effects/ImpactSplash/impactsplash
 game/Effects/LevelHook12/levelhook12
 game/Effects/TriggerSwap/triggerswap
-game/Game/UpdateStub/updatestub
 init/Audio/AdpcmLoad/adpcmload
 libultra/audio/n_mainbus
 libultra/audio/n_resample
@@ -54,7 +53,6 @@ game/Actor/ObjectUpdate/objectupdate:actor_computeBones
 game/Actor/ObjectUpdate/objectupdate:actor_updateObjects
 game/Anim/IdleAnim/idleanim:anim_isIdleWatched
 game/Anim/VertexMorph/vertexmorph:anim_morphVertices
-game/Audio/LevelViewState/levelviewstate:music_initLevelViewState
 game/Beam/BoltChain/boltchain:beam_drawBolt
 game/Beam/BoltRain/boltrain:beam_findBoltArcEffect
 game/Camera/AimCamera/aimcamera:camera_enterAim
@@ -140,7 +138,6 @@ game/Hud/HudOverlay/hudoverlay:hud_drawStartupScene
 game/Hud/HudOverlay/hudoverlay:hud_drawTeamScores
 game/Hud/PlayerOverlay/playeroverlay:hud_drawClock
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
-game/Level/LevelSetupBarnInside/levelsetupbarninside:func_debug_1500EA10
 game/Level/LevelSetupReset/levelsetupreset:level_setEffectDetail
 game/Lighting/AmbientZone/ambientzone:func_1515F2B8
 game/Lighting/AmbientZone/ambientzone:func_1515FB94
@@ -154,7 +151,6 @@ game/Mp/MpGame/mpgame:mp_checkLineOfSight
 game/Mp/MpGame/mpgame:mp_takeOverPlayer
 game/Mp/MpGame/mpgame:mp_update
 game/Mp/MpGame/mpgame:mp_updatePickups
-game/Mp/Race/race:mp_updateRacer
 game/Particle/HitImpact/hitimpact:particle_getGunAxes
 game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
 game/Particle/ModelParticle/modelparticle:particle_newModelParticleWithFloor
@@ -171,7 +167,6 @@ game/Rope/SwingRope/swingrope:rope_create
 game/Rope/SwingRope/swingrope:rope_placeRider
 game/Rope/SwingRope/swingrope:rope_riderMessage
 game/Rope/SwingRope/swingrope:rope_update
-game/Save/FrontEnd/frontend:save_addPartnerPlayers
 game/Save/FrontEnd/frontend:save_checkMatchOver
 game/Save/FrontEnd/frontend:save_drawOptionMenu
 game/Save/FrontEnd/frontend:save_initMenu
@@ -180,8 +175,6 @@ game/Save/FrontEnd/frontend:save_updateListPage
 game/Save/FrontEnd/frontend:save_updateMenuPages
 game/Save/FrontEnd/frontend:save_updatePauseMenu
 game/Save/FrontEnd/frontend:save_updateResultsScreen
-game/Save/FrontEnd/frontend:save_updateSaveSlotPage
-game/Save/SaveData/savedata:save_readFile
 game/Save/SaveData/savedata:save_writeSlot
 game/Screen/Mosaic/mosaic:screen_updateMosaic
 game/Script/ActorCmd/actorcmd:script_actorCommand
@@ -199,14 +192,11 @@ game/Swarm/SwarmCentre/swarmcentre:swarm_updateMember
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
 game/Text/FontDraw/fontdraw:text_drawString
 game/Text/TextQueue/textqueue:text_drawQueue
-game/Texture/TextureLoad/textureload:texture_resolveDl
 game/Texture/TextureUse/textureuse:texture_emitBindings
 game/View/Projection/projection:view_buildWorldDisplayList
 game/Weapon/AttachedGun/attachedgun:weapon_findShotStart
 game/Zone/ZoneState/zonestate:zone_updateActor
-init/Audio/AudioMgr/audiomgr:audio_handleFrame
 init/Audio/AudioMgr/audiomgr:audio_updateBanks
-init/Audio/DynamicSound/dynamicsound:sound_updateRecords
 init/Audio/Tune/tune:func_1000E17C
 init/Audio/Tune/tune:music_updateChannel
 init/Boot/BootMain/bootmain:boot_entry
@@ -296,7 +286,6 @@ game/Event/TimedEvent/timedevent:.data
 game/Flare/Glow/glow:.data
 game/Flare/LensFlare/lensflare:.data
 game/Game/LevelChange/levelchange:.data
-game/Game/LevelInit/levelinit:.data
 game/Game/MainLoop/mainloop:.data
 game/Gfx/CullDl/culldl:.data
 game/Gfx/CullLevelDl/cullleveldl:.data
@@ -304,7 +293,6 @@ game/Hud/HudOverlay/hudoverlay:.data
 game/Hud/PlayerOverlay/playeroverlay:.data
 game/Level/LevelHookUBend/levelhookubend:.data
 game/Level/LevelModels/levelmodels:.data
-game/Level/LevelSetupBarnInside/levelsetupbarninside:.data
 game/Level/LevelSetupReset/levelsetupreset:.data
 game/Level/ObjectTables/objecttables:.data
 game/Level/SpawnTable/spawntable:.data
@@ -363,7 +351,6 @@ game_data_800D9920:.data
 init/Audio/AudioMgr/audiomgr:.data
 init/Audio/DynamicSound/dynamicsound:.data
 init/Audio/MixSelector/mixselector:.data
-init/Audio/OutputMode/outputmode:.data
 init/Audio/SeqPlayer/seqplayer:.data
 init/Audio/Tune/tune:.data
 init/Boot/BootMain/bootmain:.data

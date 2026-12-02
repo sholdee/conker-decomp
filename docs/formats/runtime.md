@@ -765,6 +765,11 @@ not list those.
   the alpha `alpha - alpha / duration^2 * elapsed^2`, and the particle ends once `elapsed` passes the duration. With no
   height it turns at random on all three axes and spins about x and z by up to 4.256 degrees a tick (five random
   floats). Else it turns about y only (two).
+  `cutscene_spawnTrackEffect` (`eventeffects.c`) makes particle model `id` placed by a cutscene track: lit with three
+  point lights (flags 0x980), the uniform matrix (2), for `duration` ticks, with the update function 0x15
+  (`cutscene_updateTrackEffect`), which copies the track's state every frame: size xz `unk18 * 0.1`, size y
+  `unk1C * 0.1`, the pitch, yaw and roll, and the position (`ParticleHost.trackState`). The C leaves the template's
+  `drawFn` unset (a stack byte), as the droplets do: the playback takes -1 (none).
 - `blooddebris.ts`: `blood_spawnDebris` (`blooddebris.c`, US flags 0x21E9): `count` pieces of particle model 0x1B, each
   at a random point within `radius` of the position along a random yaw and pitch. The velocity comes from the mode (0:
   a horizontal speed along the yaw and a separate `vel.y`, 1: a speed along the direction, 2: `dir`, 3: `dir` times a
@@ -789,7 +794,17 @@ not list those.
   piece's size, rate 0.358) use emitter 1, `blood_emitDebrisDrop`: a drag-fade sprite (no drag, colour (86, 39, 0),
   size 400 to 900 times the piece's size, 15 to 35 ticks, alpha 100 to 200, gravity -0.6 to -0.009) that goes the
   piece's way at 0.16 to 0.326 of its speed, so it falls behind (five random numbers, then the sprite's two flip bits).
-  The other emitters and the owner callback (flag 4) are counted, not run.
+  `blood_startShortTrail` (radius 10.3, rate 0.5009, for `lifetime` ticks, callback -1) uses emitter 5,
+  `blood_emitTrailSpray`: a lit steam particle of kind 0 against the move at 0.247 to 0.359 of it, gravity -0.31 to
+  -0.04, 25 to 40 ticks, alpha 155 to 255, size 129 to 248 (the speed, then the gravity, life, alpha and size). A trail
+  can follow a pointer that the host answers (`BloodTrail.follow`, a PointRef: the cutscene's `pos`), read in
+  `effect_updateObjects`. The other emitters and the owner callback (flag 4) are counted, not run.
+- `blood.ts` also has `blood_scatterDecals`: (108 to 413) / 1000000 of the area `pi * radius^2` blood marks, less one and
+  rounded up, at random binary angles and distances within the radius (`math_dirFromBinAngleXZ`), each where the floor
+  probe from the actor's y + 500 down to its y - 5000 finds a floor that is not collision set 3 (one CollisionHit for the
+  call): a kind 0 mark (`particle_spawnKindEmitter`) of half size 10 to 30, alpha 100 to 200, 400 to 600 ticks, render
+  mode 2, lit. The C starts the probe's cache from the actor's floor triangle (`collision_initHitFromObject`); the
+  playback starts from none.
 - `style.ts`: the sprite emitters (`particle_newSpriteEmitter`, `particle_updateSpriteEmitter`: type 0x11) and the style
   particles (`particle_newStyleParticle`, `particle_updateStyleParticle`: type 0x12). An emitter's countdown falls by
   `gFrameTicks`. While it is below 0 it rises by `interval` and the emitter makes `burst` particles, each with the chance
@@ -947,7 +962,12 @@ not 1: from the track's first path key, `gSeqPathKeys[scene][track]`, towards it
 (command 0x02: `particle_spawnModelDroplets` of model 0x1E; command 0x27: `particle_spawnDroplets`, model 4; `unk4`
 droplets, 1 for 0, of size `unk5 * 0.1`, 1 for 0, within `unk6`, 30 below 0, of the dispatcher's pos), the blood on the camera (command 0x48 with `unk4` 0: `blood_spawnSplat` at a random point, x
 -100 to 100 and y -150 to 150, half size 10 to 30, gravity 0.035 to 0.1, spread 0.2 to 0.36, alpha 100 to 200, a delay
-of 4 to 6 ticks, for the span up to the end event with the same `unk5`, fading over its last 4 ticks; list 1), and the afterimages
+of 4 to 6 ticks, for the span up to the end event with the same `unk5`, fading over its last 4 ticks; list 1), the
+short blood trails (command 0x21 with `unk4` 0: `blood_startShortTrail` on the dispatcher's `pos` for the span, list
+0: the trail starts from the pointer's value at the event, the actor's position of the frame before for an object
+track, and then reads it each frame), the blood marks (command 0x52 on an object track: `blood_scatterDecals(obj, 90)`,
+list 1), the track effects (command 0x65 sub-command 13: `cutscene_spawnTrackEffect` of particle model `unk6` as a
+u16, 0 from 0xE9 on, on the event's track for the span, list 1; the stage loads the model), and the afterimages
 (command 0x2D on an object track: `trail_startActorAfterimage(obj, span, unk5)`; its end event removes the trail only
 while the scene is skipped, so the trail ends by its timer). The playback runs the trail update after the events, with
 the actor's matrices of the frame before (collapsed by that frame's hidden bones), and the spacing limit at the end of
