@@ -90,7 +90,6 @@ game/Rope/SwingRope/swingrope:rope_riderMessage
 game/Rope/SwingRope/swingrope:rope_update
 game/Save/FrontEnd/frontend:save_checkMatchOver
 game/Save/FrontEnd/frontend:save_drawOptionMenu
-game/Save/FrontEnd/frontend:save_recordHit
 game/Save/FrontEnd/frontend:save_updateListPage
 game/Save/FrontEnd/frontend:save_updateMenuPages
 game/Save/SaveData/savedata:save_writeSlot

@@ -4023,6 +4023,166 @@ s8 save_getScreenCount(void) {
  * then picks a character-specific voice line for the attacker.
  * EU's voice-line delays are 5/6 of US's (25 and 50 frames, not 30 and 60), presumably for PAL's 50 Hz.
  */
+#if VERSION == VERSION_DEBUG
+void save_recordHit(Actor *source, Actor *victim, s32 cause) {
+    Actor *attacker;
+    s32 attackerIdx;
+    s32 victimIdx;
+    s32 sourceState;
+    s32 roll;
+    s32 sound;
+    s32 delay;
+    s32 variants;
+
+    attacker = source;
+    attackerIdx = source - movement_obj;
+    if (attackerIdx >= gPlayerCount) {
+        attackerIdx = source->owner - 1;
+        if (attackerIdx >= 0) {
+            attacker = &movement_obj[attackerIdx];
+        }
+    }
+    if ((attackerIdx >= 0) && (attackerIdx < gPlayerCount) && (attackerIdx < gPlayerCount)) {
+        victimIdx = victim - movement_obj;
+        gLastAttackers[victimIdx] = attackerIdx | 0x80;
+        if (attackerIdx < gHumanCount) {
+            gMenuState->stats[attackerIdx].hits++;
+            if (cause == 0x2E) {
+                gMenuState->stats[attackerIdx].unk4++;
+            }
+            if ((victim->energy <= 0) && (gRosterTeams[attackerIdx] == gRosterTeams[victimIdx]) && (cause != 0x2D)) {
+                gMenuState->stats[attackerIdx].teamKills++;
+            }
+        }
+        if (victim->energy <= 0) {
+            if ((gMenuState->score[attackerIdx] < 9999) && (gRosterTeams[attackerIdx] != gRosterTeams[victimIdx])) {
+                gMenuState->score[attackerIdx]++;
+            }
+        }
+        if (victimIdx < gHumanCount) {
+            gMenuState->stats[victimIdx].hitsTaken++;
+        }
+        if ((attacker != victim) && (victim->mv != NULL)) {
+            attacker->mv->aimTargetTimer = 0;
+            if (cause == 0x33) {
+                if ((victim->mv->rt_context_b == 0x21) || (victim->mv->rt_context_b == 0x22)) {
+                    sound_playActorUntracked(0x510, victim, 0x61A8, 0x12C, 0x190);
+                }
+            } else if ((attacker->character_type == MODEL_TEDIZ_VARIANT_2) && (victim->energy <= 0)) {
+                if (attacker->character_type == victim->character_type) {
+                    if (gMenuState->stats[victimIdx].teamKills >= 4) {
+                        sound_playActorSound1((math_random() & 3) + 0x665, attacker, 0x6D60, 0x320, 0xBB8);
+                    }
+                } else if (cause == 0x34) {
+                    if ((math_random() & 3) == 3) {
+                        sound_playActorSound1(0x52A, attacker, 0x6D60, 0x320, 0xBB8);
+                    }
+                } else {
+                    sound_playActorSound1((math_random() % 3) + 0x4D1, attacker, 0x6D60, 0x320, 0xBB8);
+                }
+            } else if (attacker->character_type == MODEL_SHC_SOLDIER_VARIANT) {
+                sourceState = -1;
+                sound = 0;
+                delay = 0;
+                variants = 0;
+                if ((source != attacker) && (source->type == ACTOR_TYPE_PROJECTILE)) {
+                    sourceState = source->headEffectState;
+                }
+                if (attacker->character_type == victim->character_type) {
+                    if (gMenuState->stats[victimIdx].teamKills >= 4) {
+                        variants = 8;
+                        sound = 0x65A;
+                    }
+                } else if (sourceState == 2) {
+                    if ((victim->energy <= 0) || ((math_random() & 7) == 0)) {
+                        variants = 3;
+                        sound = 0x571;
+                    }
+                } else if (victim->mv->on_fire != 0) {
+                    if ((cause != 0x21) && ((victim->energy <= 0) || ((math_random() & 3) == 3))) {
+                        variants = 4;
+                        sound = 0x582;
+                        delay = 0x1E;
+                    }
+                } else if (cause == 0x2E) {
+                    delay = 0x1E;
+                    if ((attacker->mv->rt_context_b == 0x23) && ((math_random() & 3) == 0)) {
+                        sound = 0x587;
+                    } else {
+                        sound = 0x579;
+                        variants = 3;
+                    }
+                } else if (cause == 0x2F) {
+                    if (math_random() & 1) {
+                        sound = 0x588;
+                        delay = 0x1E;
+                    }
+                } else if (cause == 0x2C) {
+                    sound = 0x56D;
+                    variants = 7;
+                    delay = 0x3C;
+                } else if (((cause == 0x21) || (cause == 0x20) || (cause == 0x31)) &&
+                           ((victim->energy <= 0) || ((math_random() & 7) == 3))) {
+                    sound = 0x571;
+                    variants = 3;
+                    delay = 0x1E;
+                }
+                if (sound != 0) {
+                    if (variants != 0) {
+                        sound = sound_pickVariant(sound, variants);
+                    }
+                    sound_playActorSound1Delayed(sound, attacker, 0x7D00, 0x258, 0x7D0, delay);
+                }
+            } else if (attacker->character_type == MODEL_WEASEL_PATTERNED_SHIRT) {
+                s32 sourceState2;
+
+                sourceState2 = -1;
+                if ((source != attacker) && (source->type == ACTOR_TYPE_PROJECTILE)) {
+                    sourceState2 = source->headEffectState;
+                }
+                if (1) {} if (1) {} // matching: two empty ifs (a true fake) steer uopt's register colouring: without them victim stays in a1 instead of its argument slot
+                if (sourceState2 == 2) {
+                    if ((victim->energy <= 0) || ((math_random() & 7) == 7)) {
+                        sound_playActorSound1((math_random() % 3) + 0x538, attacker, 0x7D00, 0x258, 0x7D0);
+                    }
+                } else if (cause == 0x2E) {
+                    sound_playActorSound1Delayed((math_random() % 3) + 0x52F, attacker, 0x7D00, 0x258, 0x7D0, 0x1E);
+                } else if ((cause == 0x2C) || (cause == 0x2F)) {
+                    sound_playActorSound1Delayed((math_random() & 1) + 0x540, attacker, 0x7D00, 0x258, 0x7D0, 0x3C);
+                } else if ((cause == 0x25) || (cause == 0x26)) {
+                    if (attackerIdx & 1) {
+                        sound_playActorSound1Delayed(0x55F - victim->energy, attacker, 0x7FFF, 0x258, 0x7D0, 0x1E);
+                    } else {
+                        sound_playActorSound1Delayed(0x566 - victim->energy, attacker, 0x7FFF, 0x258, 0x7D0, 0x1E);
+                    }
+                } else if (cause == 0x21) {
+                    if ((math_random() & 3) == 3) {
+                        sound_playActorSound1Delayed(0x52C, attacker, 0x7FFF, 0x258, 0x7D0, 0x1E);
+                    }
+                } else if (cause == 0x20) {
+                    roll = math_random() & 0xF;
+                    if (roll != 0) {
+                        roll++;
+                    }
+                    if (roll < 4) {
+                        sound_playActorSound1Delayed(roll + 0x52B, attacker, 0x7FFF, 0x258, 0x7D0, 0x1E);
+                    }
+                }
+            } else if ((attacker->character_type == MODEL_UGA_BUGA_RED_TUNIC) && (victim->energy <= 0)) {
+                if (cause == 0x34) {
+                    if ((math_random() & 3) == 3) {
+                        sound_playActorSound1(0x52A, attacker, 0x6D60, 0x320, 0xBB8);
+                    }
+                } else if (cause == 0x21) {
+                    sound_playActorSound1(0x41A, attacker, 0x6D60, 0x320, 0xBB8);
+                } else {
+                    sound_playActorSound1Delayed((math_random() % 5) + 0x415, attacker, 0x6D60, 0x320, 0xBB8, 0x1E);
+                }
+            }
+        }
+    }
+}
+#else
 void save_recordHit(Actor *source, Actor *victim, s32 cause) {
     Actor *attacker;
     s32 pad50; // matching: unused stack slot
@@ -4270,6 +4430,7 @@ void save_recordHit(Actor *source, Actor *victim, s32 cause) {
         }
     }
 }
+#endif
 
 
 /*
