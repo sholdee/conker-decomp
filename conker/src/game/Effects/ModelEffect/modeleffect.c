@@ -229,10 +229,14 @@ Gfx *effect_drawModelEffect(Gfx *gfx, ModelEffect *fx, s16 view) {
                             fx->params.render.alphaDither,
                         gEffectRenderModes[fx->params.render.renderMode].cycle1 | gEffectRenderModes[fx->params.render.renderMode].cycle2, &needSync);
     if (fx->params.flags & 2) {
+        s32 flags = fx->params.flags;
+
         gfx = math_emitPointLights(gfx, &fx->attach, fx->params.lightMode, fx->params.owner, fx->params.ownerId, view,
-                            &fx->params.pos, (fx->params.flags & 4) ? 1 : 0, 0);
+                            &fx->params.pos, (flags & 4) ? 1 : 0, 0);
     }
+#if VERSION >= VERSION_US
     gDPPipeSync(gfx++);
+#endif
     gDPSetFogColor(gfx++, 0, 0, 0, 0xFF);
     gSPSegment(gfx++, 3, fx->model->partMtx[gDrawBufferIndex]);
     gSPSegment(gfx++, 1, fx->segment1);
