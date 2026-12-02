@@ -169,7 +169,6 @@ game/Event/TimedEvent/timedevent:.data
 game/Flare/Glow/glow:.data
 game/Flare/LensFlare/lensflare:.data
 game/Game/LevelChange/levelchange:.data
-game/Game/MainLoop/mainloop:.data
 game/Gfx/CullDl/culldl:.data
 game/Gfx/CullLevelDl/cullleveldl:.data
 game/Hud/HudOverlay/hudoverlay:.data
