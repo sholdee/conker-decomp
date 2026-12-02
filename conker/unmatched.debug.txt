@@ -118,7 +118,6 @@ game/Camera/ViewMatrix/viewmatrix:.data
 game/Camera/camera_camera:.data
 game/Collision/Floor/floor:.data
 game/Collision/Probe/probe:.data
-game/Collision/Spawn/spawn:.data
 game/Cont/PadRead/padread:.data
 game/Cont/Rumble/rumble:.data
 game/Cutscene/SeqEvents/seqevents:.data
@@ -174,7 +173,6 @@ game/Script/TaskCmd/taskcmd:.data
 game/Script/TaskSet/taskset:.data
 game/Shadow/BlobShadow/blobshadow:.data
 game/Shadow/RealTimeShadow/realtimeshadow:.data
-game/Sprite/LevelSprites/levelsprites:.data
 game/Sprite/SpriteDraw/spritedraw:.data
 game/Sprite/SpriteRoutines/spriteroutines:.data
 game/Swarm/SwarmCentre/swarmcentre:.data
