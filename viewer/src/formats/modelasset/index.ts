@@ -61,7 +61,7 @@ export const EFFECT_STATE: DlInitialState = {
 function levelTextureSlots(segments: (Segment | undefined)[], from: number) {
   for (let i = from; i <= 15; i++) {
     if (segments[i]) continue;
-    segments[i] = { kind: 'texture', slot: `level texture segment ${i}`, note: 'src/game/Texture/TextureUse/textureuse.c:texture_emitBindings and the level effect code bind these per level' };
+    segments[i] = { kind: 'texture', slot: `level texture segment ${i}`, note: 'src/game/Texture/TextureLoad/textureload.c:texture_emitBindings and the level effect code bind these per level' };
   }
 }
 
