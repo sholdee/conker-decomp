@@ -209,7 +209,7 @@ view shows the game's default state, with controls for the rest: see [runtime.md
 | segment 6, 7: eye textures | `actor_bindSwapTextures`: `ModelDef.texture[slot][eye state]`, an index into the model's texture table | eye state 0 |
 | segment 10, 11: swap textures | `actor_bindSwapTextures`: `Actor.swapTexture[0..1]`, set by expressions (`src/game/Face/Expression/expression.c:face_applyExpression`) | `ModelDef.swapTextureDefault[0..1]` |
 | segment 6, 7 of attachments | `attachment.c`: `texture_getAddress(att->seg6Id / seg7Id)` | none (white) |
-| texture segments of level and object display lists | `src/game/Texture/TextureUse/textureuse.c:texture_emitBindings` and the level effect code (`materialscroll.c`, `tintedobject.c`, `bouncerecords.c`, `flaglights.c`) | none (white) |
+| texture segments of level and object display lists | `src/game/Texture/TextureLoad/textureload.c:texture_emitBindings` and the level effect code (`materialscroll.c`, `tintedobject.c`, `bouncerecords.c`, `flaglights.c`) | none (white) |
 | segment 3: matrices | `src/game/Anim/BoneMatrices/bonematrices.s:anim_buildBoneMatrices` | the bind pose: bone offsets summed, no rotation |
 | segment 8: render modes | the draw functions, by alpha | the opaque table |
 | prim and env colour | `texture_setTintColors`, `actor_getDrawColours`: the level tint; env alpha is the object's alpha | 0, 0, 0 with the alphas the draw code uses |

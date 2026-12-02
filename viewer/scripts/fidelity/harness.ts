@@ -155,7 +155,7 @@ async function render(spec: SceneSpec): Promise<SceneResult> {
     const ticks = texScrollClock(scrolled, fileRects, spec.clock.tileSizes.map(rect), spec.clock.frames * 2);
     clockTicks = ticks;
     // (runtimeFrame takes the scroll phase from scrollTicks when it is set. The frame stays the frame count: the level
-    // tint counts frames, textureload.c:texture_updateTint)
+    // tint counts frames, texturetint.c:texture_updateTint)
     if (ticks !== undefined) s0 = { ...s0, scrollTicks: ticks };
     else if (scrolled.length) warnings.push('clock: no tick count gives the tile sizes of the frame');
   }

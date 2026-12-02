@@ -500,3 +500,21 @@ glabel anim_buildBoneMatrices
     /* B517C 150A7ECC 46005282 */  mul.s      $f10, $f10, $f0
     /* B5180 150A7ED0 09429F72 */  j          func_150A8808
     /* B5184 150A7ED4 E5EA0028 */   swc1      $f10, 0x28($t7)
+
+.section .data
+
+/* gAnimQuatLerpFrac: the frame fraction (0..1023) that game/Anim/BoneMtxEval/bonemtxeval.s:func_150A8A00 stores for 0x10 clips;
+   anim_buildBoneMatrices uses it as the blend weight of the next frame. It is not a handler: the handler table starts at the next word */
+glabel gAnimQuatLerpFrac
+    /* 21EC30 80060C30 00000000 */ .word 0x00000000
+    /* 21EC34 80060C34 15036528 */ .word func_15036CE8
+    /* 21EC38 80060C38 00000001 */ .word 0x00000001
+    /* 21EC3C 80060C3C 15036734 */ .word aim_updateByType
+    /* 21EC40 80060C40 00000001 */ .word 0x00000001
+    /* 21EC44 80060C44 15039D80 */ .word func_1503A60C
+    /* 21EC48 80060C48 00000001 */ .word 0x00000001
+    /* 21EC4C 80060C4C 15039DEC */ .word aim_widenMouse
+    /* 21EC50 80060C50 00000001 */ .word 0x00000001
+    /* 21EC54 80060C54 15039F5C */ .word func_1503A7F0
+    /* 21EC58 80060C58 00000001 */ .word 0x00000001
+    /* 21EC5C 80060C5C 00000000 */ .word 0x00000000

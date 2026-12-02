@@ -209,25 +209,29 @@ void swarm_updateMember(SwarmMember *member) {
     u8 yaw;
     Camera *gp;
     Swarm *swarm;
+#if VERSION >= VERSION_US
     s32 fast;
-
-    swarm = member->s.swarm;
-    angle = member->s.angle;
-    x = swarm->x;
-    y = swarm->y;
-    z = swarm->z;
-#if VERSION == VERSION_EU
-    if (swarm->speed > 960) {
-#else
-    if (swarm->speed > 800) {
 #endif
-        fast = TRUE;
-    } else {
-        fast = FALSE;
-    }
+
     { // matching: -g3 scope (with a local) is a scheduling barrier for as1
         s32 pad;
 
+        swarm = member->s.swarm;
+        angle = member->s.angle;
+        x = swarm->x;
+        y = swarm->y;
+        z = swarm->z;
+#if VERSION >= VERSION_US
+#if VERSION == VERSION_EU
+        if (swarm->speed > 960) {
+#else
+        if (swarm->speed > 800) {
+#endif
+            fast = TRUE;
+        } else {
+            fast = FALSE;
+        }
+#endif
         y += swarm->yOffset;
     }
     dx = x - swarm->x;
@@ -244,20 +248,26 @@ void swarm_updateMember(SwarmMember *member) {
     if (timer == 0) {
         heading = math_vec3HeadingBin(&vec);
         heading += (s32)(math_random() & 0x1F) - 15;
+#if VERSION >= VERSION_US
         if (!fast) {
             timer = 10;
         } else {
             timer = 2;
         }
+#else
+        timer = 10;
+#endif
     } else {
         timer--;
         heading = (member->s.steer >> 4) & 0xFF;
     }
     member->s.steer = ((heading & 0xFF) << 4) | timer;
     turn = member->s.turnRate;
+#if VERSION >= VERSION_US
     if (fast) {
         turn *= 2;
     }
+#endif
     if (angle < heading) {
         delta = turn;
     } else {
