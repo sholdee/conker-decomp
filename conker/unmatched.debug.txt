@@ -202,7 +202,6 @@ game/Level/LevelSetupReset/levelsetupreset:.data
 game/Level/ObjectTables/objecttables:.data
 game/Level/SpawnTable/spawntable:.data
 game/Lighting/PlayerLight/playerlight:.data
-game/Math/MathUtil/mathutil:.data
 game/Math/MtxRotScaleF/mtxrotscalef:.data
 game/Math/RotateAroundY/rotatearoundy:.data
 game/Math/SinCos/sincos:.data
