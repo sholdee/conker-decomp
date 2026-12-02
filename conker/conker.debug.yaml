@@ -59,6 +59,7 @@ segments:
       - [0x3700, c, libultra/os/createthread]
       - [0x37D0, c, init/Boot/ArgStub/argstub]
       - [0x37F0, c, init/Boot/HardwareCheck/hardwarecheck]
+      - [0x381C, hasm, init/Boot/HardwareCheck/hardwarecheck_debug]  # binary-patched copy of func_1000390C
       - [0x38F0, c, init/Heap/ExpansionPak/expansionpak]
       - [0x3940, c, init/Heap/MemoryLayout/memorylayout]
       - [0x39C0, c, init/Heap/Allocator/allocator]
@@ -1070,7 +1071,8 @@ segments:
       - {start: 0x21F210, type: .data, name: game/Beam/BoltChain/boltchain, linker_section_order: .rodata}
       - {start: 0x21F280, type: .data, name: game/Effects/SwingingLamp/swinginglamp, linker_section_order: .rodata}
       - {start: 0x21F290, type: .data, name: game/Particle/SegmentEmitter/segmentemitter, linker_section_order: .rodata}
-      - [0x21F2C0, rodata]  # 0xBD0 bytes that no US object has here (init/Audio/AudioMgr's code reads them)
+      - [0x21F2C0, rodata]  # 0x230 bytes that no US object has here: 0x10 of debug_151074B0's .data, then init/Audio/AudioMgr's .data (its code reads it)
+      - {start: 0x21F4F0, type: .data, name: init/Audio/Tune/tune, linker_section_order: .rodata}
       - {start: 0x21FE90, type: .data, name: init/Audio/MixSelector/mixselector, linker_section_order: .rodata}
       - {start: 0x21FEA0, type: .data, name: game/Level/ObjectTables/objecttables, linker_section_order: .rodata}
       - {start: 0x2202C0, type: .data, name: game/Shadow/BlobShadow/blobshadow, linker_section_order: .rodata}
@@ -1719,7 +1721,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800B46F0, name: game/Audio/ObjectSound/objectsound}
       - {start: 0x248510, type: .bss, vram: 0x800B4700, name: init/Audio/SeqPlayer/seqplayer}
       - {start: 0x248510, type: .bss, vram: 0x800B6180, name: init/Audio/AudioMgr/audiomgr}
-      - {start: 0x248510, type: .bss, vram: 0x800B95B0, name: init/Audio/Tune/tune}
+      - {start: 0x248510, type: .bss, vram: 0x800B9580, name: init/Audio/Tune/tune}
       - {start: 0x248510, type: .bss, vram: 0x800B9CF0, name: init/Audio/DynamicSound/dynamicsound}
       - {start: 0x248510, type: .bss, vram: 0x800BA4D0, name: init/Audio/MixSelector/mixselector}
       - {start: 0x248510, type: .bss, vram: 0x800BA500, name: init/Audio/Mp3Stream/mp3stream}
