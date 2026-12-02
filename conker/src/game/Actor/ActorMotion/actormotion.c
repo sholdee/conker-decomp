@@ -2405,7 +2405,6 @@ void actor_applyHit(Actor *attacker, Actor *victim, const HitReaction *base, con
 #if VERSION >= VERSION_US
         victim->ledgeState = 0;
 #endif
-
         if (tmp != 0) {
             Actor *other;
 
@@ -2498,7 +2497,6 @@ void actor_applyHit(Actor *attacker, Actor *victim, const HitReaction *base, con
 #endif
         }
     }
-
     attacker->ivehitit = 60;
     if ((gIsMultiplayer == 0) || (victim->type != ACTOR_TYPE_PLAYER)) {
         victim->scriptTimer = 0;
