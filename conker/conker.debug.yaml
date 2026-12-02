@@ -201,6 +201,7 @@ segments:
       - [0xDB80, c, game/Level/LevelTints/leveltints]
       - [0xDD00, c, game/Collision/MapBackground/mapbackground]
       - [0xE6D0, c, game/Collision/QuadTree/quadtree]
+      - [0x10280, c, game/Collision/MapSettings/mapsettings]
       - [0x103E0, c, game/Level/LevelModels/levelmodels]
       - [0x10C70, c, game/Level/MeshMaterials/meshmaterials]
       - [0x10CA0, c, game/Level/LevelObjects/levelobjects]
@@ -1163,6 +1164,7 @@ segments:
       - {start: 0x226C50, type: .data, name: game/Effects/BoneFollower/bonefollower, linker_section_order: .rodata}
       - {start: 0x226C80, type: .data, name: game/Particle/HitImpact/hitimpact, linker_section_order: .rodata}
       - {start: 0x226CB0, type: .data, name: game/Effects/Trail/AnchoredTrail/anchoredtrail, linker_section_order: .rodata}
+      - {start: 0x226CC0, type: .data, name: game/Cont/Rumble/rumble, linker_section_order: .rodata}
       - {start: 0x226CD0, type: .data, name: game/Particle/Steam/steam, linker_section_order: .rodata}
       - {start: 0x226D70, type: .data, name: game/Save/FrontEnd/frontend, linker_section_order: .rodata}
       - {start: 0x226FB0, type: .data, name: game/Hud/HudOverlay/hudoverlay, linker_section_order: .rodata}
@@ -1392,7 +1394,8 @@ segments:
       - [0x238660, .rodata, game/Beam/AimedBeam/aimedbeam]
       - [0x238930, .rodata, game/Effects/ActorExplosion/actorexplosion]
       - [0x238990, .rodata, game/Effects/SwayObject/swayobject]
-      - [0x2389C0, .rodata, game/Particle/BoneBurst/boneburst]  # also holds: game/Player/FlyControl/flycontrol
+      - [0x2389C0, .rodata, game/Particle/BoneBurst/boneburst]
+      - [0x2389E0, .rodata, game/Player/FlyControl/flycontrol]
       - [0x238A30, .rodata, game/Weapon/SecondGun/secondgun]
       - [0x238A40, .rodata, game/Particle/Spiral/spiral]
       - [0x238B00, .rodata, game/Effects/BeamZones/beamzones]
@@ -1471,7 +1474,8 @@ segments:
       - [0x23AA70, rodata]  # particlemodelids' debug table (US size 0x3B0): debug's model ids differ
       - [0x23AE20, .rodata, game/Effects/Blood/blood]
       - [0x23BBB0, .rodata, game/Effects/DynModel/dynmodel]
-      - [0x23BC90, .rodata, game/Particle/QuadParticle/quadparticle]  # also holds: game/Flare/Glow/glow
+      - [0x23BC90, .rodata, game/Particle/QuadParticle/quadparticle]
+      - [0x23C3B0, .rodata, game/Flare/Glow/glow]
       - [0x23C3E0, .rodata, game/Effects/ActorEffects/actoreffects]
       - [0x23C660, .rodata, game/Math/MathUtil/mathutil]
       - [0x23C8F0, .rodata, game/Effects/ActorDamageFx/actordamagefx]
@@ -1581,7 +1585,8 @@ segments:
       - [0x242300, .rodata, game/Effects/BoneFollower/bonefollower]
       - [0x242330, .rodata, game/Particle/HitImpact/hitimpact]
       - [0x242410, .rodata, game/Text/AmountText/amounttext]
-      - [0x242440, .rodata, game/Effects/Trail/AnchoredTrail/anchoredtrail]  # also holds: game/Cont/Rumble/rumble
+      - [0x242440, .rodata, game/Effects/Trail/AnchoredTrail/anchoredtrail]
+      # game/Cont/Rumble/rumble: no .rodata in this version (its US .rodata is gRumbleObjKinds, US-only)
       - [0x2424B0, .rodata, game/Particle/Steam/steam]
       - [0x2426A0, .rodata, game/Particle/ColorEmitter/coloremitter]
       - [0x2426F0, .rodata, game/Particle/SmallDebris/smalldebris]
@@ -1620,7 +1625,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x80097E00, name: game/Text/TextInit/textinit}
       - {start: 0x248510, type: .bss, vram: 0x80097E10, name: game/Level/SpawnTable/spawntable}
       - {start: 0x248510, type: bss, vram: 0x80097E50, name: bss_80097E50}  # schedinit's thread half (its queue half is at 0x800AD128)
-      - {start: 0x248510, type: .bss, vram: 0x800984C0, name: game/Zone/CodeTree/codetree}
+      - {start: 0x248510, type: .bss, vram: 0x800984C0, name: game/Zone/CodeTree/codetree_debug}
       - {start: 0x248510, type: .bss, vram: 0x800984D0, name: game/Game/MainLoop/mainloop}
       - {start: 0x248510, type: .bss, vram: 0x80098510, name: game/View/Views/views}
       - {start: 0x248510, type: bss, vram: 0x800985B0, name: bss_800985B0}

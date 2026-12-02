@@ -163,8 +163,6 @@ void func_150829D8(Actor *obj) {
         case LEVEL_W3_HAUNTED_HOUSE:
 #if VERSION >= VERSION_US
         case LEVEL_W3_HAUNTED_OUTHOUSE:
-#endif
-#if VERSION >= VERSION_US
         case LEVEL_W1_BRONTO_THROAT:
 #endif
         case LEVEL_W1_RAPTOR_NEST:

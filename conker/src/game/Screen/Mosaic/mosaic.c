@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "conker/boot.h"
 #include "conker/colourfb.h"
 #include "conker/effect.h"
 #include "conker/screen.h"
@@ -42,7 +43,8 @@ static const Vec3f gMosaicCentreOffset = { 0.0f, -49.0f, -2.0f };
 
 /*
  * Update handler: projects the owner's bone 52 to the screen and sets the mosaic rectangle,
- * clamped to the 292x216 view. Returns 0 to end the effect once the owner is gone.
+ * clamped to the 292x216 view (debug: to the size of the screen mode, gScreenModeSizes). Returns 0 to end the
+ * effect once the owner is gone.
  */
 s32 screen_updateMosaic(MosaicEffect *effect) {
     MosaicData *mosaic = &effect->data;
@@ -64,6 +66,10 @@ s32 screen_updateMosaic(MosaicEffect *effect) {
         if (math_projectToScreen(&pos, mosaic->center, &projectedZ, &projectedW, &scale, gCurrentView)) {
             f32 dx;
             f32 dy;
+#if VERSION == VERSION_DEBUG
+            f32 maxX;
+            f32 maxY;
+#endif
 
             dx = mosaic->halfWidth * scale;
             dy = mosaic->halfHeight * scale;
@@ -71,7 +77,17 @@ s32 screen_updateMosaic(MosaicEffect *effect) {
             mosaic->top = mosaic->center[1] - dy;
             mosaic->right = mosaic->center[0] + dx;
             mosaic->bottom = mosaic->center[1] + dy;
+#if VERSION == VERSION_DEBUG
+            {
+                const f32 *size = gScreenModeSizes[D_debug_80098AF8];
+
+                maxX = size[0] - 1.0f;
+                maxY = size[1] - 1.0f;
+            }
+            if (mosaic->left > maxX || mosaic->right < 0.0f || mosaic->top > maxY || mosaic->bottom < 0.0f) {
+#else
             if (mosaic->left > 291.0f || mosaic->right < 0.0f || mosaic->top > 215.0f || mosaic->bottom < 0.0f) {
+#endif
                 mosaic->flags &= ~1;
             } else {
                 if (mosaic->left < 0.0f) {
@@ -80,12 +96,21 @@ s32 screen_updateMosaic(MosaicEffect *effect) {
                 if (mosaic->top < 0.0f) {
                     mosaic->top = 0;
                 }
+#if VERSION == VERSION_DEBUG
+                if (mosaic->right > maxX) {
+                    mosaic->right = maxX;
+                }
+                if (mosaic->bottom > maxY) {
+                    mosaic->bottom = maxY;
+                }
+#else
                 if (mosaic->right > 291.0f) {
                     mosaic->right = 291;
                 }
                 if (mosaic->bottom > 215.0f) {
                     mosaic->bottom = 215;
                 }
+#endif
                 mosaic->flags |= 1;
             }
         } else {
