@@ -209,7 +209,8 @@ void func_debug_150413E8(void) {
     case SOAK_PLAYING_EACH_CUTSCENE:
         switch (D_debug_800A09F0.subState) {
         case 0:
-            cutsceneCounts = (u8 *) rom_loadPath(NULL, 1, 7) + 8;
+            cutsceneCounts = rom_loadPath(NULL, 1, 7);
+            cutsceneCounts += 8; /* the resource's header (save.h gSaveEntryBits is the same table) */
             done = FALSE;
             do {
                 func_debug_150412A0();
