@@ -58,6 +58,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves the script
 import progress  # noqa: E402  (its set_aside: the assets and padding that the data figures leave out)
 
 SEGMENTS = ("init", "game", "debugger")
+# debug links its base spawn tables (basespawns.c, ROM-only data) in their own output section after the
+# debugger's; US, EU and ECTS have them in the debugger segment. They count as debugger data, as in progress.py.
+SEGMENT_OF = {"basespawns": "debugger"}
 CATEGORIES = [
     {"id": "init", "name": "Init segment (boot, audio, OS, libultra)"},
     {"id": "game", "name": "Game segment"},
@@ -81,6 +84,7 @@ def linked_objects(map_path):
         m = re.match(r"^\.(\w+)\s", line)
         if m:  # an output section: .init, .init_data, .init_data_bss, .game, ..., .debugger
             seg = m.group(1).split("_")[0]
+            seg = SEGMENT_OF.get(seg, seg)
             seg = seg if seg in SEGMENTS else None
             continue
         m = MAP_SECTION.match(line)

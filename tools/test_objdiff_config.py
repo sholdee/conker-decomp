@@ -52,6 +52,15 @@ class LeftOut(unittest.TestCase):
         self.assertIsNone(oc.left_out("build/eu/asm/eu/data/22DB50.rodata.s.o", "build/eu", "eu", 0x10))
         self.assertIsNone(oc.left_out("build/eu/asm/eu/data/2293F0.data.s.o", "build/eu", "eu", 0x1000))  # US position
 
+    def test_debug_uses_its_own_positions(self):
+        # debug's extracted data is in asm/debug/data; its manifest slice is 0xC44 bytes, not US's 0xC60
+        d = ("build/debug", "debug")
+        self.assertEqual(oc.left_out("build/debug/asm/debug/data/21AFC0.data.s.o", *d, 0x1000), "asset")
+        self.assertEqual(oc.left_out("build/debug/asm/debug/data/23553C.rodata.s.o", *d, 0xC44), "asset")
+        self.assertEqual(oc.left_out("build/debug/asm/debug/data/23F1F8.rodata.s.o", *d, 8), "padding")
+        self.assertIsNone(oc.left_out("build/debug/asm/debug/data/21EBE0.rodata.s.o", *d, 0x10))  # no owner: stays
+        self.assertIsNone(oc.left_out("build/debug/asm/debug/data/2293F0.data.s.o", *d, 0x1000))  # US position
+
     def test_bss_address_is_not_a_rom_start(self):
         # an asset is .data/.rodata by ROM start; a .bss file with that number is not one
         self.assertIsNone(oc.left_out("build/asm/data/bss_2293F0.bss.s.o", "build", "us", 0x1000))
@@ -81,7 +90,7 @@ class LeftOut(unittest.TestCase):
     def test_every_key_names_an_extracted_entry(self):
         """Each asset and padding position of progress.py is an unnamed data entry of the committed yaml (the
         file name that objdiff_config.py reads), so no left-out piece is missed by a stale position."""
-        for ver in ("us", "eu"):
+        for ver in ("us", "eu", "debug"):
             y = yaml.safe_load((REPO / "conker" / f"conker.{ver}.yaml").read_text())
             starts, vrams = set(), set()
             for s in y["segments"]:
@@ -136,9 +145,9 @@ class KeepUnits(unittest.TestCase):
         self.assertIn("both have the key 0x2293F0", str(e.exception))
 
     def test_version_without_tables(self):
-        # debug and ECTS list no assets or padding: nothing is left out, nothing is required
-        objs = [("build/debug/asm/debug/data/2293F0.data.s.o", "game", 0x1000)]
-        self.assertEqual(quiet(oc.keep_units, objs, "build/debug", "debug"), objs)
+        # ECTS lists no assets or padding: nothing is left out, nothing is required
+        objs = [("build/ects/asm/ects/data/2293F0.data.s.o", "game", 0x1000)]
+        self.assertEqual(quiet(oc.keep_units, objs, "build/ects", "ects"), objs)
 
 
 MAP = """\
@@ -193,6 +202,20 @@ class Map(unittest.TestCase):
             ("build/eu/src/libultra/audio/n_synthesizer.c.o", "init", 0xC50 + 0x10),
             ("build/eu/asm/eu/data/29400.data.s.o", "init", 0x1A00),
             ("build/eu/asm/eu/data/bss_8003BFC8.bss.s.o", "init", 8),
+        ])
+
+    def test_debug_basespawns_section_is_debugger(self):
+        # debug's .basespawns output section follows the debugger's: its object is debugger data
+        self.path.write_text("Linker script and memory map\n\n"
+                             ".debugger       0x16000000     0xff70 load address 0x00248510\n"
+                             " .text          0x16000000       0x40 build/debug/src/debugger/A/a.c.o\n"
+                             ".basespawns     0x16010f70      0x3f0 load address 0x00258480\n"
+                             " .rodata        0x16010f70      0x3f0 build/debug/src/debugger/Level/BaseSpawns/basespawns.c.o\n"
+                             ".rzip           0x0                0x10\n"
+                             " .data          0x00000000       0x10 build/debug/asm/debug/rzip.s.o\n")
+        self.assertEqual(oc.linked_objects(self.path), [
+            ("build/debug/src/debugger/A/a.c.o", "debugger", 0x40),
+            ("build/debug/src/debugger/Level/BaseSpawns/basespawns.c.o", "debugger", 0x3F0),
         ])
 
     def test_discarded_sections(self):
@@ -334,7 +357,7 @@ class ListedFunctions(unittest.TestCase):
 class ProgressFigures(unittest.TestCase):
     def test_committed_yamls(self):
         # every key has its slice, at its listed size (data_figures fails otherwise)
-        for ver in ("us", "eu"):
+        for ver in ("us", "eu", "debug"):
             fig = progress.data_figures(ver)
             want = sum(v[0] for v in progress.ASSET_DATA[ver].values())
             self.assertEqual(fig["data_asset_bytes"], want, ver)
