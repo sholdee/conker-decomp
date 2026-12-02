@@ -183,7 +183,7 @@ void shadow_updateBlob(Shadow *shadow) {
             x = rec->x;
             ownerY = rec->y;
             z = rec->z;
-            width = ((TextureDesc *)D_debug_8005FA00[rec->group - 1].unk0)->width;
+            width = D_debug_8005FA00[rec->group - 1].unk0->width;
             whole = rec->unk16 >> 5;
             frac = rec->unk16 & 0x1F;
             angle = 0;
@@ -308,7 +308,7 @@ Gfx *shadow_drawBlob(Gfx *gfx, Shadow *shadow, s16 view) {
                 ownerAlpha = (prop->alpha * prop->dst_fade_alpha[view] + 0xFF) >> 8;
                 break;
 #if VERSION == VERSION_DEBUG
-            case 3:
+            case 3: // matching: the ROM holds two copies of ownerAlpha = 0xFF (the branches at 15114A7C and 15114A88); merging the labels gives one copy
                 ownerAlpha = 0xFF;
                 break;
             case 2:
