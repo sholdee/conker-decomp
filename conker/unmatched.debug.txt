@@ -120,12 +120,8 @@ game/Shadow/RealTimeShadow/realtimeshadow:.data
 game/Sprite/SpriteDraw/spritedraw:.data
 game/Sprite/SpriteRoutines/spriteroutines:.data
 game/Swarm/SwarmCentre/swarmcentre:.data
-game/Text/TextQueue/textqueue:.data
 game/View/Views/views:.data
 game/Zone/ZoneState/zonestate:.data
 init/Boot/BootMain/bootmain:.data
-init/Cont/Motor/motor:.data
 init/Sched/SchedInit/schedinit:.data
 init/Sched/Scheduler/scheduler:.data
-libultra/io/leointerrupt:.data
-libultra/os/timerintr:.data
