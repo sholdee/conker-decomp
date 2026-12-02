@@ -4,6 +4,7 @@
 #include <ultra64.h>
 #include "structs.h"
 #include "effects.h"
+#include "version.h"
 
 /*
  * Subsystem "colourfb": prototypes of the non-static functions and declarations of the globals
@@ -38,6 +39,9 @@ ScreenEffect *colourfb_createScreenEffect(EffectDesc *desc, s32 dataSize, u8 own
 void colourfb_updateScreenEffect(ScreenEffect *effect);
 void colourfb_dispatchMessage(ScreenEffect *effect, s32 data, u8 event);
 s32 colourfb_readTunables(ColourFrameBufferEffect *effect);
+#if VERSION == VERSION_DEBUG
+void func_debug_15164458(ColourFrameBufferEffect *effect, u16 *fb);
+#endif
 /* (s32 data, u8 event); declared without a prototype: game/Effects/Sight/effects_sight.c passes a third argument */
 void colourfb_broadcastMessage();
 

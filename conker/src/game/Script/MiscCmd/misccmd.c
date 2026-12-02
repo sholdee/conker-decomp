@@ -39,8 +39,9 @@ s32 script_miscCommand(s32 cmdId, s32 opcode, ScriptCmd *cmd) {
     f32 x;
     f32 y;
     f32 z;
+#if VERSION >= VERSION_US
     Actor *obj;
-    Camera *cam;
+#endif
 
     switch (opcode) {
     case MISC_CMD_START_OPENING:
@@ -105,34 +106,39 @@ s32 script_miscCommand(s32 cmdId, s32 opcode, ScriptCmd *cmd) {
         mp_bindRacer(cmd->a[0].w, cmd->a[1].w);
         return 0;
     case MISC_CMD_MP_CROSS_FINISH_LINE:
+#if VERSION >= VERSION_US
         return mp_crossFinishLine(cmd->a[0].w, cmd->a[1].w);
+#else
+        mp_crossFinishLine(cmd->a[0].w, cmd->a[1].w);
+        return 0;
+#endif
     case MISC_CMD_MP_CLEAR_TEAM_KILLS:
         mp_clearTeamKills(cmd->a[0].w);
         return 0;
     case MISC_CMD_SPRING_TO:
         {
-            f32 scale = 1.0f / 65536.0f;
+            Camera *cam = camera_global_Cameras;
 
-            cam = camera_global_Cameras;
-            math_springTo(&gScriptSpringValues[cmd->a[0].w], cmd->a[1].w * scale, &gScriptSpringVelocities[cmd->a[0].w],
-                      cmd->a[2].w * scale, cmd->a[3].w * scale, cam->SpringTime);
+            math_springTo(&gScriptSpringValues[cmd->a[0].w], cmd->a[1].w * (1.0f / 65536.0f), &gScriptSpringVelocities[cmd->a[0].w],
+                      cmd->a[2].w * (1.0f / 65536.0f), cmd->a[3].w * (1.0f / 65536.0f), cam->SpringTime);
         }
         return gScriptSpringValues[cmd->a[0].w] * 65536.0f;
     case MISC_CMD_SPRING_ANGLE_TO:
         {
-            f32 scale = 1.0f / 65536.0f;
+            Camera *cam = camera_global_Cameras;
 
-            cam = camera_global_Cameras;
-            math_springAngleTo(&gScriptSpringValues[cmd->a[0].w], cmd->a[1].w * scale, &gScriptSpringVelocities[cmd->a[0].w],
-                      cmd->a[2].w * scale, cmd->a[3].w * scale, cam->SpringTime);
+            math_springAngleTo(&gScriptSpringValues[cmd->a[0].w], cmd->a[1].w * (1.0f / 65536.0f), &gScriptSpringVelocities[cmd->a[0].w],
+                      cmd->a[2].w * (1.0f / 65536.0f), cmd->a[3].w * (1.0f / 65536.0f), cam->SpringTime);
         }
         return gScriptSpringValues[cmd->a[0].w] * 65536.0f;
+#if VERSION >= VERSION_US
     case MISC_CMD_REMOVE_OBJECT:
         obj = collision_findObjectById(cmd->a[0].w);
         if (obj != NULL) {
             actor_remove(obj, 0);
         }
         break;
+#endif
     }
     return 0;
 }
