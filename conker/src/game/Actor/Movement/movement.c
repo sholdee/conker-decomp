@@ -120,8 +120,9 @@ void actor_updateAll(void) {
     s32 i;
     s32 tickResult;
     OSContPad noPad;
-    f32 maxStep;
     s32 j;
+    f32 step;
+    f32 maxStep;
 
     D_800BE9EC = 0;
     gActorFrameCount += 1;
@@ -184,15 +185,17 @@ void actor_updateAll(void) {
             }
             if (obj->playernumber != 0xFF) {
                 zone_updateActor(obj);
+#if VERSION >= VERSION_US
             } else if (obj->noshove & 0x400000) {
                 zone_applyWarps(obj);
+#endif
             }
             obj->old_xpos = obj->xpos;
             obj->old_ypos = obj->ypos;
             obj->old_zpos = obj->zpos;
             gFloorMaterialClass = (obj->floorMaterial >> 28) & 7;
             {
-                f32 step;
+                typedef s32 padA; // matching: a scope with a declaration (-g3) keeps the step code in its block (maxStep's spill slot needs step at function level)
 
                 step = gFrameDelta;
                 if (gIsMultiplayer != 0 && (gMatchFlags & 0x100)) {
