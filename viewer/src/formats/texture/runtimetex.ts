@@ -76,7 +76,7 @@ function paletteOf(ref: TextureRef | undefined, seg: number, id: number, size: n
   if (ref.kind !== 'slot') return false;
   if (ref.id === seg) return ref.offset === size - 0x200 ? 256 : ref.offset === size - 0x20 ? 16 : false;
   const other = bySeg.get(ref.id);
-  // src: textureuse.c:texture_emitBindings - a binding with a palette puts the texture's last 0x20 (or 0x200)
+  // src: textureload.c:texture_emitBindings - a binding with a palette puts the texture's last 0x20 (or 0x200)
   // bytes on the next segment; the run-time slot says so with `linked` and `palette`.
   if (other?.linked === seg && other.palette && ref.offset === 0) return other.palette;
   return false;

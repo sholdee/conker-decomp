@@ -206,7 +206,7 @@ game/Text/TextBoxCreate/textboxcreate
 game/Text/TextInit/textinit
 game/Text/TextQueue/textqueue
 game/Texture/TextureLoad/textureload
-game/Texture/TextureUse/textureuse
+game/Texture/TextureTint/texturetint
 game/Weapon/ForwardShot/forwardshot
 game/Weapon/GunShot/gunshot
 init/Audio/AdpcmLoad/adpcmload

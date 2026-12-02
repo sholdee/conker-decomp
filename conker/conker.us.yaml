@@ -771,8 +771,8 @@ segments:
       - [0x138390, c, game/Prop/FrustumTest/frustumtest]
       - [0x138520, c, game/View/Projection/projection]
       - [0x139410, c, game/Texture/UvWobble/uvwobble]
-      - [0x139FC0, c, game/Texture/TextureLoad/textureload]
-      - [0x13ABD0, c, game/Texture/TextureUse/textureuse]
+      - [0x139FC0, c, game/Texture/TextureTint/texturetint]
+      - [0x13A310, c, game/Texture/TextureLoad/textureload]
       - [0x13AE20, c, game/Shadow/BlobShadow/blobshadow]
       - [0x13BB20, c, game/Collision/Floor/floor]
       - [0x13D350, c, game/Env/Sky/sky]
@@ -1469,7 +1469,7 @@ segments:
       - [0x247180, .rodata, game/Level/ObjectTables/objecttables]
       - [0x2476E0, .rodata, game/View/Projection/projection]
       - [0x247780, .rodata, game/Texture/UvWobble/uvwobble]
-      - [0x247790, .rodata, game/Texture/TextureLoad/textureload]
+      - [0x247790, .rodata, game/Texture/TextureTint/texturetint]
       - [0x2477E0, .rodata, game/Shadow/BlobShadow/blobshadow]
       - [0x247810, .rodata, game/Collision/Floor/floor]
       - [0x247860, .rodata, game/Env/Sky/sky]
@@ -1732,8 +1732,8 @@ segments:
       - {start: 0x255880, type: .bss, vram: 0x800D9AB0, name: game/Audio/ObjectSound/objectsound}
       - {start: 0x255880, type: .bss, vram: 0x800D9AC0, name: game/View/Projection/projection}
       - {start: 0x255880, type: .bss, vram: 0x800D9E60, name: game/Texture/UvWobble/uvwobble}
-      - {start: 0x255880, type: .bss, vram: 0x800D9E70, name: game/Texture/TextureLoad/textureload}
-      - {start: 0x255880, type: .bss, vram: 0x800D9ED0, name: game/Texture/TextureUse/textureuse}
+      - {start: 0x255880, type: .bss, vram: 0x800D9E70, name: game/Texture/TextureTint/texturetint}
+      - {start: 0x255880, type: .bss, vram: 0x800D9ED0, name: game/Texture/TextureLoad/textureload}
       - {start: 0x255880, type: .bss, vram: 0x800DBDC0, name: game/Collision/Floor/floor}
       - {start: 0x255880, type: .bss, vram: 0x800DBE80, name: game/Env/Sky/sky}
       - {start: 0x255880, type: .bss, vram: 0x800DBEC0, name: game/Gfx/Turret/turret}

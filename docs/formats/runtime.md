@@ -235,7 +235,7 @@ draw: attachments are drawn after the actors, so they see the last actor's eye a
 
 ## World objects (bank 03) and bank 09 effect models
 
-`texture_emitBindings` (`src/game/Texture/TextureUse/textureuse.c`) binds what an object's behaviour
+`texture_emitBindings` (`src/game/Texture/TextureLoad/textureload.c`) binds what an object's behaviour
 added that frame with `texture_addBinding`. The behaviour comes from the level spawn data (banks 0x0B and
 0x0C), not from the model, so no bank 03 model has a fixed binding; none of them uses a texture segment
 in the US ROM. The bank 09 effect and HUD models (US 0xBA, 0x10D, 0x10E, 0x130, 0x131) are bound from
@@ -292,7 +292,7 @@ views count it from 0. `viewer/src/runtime/scroll.ts:texScrollClock` goes the ot
 `G_SETTILESIZE` commands of a frame to the clock that gives them. `tools/fidelity` uses it to render a
 captured frame at the capture's own time.
 
-**Tint.** `texture_updateTint` (`src/game/Texture/TextureLoad/textureload.c`) runs only while the camera
+**Tint.** `texture_updateTint` (`src/game/Texture/TextureTint/texturetint.c`) runs only while the camera
 is under water (`Camera.SpecialFlags` bit 0); otherwise `env_drawSky` clears the tint to 0 every frame.
 Under water each channel is `amp * cos(phase) + target - 127`: positive into the prim colour, negative
 into env, capped at 127, with the rows of `gTintPresets[LevelHeader.tintPreset]` (`level_initTintWaves`).

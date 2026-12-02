@@ -629,8 +629,8 @@ segments:
       - [0x109DF0, c, game/Prop/FrustumTest/frustumtest]
       - [0x109F80, c, game/View/Projection/projection]
       - [0x10AE40, c, game/Texture/UvWobble/uvwobble]
-      - [0x10B9E0, c, game/Texture/TextureLoad/textureload]
-      - [0x10C49C, c, game/Texture/TextureUse/textureuse]
+      - [0x10B9E0, c, game/Texture/TextureTint/texturetint]
+      - [0x10BD40, c, game/Texture/TextureLoad/textureload]
       - [0x10C5A0, c, game/Shadow/BlobShadow/blobshadow]
       - [0x10D3A0, c, game/Collision/Floor/floor]
       - [0x10EFB0, c, game/Env/Sky/sky]
@@ -1293,7 +1293,7 @@ segments:
       - [0x21ACE0, .rodata, init/Audio/SoundPan/soundpan]
       - [0x21AD00, .rodata, init/Audio/Tune/tune]  # also holds: init/Audio/DynamicSound/dynamicsound, init/Audio/MixSelector/mixselector
       - [0x21B420, .rodata, game/View/Projection/projection]
-      - [0x21B440, .rodata, game/Texture/TextureLoad/textureload]
+      - [0x21B440, .rodata, game/Texture/TextureTint/texturetint]
       - [0x21B490, .rodata, game/Shadow/BlobShadow/blobshadow]
       - [0x21B4C0, .rodata, game/Texture/UvWobble/uvwobble]
       - [0x21B580, .rodata, game/Gfx/Turret/turret]
@@ -1522,8 +1522,8 @@ segments:
       - {start: 0x228B10, type: .bss, vram: 0x800C9D60, name: init/Audio/MixSelector/mixselector}
       - {start: 0x228B10, type: .bss, vram: 0x800C9D90, name: init/Audio/Mp3Stream/mp3stream}
       - {start: 0x228B10, type: .bss, vram: 0x800CA130, name: game/Texture/UvWobble/uvwobble}
-      - {start: 0x228B10, type: .bss, vram: 0x800CA140, name: game/Texture/TextureLoad/textureload}
-      - {start: 0x228B10, type: .bss, vram: 0x800CA1A0, name: game/Texture/TextureUse/textureuse}
+      - {start: 0x228B10, type: .bss, vram: 0x800CA140, name: game/Texture/TextureTint/texturetint}
+      - {start: 0x228B10, type: .bss, vram: 0x800CA1A0, name: game/Texture/TextureLoad/textureload}
       - {start: 0x228B10, type: .bss, vram: 0x800CC090, name: game/Collision/Floor/floor}
       - {start: 0x228B10, type: .bss, vram: 0x800CC3B0, name: game/Env/Sky/sky}
       # game/Gfx/Turret/turret: no bss in this version (0x10 bytes in US)
