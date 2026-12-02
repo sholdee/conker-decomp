@@ -5,12 +5,17 @@
 // This file's .bss, defined before the headers that declare the globals: IDO lays out .bss in
 // the order it first sees each name, and that order also depends on how many types and variables are
 // declared before it (see init/Sched/SchedInit/schedinit.c), which the subsystem headers change often.
+#if VERSION == VERSION_DEBUG
+f32 gFrameDeltaHistory[10]; // the last 10 frame deltas
+u8 gStepTicks;      // the ticks of this frame; bit 0 carries over to the next
+#else
 #if VERSION == VERSION_EU
 u16 gStepTicks;     // the ticks of this frame times 614 (0.6 in 10-bit fixed point); the low 10 bits carry over
 #else
 u8 gStepTicks;      // the ticks of this frame; bit 0 carries over to the next
 #endif
 f32 gFrameDeltaHistory[10]; // the last 10 frame deltas
+#endif
 u32 gTickRemainder;     // the leftover tick remainder
 u8 gRebuildFrameDisplayLists;
 u8 gLevelChangeRequest;
@@ -647,7 +652,11 @@ void game_updateFrameTiming(void) {
             ticks = 0;
             gFrameDelta = 0.0f;
         } else {
+#if VERSION == VERSION_DEBUG
+            i = ((u32 *)gFrameDeltaHistory)[11]; // matching: reads gTickRemainder (after the array and gStepTicks in debug's order) through gFrameDeltaHistory, keeping its address out of CSE, as US does
+#else
             i = ((u32 *)gFrameDeltaHistory)[10]; // matching: reads gTickRemainder (the word after the array) through gFrameDeltaHistory, keeping its address out of CSE
+#endif
             i += ticks;
             gFrameDelta = (f32)ticks / (u32)rate;
             gFrameTicks = gFrameDelta;

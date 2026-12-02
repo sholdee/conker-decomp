@@ -13,7 +13,7 @@
 
 import type { Explorer } from '../../core/explorer.ts';
 import { fileTable } from '../../core/romtable.ts';
-import { OBJECT_BEHAVIORS, SUB_MODEL_LISTS } from '../../gen/levelscene.ts';
+import { OBJECT_BEHAVIORS_BY_VERSION, SUB_MODEL_LISTS } from '../../gen/levelscene.ts';
 import { ACTOR_TYPE, CHARACTER_TYPE, LEVEL_ID, ZONE_AREA_TYPE } from '../../gen/names.ts';
 import { resolveParts } from '../../runtime/attachments.ts';
 import { actorLights, floorReach, levelLightSetup, lightSetupAt } from '../../runtime/lights.ts';
@@ -378,7 +378,7 @@ export async function assembleLevel(ex: Explorer, level: number): Promise<LevelS
       else if (!modelPresent(s.modelId)) skipped = `the level's model table has no model ${s.modelId}`;
     } else if (!bank3) skipped = `displayList ${s.displayList} is a display list address (no ROM file has one)`;
     const behavior = s.behaviorIndex;
-    const beh = behavior !== null ? OBJECT_BEHAVIORS[behavior] : undefined;
+    const beh = behavior !== null ? OBJECT_BEHAVIORS_BY_VERSION[ex.version.id][behavior] : undefined;
     const moveProc = beh?.moveProc ?? (s.behaviorFunc ? `0x${s.behaviorFunc.toString(16)}` : '');
     const isBehavior22 = behavior === 22;
     // src: level_spawnObjects: viewFlags 0x80 (static collision) for displayList NULL objects without a moveProc

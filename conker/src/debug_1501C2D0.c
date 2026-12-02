@@ -16,12 +16,16 @@ u8 D_debug_80098AF9; // boot_runGame sets it to 1; nothing reads it
 #include "conker/view.h"
 
 #if VERSION == VERSION_DEBUG
-/* Debug's screen modes 0-6 (game/View/Views/views's data): width and height, the VI's xScale and yScale, and
- * the start and end of the VI's horizontal picture (hStart). */
-extern u16 D_debug_8005C6B0[7][2];
-extern u16 D_debug_8005C6CC[7][2];
-extern u8 D_debug_8005C6E8[7];
-extern u16 D_debug_8005C6F0[7];
+/* This file's .data: debug's screen modes 0-6: width and height, the VI's xScale and yScale, and the start and
+ * end of the VI's horizontal picture (hStart). */
+u16 D_debug_8005C6B0[7][2] = {
+    { 160, 120 }, { 292, 216 }, { 400, 300 }, { 456, 342 }, { 512, 384 }, { 600, 450 }, { 640, 480 },
+};
+u16 D_debug_8005C6CC[7][2] = {
+    { 0x115, 0x238 }, { 0x200, 0x400 }, { 0x2BD, 0x58E }, { 0x31F, 0x655 }, { 0x381, 0x71C }, { 0x42C, 0x800 }, { 0x474, 0x800 },
+};
+u8 D_debug_8005C6E8[7] = { 0x80, 0x8C, 0x90, 0x92, 0x92, 0x94, 0x94 };
+u16 D_debug_8005C6F0[8] = { 0x2D5, 0x2D5, 0x2D5, 0x2D5, 0x2D5, 0x2D5, 0x2D5, 0x2D5 }; /* the ROM has 8; modes 0-6 read 7 */
 extern OSViMode D_debug_8005B58C;     // the VI mode that the screen modes edit
 extern OSViMode *D_debug_8005B5DC[4]; // the VI mode per player count (all four are D_debug_8005B58C)
 
