@@ -66,7 +66,6 @@ game/Save/FrontEnd/frontend:save_initMenu
 game/Save/FrontEnd/frontend:save_recordHit
 game/Save/FrontEnd/frontend:save_updateListPage
 game/Save/FrontEnd/frontend:save_updateMenuPages
-game/Save/SaveData/savedata:save_writeSlot
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_project
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
@@ -133,7 +132,6 @@ game/Particle/TwoSidedEmitter/twosidedemitter:.data
 game/Player/FlyControl/flycontrol:.data
 game/Rope/SwingRope/swingrope:.data
 game/Save/FrontEnd/frontend:.data
-game/Save/SaveData/savedata:.data
 game/Screen/Mosaic/mosaic:.data
 game/Screen/ViewEffects/vieweffects:.data
 game/Script/MiscCmd/misccmd:.data
