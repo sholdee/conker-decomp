@@ -73,13 +73,15 @@ typedef struct SkyFace {
     s16 z1;
 } SkyFace;
 
-static const SkyFace gSkyFaces[6] = {
+static const SkyFace gSkyFaces[] = {
     { 360, 360, -180, 180, -180, 180, -180, -180 },
     { 360, 360, -180, 180, -180, -180, -180, 180 },
     { 360, 360, -180, 180, 180, 180, -180, 180 },
     { 360, 360, 180, 180, -180, 180, -180, 180 },
     { 360, 360, -180, 180, 180, 180, 180, -180 },
+#if VERSION >= VERSION_US /* a sixth face, the y = -180 plane: env_drawSkybox draws it only in LEVEL_W1_BARN_OUTSIDE */
     { 360, 360, -180, -180, 180, 180, -180, -180 },
+#endif
 };
 
 /* Draws the sky for the current view: clears the depth buffer, then (unless the view is covered) wraps the

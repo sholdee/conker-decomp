@@ -1476,7 +1476,10 @@ void debugger_printValue(s32 position, s32 mode, u32 value) {
 }
 
 /* Print a NUL-terminated string at a text position (row * 32 + column). */
-void debugger_printText(s32 position, const char *text) {
+void debugger_printText(position, text)
+    s32 position;
+    const char *text;
+{
     u8 *destination;
     u8 character;
 

@@ -538,6 +538,43 @@ def region_placement_problems(linked, regions, allow, read, objs):
 ASM_TOKENS = re.compile(r"\b(GLOBAL_ASM|INCLUDE_ASM|INCLUDE_RODATA|asmproc|__asm__|__asm|asm)\b")
 
 
+# ACCOUNTING.md's debug summary gives totals of two tables further down. Two pull requests that each delete a
+# different row and make the same edit to the total merge without a conflict and leave the total wrong, so the
+# debug run checks each total against the sum of its table's Size column.
+DOC_TOTALS = (
+    ("Debug-only data that no object owns", "| Piece (debug) | Size |"),
+    ("Unnamed data slices that no object has yet", "| Slice | Size |"),
+)
+
+
+def doc_total_problems(text):
+    """The totals of DOC_TOTALS that are not the sum of the Size column (hex) of their table in ACCOUNTING.md.
+    The summary row's last cell is the total; a missing table sums to 0."""
+    problems = []
+    lines = text.splitlines()
+    for label, header in DOC_TOTALS:
+        rows = [l for l in lines if l.startswith(f"| {label} ")]
+        if len(rows) != 1:
+            problems.append(f"ACCOUNTING.md: {len(rows)} summary rows start with \"{label}\" (need one)")
+            continue
+        cell = rows[0].rstrip().rstrip("|").rsplit("|", 1)[1].strip()
+        total = 0 if cell == "-" else int(cell.replace(",", ""))
+        heads = [i for i, l in enumerate(lines) if l.startswith(header)]
+        if len(heads) > 1:
+            problems.append(f"ACCOUNTING.md: {len(heads)} tables start with \"{header}\" (need at most one)")
+            continue
+        size = n = 0
+        for l in lines[heads[0] + 2:] if heads else []:
+            if not l.startswith("|"):
+                break
+            size += int(l.split("|")[2].strip(), 16)
+            n += 1
+        if size != total:
+            problems.append(f"ACCOUNTING.md: \"{label}\" gives {total:,d} bytes, but the {n} rows of its table "
+                            f"(\"{header}\") add up to {size:,d}")
+    return problems
+
+
 def source_asm(m):
     """Asm in the C sources and headers: every GLOBAL_ASM, INCLUDE_ASM, INCLUDE_RODATA, asm-processor pragma
     and asm statement outside comments is a problem, except a GLOBAL_ASM block that is one label followed
@@ -597,6 +634,8 @@ def main():
                                           elf_reader(M / build_dir() / f"conker.{VERSION}.elf"), objects())
     if a.committed:
         problems += uncommitted_sources(a.committed, linked_src)
+    if VERSION == "debug":
+        problems += doc_total_problems((REPO / "ACCOUNTING.md").read_text())
     unmatched, us_funcs, base_names, fparts, us_proofs, base_funcs = set(), {}, {}, {}, {}, []
     listed_asm = []   # (object, function, asm file, instructions, D_<v>_ label addresses) of the C copies
     if VERSION != "us":

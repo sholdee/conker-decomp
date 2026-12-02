@@ -59,11 +59,13 @@ void level_setupThroneRoom(void) {
     params.alpha1 = 0.3499999940f;
     params.alpha0 = 0.3499999940f;
     params.fadeRate = 9.999999975e-07f;
-    params.visibility[0] = 0;
 #if VERSION >= VERSION_US
+    params.visibility[0] = 0;
     params.visibility[1] = 0;
     params.visibility[2] = 0;
     params.visibility[3] = 0;
+#else
+    params.visibility = 0;
 #endif
     params.scale = 1.0f;
     params.type = 0;

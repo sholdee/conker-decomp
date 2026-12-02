@@ -1,13 +1,19 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 // This file's .bss (0x800D9890-0x800D98BF), in the original order. IDO places the variables that
 // a header declares after the ones the .c file declares first, so these are declared only here, before
 // the subsystem headers: the order also depends on how many types and variables come before them (see init/Sched/SchedInit/schedinit.c).
 u8 gSpriteQueuedCmd; // queued command for sprite_runQueuedCommand
+#if VERSION != VERSION_DEBUG
 EffectHeader *gSpriteTintEffect;
+#endif
 // matching: defined in-file so as1 shares one lui across the unrolled stores in sprite_resetSlots
 static struct Sprite2D *gSpriteSlots[10];
+#if VERSION == VERSION_DEBUG
+EffectHeader *gSpriteTintEffect; // debug's .bss has it after the slots (0x800B44F0)
+#endif
 
 #include "conker/effect.h"
 #include "conker/game.h"

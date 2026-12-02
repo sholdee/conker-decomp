@@ -27,13 +27,24 @@
 
 /* .bss, linked at 0x800E0C90..0x800E0D20: the globals of this copy of the SDK's controller.c, in the
  * SDK's layout (__osContPifRam, __osContLastCmd, __osMaxControllers, __osEepromTimer, __osEepromTimerQ,
- * __osEepromTimerMsg). Not referenced: the code below uses the BOOT-segment globals of those names. */
+ * __osEepromTimerMsg). Not referenced: the code below uses the BOOT-segment globals of those names.
+ * Debug links no boot-segment controller.c, so there these are the SDK's globals themselves, which the
+ * code below and the other controller code use. */
+#if VERSION == VERSION_DEBUG
+OSPifRam __osContPifRam;
+u8 __osContLastCmd;
+u8 __osMaxControllers;
+OSTimer __osEepromTimer;
+OSMesgQueue __osEepromTimerQ;
+OSMesg __osEepromTimerMsg;
+#else
 OSPifRam __osContPifRam2;
 u8 __osContLastCmd2;
 u8 __osMaxControllers2;
 OSTimer __osEepromTimer2;
 OSMesgQueue __osEepromTimerQ2;
 OSMesg __osEepromTimerMsg2;
+#endif
 
 /* This ROM predates the OS_CPU_COUNTER form in include/2.0L/PR/os_convert.h: golden loads the
  * 64-bit osClockRate global at 0x8002BD10 and divides by 1000000. */

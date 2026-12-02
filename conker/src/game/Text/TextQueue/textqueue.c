@@ -1,6 +1,7 @@
 #include <ultra64.h>
 #include "libc/stdarg.h"
 #include "structs.h"
+#include "version.h"
 
 /*
  * Text queue state, this file's .bss. IDO lays out .bss in an order that depends on the declarations
@@ -22,7 +23,9 @@ static s16 gQueuedTextY; // y
 static u8 gQueuedTextFlags;  // TEXT_FLAG_*
 static Actor *gQueuedTextAnchor; // anchor actor
 static s16 gQueuedTextAnchorHeight;    // height above the anchor
+#if VERSION >= VERSION_US
 static f32 gQueuedTextScale;    // scale
+#endif
 
 #include "assetids.h"
 #include "conker/game.h"
@@ -34,7 +37,6 @@ static f32 gQueuedTextScale;    // scale
 #include "conker/text.h"
 #include "conker/view.h"
 #include "libc/string.h"
-#include "version.h"
 
 /* One queued line of HUD text (or, when `icon` is nonzero, one icon), freed after drawing. */
 typedef struct TextQueueNode {

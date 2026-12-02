@@ -27,8 +27,8 @@ glabel boot_mapCodeSegment
     /* 47F8 100047F8 00000000 */  nop
     /* 47FC 100047FC 00000000 */  nop
     /* 4800 10004800 00000000 */  nop
-    /* 4804 10004804 3C081000 */  lui        $t0, %hi(D_debug_10001050)
-    /* 4808 10004808 25081050 */  addiu      $t0, $t0, %lo(D_debug_10001050)
+    /* 4804 10004804 3C081000 */  lui        $t0, %hi(boot_entry)
+    /* 4808 10004808 25081050 */  addiu      $t0, $t0, %lo(boot_entry)
     /* 480C 1000480C 01000008 */  jr         $t0
     /* 4810 10004810 00000000 */   nop
 
@@ -40,11 +40,11 @@ glabel boot_allocPagePool
     /* 4820 10004820 24080002 */  addiu      $t0, $zero, 0x2
     /* 4824 10004824 40883000 */  mtc0       $t0, $6 /* handwritten instruction */
     /* 4828 10004828 24080214 */  addiu      $t0, $zero, 0x214
-    /* 482C 1000482C 3C018002 */  lui        $at, %hi(D_debug_8001A45A)
-    /* 4830 10004830 A428A45A */  sh         $t0, %lo(D_debug_8001A45A)($at)
+    /* 482C 1000482C 3C018002 */  lui        $at, %hi(D_8003BE80)
+    /* 4830 10004830 A428A45A */  sh         $t0, %lo(D_8003BE80)($at)
     /* 4834 10004834 240903FF */  addiu      $t1, $zero, 0x3FF
-    /* 4838 10004838 3C018002 */  lui        $at, %hi(D_debug_8001A45C)
-    /* 483C 1000483C A429A45C */  sh         $t1, %lo(D_debug_8001A45C)($at)
+    /* 4838 10004838 3C018002 */  lui        $at, %hi(D_8003BE82)
+    /* 483C 1000483C A429A45C */  sh         $t1, %lo(D_8003BE82)($at)
     /* 4840 10004840 3C058000 */  lui        $a1, %hi(D_debug_80000318)
     /* 4844 10004844 8CA50318 */  lw         $a1, %lo(D_debug_80000318)($a1)
     /* 4848 10004848 24040104 */  addiu      $a0, $zero, 0x104
@@ -63,8 +63,8 @@ glabel boot_allocPagePool
     /* 4878 10004878 3C080FFF */  lui        $t0, (0xFFFFFFF >> 16)
     /* 487C 1000487C 3508FFFF */  ori        $t0, $t0, (0xFFFFFFF & 0xFFFF)
     /* 4880 10004880 00481024 */  and        $v0, $v0, $t0
-    /* 4884 10004884 3C018002 */  lui        $at, %hi(D_debug_8001A3C0)
-    /* 4888 10004888 AC22A3C0 */  sw         $v0, %lo(D_debug_8001A3C0)($at)
+    /* 4884 10004884 3C018002 */  lui        $at, %hi(gPagePool)
+    /* 4888 10004888 AC22A3C0 */  sw         $v0, %lo(gPagePool)($at)
     /* 488C 1000488C 3C048002 */  lui        $a0, %hi(gPagePoolCount)
     /* 4890 10004890 8484A458 */  lh         $a0, %lo(gPagePoolCount)($a0)
     /* 4894 10004894 24840007 */  addiu      $a0, $a0, 0x7
@@ -95,3 +95,46 @@ glabel boot_allocPagePool
     /* 48F8 100048F8 27BD0018 */  addiu      $sp, $sp, 0x18
     /* 48FC 100048FC 03E00008 */  jr         $ra
     /* 4900 10004900 00000000 */   nop
+
+.section .bss
+
+/* The TLB paging state of the game code (init/Boot/Paging/pagesetup_debug.s, init/Boot/Paging/pagebitmap.s,
+ * init/Boot/Paging/pagefault_debug.s). Debug has another order than US and two debug-only buffers. */
+glabel gPagePool
+    /* 8001A3C0 */ .space 0x04
+
+/* not referenced */
+    /* 8001A3C4 */ .space 0x04
+
+/* Debug only: two 0x40-byte buffers that the setup code points D_debug_8001A448 and D_debug_8001A44C at;
+ * the page-fault handler and debugger_drawRegisters use them */
+glabel D_debug_8001A3C8
+    /* 8001A3C8 */ .space 0x40
+
+glabel D_debug_8001A408
+    /* 8001A408 */ .space 0x40
+
+glabel D_debug_8001A448
+    /* 8001A448 */ .space 0x04
+
+glabel D_debug_8001A44C
+    /* 8001A44C */ .space 0x04
+
+glabel gPageFreeBitmap
+    /* 8001A450 */ .space 0x04
+
+glabel gPageFreeBitmapEnd
+    /* 8001A454 */ .space 0x04
+
+glabel gPagePoolCount
+    /* 8001A458 */ .space 0x02
+
+glabel D_8003BE80
+    /* 8001A45A */ .space 0x02
+
+glabel D_8003BE82
+    /* 8001A45C */ .space 0x04
+
+/* Debug only: used by the page-fault handler */
+glabel D_debug_8001A460
+    /* 8001A460 */ .space 0x10

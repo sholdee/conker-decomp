@@ -233,8 +233,16 @@ Gfx *light_pickLights(Gfx *gfx, s32 player, s32 x, s32 y, s32 z, u32 arg5, Point
     }
     count = 0;
     for (light = gPointLights; light != NULL; light = light->next) {
+#if VERSION >= VERSION_US
         if (((light->pickedPlayers & (1 << player)) || (flags & 0x20) || !(light->lightMask & 1)) && (light->lightMask & mask) &&
             (light->disabled == 0) && !(light->hiddenPlayers & (1 << player))) {
+#else
+        if (flags & 0x20) {
+            light->pickedPlayers = 0;
+        }
+        if ((light->pickedPlayers || (flags & 0x20) || !(light->lightMask & 1)) && (light->lightMask & mask) &&
+            (light->disabled == 0) && !(light->hiddenPlayers & (1 << player))) {
+#endif
             if (light->unk4 == 0) {
             G: // matching: this unused label (like the if (1) and continues below) steers IDO's regalloc
                 lightPos[0] = light->x;
@@ -318,7 +326,11 @@ Gfx *light_pickLights(Gfx *gfx, s32 player, s32 x, s32 y, s32 z, u32 arg5, Point
                 outLights[i] = light;
             }
             if (flags & 0x20) {
+#if VERSION >= VERSION_US
                 light->pickedPlayers |= 1 << player;
+#else
+                light->pickedPlayers = 1;
+#endif
             }
             if (light->unk4 == 0) {
                 light_fillGfxLight(light, player, out, x, y, z, flags);

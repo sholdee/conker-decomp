@@ -178,17 +178,27 @@ void camera_updateAim(Camera *camera) {
     f32 probeY;
     f32 dist;
     s32 zone;
+#if VERSION >= VERSION_US
     s32 inMap42Zone1A;
     f32 yawDelta;
+#endif
 
     aim = &camera->aim;
+#if VERSION >= VERSION_US
     zone = camera->CharContext;
     inMap42Zone1A = (gContextTextId == 0x42) && (zone == 0x1A);
+#else
+    zone = camera->mv->rt_context_b;
+#endif
     collision_findFloorInRange(0, 0, &probeY, &camera->waterY, 0, 0,
                  camera->eye.x, camera->eye.y, camera->eye.z, camera->eye.y, 0, 0, -10000.0f, camera->eye.y);
     camera->mv->AimState = camera->DoingAim;
+#if VERSION == VERSION_DEBUG
+    camera_setAimDistance(camera);
+#endif
     camera->TripodMagnitude = sqrtf((camera->eye.x - camera->target.x) * (camera->eye.x - camera->target.x) +
                              (camera->eye.z - camera->target.z) * (camera->eye.z - camera->target.z));
+#if VERSION >= VERSION_US
     if (camera->Snap) {
         aim->savedBaseY = probeY;
     }
@@ -218,20 +228,69 @@ void camera_updateAim(Camera *camera) {
             camera_setAimDistance(camera);
         }
     }
+#else
+    if (zone != 0x2A) {
+        if (zone == 0xD) {
+            camera->YOffsetTget = 100.0f;
+        } else if (zone == 2) {
+            camera->YOffsetTget = 10.0f;
+        } else if (zone == 0x34) {
+            camera->XZOffsetTget = 0.0f;
+            camera->YOffsetTget = 20.0f;
+        } else if (((zone == 0x3B) && (level == LEVEL_W3_HORROR_INTRO)) || (zone == 0x12)) {
+            camera->YOffsetTget = 40.0f;
+        } else if (zone == 3) {
+            if (level == LEVEL_W1_ROCK_SOLID) {
+                aim->targetPitch = 25.0f;
+                camera->XZOffsetTget = 0.0f;
+                aim->distance = 550.0f;
+            } else {
+                aim->targetPitch = 15.0f;
+                camera->XZOffsetTget = 0.0f;
+                aim->distance = 350.0f;
+                if (camera->blocked) {
+                    aim->pitch *= camera->blockedDistance * 0.002857142827f;
+                    aim->pitch = (aim->pitch < 0.0f) ? 0.0f : aim->pitch;
+                }
+            }
+        } else if ((gContextTextId == 0x42) && (zone == 0x1A)) {
+            camera->YOffsetTget = 18.0f;
+            camera->XZOffsetTget = 44.0f;
+            aim->distance = 250.0f;
+        } else if (zone == 0x1A) {
+            camera->YOffsetTget = 35.0f;
+            camera->XZOffsetTget = 100.0f;
+            aim->distance = 250.0f;
+        } else {
+            camera->YOffsetTget = 20.0f;
+            camera->XZOffsetTget = 0.0f;
+        }
+    }
+#endif
+#if VERSION == VERSION_DEBUG
+    do { } while (0); // matching: an empty statement; without it the load of &camera->aim comes after the CharPtr load before actor_fadeCommand
+#endif
     camera->floorY = camera->baseY = camera->target.y;
     actor_fadeCommand(camera->CharPtr, 2, 0xFF, 0x20, camera->CNumber);
     dist = aim->distance;
     if (camera->DoingAim == 1) {
         s32 horizontal;
         f32 sinPitch;
+#if VERSION >= VERSION_US
         s32 passed;
+#else
+        f32 passed;
+        f32 turnDistance;
+#endif
 
         if (camera->AimTimeOuts != 0) {
             camera->AimTimeOuts -= gFrameTicks;
             if (camera->AimTimeOuts <= 0) {
                 camera->mv->AimState = 1;
                 camera->DoingAim = 2;
+#if VERSION >= VERSION_US
                 aim->targetYaw = camera->CameraAngle;
+#endif
                 return;
             }
         }
@@ -241,16 +300,48 @@ void camera_updateAim(Camera *camera) {
         camera->IdealTripodMagnitude = horizontal;
         camera->height = (s32)(sinPitch * dist);
         if (camera->Snap) {
+#if VERSION >= VERSION_US
             if (inMap42Zone1A) {
                 aim->targetYaw = camera->CharPtr->theta;
             } else {
                 aim->targetYaw = camera->CharPtr->theta - 180.0f;
             }
+#else
+            aim->targetYaw = camera->CharPtr->theta - 180.0f;
+#endif
             camera->CameraAngle = aim->targetYaw;
             camera->CameraAngleRad = camera->CameraAngle * DEG2RAD;
             camera->XZOffset = camera->XZOffsetTget;
             camera->YOffset = camera->YOffsetTget;
         }
+#if VERSION == VERSION_DEBUG
+        if (!aim->swing || (fabsf(math_angleDiff(camera->CameraAngle, aim->targetYaw)) < 0.009999999776f) ||
+            (camera->CharPtr->inwater != 0)) {
+            camera->mv->AimState = 1;
+            camera->DoingAim = 2;
+        } else {
+            if (aim->distance < camera->TripodMagnitude) {
+                turnDistance = aim->distance * 1.5f;
+            } else {
+                turnDistance = aim->distance * 0.6666659713f;
+            }
+            if (aim->distance < camera->TripodMagnitude) {
+                passed = camera->TripodMagnitude < turnDistance;
+            } else {
+                passed = turnDistance < camera->TripodMagnitude;
+            }
+            if (passed || aim->useOverride || camera->AimTimeOuts) {
+                if (camera->blocked) {
+                    math_springAngleTo(&camera->CameraAngle, aim->targetYaw, &aim->yawVel, 10.0f, 18.0f, camera->SpringTime);
+                } else {
+                    math_springAngleTo(&camera->CameraAngle, aim->targetYaw, &aim->yawVel, 5.0f, 9.0f, camera->SpringTime);
+                }
+                math_springTo(&camera->XZOffset, camera->XZOffsetTget, &camera->OffsetXZVel, 5.0f, 9.0f, camera->SpringTime);
+                math_springTo(&camera->YOffset, camera->YOffsetTget, &camera->OffsetYVel, 5.0f, 9.0f, camera->SpringTime);
+                camera->CameraAngleRad = camera->CameraAngle * DEG2RAD;
+            }
+        }
+#else
         // matching: a goto to the end of this branch makes IDO duplicate the yawRad store; break does not
         do {
             if (aim->swing) {
@@ -279,13 +370,15 @@ void camera_updateAim(Camera *camera) {
                 camera->CameraAngleRad = camera->CameraAngle * DEG2RAD;
             }
         } while (0);
+#endif
     } else if (camera->DoingAim == 2) {
         f32 horizontal;
         f32 sinPitch;
         f32 rate;
-        s32 wallHit;
         s32 stickX;
+#if VERSION >= VERSION_US
         OSContPad *pad;
+#endif
 
         if (zone) {
             rate = 0.01279999968f;
@@ -293,11 +386,15 @@ void camera_updateAim(Camera *camera) {
             rate = 0.02500000037f;
         }
         if (camera->Snap) {
+#if VERSION >= VERSION_US
             if (inMap42Zone1A) {
                 aim->targetYaw = camera->CharPtr->theta;
             } else {
                 aim->targetYaw = camera->CharPtr->theta - 180.0f;
             }
+#else
+            aim->targetYaw = camera->CharPtr->theta - 180.0f;
+#endif
             camera->CameraAngle = aim->targetYaw;
             camera->CameraAngleRad = camera->CameraAngle * DEG2RAD;
             camera->XZOffset = camera->XZOffsetTget;
@@ -313,6 +410,8 @@ void camera_updateAim(Camera *camera) {
             camera->AimTargetOn = FALSE;
         }
         if (zone != 0xD) {
+            s32 wallHit;
+
             // matching: the negated copy in a local fixes the register allocation of this block
             wallHit = !camera->TonyHitsClear;
             if (!aim->swing) {
@@ -324,6 +423,7 @@ void camera_updateAim(Camera *camera) {
                         aim->stickLock |= (stickX > 0) ? 1 : ((stickX < 0) ? 2 : 0);
                     }
                     camera->eye = camera->prevEye;
+#if VERSION >= VERSION_US
                     if (aim->stickLock & 1) {
                         pad = camera->PadPtr;
                         pad->stick_x = (pad->stick_x > 0) ? 0 : pad->stick_x;
@@ -331,13 +431,24 @@ void camera_updateAim(Camera *camera) {
                         pad = camera->PadPtr;
                         pad->stick_x = (pad->stick_x < 0) ? 0 : pad->stick_x;
                     }
+#else
+                    if (aim->stickLock & 1) {
+                        camera->PadPtr->stick_x = (camera->PadPtr->stick_x > 0) ? 0 : camera->PadPtr->stick_x;
+                    } else if (aim->stickLock & 2) {
+                        camera->PadPtr->stick_x = (camera->PadPtr->stick_x < 0) ? 0 : camera->PadPtr->stick_x;
+                    }
+#endif
                 }
             }
             if (IS_FACING_ZONE(zone)) {
                 aim->targetYaw = ((camera->CharPtr->langle - camera->mv->pssd_waist_tilt) + 0xC000) * BAM2DEG;
+#if VERSION >= VERSION_US
             } else if (inMap42Zone1A) {
                 aim->targetYaw = camera->CharPtr->theta;
             } else if (zone != 0xF) {
+#else
+            } else {
+#endif
                 if (camera->SpecialFlags & 2) {
                     aim->targetYaw = ((camera->CharPtr->langle - camera->mv->pssd_waist_tilt * 0.349999994f) + 49152.0f) * BAM2DEG;
                 } else {
@@ -347,7 +458,11 @@ void camera_updateAim(Camera *camera) {
                     aim->targetYaw -= camera->PadPtr->stick_x * rate * gFrameTicks;
                 }
             }
+#if VERSION >= VERSION_US
             if ((zone != 3) && (zone != 0x1A) && !inMap42Zone1A && (zone != 0xF)) {
+#else
+            if (!aim->useOverride) {
+#endif
                 aim->targetPitch += camera->PadPtr->stick_y * rate * gFrameTicks;
             }
             if (zone == 0x38) {
@@ -365,20 +480,31 @@ void camera_updateAim(Camera *camera) {
                 aim->targetPitch = (aim->targetPitch < -5.0f) ? -5.0f : ((aim->targetPitch > 15.0f) ? 15.0f : aim->targetPitch);
             } else if (zone == 0x12) {
                 aim->targetPitch = (aim->targetPitch < -40.0f) ? -40.0f : ((aim->targetPitch > 15.0f) ? 15.0f : aim->targetPitch);
+#if VERSION >= VERSION_US
             } else if ((zone == 2) || (zone == 0xA) || (zone == 0x13)) {
                 aim->targetPitch = (aim->targetPitch < -37.0f) ? -37.0f : ((aim->targetPitch > 30.0f) ? 30.0f : aim->targetPitch);
+#endif
             } else {
                 aim->targetPitch = (aim->targetPitch < -45.0f) ? -45.0f : ((aim->targetPitch > 80.0f) ? 80.0f : aim->targetPitch);
             }
+#if VERSION >= VERSION_US
             if ((gIsMultiplayer == 0) && IS_FACING_ZONE(zone)) {
+#else
+            if ((gIsMultiplayer == 0) && ((zone == 9) || (zone == 0x38) || (zone == 0x39) || (zone == 0x37) || (zone == 0x3B) ||
+                                          (zone == 0x15) || (zone == 0x26) || (zone == 0x3A))) {
+#endif
                 aim->targetPitch = (aim->targetPitch < -20.0f) ? -20.0f : aim->targetPitch;
             }
+#if VERSION >= VERSION_US
             if (camera->Snap) {
                 camera->CameraAngle = aim->targetYaw;
                 aim->pitch = aim->targetPitch;
                 camera->XZOffset = camera->XZOffsetTget;
                 camera->YOffset = camera->YOffsetTget;
             } else if (zone || inMap42Zone1A) {
+#else
+            if (zone) {
+#endif
                 math_springAngleTo(&camera->CameraAngle, aim->targetYaw, &aim->yawVel, 3.91f, 8.210000038f, camera->SpringTime);
                 math_springAngleTo(&aim->pitch, aim->targetPitch, &aim->pitchVel, 3.91f, 8.210000038f, camera->SpringTime);
                 math_springTo(&camera->XZOffset, camera->XZOffsetTget, &camera->OffsetXZVel, 3.91f, 8.210000038f, camera->SpringTime);
@@ -412,6 +538,10 @@ void camera_updateAim(Camera *camera) {
         }
         camera_leaveAim(camera);
     } else if (camera->DoingAim == 3) {
+#if VERSION == VERSION_DEBUG
+        f32 yawDelta;
+
+#endif
         yawDelta = fabsf(math_angleDiff(camera->CameraAngle, aim->savedYaw));
         camera->Tightness = camera->savedTightness[1];
         if (camera->AimTimeOuts != 0) {
@@ -422,12 +552,15 @@ void camera_updateAim(Camera *camera) {
                 return;
             }
         }
+#if VERSION >= VERSION_US
         if ((camera->AvailableModes & 0x200000) || IS_FACING_ZONE(camera->CharContext)) {
             aim->swing = 0;
         }
+#endif
         if (!aim->swing || (yawDelta < 45.0f)) {
             camera->IdealTripodMagnitude = aim->savedTargetDistance;
             camera->height = aim->savedHeight;
+#if VERSION >= VERSION_US
             if ((camera->SpecialFlags & 0x40) || (camera->waterY != 0.0f)) {
                 camera->floorY = aim->savedBaseY;
                 camera->baseY = aim->savedBaseY;
@@ -435,6 +568,10 @@ void camera_updateAim(Camera *camera) {
                 camera->floorY = camera->CharPtr->floorY;
                 camera->baseY = camera->CharPtr->floorY;
             }
+#else
+            camera->floorY = aim->savedBaseY;
+            camera->baseY = aim->savedBaseY;
+#endif
         }
         if (!aim->swing || (yawDelta < 0.05000000075f)) {
             camera->mv->AimState = 0;

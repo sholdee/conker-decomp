@@ -50,7 +50,7 @@ static const Vec3f gBone0LightOffset = { 0.0f, 31.0f, 73.0f };
  * one chosen by level (*globalSlot, flag 2) and, inside that, one chosen by its unique_id
  * (*uniqueSlot, flag 1). Returns the OR of the flags that were set.
  */
-s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s32 *idSlot) {
+u8 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s32 *idSlot) {
     u8 found = 0;
 
     switch (obj->character_type) {
@@ -412,19 +412,22 @@ s32 effect_spawnAttachments(Actor *obj) {
     s32 globalSlot;
     s32 idSlot;
     u8 flags;
-    s32 found;
+#if VERSION >= VERSION_US
     s32 slot;
-    s32 handler;
     PlayerMarker *queued;
+#endif
 
     uniqueSlot = -1;
     globalSlot = -1;
     idSlot = -1;
+#if VERSION >= VERSION_US
     slot = obj - movement_obj;
+#endif
     if (obj->attachments != NULL) {
         return 0;
     }
 
+#if VERSION >= VERSION_US
     do {
         queued = effect_findPlayerMarker(slot);
         if (queued != NULL) {
@@ -435,26 +438,23 @@ s32 effect_spawnAttachments(Actor *obj) {
     if (slot == 0 && gIsMultiplayer == 0) {
         effect_newPlayerMarker(slot, 0xFF);
     }
+#endif
 
     gAttachSpawnFuncs[23](obj);
-    // matching: the zero test must be on the s32 result, not on the u8 copy
-    found = effect_findAttachSpawnSlots(obj, &uniqueSlot, &globalSlot, &idSlot);
-    flags = found;
-    if (found == 0) {
+    flags = effect_findAttachSpawnSlots(obj, &uniqueSlot, &globalSlot, &idSlot);
+    if (flags == 0) {
         return 0;
     }
 
     if (flags & 4) {
-        handler = gAttachSpawnSlotsById[idSlot];
-        if (handler != 0) {
-            gAttachSpawnFuncs[handler](obj);
+        if (gAttachSpawnSlotsById[idSlot] != 0) {
+            gAttachSpawnFuncs[gAttachSpawnSlotsById[idSlot]](obj);
         }
     }
 
     if (flags & 2) {
-        handler = gAttachSpawnSlotsByLevel[globalSlot];
-        if (handler != 0) {
-            gAttachSpawnFuncs[handler](obj);
+        if (gAttachSpawnSlotsByLevel[globalSlot] != 0) {
+            gAttachSpawnFuncs[gAttachSpawnSlotsByLevel[globalSlot]](obj);
         }
     }
 
@@ -592,11 +592,13 @@ void effect_attachRedBoneGlowsAndLight(Actor *obj) {
     attach.p1.x = 0.0f;
     attach.p1.y = 0.0f;
     attach.bone = 0x2B;
-    emitter.visibility[0] = 0;
 #if VERSION >= VERSION_US
+    emitter.visibility[0] = 0;
     emitter.visibility[1] = 0;
     emitter.visibility[2] = 0;
     emitter.visibility[3] = 0;
+#else
+    emitter.visibility = 0;
 #endif
     attach.handler = 1;
 
@@ -639,11 +641,13 @@ void effect_attachRedBoneGlowsAndLight(Actor *obj) {
     attach.targetId = obj->unique_id;
     attach.target = obj;
     attach.bone = 5;
-    emitter.visibility[0] = 0;
 #if VERSION >= VERSION_US
+    emitter.visibility[0] = 0;
     emitter.visibility[1] = 0;
     emitter.visibility[2] = 0;
     emitter.visibility[3] = 0;
+#else
+    emitter.visibility = 0;
 #endif
     attach.handler = 0;
     attach.p0.y = 10.0f;
@@ -923,11 +927,13 @@ void effect_attachBone6GlowAndBone5Trail(Actor *obj) {
     attach.p1.y = 27.0f;
     attach.target = obj;
     attach.bone = 6;
-    emitter.visibility[0] = 0;
 #if VERSION >= VERSION_US
+    emitter.visibility[0] = 0;
     emitter.visibility[1] = 0;
     emitter.visibility[2] = 0;
     emitter.visibility[3] = 0;
+#else
+    emitter.visibility = 0;
 #endif
     attach.handler = -1;
 
@@ -979,11 +985,13 @@ void effect_attachNarrowBone6GlowAndBone5Trail(Actor *obj) {
     attach.p1.y = 27.0f;
     attach.target = obj;
     attach.bone = 6;
-    emitter.visibility[0] = 0;
 #if VERSION >= VERSION_US
+    emitter.visibility[0] = 0;
     emitter.visibility[1] = 0;
     emitter.visibility[2] = 0;
     emitter.visibility[3] = 0;
+#else
+    emitter.visibility = 0;
 #endif
     attach.handler = -1;
 
@@ -1035,11 +1043,13 @@ void effect_attachBone12GlowAndLight(Actor *obj) {
     attach.p1.y = 0.0f;
     attach.target = obj;
     attach.bone = 0xC;
-    emitter.visibility[0] = 0;
 #if VERSION >= VERSION_US
+    emitter.visibility[0] = 0;
     emitter.visibility[1] = 0;
     emitter.visibility[2] = 0;
     emitter.visibility[3] = 0;
+#else
+    emitter.visibility = 0;
 #endif
     attach.handler = 2;
 
@@ -1481,11 +1491,13 @@ void effect_attachBone1RedLightAndGlow(Actor *obj) {
         attach.p0 = gBone1GlowP0;
         attach.p1 = gBone1GlowP1;
         attach.bone = 1;
-        emitter.visibility[0] = 0;
 #if VERSION >= VERSION_US
+        emitter.visibility[0] = 0;
         emitter.visibility[1] = 0;
         emitter.visibility[2] = 0;
         emitter.visibility[3] = 0;
+#else
+        emitter.visibility = 0;
 #endif
         emitter.scale = 1.0f;
         attach.handler = 3;
