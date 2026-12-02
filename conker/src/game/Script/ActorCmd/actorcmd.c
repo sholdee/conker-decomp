@@ -451,9 +451,11 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
     case ACTOR_CMD_HIT_FROM:
         actor_hitScripted(obj, cmd->a[0].w, cmd->a[1].w, cmd->a[2].w);
         break;
+#if VERSION >= VERSION_US
     case ACTOR_CMD_RUN_ATTACK_AT:
         actor_runAttackAt(cmd->a[1].w, cmd->a[2].w, cmd->a[3].w, cmd->a[0].w, cmd->a[4].w, cmd->a[5].w, 0, 0);
         break;
+#endif
     case ACTOR_CMD_SET_WAYPOINT:
         obj->waypoint = cmd->a[0].w;
         break;
@@ -747,6 +749,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
             obj->unk101 &= ~1;
         }
         break;
+#if VERSION >= VERSION_US
     case ACTOR_CMD_6B:
         if (cmd->a[0].w == 1) {
             obj->unk101 |= cmd->a[1].w;
@@ -754,6 +757,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
             obj->unk101 &= ~cmd->a[1].w;
         }
         break;
+#endif
     case ACTOR_CMD_SET_EYE_CODE: {
         s32 idx;
         s32 val;
@@ -930,9 +934,11 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
     case ACTOR_CMD_KILL_CAUSE_15:
         actor_kill(obj, 0xF);
         break;
+#if VERSION >= VERSION_US
     case ACTOR_CMD_KILL_CAUSE_9:
         actor_kill(obj, 9);
         break;
+#endif
     case ACTOR_CMD_SET_ALERT_COOLDOWN:
         obj->alertCooldown = cmd->a[0].w;
         break;
@@ -946,6 +952,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
     case ACTOR_CMD_SET_WEAPON_STATUS:
         obj->mv->weapon_status = cmd->a[0].w;
         break;
+#if VERSION >= VERSION_US
     case ACTOR_CMD_START_VIEW_FADE:
         if (OBJ_INDEX(obj) <= gScreenLayout) {
             screen_startViewFade(cmd->a[0].w, cmd->a[1].w, cmd->a[2].w, cmd->a[3].w, cmd->a[4].w, OBJ_INDEX(obj));
@@ -962,6 +969,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
     case ACTOR_CMD_SET_FLOOR_Y:
         obj->floorY = cmd->a[0].w;
         break;
+#endif
     default:
         return 0;
     }
@@ -1602,6 +1610,7 @@ s32 script_actorQuery(s32 objId, s32 opcode, ScriptCmd *cmd) {
         return obj->type;
     case ACTOR_QUERY_TEAM_RANK:
         return gPlayerRanks[obj->team];
+#if VERSION >= VERSION_US
     case ACTOR_QUERY_IS_CULLED_FOR_ALL:
         return (obj->cullMask & 0xF) == 0xF;
     case ACTOR_QUERY_F2:
@@ -1614,6 +1623,7 @@ s32 script_actorQuery(s32 objId, s32 opcode, ScriptCmd *cmd) {
             return 1;
         }
         return 0;
+#endif
     default:
         return 0;
     }
