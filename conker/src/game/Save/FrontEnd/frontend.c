@@ -3014,6 +3014,9 @@ void save_drawOptionMenu(s32 optionMask, s32 carousel, s32 showArrows, u8 alpha,
     for (i = 0, j = 1, k = 0; i < SETTING_COUNT; i = j++, k++) { // matching: k (== i) is IDO's separate index var
         kind = gOptionDescriptors[descOff + 1];
         if ((1 << i) & optionMask) {
+#if VERSION == VERSION_DEBUG
+            if (gMenuState->input) {} // matching: empty if on a dead read of the input (a true fake): it steers uopt so that the fade value stays in a register as in the debug ROM
+#endif
             value = gSettings[k];
             if (i == D_8008FE34) {
                 selRow = row;
@@ -3139,11 +3142,21 @@ void save_drawOptionMenu(s32 optionMask, s32 carousel, s32 showArrows, u8 alpha,
                 gSettings[descOff]++;
                 gModeSettingsChanged = 1;
                 i = 1;
+#if VERSION >= VERSION_US
             } else if (gMenuState->input & 2) {
+#else
+            }
+            if (gMenuState->input & 2) {
+#endif
                 gSettings[descOff]--;
                 gModeSettingsChanged = 1;
                 i = 1;
+#if VERSION >= VERSION_US
             } else if (gMenuState->input & 8) {
+#else
+            }
+            if (gMenuState->input & 8) {
+#endif
                 D_8008FE3C = 0.07500000298f;
             } else if (gMenuState->input & 4) {
                 descOff--;
@@ -3162,11 +3175,21 @@ void save_drawOptionMenu(s32 optionMask, s32 carousel, s32 showArrows, u8 alpha,
                 gSettings[descOff]--;
                 gModeSettingsChanged = 1;
                 i = 1;
+#if VERSION >= VERSION_US
             } else if (gMenuState->input & 8) {
+#else
+            }
+            if (gMenuState->input & 8) {
+#endif
                 gSettings[descOff]++;
                 gModeSettingsChanged = 1;
                 i = 1;
+#if VERSION >= VERSION_US
             } else if (gMenuState->input & 2) {
+#else
+            }
+            if (gMenuState->input & 2) {
+#endif
                 D_8008FE3C = 1.0f;
             } else if (gMenuState->input & 1) {
                 descOff--;
