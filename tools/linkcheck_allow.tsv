@@ -159,10 +159,11 @@ build/debug/asm/debug/data/game/Audio/Mp3Decoder/mp3decoder.rodata.s.o	.rodata	0
 build/debug/asm/debug/data/game/Beam/BoltChain/boltchain.data.s.o	.data	0x14	0x80008000	render flag constant
 build/debug/asm/debug/data/game/Collision/PartSets/partsets.rodata.s.o	.rodata	0xF0	0x15090001	byte table or packed constant
 build/debug/asm/debug/data/game/Collision/PartSets/partsets.rodata.s.o	.rodata	0xB78	0x15050202	byte table or packed constant
+build/debug/src/game/Aim/AimUpdate/aimupdate.c.o	.data	0x88	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+build/debug/src/game/Player/SpawnPoint/spawnpoint.c.o	.rodata	0x38	0x15050202	byte table or packed constant
 build/debug/src/game/Effects/BloodSpray/bloodspray.c.o	.rodata	0x1C0	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
 build/debug/asm/debug/data/game/Effects/CharacterFlameThrower/characterflamethrower.data.s.o	.data	0x30	0x15161700	byte table or packed constant
 build/debug/asm/debug/data/game/Effects/EffectObj/effectobj.data.s.o	.data	0x14	0x80008000	render flag constant
-build/debug/asm/debug/data/game/Effects/HoltenRope/holtenrope.data.s.o	.data	0x3C	0x80008000	render flag constant
 build/debug/asm/debug/data/game/Effects/ModelEffect/modeleffect.data.s.o	.data	0x14	0x80008000	render flag constant
 build/debug/asm/debug/data/game/Event/TimedEvent/timedevent.rodata.s.o	.rodata	0x8	0x10003004	byte table or packed constant
 build/debug/asm/debug/data/game/Event/TimedEvent/timedevent.rodata.s.o	.rodata	0x58	0x1000150B	byte table or packed constant
@@ -205,3 +206,7 @@ build/debug/src/debugger/Debugger/CrashScreen/crashscreen.c.o	.text	0xE40	0x8000
 build/debug/src/debugger/Debugger/CrashScreen/crashscreen.c.o	.text	0xEB8	0x16010001	the debugger stack dump: bound of the range 0x16000000-0x16010000 it accepts, not a pointer
 build/debug/src/game/Sprite/ScreenSprite/screensprite.c.o	.data	0x1C	0x80008000	render flag constant
 build/debug/src/game/Sprite/TexQuad/texquad.c.o	.data	0xC	0x80008000	render flag constant
+build/debug/src/game/Anim/IdleAnim/idleanim.c.o	.rodata	0x25C	0x15131315	byte table or packed constant
+build/debug/src/game/Anim/IdleAnim/idleanim.c.o	.rodata	0x30C	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+build/debug/src/game/Effects/EffectObj/effectobj.c.o	.data	0x14	0x80008000	render flag constant
+build/debug/src/game/Effects/HoltenRope/holtenrope.c.o	.data	0x3C	0x80008000	render flag constant
