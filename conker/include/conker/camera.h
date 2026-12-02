@@ -432,7 +432,7 @@ void camera_swingIfTooClose(Camera *camera);
 void camera_blendYaw(Camera *camera);
 void func_1512C200(Camera *camera);
 void camera_keepOutsideCircle(Camera *camera);
-s32 func_1512C47C(s32 arg0);
+s32 func_1512C47C(Camera *camera);
 extern f32 gCameraAvoidTargetDist;
 
 /* game/Camera/ViewMatrix/viewmatrix.c */
