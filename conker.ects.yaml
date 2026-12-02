@@ -35,11 +35,13 @@ segments:
   - [0x17f48, bin]
   - [0x193e8, bin]
   - [0x1a888, bin] # ucode data?
+  # the game segment (code, then data; not compressed in ECTS): the init data's segment table (ROM 0xB7B0)
+  # holds its ROM range, 0x21A30 to 0x23DA50
   - name:  game.ects
     type:  bin
-    start: 0x26040
+    start: 0x21A30
     files:
-    - [0x26040, bin]
+    - [0x21A30, bin]
   - name:  debugger.ects
     type:  bin
     start: 0x23da50

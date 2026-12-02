@@ -714,22 +714,28 @@ void prop_sway(WorldObject *obj) {
 void prop_replaceNextWhenTriggered(WorldObject *obj) {
     s32 mode;
     WorldObject *next;
+#if VERSION >= VERSION_US
     WorldObject *third;
+#endif
 
     next = &obj[1];
     mode = obj->task_flag & TASK_FLAG_STATE;
+#if VERSION >= VERSION_US
     if (level == LEVEL_W2_OUTSIDE_MOLEHOLE) {
         third = &obj[2];
     } else {
         third = NULL;
     }
+#endif
     if (mode == TASK_FLAG_GOING_OFF) {
         mode = TASK_FLAG_OFF;
         obj->alpha = 0;
         next->inactive = 0;
+#if VERSION >= VERSION_US
         if (third != NULL) {
             third->inactive = 0;
         }
+#endif
         if (obj->moveData.word != 0xFF) {
             env_fadeLevelVtxColours(0, obj->moveData.word);
         }
@@ -738,15 +744,19 @@ void prop_replaceNextWhenTriggered(WorldObject *obj) {
         if (mode == TASK_FLAG_ON) {
             obj->alpha = 0xFF;
             next->inactive = 1;
+#if VERSION >= VERSION_US
             if (third != NULL) {
                 third->inactive = 1;
             }
+#endif
         } else {
             obj->alpha = 0;
             next->inactive = 0;
+#if VERSION >= VERSION_US
             if (third != NULL) {
                 third->inactive = 0;
             }
+#endif
         }
     }
     if (mode == TASK_FLAG_GOING_ON) {
@@ -795,9 +805,11 @@ void prop_replaceNextWhenTriggered(WorldObject *obj) {
             }
             obj->alpha = 0xFF;
             next->inactive = 1;
+#if VERSION >= VERSION_US
             if (third != NULL) {
                 third->inactive = 1;
             }
+#endif
             WORK(obj)->replaceNext.fade += gFrameTicks * 30;
             if (WORK(obj)->replaceNext.fade >= 0xFF) {
                 WORK(obj)->replaceNext.fade = 0xFF;
@@ -1353,19 +1365,19 @@ void prop_playImpactSound(WorldObject *obj, Actor *character) {
  * touches it, plays the impact sound, notifies text_spawnVolcanoRaceTouchDrift and shrinks it away.
  */
 void prop_pulseUntilTouched(WorldObject *obj) {
+    struct TouchPulseState *pulse;
     f32 dist;
-    s32 hp; // matching: the stored copy of unk1FE4 steers register allocation
     f32 radius;
     f32 scale;
     s16 height;
     s16 unused1;
     s16 unused2;
-    struct TouchPulseState *pulse;
+#if VERSION >= VERSION_US
     s32 skip;
     s32 anim;
+#endif
     s32 i;
     Actor *character;
-    u8 *data; // matching: one pointer for both lookups; a second local grows the frame
     f32 y;
 
     if (WORK(obj)->touchPulse.pulse == NULL) {
@@ -1379,21 +1391,28 @@ void prop_pulseUntilTouched(WorldObject *obj) {
     } else {
         pulse = WORK(obj)->touchPulse.pulse;
     }
+#if VERSION >= VERSION_US
     skip = FALSE;
     anim = -1;
+#endif
     switch (obj->modelId) {
     case 0x59:
     case 0x5A:
         break;
+#if VERSION >= VERSION_US
     case 0x54:
         anim = 0x17;
         if (level == LEVEL_WMP_MAIN_WAR) {
+            u8 *data;
+            s32 hp; // matching: the stored copy of unk1FE4 steers register allocation
+
             data = script_getTaskBss(0xBA);
             if (data != NULL && (hp = ((struct Owner1511DF6C *)data)->unk1FE4) <= 0) {
                 skip = TRUE;
             }
         }
         /* fallthrough */
+#endif
     default:
         obj->u += gFrameTicks * 1.519999981f;
         dist = cosf(pulse->phaseX * 9.587380191e-05f);
@@ -1404,7 +1423,11 @@ void prop_pulseUntilTouched(WorldObject *obj) {
         pulse->phaseZ += gFrameTicks * 419.0f;
         break;
     }
+#if VERSION >= VERSION_US
     if (pulse->state < 3 && !skip) {
+#else
+    if (pulse->state < 3) {
+#endif
         for (i = 0; i < gPlayerCount; i++) {
             character = &movement_obj[i];
             if (character->type == ACTOR_TYPE_NONE || character->energy <= 0 || character->playernumber == 0xFF) {
@@ -1416,21 +1439,26 @@ void prop_pulseUntilTouched(WorldObject *obj) {
             if ((WORK(obj)->touchPulse.filter == 1 && character->team != 0) || (WORK(obj)->touchPulse.filter == 2 && character->team == 0) || (WORK(obj)->touchPulse.filter == 3 && (character->team & 1))) {
                 continue;
             }
+#if VERSION >= VERSION_US
             if (anim != -1 && attach_find(character, anim, 0) != NULL) {
                 continue;
             }
+#endif
             dist = (obj->x - character->xpos) * (obj->x - character->xpos) + (obj->z - character->zpos) * (obj->z - character->zpos);
-            data = (u8 *)character->mv;
             radius = 100.0f;
-            scale = (((ActorCtl *)data)->touchRadiusScale & 0xFF) * 0.015625f;
-            if (((ActorCtl *)data)->bot != 0) {
+            scale = (character->mv->touchRadiusScale & 0xFF) * 0.015625f;
+            if (character->mv->bot != 0) {
                 scale *= 1.399999976f;
             }
             radius *= scale;
             if (dist < radius * radius) {
                 actor_computeSize(character, &height, &unused1, &unused2);
                 y = obj->y;
+#if VERSION >= VERSION_US
                 if (y < character->ceilingY && character->ypos < y + radius && y - radius < character->ypos + height) {
+#else
+                if (character->ypos < y + radius && y - radius < character->ypos + height) {
+#endif
                     WORK(obj)->touchPulse.lastCharacter = character->unique_id;
                     pulse->state = 3;
                     prop_playImpactSound(obj, character);
