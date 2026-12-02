@@ -97,7 +97,6 @@ game/Audio/Mp3Player/mp3player:.data
 game/Beam/BoltChain/boltchain:.data
 game/Beam/CastBeam/castbeam:.data
 game/Camera/AimCamera/aimcamera:.data
-game/Camera/CameraCommands/cameracommands:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
 game/Camera/CameraViews/cameraviews:.data
 game/Camera/ViewMatrix/viewmatrix:.data
@@ -143,7 +142,6 @@ game/Particle/ModelParticle/modelparticle:.data
 game/Particle/QuadParticle/quadparticle:.data
 game/Particle/SpriteParticle/spriteparticle:.data
 game/Particle/TwoSidedEmitter/twosidedemitter:.data
-game/Player/FlyControl/flycontrol:.data
 game/Rope/SwingRope/swingrope:.data
 game/Save/FrontEnd/frontend:.data
 game/Save/SaveData/savedata:.data
