@@ -424,7 +424,7 @@ same object.)
 | Assets and padding (not counted) | 17,968 | 17,924 |
 | Data that no object owns (the six pieces of section "EU") | 1,168 | 1,168 |
 | Debug-only data that no object owns (the three pieces below) | - | 48 |
-| Unnamed data slices that no object has yet (below) | 0 | 13,348 |
+| Unnamed data slices that no object has yet (below) | 0 | 13,328 |
 | Shift test (`--levels`: attract mode and levels 4 and 28; init and game code moved, in debug the debugger code too) | PASS | PASS |
 
 `tools/progress.py` on master does not set the debug assets and padding aside yet. It counts them as asm, so its
@@ -503,7 +503,6 @@ code reaches each one; each becomes a slice of that object:
 | `.rodata` 0x21F1F0 | 0x10 | flaglights | bonebeamparticle | raybeam: `particle_stopObjEffect` copies it as a local's initial value |
 | `.rodata` 0x227140 | 0x1820 | hudoverlay | random | texturetables: its C does not build debug's asset ids yet |
 | `.rodata` 0x234D50 | 0x30 | debug_1508DC90 | playeroverlay | scheduler: `sched_threadMain` (`"CPU LOCKUP"` and its jump table) |
-| `.rodata` 0x2396CC | 0x14 | clock | soundpan | debug_151074B0: `func_debug_151074E8` reads its floats |
 | `.rodata` 0x23AA70 | 0x3B0 | modelparticle | blood | particlemodelids: debug's model ids differ |
 | `.bss` 0x8000D2B0 | 0x60 | leodiskinit | bootmain | bootmain (with the split of the debug entry stub) |
 | `.bss` 0x80097E50 | 0x670 | spawntable | codetree_debug | schedinit's thread half (its queue half is at 0x800AD128) |
