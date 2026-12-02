@@ -1582,7 +1582,7 @@ segments:
       - [0x241DF0, .rodata, game/Effects/Sight/SightBeam/sightbeam]
       - [0x241E40, .rodata, game/Effects/Sight/effects_sight]
       - [0x2420A0, .rodata, game/Effects/Trail/LevelStream/levelstream]
-      - [0x242268, .rodata, game/Effects/Trail/TrackerTrail/trackertrail]
+      - [0x242260, .rodata, game/Effects/Trail/TrackerTrail/trackertrail]  # starts with 21.85f: levelstream's debug .rodata is 0x1C0
       - [0x242270, .rodata, game/Effects/ActorSoundBurst/actorsoundburst]
       - [0x242300, .rodata, game/Effects/BoneFollower/bonefollower]
       - [0x242330, .rodata, game/Particle/HitImpact/hitimpact]
