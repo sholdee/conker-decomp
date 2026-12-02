@@ -226,8 +226,6 @@ game/Particle/SpriteParticle/spriteparticle:.data
 game/Particle/TwoSidedEmitter/twosidedemitter:.data
 game/Player/FlyControl/flycontrol:.data
 game/Prop/PropUpdates/propupdates:.data
-game/Prop/Scenery/scenery:.data
-game/Prop/WaveChain/wavechain:.data
 game/Rope/SwingRope/swingrope:.data
 game/Save/FrontEnd/frontend:.data
 game/Save/SaveData/savedata:.data
