@@ -474,13 +474,12 @@ Section "EU" describes the six data pieces that no object owns. The debug positi
 (0x400), `.rodata` 0x21EBE0 (`"%d\n"`, 0x10), `.rodata` 0x21F190 (0x10), and `.bss` 0x800B4680 (0x10),
 0x800B46B0 (0x30) and 0x800C13C0 (0x20).
 
-These 15 unnamed slices of `conker.debug.yaml` have no US twin and no line in the list. Each one needs an owner
+These 14 unnamed slices of `conker.debug.yaml` have no US twin and no line in the list. Each one needs an owner
 object, or the same evidence as the six pieces above:
 
 | Slice | Size | Before | After |
 |---|---:|---|---|
 | `.data` 0xBFB0 | 0x84 | allocator | exceptasm |
-| `.data` 0x21AB30 | 0x10 | taskmenu | dlcheck |
 | `.rodata` 0x21F1F0 | 0x10 | flaglights | bonebeamparticle |
 | `.rodata` 0x21F2C0 | 0xBD0 | segmentemitter | mixselector (the audiomgr code reads it) |
 | `.rodata` 0x228AB0 | 0xA0 | n_env | n_drvrNew |
