@@ -126,7 +126,6 @@ init/Sched/Scheduler/scheduler:sched_threadMain
 debugger/Debugger/CrashScreen/crashscreen:.data
 debugger/Debugger/DebuggerCont/debuggercont:.data
 game/Actor/ActorActions/actoractions:.data
-game/Actor/ActorMotion/actormotion:.data
 game/Actor/Movement/movement:.data
 game/Actor/ObjectSize/objectsize:.data
 game/Anim/BoneMatrices/bonematrices:.data
