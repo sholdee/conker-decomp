@@ -148,25 +148,19 @@ void game_loadLevel(void) {
     gFrameDeltaHistoryCount = 0;
     gFrameRateDivider = 0;
     game_clearLevelPointers();
-#if VERSION >= VERSION_US
     if (gClearToWhite != 0) {
         boot_clearFramebuffers(0xFF, 0xFF, 0xFF);
         gClearToWhite = 0;
     } else {
         boot_clearFramebuffers(0, 0, 0);
     }
+#if VERSION >= VERSION_US
     if ((gIsMultiplayer == 0) && !(gTaskDoneBits[0x18] & 1)) {
         gHudBlockTarget = gHudBlockCount = 3;
         player_setStat(0, 5, 3);
     }
     collision_setFloorReach(level);
 #else
-    if (gClearToWhite != 0) {
-        boot_clearFramebuffers(0xFF, 0xFF, 0xFF);
-        gClearToWhite = 0;
-    } else {
-        boot_clearFramebuffers(0, 0, 0);
-    }
     collision_loadMapSettings(level);
 #endif
     cont_stopAllRumble();
