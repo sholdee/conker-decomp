@@ -377,7 +377,8 @@ void *particle_newModelParticleWithFloor(ParticleSpawn *spawn, s32 maxLights, s3
 
         node = gParticleModelsHead;
         tries = 100;
-        if (!spawn) { // matching: an empty if (spawn is never NULL here) makes IDO load &gParticleModelsHead early, in v1
+        if (!spawn) { // matching: an empty if (spawn is never NULL here); debug needs it to load &gParticleModelsHead early,
+                      // in v1 (US matches with or without it)
         }
         while (node->model != spawn->model) {
             tries--;
