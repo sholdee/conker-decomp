@@ -191,13 +191,19 @@ s32 sprite_project(f32 x, f32 y, f32 z, f32 *outX, f32 *outY, f32 *outZ, f32 *ou
     f32 invW;
     f32 screenX;
     f32 screenY;
+#if VERSION >= VERSION_US
     RenderView *view;
+#else
+    f32 halfWidth;
+    f32 halfHeight;
+#endif
 
     math_transformPointW(gSpriteViewMtx[gCurrentView], x, y, z, outX, outY, outZ, outW);
     w = *outW;
     if ((maxW <= w) || (w <= gDefaultNear)) {
         return FALSE;
     }
+#if VERSION >= VERSION_US
     invW = 1.0f / w;
     view = &VIEWS[gCurrentView];
     screenX = *outX;
@@ -206,6 +212,20 @@ s32 sprite_project(f32 x, f32 y, f32 z, f32 *outX, f32 *outY, f32 *outZ, f32 *ou
     screenY = (view->halfHeight + 5.0f) * screenY * invW;
     screenX += view->centerX;
     screenY = view->centerY - screenY;
+#else
+    /* debug: no 5.0f; offset by halfWidth/halfHeight and the view's left/top, not centerX/centerY */
+    halfWidth = VIEWS[gCurrentView].halfWidth;
+    halfHeight = VIEWS[gCurrentView].halfHeight;
+    invW = 1.0f / w;
+    screenX = *outX;
+    screenY = *outY;
+    screenX = screenX * halfWidth * invW;
+    screenY = screenY * halfHeight * invW;
+    screenX += halfWidth;
+    screenX += VIEWS[gCurrentView].left;
+    screenY = halfHeight - screenY;
+    screenY += VIEWS[gCurrentView].top;
+#endif
     *outX = screenX;
     *outY = screenY;
     return TRUE;
