@@ -102,7 +102,6 @@ game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_project
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateMember
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
-game/Text/FontDraw/fontdraw:text_drawString
 game/View/Projection/projection:view_buildWorldDisplayList
 game/Zone/ZoneState/zonestate:zone_updateActor
 init/Audio/Tune/tune:music_updateChannel
@@ -202,7 +201,6 @@ game/Sprite/LevelSprites/levelsprites:.data
 game/Sprite/SpriteDraw/spritedraw:.data
 game/Sprite/SpriteRoutines/spriteroutines:.data
 game/Swarm/SwarmCentre/swarmcentre:.data
-game/Text/FontDraw/fontdraw:.data
 game/Text/TextQueue/textqueue:.data
 game/Texture/TextureLoad/textureload:.data
 game/View/Projection/projection:.data
