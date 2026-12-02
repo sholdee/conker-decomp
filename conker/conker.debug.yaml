@@ -1010,6 +1010,7 @@ segments:
       - {start: 0x21D920, type: .data, name: game/Mp/Race/race, linker_section_order: .rodata}
       - {start: 0x21D930, type: .data, name: game/Mp/MpGame/mpgame, linker_section_order: .rodata}
       - {start: 0x21D9D0, type: .data, name: game/Math/RotateAroundY/rotatearoundy, linker_section_order: .rodata}
+      - {start: 0x21DA40, type: .data, name: init/Sched/Scheduler/scheduler, linker_section_order: .rodata}
       - {start: 0x21DA60, type: .data, name: game/Hud/PlayerOverlay/playeroverlay, linker_section_order: .rodata}
       - {start: 0x21DAA0, type: .data, name: game/Sprite/SpriteDraw/spritedraw, linker_section_order: .rodata}
       - {start: 0x21DAE0, type: .data, name: game/Script/TaskSet/taskset, linker_section_order: .rodata}  # also holds: game/Script/CmdTables/cmdtables
@@ -1259,6 +1260,7 @@ segments:
       - [0x234A80, .rodata, game/Path/PathGraph/pathgraph]
       - [0x234AA0, .rodata, game/Mp/Race/race]
       - [0x234AE0, .rodata, game/Mp/MpGame/mpgame]
+      - [0x234D30, .rodata, debug_1508DC90]
       - [0x234D40, .rodata, game/Math/RotateAroundY/rotatearoundy]
       - [0x234D50, rodata]  # 0x30 bytes that no US object has
       - [0x234D80, .rodata, game/Hud/PlayerOverlay/playeroverlay]
@@ -1653,6 +1655,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800AC440, name: game/Path/PathGraph/pathgraph}
       - {start: 0x248510, type: .bss, vram: 0x800AC480, name: game/Mp/Race/race}
       - {start: 0x248510, type: .bss, vram: 0x800AC4A0, name: game/Mp/MpGame/mpgame}
+      - {start: 0x248510, type: .bss, vram: 0x800AC4B0, name: debug_1508DC90}
       - {start: 0x248510, type: .bss, vram: 0x800AC4C0, name: game/Math/RotateAroundY/rotatearoundy}
       - {start: 0x248510, type: .bss, vram: 0x800AC4E0, name: init/Sched/Scheduler/scheduler}
       - {start: 0x248510, type: .bss, vram: 0x800AD128, name: init/Sched/SchedInit/schedinit}
