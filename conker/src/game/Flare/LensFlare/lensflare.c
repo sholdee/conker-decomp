@@ -156,8 +156,10 @@ Gfx *flare_drawAll(Gfx *gfx, s32 arg1) {
             if (!hidden) {
                 gfx = flare_draw(gfx, flare, sizeRows.byType[flare->type], counts.byType[flare->type],
                                     falloffs.byType[flare->type], strength, flash);
+#if VERSION >= VERSION_US
             } else if (flash != NULL) {
                 *flash = 0;
+#endif
             }
         }
     }

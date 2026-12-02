@@ -49,7 +49,6 @@ game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
 game/Effects/Trail/TrackerTrail/trackertrail:trail_sampleTrackerTrail
 game/Event/TimedEvent/timedevent:event_fireTankGun
 game/Event/TimedEvent/timedevent:event_resolveSoundCommand
-game/Flare/LensFlare/lensflare:flare_drawAll
 game/Hud/HudOverlay/hudoverlay:hud_drawTeamScores
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Lighting/PointLight/pointlight:light_pickLights
