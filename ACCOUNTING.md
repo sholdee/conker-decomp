@@ -363,11 +363,13 @@ gap is not ruled out.
 | `.rodata` 0x22CFF0, `"%d\n"` | 0x10 | timercmd `gTimerUnitWraps[6]` | bonemtxstate `.data` | `[unit]`, not bounded in the code; indices 10 to 15 would reach the gap. The task scripts of all four ROMs use units 1 to 4 |
 | `.rodata` 0x22D630, zeros | 0x10 | delayedburst `gLineEmitterStarted` (u8) | launcher `gLauncherBone` (u8) | byte loads and stores |
 | `.bss` 0x800D9A30 | 0x10 | emissionsource `gEmissionSourceZones[2]` | boneburst `gHauntedHouseHiddenZone` | `[0]`, `[1]`, `[random & 1]` |
-| `.bss` 0x800D9A60 | 0x40 (debug 0x30) | castbeam `gLastBeamDir` (Vec3f) | areaspray `gSprayAreas[3]` | fields; `[0]` to `[2]` |
+| `.bss` 0x800D9A60 | 0x40 | castbeam `gLastBeamDir` (Vec3f) | areaspray `gSprayAreas[3]` | fields; `[0]` to `[2]` |
 | `.bss` 0x800E09E0 | 0x20 | bonefollower `gAnchorSets[20]` | rumble `gRumbleSuppressed` (debug: steam) | `[anchorSet]`; every template (US, EU, debug) and ownerspark use sets 0 to 19 |
 
-The debug build has the same gaps between the same neighbours, with two differences. The castbeam gap is
-0x30 bytes. Debug's rumble has no `.bss`, so the gap after bonefollower ends at steam.
+The debug build has the same gaps with the same sizes, with two differences in the neighbours. Debug's
+boneburst has no `.bss` (`gHauntedHouseHiddenZone` has only US users), so the gap after emissionsource is
+followed by castbeam itself. This is chosen, not proven: no code reads those 0x10 bytes, so they could also be an
+unused boneburst `.bss`. Debug's rumble has no `.bss`, so the gap after bonefollower ends at steam.
 
 `conker/unmatched.eu.txt` is empty: follower, seqevents and scheduler were the last objects, and their data is
 in source with them. EU's data is 256 bytes longer than the US data, and all of it is in source.
@@ -419,8 +421,8 @@ same object.)
 | Data in source | 518,136 | 140,776 |
 | Data of the 135 `OBJECT:.data` lines and the 2 listed objects with data | - | 388,048 |
 | Assets and padding (not counted) | 17,968 | 17,924 |
-| Data that no object owns (the six pieces of section "EU") | 1,168 | 1,152 |
-| Unnamed data slices that no object has yet (below) | 0 | 4,176 |
+| Data that no object owns (the six pieces of section "EU") | 1,168 | 1,168 |
+| Unnamed data slices that no object has yet (below) | 0 | 3,600 |
 | Shift test (`--levels`: attract mode and levels 4 and 28; init and game code moved, in debug the debugger code too) | PASS | PASS |
 
 `tools/progress.py` on master does not set the debug assets and padding aside yet. It counts them as asm, so its
@@ -472,9 +474,9 @@ Which rule applies to these lists decides whether they go into C or stay extract
 
 Section "EU" describes the six data pieces that no object owns. The debug positions are `.bss` 0x80015370
 (0x400), `.rodata` 0x21EBE0 (`"%d\n"`, 0x10), `.rodata` 0x21F190 (0x10), and `.bss` 0x800B4680 (0x10),
-0x800B46B0 (0x30) and 0x800C13C0 (0x20).
+0x800B46A0 (0x40) and 0x800C13C0 (0x20).
 
-These 14 unnamed slices of `conker.debug.yaml` have no US twin and no line in the list. Each one needs an owner
+These unnamed slices of `conker.debug.yaml` have no US twin and no line in the list. Each one needs an owner
 object, or the same evidence as the six pieces above:
 
 | Slice | Size | Before | After |
@@ -487,10 +489,7 @@ object, or the same evidence as the six pieces above:
 | `.rodata` 0x236750 | 0x10 | quadinview | mtxrotaterpy |
 | `.rodata` 0x242E60 | 0x10 | libm_vals | n_sndplayer |
 | `.bss` 0x8000D2B0 | 0x60 | leodiskinit | bootmain |
-| `.bss` 0x800989F8 | 0xB8 | levelchange | motorinit |
-| `.bss` 0x80098B00 | 0x140 | pagesetup | gfxtask |
-| `.bss` 0x800ADB68 | 0x48 | spritedraw | cameracmd |
-| `.bss` 0x800C1650 | 0x10 | hudoverlay | continit |
+| `.bss` 0x80098AF0 | 0x10 | motorinit | levelchange (`gScreenScaleX`/`Y`, screeninit's `.bss` in US, and the screen mode bytes; debug_1501C2D0, debug's screen setup, sets them) |
 | `.bss` 0x800C16F0 | 0x10 | pfsisplug | mp3player |
 | `.bss` 0x800C1750 | 0xB0 | outputmode | mp3decoder |
 
@@ -515,7 +514,7 @@ US and EU pass this check today. The order:
 1. The closeout agents take every line off the list. Each function becomes natural C, C with an accepted
    device, or hand-written asm with a proof. Each `.data` line becomes C data, and any game text in it stays
    extracted.
-2. The owner of the yaml gives each of the 14 slices above its object, or the evidence that no object owns it.
+2. The owner of the yaml gives each of the slices above its object, or the evidence that no object owns it.
 3. Pull request #240 merges after an independent review. The gate runs the base branch's checker, so the rule
    applies from the first gate run after the merge.
 4. Then this section gets its final figures, and the shift test runs again.
