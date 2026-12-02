@@ -311,7 +311,7 @@ segments:
       - [0x232F0, c, game/Player/SpawnLoad/spawnload]
       - [0x234D0, c, game/Level/SpawnTable/spawntable]
       - [0x23F40, c, game/Player/StatsInit/statsinit]
-      - [0x240F0, asm, debug_15016E40]  # only DEBUG has this code
+      - [0x240F0, c, debug_15016E40]  # only DEBUG has this code
       - [0x24330, c, game/Player/LinkGroups/linkgroups]
       - [0x24450, c, init/Sched/SchedInit/schedinit]
       - [0x245E0, c, game/Player/HudBlockInit/hudblockinit]
@@ -947,7 +947,7 @@ segments:
       - [0x218980, c, libultra/audio/n_synsetpriority]
       - [0x2189A0, c, libultra/audio/n_auxbus]
       - [0x218DD0, c, libultra/audio/n_resample]
-      - [0x219080, asm, debug_1520BDD0]  # only DEBUG has this code
+      - [0x219080, c, debug_1520BDD0]  # only DEBUG has this code
   - name:  game_data
     type:  code
     start: 0x002190F0
@@ -1009,6 +1009,7 @@ segments:
       - {start: 0x21D920, type: .data, name: game/Mp/Race/race, linker_section_order: .rodata}
       - {start: 0x21D930, type: .data, name: game/Mp/MpGame/mpgame, linker_section_order: .rodata}
       - {start: 0x21D9D0, type: .data, name: game/Math/RotateAroundY/rotatearoundy, linker_section_order: .rodata}
+      - {start: 0x21DA40, type: .data, name: init/Sched/Scheduler/scheduler, linker_section_order: .rodata}
       - {start: 0x21DA60, type: .data, name: game/Hud/PlayerOverlay/playeroverlay, linker_section_order: .rodata}
       - {start: 0x21DAA0, type: .data, name: game/Sprite/SpriteDraw/spritedraw, linker_section_order: .rodata}
       - {start: 0x21DAE0, type: .data, name: game/Script/TaskSet/taskset, linker_section_order: .rodata}  # also holds: game/Script/CmdTables/cmdtables
@@ -1257,6 +1258,7 @@ segments:
       - [0x234A80, .rodata, game/Path/PathGraph/pathgraph]
       - [0x234AA0, .rodata, game/Mp/Race/race]
       - [0x234AE0, .rodata, game/Mp/MpGame/mpgame]
+      - [0x234D30, .rodata, debug_1508DC90]
       - [0x234D40, .rodata, game/Math/RotateAroundY/rotatearoundy]
       - [0x234D50, rodata]  # 0x30 bytes that no US object has
       - [0x234D80, .rodata, game/Hud/PlayerOverlay/playeroverlay]
@@ -1273,7 +1275,7 @@ segments:
       - [0x236540, .rodata, game/Script/TaskCmd/taskcmd]
       - [0x2365F0, .rodata, game/Script/ZoneCmd/zonecmd]
       - [0x236640, .rodata, game/Zone/ZoneState/zonestate]
-      - [0x236720, .rodata, game/Collision/PropTris/proptris]
+      - [0x236720, .rodata, game/Collision/PropTris/proptris_debug]
       - [0x236730, .rodata, game/Gfx/CullLevelDl/cullleveldl]
       - [0x236740, .rodata, game/View/QuadInView/quadinview]
       - [0x236750, rodata]  # 0x10 bytes that no US object has
@@ -1281,7 +1283,7 @@ segments:
       - [0x236770, .rodata, game/Math/MtxRotateRPYF/mtxrotaterpyf]
       - [0x236780, .rodata, game/Math/MtxRotScaleF/mtxrotscalef]
       - [0x236790, .rodata, game/Math/TriBoxPointInTri/triboxpointintri]
-      - [0x2367A0, .rodata, game/Collision/WallCollide/wallcollide]
+      - [0x2367A0, .rodata, game/Collision/WallCollide/wallcollide_debug]
       - [0x2367C0, .rodata, game/Math/SinCos/sincos]
       - [0x2367F0, .rodata, game/Math/Rand64/rand64]
       - [0x236800, .rodata, game/Collision/WobbleQuad/wobblequad]
@@ -1651,6 +1653,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800AC440, name: game/Path/PathGraph/pathgraph}
       - {start: 0x248510, type: .bss, vram: 0x800AC480, name: game/Mp/Race/race}
       - {start: 0x248510, type: .bss, vram: 0x800AC4A0, name: game/Mp/MpGame/mpgame}
+      - {start: 0x248510, type: .bss, vram: 0x800AC4B0, name: debug_1508DC90}
       - {start: 0x248510, type: .bss, vram: 0x800AC4C0, name: game/Math/RotateAroundY/rotatearoundy}
       - {start: 0x248510, type: .bss, vram: 0x800AC4E0, name: init/Sched/Scheduler/scheduler}
       - {start: 0x248510, type: .bss, vram: 0x800AD128, name: init/Sched/SchedInit/schedinit}
@@ -1665,10 +1668,10 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800ADE00, name: game/Script/TaskCmd/taskcmd}
       - {start: 0x248510, type: .bss, vram: 0x800ADE20, name: game/Script/TimerCmd/timercmd}
       - {start: 0x248510, type: .bss, vram: 0x800ADEA0, name: game/Zone/ZoneState/zonestate}
-      - {start: 0x248510, type: .bss, vram: 0x800AE110, name: game/Collision/GroundQuery/groundquery}
+      - {start: 0x248510, type: .bss, vram: 0x800AE110, name: game/Collision/GroundQuery/groundquery_debug}
       - {start: 0x248510, type: .bss, vram: 0x800AE210, name: game/Gfx/CullDl/culldl}
       - {start: 0x248510, type: .bss, vram: 0x800AE2B0, name: game/Shadow/ShadowFaces/shadowfaces}
-      - {start: 0x248510, type: .bss, vram: 0x800AE410, name: game/Collision/PropBoxQuery/propboxquery}
+      - {start: 0x248510, type: .bss, vram: 0x800AE410, name: game/Collision/PropBoxQuery/propboxquery_debug}
       - {start: 0x248510, type: .bss, vram: 0x800AE470, name: game/Script/ScriptInterp/scriptinterp}
       - {start: 0x248510, type: .bss, vram: 0x800B4490, name: game_data_800D9860}
       - {start: 0x248510, type: .bss, vram: 0x800B44C0, name: game/Sprite/SpriteRoutines/spriteroutines}
@@ -1784,7 +1787,7 @@ segments:
     subsegments:
       - [0x248510, c, debugger/Debugger/CrashScreen/crashscreen]
       - [0x24B7C4, c, debugger/Debugger/DebuggerCont/debuggercont]
-      - [0x2510D0, asm, debug_16008BC0]  # only DEBUG has this code
+      - [0x2510D0, c, debug_16008BC0]  # only DEBUG has this code
       - [0x251170, c, debugger/Debugger/DebuggerPrintf/debuggerprintf]
       - [0x252CF0, hasm, debugger/Debugger/TlbSnapshot/tlbsnapshot_debug]
       - {start: 0x252D80, type: .data, name: debugger/Debugger/CrashScreen/crashscreen, linker_section_order: .rodata}

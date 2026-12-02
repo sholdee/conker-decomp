@@ -189,6 +189,10 @@ extern OSScMsg gTaskDoneMsgs[2]; // "task done" messages, one per frame buffer
 extern s16 gPendingGfxTasks; // graphics tasks sent
 extern u8 gCullLevelDisplayList;
 extern u8 gTextLanguage;
+#if VERSION == VERSION_DEBUG
+extern u32 D_debug_80098C1C; // osGetCount ticks of the last frame update (game_processMessage)
+extern u32 D_debug_80098C20; // osGetCount at the start of the frame update
+#endif
 extern u8 gPaused;
 extern u8 gPauseRequested;
 extern u8 gPauseCooldown;

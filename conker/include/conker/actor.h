@@ -42,7 +42,9 @@ typedef struct {
 typedef struct {
     /* 0x00 */ Actor *source; // the thrower (actor_throwGrenade) or the spray object's owner (sprayobjects.c)
     /* 0x04 */ Vec3f pos;     // where the blast happens
+#if VERSION >= VERSION_US
     /* 0x10 */ s32 unk10;
+#endif
 } ImpactBlastArgs;
 
 /* game/Actor/ClearModelTables/clearmodeltables.c */
