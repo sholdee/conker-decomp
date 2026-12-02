@@ -1826,7 +1826,7 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
 #if VERSION >= VERSION_US
             case 0x220:
 #else
-            case 0x21F: // debug has this state one lower (its jump table entry)
+            case 0x21F: // debug and ECTS have this state one lower (entry 160 of both jump tables, which start at state 0x17F)
 #endif
                 animId = 0x60;
                 break;
