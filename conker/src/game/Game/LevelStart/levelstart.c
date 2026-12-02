@@ -162,10 +162,10 @@ void game_loadLevel(void) {
     collision_setFloorReach(level);
 #else
     if (gClearToWhite != 0) {
-        func_debug_1501C534(0xFF, 0xFF, 0xFF);
+        boot_clearFramebuffers(0xFF, 0xFF, 0xFF);
         gClearToWhite = 0;
     } else {
-        func_debug_1501C534(0, 0, 0);
+        boot_clearFramebuffers(0, 0, 0);
     }
     collision_loadMapSettings(level);
 #endif
