@@ -1257,14 +1257,27 @@ void save_updateListPage(void) {
         do {
             offset = 1;
             i = 0; // matching: i is initialised before mask/count, outside the for
+#if VERSION >= VERSION_US
             mask = 0;
+#endif
             count = 0;
             for (; i < gMenuListCategory; i++) {
                 offset += gMenuListCategorySizes[i];
             }
+#if VERSION == VERSION_DEBUG
+            {
+                static s16 D_debug_80068F24 = 0;
+
+                if (gMenuButtonsPressed[0] & 0x2000) {
+                    D_debug_80068F24 = -1;
+                }
+                mask = D_debug_80068F24;
+            }
+#endif
             if (D_800E9D00 & 0x8000) {
                 mask = -1;
             }
+#if VERSION >= VERSION_US
             if ((gMenuListCategory == 8) && (D_800E9D00 & 2)) {
                 mask |= 1;
             }
@@ -1286,6 +1299,7 @@ void save_updateListPage(void) {
             if ((gMenuListCategory == 2) && (D_800E9D00 & 0x04000000)) {
                 mask |= 1;
             }
+#endif
             rowAlpha = script_loadResourceTable(gMenuListCategory, &i); // matching: reuses rowAlpha; a separate local reallocates
             if (gMenuListCategory == 0) {
                 mask |= 1;
@@ -1300,10 +1314,12 @@ void save_updateListPage(void) {
                     }
                 }
                 script_freeResourceTable();
+#if VERSION >= VERSION_US
                 if ((gMenuListCategory == 8) && (D_800BE3DE != 0) && !(mask & 8)) {
                     mask |= 8;
                     count++;
                 }
+#endif
             } else {
                 mask |= 1 << i;
                 count = 1;
