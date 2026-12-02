@@ -6136,6 +6136,7 @@ gBotAttackTimeLimits = 0x8005F9A0;
 D_80087350 = 0x8005F9D0;
 gScriptOperandSlots = 0x8005F9D8;
 gLinkGroupCount = 0x8005FA30;
+D_8002AC60 = 0x8005FA4C;
 D_8002AC64 = 0x8005FA50;
 gSpriteRenderDl = 0x8005FAA0;
 gSpriteEndDl = 0x8005FAD8;

@@ -60,6 +60,10 @@ u8 gFrameDeltaHistoryCount; // the number of filled slots of gFrameDeltaHistory
 #include "conker/view.h"
 #include "conker/zone.h"
 
+#if VERSION == VERSION_DEBUG
+void func_debug_150413E8(void);
+#endif
+
 /* Game main loop: runs frames until game_processMessage says to stop. */
 void game_mainLoop(void) {
     boot_resetPaging();
@@ -134,29 +138,46 @@ s32 game_processMessage(void) {
         }
         break;
     case 1:
+#if VERSION == VERSION_DEBUG
+        D_debug_80098C20 = osGetCount();
+#endif
         if (gLevelChangeRequest == 0) {
             save_updateFrontEnd();
             if (gLevelChangeRequest == 0) {
+#if VERSION == VERSION_DEBUG
+                func_debug_150413E8();
+#endif
                 if (gRebuildFrameDisplayLists != 0) {
                     view_initFrameDisplayLists();
                     gRebuildFrameDisplayLists = 0;
                 }
+#if VERSION >= VERSION_US
                 if (gFovChangePending != 0) {
                     view_reapplyFovChanges();
                 }
                 if (gClipChangePending != 0) {
                     view_reapplyClipPlanes();
                 }
+#endif
                 game_beginFrame();
                 if (gPaused != 0 || game_updateFrame() != 0) {
+#if VERSION == VERSION_DEBUG
+                    // Debug's block of savedHead starts here; US starts it after the microcode reload below.
+                    {
+                        Gfx *savedHead;
+
+#endif
                     gDisplayListHead = view_setColorImage(gDisplayListHead);
+#if VERSION >= VERSION_US
                     light_clearPlayerMasks();
                     effect_preDrawObjects();
+#endif
                     for (i = 0; i <= gScreenLayout; i++) {
                         gCurrentView = gViewPlayers[i];
                         game_prepareView(gCurrentView);
                         gDisplayListHead = game_drawWorldPass(gDisplayListHead, gCurrentView);
                     }
+#if VERSION >= VERSION_US
                     if (gStartWithMainUcode == 0) {
                         DL_LOAD_UCODE(gUcodeText, gUcodeData);
                         DL_APPEND(0xD9C2F9FA, 0);        // gSPClearGeometryMode(0x3D0605)
@@ -168,10 +189,13 @@ s32 game_processMessage(void) {
                     {
                         Gfx *savedHead;
 
+#endif
                         for (i = 0; i <= gScreenLayout; i++) {
                             savedHead = gDisplayListHead;
                             gCurrentView = gViewPlayers[i];
+#if VERSION >= VERSION_US
                             gDisplayListHead = light_beginView(gDisplayListHead, gCurrentView);
+#endif
                             gDisplayListHead = game_drawMainPass(gDisplayListHead, gCurrentView);
                             // Out of display-list space: drop this player's commands.
                             // matching: the ?: materialises the flag (move v1,zero / li v1,1)
@@ -184,7 +208,9 @@ s32 game_processMessage(void) {
                         gDisplayListHead = game_drawScreenPass(gDisplayListHead);
                         for (i = 0; i <= gScreenLayout; i++) {
                             gCurrentView = gViewPlayers[i];
+#if VERSION >= VERSION_US
                             gDisplayListHead = light_beginView(gDisplayListHead, gCurrentView);
+#endif
                             gDisplayListHead = game_drawObjectGroup5Pass(gDisplayListHead, gCurrentView);
                             if (gPaused == 0 && gScreenLayout > 0) {
                                 gDisplayListHead = game_drawViewOverlays(gDisplayListHead, gCurrentView);
@@ -234,6 +260,9 @@ s32 game_processMessage(void) {
                             }
                         }
                     }
+#if VERSION == VERSION_DEBUG
+                    D_debug_80098C1C = osGetCount() - D_debug_80098C20;
+#endif
                 }
             }
         }
