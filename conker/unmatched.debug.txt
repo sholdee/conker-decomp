@@ -155,10 +155,8 @@ game/Sprite/SpriteDraw/spritedraw:.data
 game/Sprite/SpriteRoutines/spriteroutines:.data
 game/Swarm/SwarmCentre/swarmcentre:.data
 game/Text/TextQueue/textqueue:.data
-game/Texture/TextureLoad/textureload:.data
 game/View/Views/views:.data
 game/Zone/ZoneState/zonestate:.data
-game_data_800D9920:.data
 init/Audio/AudioMgr/audiomgr:.data
 init/Audio/DynamicSound/dynamicsound:.data
 init/Audio/MixSelector/mixselector:.data
