@@ -425,7 +425,8 @@ src/game/Level/LevelSetupW3HauntedHouse/levelsetupw3hauntedhouse.c	level	per-lev
 src/game/Level/LevelSetupBrontoThroat/levelsetupbrontothroat.c	level	per-level setup: flamethrower texture scrolls
 src/game/Level/LevelSetupHauntedOuthouse/levelsetuphauntedouthouse.c	level	per-level setup: texture scrolls
 src/game/Level/LevelSetupHorrorIntro/levelsetuphorrorintro.c	level	per-level setup: ambient positional sounds
-src/game/Level/LevelSetupReset/levelsetupreset.c	level	level module reset and per-level start effects
+src/game/Level/LevelSetupReset/levelsetupreset.c	level	level module reset and effect detail
+src/game/Level/LevelSetupTraining/levelsetuptraining.c	level	per-level setup: wave chains, texture scrolls, a spray emitter
 src/game/Level/LevelTints/leveltints.c	level	per-level colour/parameter tables setup from the level header
 src/game/Level/ObjectTables/objecttables.c	level	data-only unit: level-object behaviour handlers and grouped-object defaults
 src/game/Level/SetupResetStub/setupresetstub.c	level	per-level setup stub (empty)
@@ -512,6 +513,7 @@ src/game/Particle/FootDust/footdust.c	particle	dust at an actor's feet
 src/game/Particle/GroundCluster/groundcluster.c	particle	shrinking particles and ground clusters; the jitter particle: easing, bend target, ballistic motion and relaunch
 src/game/Particle/GrowingBillboard/growingbillboard.c	particle	growing billboard particles
 src/game/Particle/HitImpact/hitimpact.c	particle	wobble particles and object emitters
+src/game/Particle/ViewBuffer/viewbuffer.c	particle	double-buffered vertex buffers of particle draws
 src/game/Particle/ImpactBurst/impactburst.c	particle	burst spawners and emitters
 src/game/Particle/ImpactStreak/impactstreak.c	particle	streak particles with surface hit records
 src/game/Particle/ModelParticle/modelparticle.c	particle	pooled physics particles (models, floors)
@@ -636,13 +638,14 @@ src/game/Text/ContextText/contexttext.c	text	object text slots and text queueing
 src/game/Text/FixedFont/fixedfont.c	text	font glyph lookup and string drawing
 src/game/Text/FontDraw/fontdraw.c	text	glyph sprites, icon glyphs
 src/game/Text/FontLoad/fontload.c	text	font loading from ROM and glyph unpacking
+src/game/Text/MsgRing/msgring.c	text	ring buffer of length-prefixed messages (MsgRing)
 src/game/Text/TextBox/textbox.c	text	text box drawing and logic
 src/game/Text/TextBoxCreate/textboxcreate.c	text	text box creation
 src/game/Text/TextInit/textinit.c	text	text box config table setup
 src/game/Text/TextQueue/textqueue.c	text	queued HUD text lines and icons, formatting
-src/game/Texture/TextureLoad/textureload.c	texture	texture loading and display-list texture resolution; releases id lists and references
+src/game/Texture/TextureTint/texturetint.c	texture	camera-slot tint waves of the prim and env colours
+src/game/Texture/TextureLoad/textureload.c	texture	texture loading and display-list texture resolution; releases id lists and references; use counts, aging and object texture bindings
 src/game/Texture/TextureTables/texturetables.c	texture	data-only unit: shared texture tables (asset id lists, texture descriptors, the effect texture table D_80090B60)
-src/game/Texture/TextureUse/textureuse.c	texture	texture use counts and aging
 src/game/Texture/UvWobble/uvwobble.c	texture	UV wobble on display-list vertices
 src/game/Effects/Trail/Afterimage/afterimage.c	trail	bone-matrix afterimages
 src/game/Effects/Trail/AnchoredTrail/anchoredtrail.c	trail	bone trails with emitters
