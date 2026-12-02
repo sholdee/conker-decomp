@@ -38,14 +38,17 @@ succeeds only when every version's job succeeds; it is the check that a pull req
 | `tools/listcheck.py` | No shared object or function of another version goes back to that ROM's asm, no `conker/unmatched.<v>.txt` gains a line, and a function of the debug list has no debug-only code in its C body (see "Versions") |
 | Other versions | One job for each other version: the EU, debug and ECTS code bins and ROMs (shared source plus the ROM asm of `conker/unmatched.<v>.txt`), `tools/accounting.py --version <v>` (that ROM's asm only for what the list names), and the IDO warnings that the version's build has and the US build does not, against `tools/warnings_max.<v>.txt`; `tools/linkcheck.py --version <v>` for EU and debug (ECTS is not fully linked yet) |
 
+CI builds and checks what would land: the merge of your pull request into the newest commit of its base
+branch, not your branch's head. A pull request that conflicts with its base branch fails at once: merge the
+base branch into it and resolve the conflicts. A rerun of the checks uses the base commit of the run that it
+repeats. To check against a newer base branch, push to the branch, or close and reopen the pull request.
+
 CI uses the check scripts of the base branch, not the copies in your change. If you change a check,
 the new version applies only after it is merged. There is one exception. If your change modifies
-`tools/assetids.py` (compared with the merge base of your pull request) and the base branch's copy
+`tools/assetids.py` (the merge's copy differs from the base branch's) and the base branch's copy
 rejects the outputs, CI runs your copy in the sandboxed
 container. The check passes if your copy accepts the outputs that you committed. CI then prints a
-notice in the job summary, so the reviewer reads the generator's diff. A branch whose copy differs only
-because the base branch's script changed after the branch started gets no such exception: update the
-branch.
+notice in the job summary, so the reviewer reads the generator's diff.
 
 Run the same build locally before you open a pull request. [README.md](README.md) has the commands.
 The IDO warning count is correct only after a clean build of the objects.
