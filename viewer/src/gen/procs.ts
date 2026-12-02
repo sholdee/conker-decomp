@@ -608,7 +608,7 @@ export const OBJ_SCRIPT_HANDLERS: readonly string[] = [
   'script_callHandler',
 ];
 
-/** gAttachHooks (src/game/Attach/Attachment/attachment.c) */
+/** gAttachHooks (src/game/Attach/Attachment/attachment.c): the retail table (US and EU); debug has other entries */
 export const ATTACH_HOOKS: readonly string[] = [
   '',
   'attach_hookScrollTexH',

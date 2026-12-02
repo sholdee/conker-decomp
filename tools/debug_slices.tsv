@@ -18,7 +18,6 @@
 .rodata	0x23F1F8	padding	after the anchoremitter `.rodata`
 .rodata	0x253950	asset	debugger font
 .bss	0x80015370	unowned	section "EU"
-.bss	0x80097E50	slice	schedinit's thread half (its queue half is at 0x800AD128)
 .bss	0x800ADE00	piece	-
 .bss	0x800B4590	piece	-
 .bss	0x800B4680	unowned	section "EU"

@@ -134,8 +134,12 @@ describe('scripts/gen.ts', () => {
     const fn = (ts: string, name: string) => new RegExp(`^function ${name}\\([\\s\\S]*?\\n\\}\\n`, 'm').exec(ts)?.[0];
     const uses = (ts: string) => Object.fromEntries([...ts.matchAll(/^ {2}(us|eu|debug|ects): (\w+),$/gm)].map((m) => [m[1], m[2]]));
 
-    /** attach_hookHeldProp with its US-only case 0x358 shared by every version (no conditional in the switch). */
-    const shared = (s: string) => s.replace(/^#if VERSION >= VERSION_US\n( +case 0x358:\n)#endif\n/m, '$1');
+    /** attach_hookHeldProp with its US-only case 0x358 and its US case value 0x220 shared by every version (no
+     * conditional in the switch). */
+    const shared = (s: string) =>
+      s
+        .replace(/^#if VERSION >= VERSION_US\n( +case 0x358:\n)#endif\n/m, '$1')
+        .replace(/^#if VERSION >= VERSION_US\n( +case 0x220:\n)#else\n +case 0x21F:[^\n]*\n#endif\n/m, '$1');
     const sharedTs = held(shared);
 
     it('writes one function for every version when the switch is the same', () => {
@@ -161,14 +165,16 @@ describe('scripts/gen.ts', () => {
 
     it('writes ATTACH_MODEL_ names as US bank 09 ids in every version (the viewer gives the hook US ids)', () => {
       expect(fn(sharedTs, 'heldPropChoiceUs')).toContain('if (att.model == 0x9B /* ATTACH_MODEL_09B */) {');
-      // the tree, with its case that only US and EU have: debug and ECTS differ by that case only
+      // the tree, with its case that only US and EU have: debug and ECTS differ by that case and by one case value
+      // (state 0x21F where US has 0x220)
       const both = base['heldprop.ts'];
       expect(uses(both)).toEqual({ us: 'heldPropChoiceUs', eu: 'heldPropChoiceUs', debug: 'heldPropChoiceDebug', ects: 'heldPropChoiceDebug' });
       expect(fn(both, 'heldPropChoiceUs')).toContain('if (att.model == 0x9B /* ATTACH_MODEL_09B */) {');
       expect(fn(both, 'heldPropChoiceDebug')).toContain('if (att.model == 0x9B /* ATTACH_MODEL_09B */) {');
       const lines = (t: string) => t.split('\n').slice(1);
       const us = lines(fn(both, 'heldPropChoiceUs')!);
-      expect(us.filter((l) => !lines(fn(both, 'heldPropChoiceDebug')!).includes(l) || l.includes('case 0x358:'))).toEqual(us.filter((l) => l.includes('case 0x358:')));
+      expect(us.filter((l) => !lines(fn(both, 'heldPropChoiceDebug')!).includes(l) || l.includes('case 0x358:'))).toEqual(us.filter((l) => l.includes('case 0x358:') || l.includes('case 0x220:')));
+      expect(lines(fn(both, 'heldPropChoiceDebug')!).filter((l) => !us.includes(l))).toEqual([expect.stringContaining('case 0x21F:')]);
       expect(us.length - lines(fn(both, 'heldPropChoiceDebug')!).length).toBe(1);
     });
   });

@@ -7,10 +7,6 @@
 # Functions (object:function): the build swaps each one for its asm (asm/debug/matchings/) in a
 # copy of the object's C file. A US function that DEBUG does not have is left out of that copy; a
 # function that only DEBUG has (func_debug_<address>) is added there.
-debugger/Debugger/CrashScreen/crashscreen:debugger_drawMainMenu
-debugger/Debugger/CrashScreen/crashscreen:debugger_drawRegisters
-debugger/Debugger/CrashScreen/crashscreen:func_debug_16000DB0
-game/Actor/ActorActions/actoractions:actor_updateContextB
 game/Actor/KillRespawn/killrespawn:actor_updatePlayerStates
 game/Actor/ObjectSize/objectsize:actor_computeSize
 game/Beam/BoltChain/boltchain:beam_drawBolt
@@ -18,54 +14,39 @@ game/Camera/CameraOcclusion/cameraocclusion:camera_updateFloorHeights
 game/Collision/Floor/floor:collision_findFloorCore
 game/Collision/MapSettings/mapsettings:collision_loadMapSettings
 game/Debug/DlCheck/dlcheck:debug_dumpDlRange
-game/Effects/Blood/blood:blood_spawnDefaultGore
 game/Effects/Blood/blood:blood_spawnFatalHit
-game/Effects/Blood/blood:blood_spawnGreggGore
-game/Effects/Blood/blood:blood_spawnZombieGore
-game/Effects/Blood/blood:blood_startBleeding
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_drawFlame
-game/Effects/FollowEffects/followeffects:effect_drawRibbonTrail
 game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
 game/Effects/Trail/TrackerTrail/trackertrail:trail_sampleTrackerTrail
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Rope/SwingRope/swingrope:rope_update
-game/Save/FrontEnd/frontend:save_checkMatchOver
 game/Save/FrontEnd/frontend:save_updateMenuPages
-game/Save/SaveData/savedata:save_writeSlot
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_project
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
-game/Zone/ZoneState/zonestate:zone_updateActor
 init/Boot/BootMain/bootmain:boot_entry
 init/Sched/Scheduler/scheduler:sched_threadMain
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
 debugger/Debugger/CrashScreen/crashscreen:.data
 debugger/Debugger/DebuggerCont/debuggercont:.data
-game/Actor/ActorActions/actoractions:.data
 game/Actor/ObjectSize/objectsize:.data
-game/Attach/Attachment/attachment:.data
 game/Beam/BoltChain/boltchain:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
 game/Collision/Floor/floor:.data
 game/Debug/DlCheck/dlcheck:.data
 game/Effects/Blood/blood:.data
 game/Effects/CharacterFlameThrower/characterflamethrower:.data
-game/Effects/FollowEffects/followeffects:.data
 game/Effects/ParticleCallbacks/particlecallbacks:.data
 game/Effects/Trail/LevelStream/levelstream:.data
 game/Effects/Trail/TrackerTrail/trackertrail:.data
-game/Game/LevelChange/levelchange:.data
 game/Hud/PlayerOverlay/playeroverlay:.data
 game/Math/RotateAroundY/rotatearoundy:.data
 game/Model/VertexColour/vertexcolour:.data
 game/Particle/QuadParticle/quadparticle:.data
 game/Rope/SwingRope/swingrope:.data
 game/Save/FrontEnd/frontend:.data
-game/Save/SaveData/savedata:.data
 game/Sprite/SpriteDraw/spritedraw:.data
 game/Swarm/SwarmCentre/swarmcentre:.data
-game/Zone/ZoneState/zonestate:.data
 init/Boot/BootMain/bootmain:.data
-init/Sched/SchedInit/schedinit:.data
 init/Sched/Scheduler/scheduler:.data

@@ -1147,6 +1147,9 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
     s32 clearAction;
     s32 setUnk58;
     u8 handled;
+#if VERSION < VERSION_US
+    u8 weaponStatus;
+#endif
     s32 pendingSound;
 
     clearAction = 1;
@@ -1158,6 +1161,7 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
     animParam = 0.0f;
     anim = 0;
 
+#if VERSION >= VERSION_US
     if ((actor->mv->weapon_status == WEAPON_STATUS_PUTTING_AWAY) || (actor->stunned != 0) || (nested != 0)) {
         pressedButtons &= ~B_BUTTON;
         gActorNewButtons &= ~B_BUTTON;
@@ -1172,6 +1176,12 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
     if (actor->yspd > 0.0f) {
         height += 50.0f;
     }
+#else
+    weaponStatus = actor->mv->weapon_status;
+    if (actor->mv->weapon_status == WEAPON_STATUS_PUTTING_AWAY) {
+        pressedButtons &= ~B_BUTTON;
+    }
+#endif
 
     switch (act) {
     case 0x2:
@@ -1219,16 +1229,25 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
             } else if (((height <= 0.0f) && (pressedButtons & B_BUTTON)) || (nested != 0)) {
                 if ((actor->mv->rt_context_b != CONTEXT_B_NONE) || (nested != 0)) {
                     if ((actor->mv->context_exclude_time == 0) || (nested != 0)) {
+#if VERSION >= VERSION_US
                         actor->norun = 0xFF;
                         actor->nojump = 0xFF;
                         actor->count5 = 0xFF;
+#else
+                        actor->norun = 40;
+                        actor->nojump = 40;
+                        actor->count5 = 40;
+#endif
                         anim = gContextStepAnims[idx][3];
                         actor->mv->weapon_status = WEAPON_STATUS_PUTTING_AWAY;
                         actor->mv->context_exclude_time = 0x5A;
                         setUnk58 = 1;
                     }
                 } else if (actor->mv->context_exclude_time == 0) {
-                    if ((actor->CameraPtr->DoingAim != 1) && (actor->CameraPtr->DoingAim != 3)) {
+#if VERSION >= VERSION_US
+                    if ((actor->CameraPtr->DoingAim != 1) && (actor->CameraPtr->DoingAim != 3))
+#endif
+                    {
                         actor->mv->ind_cnt = 0;
                         actor->mv->weapon_status = WEAPON_STATUS_DRAWING;
                         anim = gContextStepAnims[idx][0];
@@ -1239,7 +1258,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                 }
                 pressedButtons &= ~B_BUTTON;
             }
+#if VERSION >= VERSION_US
             if (actor->mv->rt_context_b && (pressedButtons & Z_TRIG) && (anim == 0) && (actor->animseq.uh == gContextStepAnims[idx][1])) {
+#else
+            if (actor->mv->rt_context_b && (pressedButtons & Z_TRIG) && (actor->animseq.uh == gContextStepAnims[idx][1])) {
+#endif
                 anim = gContextStepAnims[idx][2];
                 actor->mv->ind_cnt++;
             }
@@ -1252,7 +1275,12 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                 actor->mv->rt_context_b = CONTEXT_B_NONE;
             }
             if (gCutsceneExitCountdown != 0) {
+#if VERSION >= VERSION_US
                 if ((actor->mv->weapon_status == WEAPON_STATUS_DRAWING) || (actor->mv->weapon_status == WEAPON_STATUS_READY)) {
+#else
+                weaponStatus = actor->mv->weapon_status;
+                if (((u32)weaponStatus == WEAPON_STATUS_DRAWING) || (weaponStatus == WEAPON_STATUS_READY)) {  // matching: the (u32) cast stops IDO sharing one conversion of weaponStatus between the two tests (the shared one costs the constant 2 its t2)
+#endif
                     anim = gContextStepAnims[idx][1];
                     actor->count5 = 0xFF;
                     actor->mv->rt_context_b = act;
@@ -1316,11 +1344,21 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
             if ((expired != 0) && (actor->mv->rt_context_b != CONTEXT_B_NONE)) {
                 collision_createPartSet(actor, item, 1.0f, 0);
             }
+#if VERSION >= VERSION_US
             if ((pressedButtons & B_BUTTON) && (height <= 0.0f)) {
+#else
+            if ((pressedButtons & B_BUTTON) && ((s32)actor->shad == 0)) {
+#endif
                 if (actor->mv->rt_context_b != CONTEXT_B_NONE) {
+#if VERSION >= VERSION_US
                     actor->norun = 0xFF;
                     actor->count5 = 0xFF;
                     actor->nojump = 0xFF;
+#else
+                    actor->norun = 0xE;
+                    actor->count5 = 0xE;
+                    actor->nojump = 0xE;
+#endif
                     actor->mv->weapon_status = WEAPON_STATUS_PUTTING_AWAY;
                     speed = 2.0f;
                     anim = animEnd;
@@ -1347,26 +1385,46 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                 } else if (actor->mv->SniperState != 0) {
                     actor->nojump = 0xA;
                     actor->norun = 0;
+#if VERSION < VERSION_US
+                    actor->count5 = 0xA;
+#endif
                     if (pressedButtons & Z_TRIG) {
                         if (actor->mv->context_exclude_time == 0) {
+#if VERSION >= VERSION_US
                             actor->count5 = 0xF;
+#endif
                             actor->mv->deferredActions |= 3;
                             gActionsPending = 1;
+#if VERSION >= VERSION_US
                             anim = animHit;
                             animParam = 6.0f;
+#else
+                            speed = 2.0f;
+                            anim = animHit;
+#endif
                             actor->mv->context_exclude_time = 0x28;
                         }
                     }
+#if VERSION >= VERSION_US
                 } else if ((pressedButtons & Z_TRIG) && (height <= 0.0f) && (actor->norun == 0) && (actor->mv->context_exclude_time == 0)) {
+#else
+                } else if ((pressedButtons & Z_TRIG) && (actor->mv->context_exclude_time == 0)) {
+#endif
                     actor->mv->context_exclude_time = 0x28;
                     if (actor->speed > 2.0f) {
                         anim = animFast;
                     } else {
                         anim = animSlow;
                     }
+#if VERSION >= VERSION_US
                     actor->norun = 0xF;
                     actor->count5 = 0xF;
                     actor->nojump = 0xF;
+#else
+                    actor->norun = 0xA;
+                    actor->count5 = 0xA;
+                    actor->nojump = 0xA;
+#endif
                 }
             }
         }
@@ -1377,7 +1435,9 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
             if (level != LEVEL_W2_BOILERROOM) {
                 actor->mv->rt_context_b = CONTEXT_B_NONE;
                 actor->mv->pssd_is_pissing = 0;
+#if VERSION >= VERSION_US
                 actor->count5 = 0;
+#endif
             }
             if (isStunned != 0) {
                 clearAction = 0;
@@ -1405,6 +1465,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                         speed = 1.3f;
                         actor->mv->rt_context_b = CONTEXT_B_NONE;
                     } else {
+#if VERSION < VERSION_US
+                        if (gIsMultiplayer != 0) {
+                            actor->speed = 0.0f;
+                        }
+#endif
                         actor->mv->rt_context_b = CONTEXT_B_PISS;
                         anim = 0x2E;
                         actor->mv->pssd_is_pissing = 0;
@@ -1457,12 +1522,16 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
         }
         break;
     case 0x4:
+#if VERSION < VERSION_US
+    case 0x42:
+#endif
         if (pressedButtons & B_BUTTON) {
             actor->mv->rt_context_b = act;
-            return 0;
+        } else {
+            actor->mv->rt_context_b = CONTEXT_B_NONE;
         }
-        actor->mv->rt_context_b = CONTEXT_B_NONE;
         return 0;
+#if VERSION >= VERSION_US
     case 0x42:
         if (!(gSeenTextBits[8] & 4)) {
             if (pressedButtons & B_BUTTON) {
@@ -1472,6 +1541,7 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
             actor->mv->rt_context_b = CONTEXT_B_NONE;
         }
         return 0;
+#endif
     case 0x5:
         if ((pressedButtons & B_BUTTON) && (height <= 0.0f)) {
             if (actor->animseq.uh == 0x2F) {
@@ -1580,6 +1650,7 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
         }
         break;
     case 0x9:
+#if VERSION >= VERSION_US
         if (gCutsceneExitCountdown != 0) {
             if ((actor->mv->weapon_status == WEAPON_STATUS_DRAWING) || (actor->mv->weapon_status == WEAPON_STATUS_READY)) {
                 actor_equipContext9Weapon(actor);
@@ -1587,6 +1658,7 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                 actor_unequipContext9Weapon(actor);
             }
         }
+#endif
         if (act == actor->mv->rt_context_b) {
             s16 delta;
 
@@ -1612,9 +1684,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                 speed = 1.399999976f;
                 pressedButtons |= B_BUTTON;
                 anim = actor_tryStartBAction(actor, 0x7D, 1, 0, pressedButtons);
+#if VERSION >= VERSION_US
                 if (anim == 999) {
                     actor_unequipContext9Weapon(actor);
                 }
+#endif
             } else if (isStunned != 0) {
                 clearAction = 0;
             } else {
@@ -1633,9 +1707,14 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                                 gEventParam = 0x14;
                             }
                             event_runAnimCommand();
+#if VERSION >= VERSION_US
                             gEventParam = -0xFCF920;
                             event_playSound2Range1800();
                             sound_playActorUntracked((math_random() & 1) + 0x2F5, actor, 0x7D00, 0x1F4, 0x3E8);
+#else
+                            gEventParam = (math_random() % 7) * 2 + 0x5C5;
+                            event_playSound2Range1800();
+#endif
                             if (!(math_random() & 7)) {
 #if VERSION == VERSION_EU
                                 sound_playActorUntrackedDelayed(0x5CD, actor, 0x5DC0, 0x1F4, 0x3E8, 0x32);
@@ -1699,7 +1778,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                                     sound_addDynamicSound(sound, actor->xpos, actor->ypos, actor->zpos, 0x7FFF, 0x3E8, 0x1F4, sound_followOwnerAnimsCallback, actor, (s32)D_800996C0, 0, 0);
                                 }
                             }
+#if VERSION >= VERSION_US
                         } else if ((actor->taskint[2] != 0) && (level == LEVEL_W5_BANK)) {
+#else
+                        } else if (actor->taskint[2] != 0) {
+#endif
                             if ((pressedButtons & B_BUTTON) && (actor->taskint[2] == 1) && (actor->shad == 0.0f)) {
                                 blend = 16.0f;
                                 speed = 0.6999999881f;
@@ -1834,8 +1917,12 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                             gEventParam = 0x53;
                             event_runAnimCommand();
                         }
+#if VERSION >= VERSION_US
                         sound_stopByCallback(effect_nullSoundCallback, actor, actor->unique_id);
                         sound_addDynamicSound((math_random() & 1) + 0x2F3, actor->xpos, actor->ypos, actor->zpos, 0x7D00, 0x5DC, 0x1F4, effect_nullSoundCallback, actor, actor->unique_id, 0, 0);
+#else
+                        sound_playActorUntracked((math_random() & 1) + 0x2F3, actor, 0x7D00, 0x1F4, 0x5DC);
+#endif
                         if (actor->CameraPtr != NULL) {
 #if VERSION == VERSION_EU
                             sound_playActorSound1Delayed((math_random() % 3U) + 0x2EB, actor, 0x7D00, 0x64, 0x78, 0x19);
@@ -1898,7 +1985,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
             }
             anim = 999;
             gWaistTiltDamping = 4.0f;
+#if VERSION >= VERSION_US
         } else if ((pressedButtons & B_BUTTON) && (height <= 0.0f)) {
+#else
+        } else if (pressedButtons & B_BUTTON) {
+#endif
             speed = 1.200000048f;
             anim = 0x68;
             blend = 6.0f;
@@ -1911,6 +2002,7 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
         anim = 999;
         if ((nested != 0) && (act == 0x16)) {
             if (act == actor->mv->rt_context_b) {
+#if VERSION >= VERSION_US
                 s32 cancel;
 
                 cancel = 1;
@@ -1927,6 +2019,15 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                     actor->count5 = 0;
                     actor->norun = 0;
                 }
+#else
+                if ((s32)actor->shad == 0) {
+                    pressedButtons |= B_BUTTON;
+                    anim = actor_tryStartBAction(actor, 0x78, 1, 0, pressedButtons);
+                } else {
+                    collision_removePartSet(actor, 0x24);
+                    actor->mv->weapon_status = WEAPON_STATUS_NONE;
+                }
+#endif
             }
         } else if (act == actor->mv->rt_context_b) {
             actor->nojump = 0xA;
@@ -1943,11 +2044,13 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
             } else if ((pressedButtons & B_BUTTON) || (nested != 0)) {
                 pressedButtons |= B_BUTTON;
                 anim = actor_tryStartBAction(actor, 0x78, 1, 0, pressedButtons);
+#if VERSION >= VERSION_US
                 if ((anim == 999) && (nested != 0)) {
                     collision_removePartSet(actor, 0x24);
                     actor->mv->weapon_status = WEAPON_STATUS_NONE;
                     actor->count5 = 0;
                 }
+#endif
             } else if ((pressedButtons & Z_TRIG) && (actor->animseq.uh != 0x76) && (actor->mv->ReloadTimer == 0)) {
                 if (actor->mv->unk1B2 != 0) {
                     anim = 0x2C7;
@@ -2000,7 +2103,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
             if (isStunned != 0) {
                 clearAction = 0;
             } else if (act == actor->mv->rt_context_b) {
+#if VERSION >= VERSION_US
                 if (actor->mv->weapon_status == WEAPON_STATUS_READY) {
+#else
+                if (weaponStatus == WEAPON_STATUS_READY) {
+#endif
                     if (pressedButtons & Z_TRIG) {
                         anim = actor_pickRandomAnim(actor, 0x113, 0x113, 0x119);
                         actor->norun = 0xFF;
@@ -2083,7 +2190,7 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                         anims[0] = 0xE7;
                         anims[1] = 0x22B;
                         actor->mv->shotsfired++;
-                        actor_runHitHandler(actor, 9, anims);
+                        actor_runHitHandler(actor, ACTOR_HIT_FLAMETHROWER, anims);
                     }
                 } else {
                     anim = actor_tryStartBAction(actor, 0xE4, 1, 0, pressedButtons);
@@ -2099,6 +2206,12 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
             s32 animStart;
             s32 animAlt;
 
+#if VERSION < VERSION_US
+            if (act == 0x12) {
+                animStart = 0xC4;
+                animAlt = 0xC7;
+            } else
+#endif
             if (act == 0x18) {
                 animStart = 0xFB;
                 animAlt = 0xFC;
@@ -2109,7 +2222,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
             if (act == actor->mv->rt_context_b) {
                 if (isStunned != 0) {
                     clearAction = 0;
+#if VERSION >= VERSION_US
                 } else if ((actor->mv->SniperState != 0) && (actor->mv->weapon_status == WEAPON_STATUS_READY)) {
+#else
+                } else if (actor->mv->SniperState != 0) {
+#endif
                     actor->nojump = 0xA;
                     actor->norun = 0;
                     actor->count5 = 0xA;
@@ -2281,7 +2398,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
             clearAction = 0;
         } else if (height <= 0.0f) {
             if (act == actor->mv->rt_context_b) {
+#if VERSION >= VERSION_US
                 if (actor->mv->weapon_status == WEAPON_STATUS_READY) {
+#else
+                if (weaponStatus == WEAPON_STATUS_READY) {
+#endif
                     if (pressedButtons & Z_TRIG) {
                         anim = actor_pickRandomAnim(actor, 0x129, 0x12A, 0x128);
                         speed = 1.299999952f;
@@ -2305,7 +2426,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
         } else if (isStunned != 0) {
             clearAction = 0;
         } else if ((act == actor->mv->rt_context_b) && (height <= 0.0f)) {
+#if VERSION >= VERSION_US
             if (actor->mv->weapon_status == WEAPON_STATUS_READY) {
+#else
+            if (weaponStatus == WEAPON_STATUS_READY) {
+#endif
                 if (pressedButtons & Z_TRIG) {
                     anim = actor_pickRandomAnim(actor, 0x15F, 0x15F, 0x15F);
                     speed = 1.299999952f;
@@ -2321,6 +2446,7 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
     case 0x24:
         if (nested != 0) {
             if (act == actor->mv->rt_context_b) {
+#if VERSION >= VERSION_US
                 s32 cancel;
 
                 cancel = 1;
@@ -2337,6 +2463,15 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                     actor->count5 = 0;
                     actor->norun = 0;
                 }
+#else
+                if ((s32)actor->shad == 0) {
+                    pressedButtons |= B_BUTTON;
+                    anim = actor_tryStartBAction(actor, 0x155, 1, 0, pressedButtons);
+                } else {
+                    collision_removePartSet(actor, 0x63);
+                    actor->mv->weapon_status = WEAPON_STATUS_NONE;
+                }
+#endif
             }
         } else if (act == actor->mv->rt_context_b) {
             if ((nested != 0) && (actor->attach_char != 0)) {
@@ -2344,7 +2479,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                 actor->mv->weapon_status = WEAPON_STATUS_NONE;
             } else if (isStunned != 0) {
                 clearAction = 0;
+#if VERSION >= VERSION_US
             } else if ((actor->mv->SniperState != 0) && (actor->mv->weapon_status == WEAPON_STATUS_READY) && (nested == 0)) {
+#else
+            } else if ((actor->mv->SniperState != 0) && (nested == 0)) {
+#endif
                 actor->nojump = 0xA;
                 actor->norun = 0;
                 actor->count5 = 0xA;
@@ -2425,25 +2564,38 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                 collision_removePartSet(actor, 0x89);
                 actor->mv->weapon_status = WEAPON_STATUS_NONE;
             } else if (act == actor->mv->rt_context_b) {
+#if VERSION >= VERSION_US
                 if ((nested != 0) && ((actor->attach_char != 0) || (actor->stunned != 0) || (actor->lifting != 0))) {
+#else
+                if ((nested != 0) && (actor->attach_char != 0)) {
+                    collision_removePartSet(actor, 0x89);
+                    actor->mv->weapon_status = WEAPON_STATUS_NONE;
+                } else if ((actor->lifting != 0) && (nested != 0)) {
+#endif
                     collision_removePartSet(actor, 0x89);
                     actor->mv->weapon_status = WEAPON_STATUS_NONE;
                     actor->mv->rt_context_b = CONTEXT_B_NONE;
                 } else if (nested != 0) {
                     pressedButtons |= B_BUTTON;
                     anim = actor_tryStartBAction(actor, 0x226, 1, 0, pressedButtons);
+#if VERSION >= VERSION_US
                     if (anim == 999) {
                         collision_removePartSet(actor, 0x89);
                         actor->mv->weapon_status = WEAPON_STATUS_NONE;
                         actor->mv->rt_context_b = CONTEXT_B_NONE;
                         actor->count5 = 0;
                     }
+#endif
                 } else if (isStunned != 0) {
                     clearAction = 0;
                 } else {
                     actor->nojump = 0x14;
                     actor_turnWaist(actor, heldButtons, Z_TRIG | R_TRIG);
+#if VERSION >= VERSION_US
                     if ((actor->mv->ReloadTimer == 0) && ((gActorHeldButtons & Z_TRIG) || (actor->mv->prevButtons & Z_TRIG))) {
+#else
+                    if ((actor->mv->ReloadTimer == 0) && ((gCurrentPad->button & Z_TRIG) || (actor->mv->prevButtons & Z_TRIG))) {
+#endif
                         if (actor->mv->AimState == 2) {
                             actor->mv->deferredActions |= 4;
                             gActionsPending = 1;
@@ -2461,12 +2613,20 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                             actor->mv->weapon_status = WEAPON_STATUS_NONE;
                         }
                     } else {
+#if VERSION >= VERSION_US
                         held = gActorHeldButtons & R_TRIG;
                         if ((((held != 0) && !(gActorHeldButtons & Z_TRIG) && (actor->mv->prevButtons & Z_TRIG)) ||
                                     ((held == 0) && (gActorNewButtons & Z_TRIG))) &&
                                    (actor->animseq.uh != 0x225) && (actor->animseq.uh != 0x222) && (actor->animseq.uh != 0x236) &&
                                    (actor->animseq.uh != 0x227) && (actor->animseq.uh != 0x237) && (actor->mv->ReloadTimer == 0)) {
                             if (gCurrentPad->button & R_TRIG) {
+#else
+                        held = gCurrentPad->button & R_TRIG;
+                        if ((((held != 0) && !(gCurrentPad->button & Z_TRIG) && (actor->mv->prevButtons & Z_TRIG)) ||
+                                    ((held == 0) && (pressedButtons & Z_TRIG))) &&
+                                   (actor->animseq.uh != 0x225) && (actor->mv->ReloadTimer == 0)) {
+                            if (held != 0) {
+#endif
                                 if (math_random() & 3) {
                                     anim = 0x227;
                                 } else {
@@ -2489,12 +2649,21 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
 #else
                             actor->mv->ReloadTimer = 0x3C;
 #endif
+#if VERSION >= VERSION_US
                         } else if ((held != 0) && (gActorHeldButtons & Z_TRIG) && (actor->animseq.uh != 0x225)) {
+#else
+                        } else if ((held != 0) && (gCurrentPad->button & Z_TRIG) && (actor->animseq.uh != 0x225)) {
+#endif
                             actor->norun = 0;
                             actor->nojump = 8;
                             actor->count5 = 8;
+#if VERSION >= VERSION_US
                             if ((actor->animseq.uh != 0x222) && (actor->animseq.uh != 0x236) && (actor->animseq.uh != 0x227) && (actor->animseq.uh != 0x237)) {
                                 if ((actor->stickspeed >= 1.0f) || (actor->mv->door_walkf_time > 0)) {
+#else
+                            if ((actor->animseq.uh != 0x222) && (actor->animseq.uh != 0x236)) {
+                                if (actor->stickspeed >= 1.0f) {
+#endif
                                     anim = 0x223;
                                     if (actor->stickspeed >= 20.0f) {
                                         anim = 0x31B;
@@ -2526,6 +2695,9 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                 actor->mv->weapon_status = WEAPON_STATUS_NONE;
             } else {
                 actor->nojump = 0x14;
+#if VERSION < VERSION_US
+                actor_turnWaist(actor, heldButtons | R_TRIG, Z_TRIG | R_TRIG);
+#endif
                 if ((gCurrentPad->button & Z_TRIG) || (actor->mv->prevButtons & Z_TRIG)) {
                     if (actor->mv->AimState == 2) {
                         actor->mv->deferredActions |= 8;
@@ -2577,7 +2749,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                 actor->mv->weapon_status = WEAPON_STATUS_NONE;
             } else if (isStunned != 0) {
                 clearAction = 0;
+#if VERSION >= VERSION_US
             } else if ((actor->mv->SniperState != 0) && (actor->mv->weapon_status == WEAPON_STATUS_READY)) {
+#else
+            } else if (actor->mv->SniperState != 0) {
+#endif
                 actor->nojump = 0xA;
                 actor->norun = 0;
                 actor->count5 = 0xA;
@@ -2617,7 +2793,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                 }
             } else {
                 actor->nojump = 0x14;
+#if VERSION >= VERSION_US
                 if ((actor->animseq.uh != 0x163) && ((actor->mv->shotCount >= 6) || ((pressedButtons & A_BUTTON) && (actor->animseq.uh != 0x26E)))) {
+#else
+                if ((actor->mv->shotCount >= 6) || ((pressedButtons & A_BUTTON) && (actor->animseq.uh != 0x26E))) {
+#endif
                     if (actor->shad == 0.0f) {
                         actor->norun = 0xFF;
                         actor->count5 = 0xFF;
@@ -2661,16 +2841,22 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
             ok = 1;
             if (actor->mv->cont_zone_ind != 0) {
                 angle = math_angleDiff(zones[actor->mv->cont_zone_ind].yaw, actor->theta);
+#if VERSION >= VERSION_US
                 if ((zones[actor->mv->cont_zone_ind].data1 != 0) && ((angle < -90.0f) || (angle > 90.0f))) {
+#else
+                if ((zones[actor->mv->cont_zone_ind].data1 != 0) && ((angle < -30.0f) || (angle > 30.0f))) {
+#endif
                     ok = 0;
                 }
             }
             if (ok != 0) {
                 actor->norun = 0xFF;
                 actor->count5 = 0xFF;
-                actor->mv->rt_context_b = 0x17;
                 anim = 0x8E;
+                actor->mv->rt_context_b = 0x17;
+#if VERSION >= VERSION_US
                 actor->angle = (u32)(zones[actor->mv->cont_zone_ind].yaw * 182.0444489f) - 0x4000;
+#endif
             }
         }
         break;
@@ -2682,7 +2868,9 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                 actor->norun = 0xFF;
                 actor->nojump = 0xFF;
                 actor->count5 = 0xFF;
+#if VERSION >= VERSION_US
                 actor->speed = 0.0f;
+#endif
                 anim = 0x12C;
                 actor->mv->rt_context_b = act;
                 text_openContextText(0);
@@ -2691,6 +2879,7 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
             text_closeContextText();
             actor->mv->rt_context_b = CONTEXT_B_NONE;
         } else if (text_isContextTextClosed() != 0) {
+#if VERSION >= VERSION_US
             if (gContextTextId == 0x42) {
                 actor->mv->rt_context_b = CONTEXT_B_NONE;
                 anim = 0x358;
@@ -2700,7 +2889,18 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
             }
             actor->norun = 0xFF;
             actor->count5 = 0xFF;
+#else
+            actor->mv->rt_context_b = CONTEXT_B_NONE;
+            actor->norun = 0xFF;
+            actor->count5 = 0xFF;
+            anim = 0x12E;
+            gSeenTextBits[gContextTextId >> 3] |= 1 << (gContextTextId & 7);
+#endif
+#if VERSION >= VERSION_US
         } else if ((actor->animseq.uh != 0x12C) && (gButtonsPressed[dc_glbl_CharNum] & 0x8000) && (!(gContextTextBoxConfig.flags & 0x20) || (mp3_getPlayState() == 0))) {
+#else
+        } else if ((gButtonsPressed[dc_glbl_CharNum] & 0x8000) && (!(gContextTextBoxConfig.flags & 0x20) || (mp3_getPlayState() == 0))) {
+#endif
             anim = 0x142;
         }
         break;
@@ -2708,7 +2908,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
         handled = 1;
         anim = 999;
         if (act != actor->mv->rt_context_b) {
+#if VERSION >= VERSION_US
             if ((height <= 0.0f) && (actor->slideState == 0) && (actor->nojump == 0)) {
+#else
+            if (height <= 0.0f) {
+#endif
                 actor->norun = 0xFF;
                 actor->nojump = 0xFF;
                 actor->count5 = 0xFF;
@@ -2748,11 +2952,14 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
             } else if ((actor->headEffectOffset[0][0] != 0) && (actor->expression == actor->defaultExpression)) {
                 actor->headEffectOffset[0][0] = 0;
             }
+#if VERSION >= VERSION_US
             actor->norun = 0xA;
             actor->nojump = 0xA;
             actor->count5 = 0xA;
+#endif
         }
         break;
+#if VERSION >= VERSION_US
     case CONTEXT_B_TURRET:
         {
             Actor *obj;
@@ -2840,6 +3047,71 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
             anim = 999;
         }
         break;
+#else
+    case CONTEXT_B_TURRET:
+        {
+            Actor *obj;
+            s32 animHold;
+            s32 animIdle;
+            s32 animGrab;
+            s32 next;
+
+            obj = &movement_obj[actor->attach_char - 1];
+            actor->mv->rt_context_b = CONTEXT_B_TURRET;
+            actor->nojump = 0x14;
+            if (gIsMultiplayer == 0) {
+                clearAction = 0;
+            }
+            if (actor->mv->ReloadTimer == 0) {
+                next = 0;
+                if (obj->character_type == MODEL_BEEHIVE_TURRET) {
+                    animHold = 0xD;
+                    animIdle = 0x10;
+                    animGrab = 0xA;
+                } else {
+                    animHold = 4;
+                    animIdle = 0xB;
+                    animGrab = 1;
+                }
+                if (gCurrentPad->button & Z_TRIG) {
+                    if (animHold != obj->intelwalk) {
+                        sound_stopActorSound1(obj);
+                        sound_stopActorSound2(obj);
+                    }
+                    obj->intelwalk = animHold;
+                    obj->scriptCmd = NULL;
+                    actor->mv->shotCount = 1;
+                    if (animGrab != obj->animseq.uh) {
+                        particle_spawnTwoSidedEmitter(obj, actor, 0, animGrab);
+                        sound_stopActorSound1(obj);
+                        if ((actor->character_type == MODEL_SHC_SOLDIER_VARIANT) && !(math_random() & 3)) {
+                            sound_addDynamicSound(sound_pickVariant(0x57C, 6), actor->xpos, actor->ypos, actor->zpos, 0x7FFF, 0x3E8, 0x1F4, sound_followOwnerAnimsCallback, actor, (s32)D_800996D0, 0, 0);
+                        }
+                    }
+                    if (gFrameTicks < actor->mv->gun_before_reload) {
+                        actor->mv->gun_before_reload -= gFrameTicks;
+                    } else {
+                        next = 1;
+                    }
+                } else if (actor->mv->shotCount == 1) {
+                    actor->mv->shotCount = 0;
+                    sound_addDynamicSound((math_random() % 3U) + 0x618, actor->xpos, actor->ypos, actor->zpos, 0x7D00, 0x1F4, 0xC8, sound_delayedPlayCallback, (void *)0x1E, 0, 0x300, 0);
+                }
+                if (pressedButtons & B_BUTTON) {
+                    next = 1;
+                }
+                if (next != 0) {
+                    actor->mv->gun_before_reload = 0x258;
+                    actor->mv->ReloadTimer = 0x96;
+                    sound_addDynamicSound((math_random() % 3U) + 0x618, actor->xpos, actor->ypos, actor->zpos, 0x7D00, 0x1F4, 0xC8, sound_delayedPlayCallback, (void *)0x1E, 0, 0x300, 0);
+                    obj->intelwalk = animIdle;
+                    obj->scriptCmd = NULL;
+                }
+            }
+            anim = 999;
+        }
+        break;
+#endif
     case CONTEXT_B_GRENADE:
         {
             s32 animReady; /* played when the throw starts: the grenade is held, its timer runs */
@@ -2847,13 +3119,14 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
             s32 item;
             s32 spawnId; /* a spawn record id (event_spawnThrownItem), not a sound */
 
-            animReady = 0x176;
-            if ((actor->character_type == MODEL_TEDIZ_VARIANT_2) || (animThrow = 0x16C, (actor->character_type == MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT))) {  // matching: IDO schedules the default store between the two tests
+            if ((actor->character_type == MODEL_TEDIZ_VARIANT_2) || (actor->character_type == MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT)) {
+                animReady = 0x176;
                 animThrow = 0x16B;
                 item = PART_SET_STICK_GRENADE;
                 spawnId = 0x11;
             } else {
                 animReady = 0x175;
+                animThrow = 0x16C;
                 item = PART_SET_GRENADE;
                 spawnId = 0x12;
             }
@@ -2863,21 +3136,30 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                         collision_removePartSet(actor, item);
                         gEventParam = (u16)spawnId | 0x10000;
                         event_spawnThrownItem();
+#if VERSION >= VERSION_US
                         if (actor->mv->numGrenades != 0) {
                             actor->mv->numGrenades--;
                         }
+#endif
                     }
                     actor->mv->GrenadeThrowState = 0;
+#if VERSION >= VERSION_US
                     actor->mv->weapon_status = WEAPON_STATUS_NONE;
+#endif
                 }
             } else {
                 actor_turnWaist(actor, heldButtons, R_TRIG);
                 if (actor->mv->GrenadeThrowState == 1) {
                     if (act != actor->mv->rt_context_b) {
                         actor->mv->rt_context_b = act;
+#if VERSION >= VERSION_US
                         actor->mv->weapon_status = WEAPON_STATUS_DRAWING;
                         actor->norun = 0x1E;
                         actor->nojump = 0x1E;
+#else
+                        actor->norun = 0x1E;
+                        actor->nojump = 0xFF;
+#endif
                         actor->count5 = 0x1E;
                         actor->mv->GrenadeThrowState = 2;
                         anim = animReady;
@@ -2889,7 +3171,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                         actor->mv->shotsfired++;
                     }
                 } else if (actor->mv->GrenadeThrowState == 2) {
+#if VERSION >= VERSION_US
                     if (!(gActorHeldButtons & D_CBUTTONS) && !(actor->unk2F8 & 0x10)) {
+#else
+                    if (!(gCurrentPad->button & D_CBUTTONS) && !(actor->unk2F8 & 0x10)) {
+#endif
                         actor->mv->GrenadeThrowState = 3;
                     }
                     if (gFrameTicks < actor->mv->GrenadeTimer) {
@@ -2904,16 +3190,24 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                         actor_throwGrenade(actor);
 #endif
                     }
+#if VERSION >= VERSION_US
                 } else if ((actor->mv->GrenadeThrowState == 3) && (height <= 0.0f) && (animReady != actor->animseq.uh)) {
+#else
+                } else if ((actor->mv->GrenadeThrowState == 3) && ((s32)actor->shad == 0) && (animReady != actor->animseq.uh)) {
+#endif
                     actor->norun = 0xFF;
                     actor->count5 = 0xFF;
                     actor->mv->GrenadeThrowState = 4;
                     anim = animThrow;
                     actor->mv->rt_context_b = CONTEXT_B_NONE;
+#if VERSION >= VERSION_US
                     actor->mv->weapon_status = WEAPON_STATUS_PUTTING_AWAY;
                     if (actor->mv->numGrenades != 0) {
                         actor->mv->numGrenades--;
                     }
+#else
+                    actor->mv->numGrenades--;
+#endif
                 }
             }
         }
@@ -2939,7 +3233,9 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                     }
                     actor->mv->GrenadeThrowState = 0;
                     actor->mv->rt_context_b = CONTEXT_B_NONE;
+#if VERSION >= VERSION_US
                     actor->mv->weapon_status = WEAPON_STATUS_NONE;
+#endif
                 }
             } else {
                 actor_turnWaist(actor, heldButtons, R_TRIG);
@@ -2953,7 +3249,9 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                         if (obj != NULL) {
                             actor->mv->rt_context_b = act;
                             anim = 0x1F9;
+#if VERSION >= VERSION_US
                             actor->mv->weapon_status = WEAPON_STATUS_DRAWING;
+#endif
                             actor->norun = 0x1E;
                             actor->nojump = 0xFF;
                             actor->count5 = 0xFF;
@@ -2968,7 +3266,11 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                             obj->taskint[1] = 0xF0;
 #endif
                             obj->owner = dc_glbl_CharNum + 1;
+#if VERSION >= VERSION_US
                             obj->noshove = 0x401807;
+#else
+                            obj->noshove = 0x1847;
+#endif
                             actor_playAnim(obj, 2, 0.0f, 0.0f, 0.0f, 0.0f, 0);
                             effect_attachPulseEffect(obj);
                         } else {
@@ -2976,19 +3278,31 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
                         }
                     }
                 } else if (actor->mv->GrenadeThrowState == 6) {
+#if VERSION >= VERSION_US
                     if (!(gActorHeldButtons & D_CBUTTONS)) {
+#else
+                    if (!(gCurrentPad->button & D_CBUTTONS)) {
+#endif
                         actor->mv->GrenadeThrowState = 7;
                     }
+#if VERSION >= VERSION_US
                 } else if ((actor->mv->GrenadeThrowState == 7) && (height <= 0.0f) && (actor->animseq.uh != 0x1F9)) {
+#else
+                } else if ((actor->mv->GrenadeThrowState == 7) && ((s32)actor->shad == 0) && (actor->animseq.uh != 0x1F9)) {
+#endif
                     actor->norun = 0xFF;
                     actor->count5 = 0xFF;
                     actor->mv->GrenadeThrowState = 0;
                     anim = 0x1FC;
                     actor->mv->rt_context_b = CONTEXT_B_NONE;
+#if VERSION >= VERSION_US
                     actor->mv->weapon_status = WEAPON_STATUS_NONE;
                     if (actor->mv->numGrenades != 0) {
                         actor->mv->numGrenades--;
                     }
+#else
+                    actor->mv->numGrenades--;
+#endif
                     actor->mv->shotsfired++;
                     obj = actor_findLinked(actor, item);
                     if (obj != NULL) {
