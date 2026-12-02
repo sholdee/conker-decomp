@@ -121,29 +121,36 @@ void light_spawnLampParticle(PointLight *light, u8 kind, u8 owner, s32 list) {
                     params.shape.alpha1 = 0.8000000119f;
                     params.shape.alpha0 = 0.6000000238f;
                     params.shape.fadeRate = 9.999999975e-07f;
+#if VERSION >= VERSION_US
                     params.shape.screenX[0] = -1;
                     params.shape.screenY[0] = -1;
-#if VERSION >= VERSION_US
                     params.shape.screenX[1] = -1;
                     params.shape.screenY[1] = -1;
                     params.shape.screenX[2] = -1;
                     params.shape.screenY[2] = -1;
                     params.shape.screenX[3] = -1;
                     params.shape.screenY[3] = -1;
+#else
+                    params.shape.screenX = -1;
+                    params.shape.screenY = -1;
 #endif
                     params.shape.attach = 0;
                     params.shape.scale = 1.0f;
-                    params.shape.zbufSample[0] = 0;
 #if VERSION >= VERSION_US
+                    params.shape.zbufSample[0] = 0;
                     params.shape.zbufSample[1] = 0;
                     params.shape.zbufSample[2] = 0;
                     params.shape.zbufSample[3] = 0;
+#else
+                    params.shape.zbufSample = 0;
 #endif
-                    params.shape.visibility[0] = 0;
 #if VERSION >= VERSION_US
+                    params.shape.visibility[0] = 0;
                     params.shape.visibility[1] = 0;
                     params.shape.visibility[2] = 0;
                     params.shape.visibility[3] = 0;
+#else
+                    params.shape.visibility = 0;
 #endif
                     params.shape.type = 0;
                     params.shape.handler = -1;

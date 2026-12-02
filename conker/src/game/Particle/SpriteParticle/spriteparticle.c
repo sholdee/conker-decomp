@@ -661,15 +661,11 @@ void particle_wobblePair(u8 *phase, s8 *phaseStep, f32 base, f32 *amplitude, f32
     *outY = amplitude[1] * math_cosBinAngleMasked(phase[1] - 0x40) + base;
 }
 
-/* The three particle object types (see particle_newSpriteParticleWithFloor). */
-static const IdList3 gSpriteParticleTypes = { { 0x2B, 0x47, 0x52 } };
-
-/* Calls effect_sendEventToTypes with the three particle object types. */
+/* Calls effect_sendEventToTypes with the three particle object types (see particle_newSpriteParticleWithFloor). */
 void particle_broadcastToSprites(s32 event, u8 eventType) {
-    IdList3 types;
+    const s32 types[3] = { OBJ_TYPE_2B, OBJ_TYPE_47, OBJ_TYPE_52 };
 
-    types = gSpriteParticleTypes;
-    effect_sendEventToTypes(types.ids, 3, event, eventType);
+    effect_sendEventToTypes(types, 3, event, eventType);
 }
 
 /* Particle update func: pulses the particle's width and height (p->data.pulse). */

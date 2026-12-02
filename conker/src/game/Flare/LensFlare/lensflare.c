@@ -22,6 +22,7 @@ LensFlare *gLensFlares; /* head of the lens flare list */
 #include "conker/sprite.h"
 #include "conker/texture.h"
 #include "conker/view.h"
+#include "version.h"
 
 /* The sun position of the levels whose LevelHeader.sunPosition is 1. */
 static f32 gSunPosition[3] = { -73.0f, 80.0f, -95.0f };
@@ -156,8 +157,10 @@ Gfx *flare_drawAll(Gfx *gfx, s32 arg1) {
             if (!hidden) {
                 gfx = flare_draw(gfx, flare, sizeRows.byType[flare->type], counts.byType[flare->type],
                                     falloffs.byType[flare->type], strength, flash);
+#if VERSION >= VERSION_US
             } else if (flash != NULL) {
                 *flash = 0;
+#endif
             }
         }
     }

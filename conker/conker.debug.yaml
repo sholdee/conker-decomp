@@ -1478,7 +1478,7 @@ segments:
       - [0x23A950, .rodata, game/Camera/CameraCommands/cameracommands]
       - [0x23A9E0, .rodata, game/Particle/SpriteParticle/spriteparticle]
       - [0x23AA50, .rodata, game/Particle/ModelParticle/modelparticle]
-      - [0x23AA70, rodata]  # particlemodelids' debug table (US size 0x3B0): debug's model ids differ
+      - [0x23AA70, .rodata, game/Particle/ParticleModelIds/particlemodelids]
       - [0x23AE20, .rodata, game/Effects/Blood/blood]
       - [0x23BBB0, .rodata, game/Effects/DynModel/dynmodel]
       - [0x23BC90, .rodata, game/Particle/QuadParticle/quadparticle]

@@ -804,8 +804,8 @@ typedef struct GlowShape {
     /* 0x24 */ s32 screenX[4]; /* per view, -1 when off screen */
     /* 0x34 */ s32 screenY[4];
 #else
-    /* 0x24 */ s32 screenX[1]; /* debug: one view's */
-    /* 0x28 */ s32 screenY[1];
+    /* 0x24 */ s32 screenX; /* debug: one view's, not arrays */
+    /* 0x28 */ s32 screenY;
 #endif
     /* 0x44 */ LensFlare *attach; /* follows the glow's position and takes its alpha; freed with flare_remove */
     /* 0x48 */ f32 scale;
@@ -813,8 +813,8 @@ typedef struct GlowShape {
     /* 0x4C */ u16 zbufSample[4]; /* z-buffer value at the glow's screen position, per view */
     /* 0x54 */ u8 visibility[4];  /* per view, eases towards 0xFF (visible) or 0 */
 #else
-    /* 0x34 */ u16 zbufSample[1]; /* debug: one view's */
-    /* 0x36 */ u8 visibility[1];
+    /* 0x34 */ u16 zbufSample; /* debug: one view's */
+    /* 0x36 */ u8 visibility;
 #endif
     /* 0x58 */ u8 type;           /* index into the gGlowDestroyHandlers/gGlowFreeHandlers/gGlowMsgHandlers handler tables */
     /* 0x59 */ s8 handler;        /* index into gGlowVisibilityTests, or -1 */
