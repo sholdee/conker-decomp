@@ -165,6 +165,7 @@ build/debug/asm/debug/data/game/Event/TimedEvent/timedevent.rodata.s.o	.rodata	0
 build/debug/asm/debug/data/game/Particle/QuadParticle/quadparticle.data.s.o	.data	0x25C	0x80008000	render flag constant
 build/debug/asm/debug/data/game/Save/FrontEnd/frontend.data.s.o	.data	0x198	0x80009883	byte table or packed constant
 build/debug/asm/debug/data/game/Save/FrontEnd/frontend.data.s.o	.data	0x210	0x15161718	byte table or packed constant
+build/debug/src/game/Hud/HudOverlay/hudoverlay.c.o	.data	0x15C	0x80008000	render flag constant
 build/debug/asm/debug/data/game/Hud/HudOverlay/hudoverlay.data.s.o	.data	0x15C	0x80008000	render flag constant
 build/debug/asm/debug/data/227140.rodata.s.o	.rodata	0xE7C	0x16000020	byte table / constant (high byte 0x15/0x16 is data)
 build/debug/asm/debug/data/init/Boot/Inflate/inflateblock.rodata.s.o	.rodata	0x90	0x10011801	byte table or packed constant
