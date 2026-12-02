@@ -29,6 +29,7 @@ D_debug_800A6748 = movement_obj + 0x318;      /* [0].mv: actor_updateContextB, d
 D_debug_8008A554 = gLevelDisplayLists + 4;    /* gLevelDisplayLists[1]: view_buildWorldDisplayList (C in #281) */
 D_debug_8008A558 = gLevelDisplayLists + 8;    /* gLevelDisplayLists[2]: view_buildWorldDisplayList (C in #281) */
 D_debug_800AC430 = gMatchState + 0x208;
+D_debug_80098B5B = gLastPlayerIndex + 3;      /* the low byte of gLastPlayerIndex: effect_updateDiskEmitter, particle_fireShake, prop_spawnFixedExplosion, prop_updateSinkingPlatform */
 D_debug_800BCD50 = gViewEnvelopes + 0x50;
 D_debug_800BCD60 = gViewEnvelopes + 0x60;
 D_debug_80068D00 = gKindParticleTexturePickers + 0x30; /* beam_spawnGlow: gKindParticleTexturePickers[12] */

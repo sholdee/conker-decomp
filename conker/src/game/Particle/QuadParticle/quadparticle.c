@@ -478,8 +478,8 @@ void particle_freeQuadParticle(DefParticleHead *particle) {
 }
 
 /* The render modes of the effects (the blender words of the two cycles), indexed by the low byte of a render mode
- * field; most effect files read it with their own view. */
-const RenderModePair gEffectRenderModes[28] = {
+ * field; most effect files read it with their own view. The table grew: ECTS holds 24 pairs, debug 27, US and EU 28. */
+const RenderModePair gEffectRenderModes[] = {
 { 0x004049D8, 0x001049D8 },
 { 0x004049D8, 0x001049D8 },
 { 0x00404DD8, 0x00404DD8 },
@@ -504,10 +504,14 @@ const RenderModePair gEffectRenderModes[28] = {
 { 0x004049F8, 0x001049F8 },
 { 0x00442078, 0x00112078 },
 { 0x00404340, 0x00104340 },
+#if VERSION >= VERSION_DEBUG
 { 0x00404870, 0x00104870 },
 { 0x00404840, 0x00104840 },
 { 0x0C080000, 0x00104350 },
+#endif
+#if VERSION >= VERSION_US
 { 0x00404340, 0x00104340 },
+#endif
 };
 
 /* Draws a sprite's quad (and attached model) for one viewport. */
@@ -1966,7 +1970,7 @@ void particle_broadcastToQuadParticles(s32 event, u8 eventType) {
     effect_sendEventToTypes(gQuadParticleTypes, 4, event, eventType);
 #else
     /* debug: the types are a local copy */
-    s32 types[4] = { OBJ_TYPE_1C, OBJ_TYPE_49, OBJ_TYPE_56, OBJ_TYPE_62 };
+    const s32 types[4] = { OBJ_TYPE_1C, OBJ_TYPE_49, OBJ_TYPE_56, OBJ_TYPE_62 };
 
     effect_sendEventToTypes(types, 4, event, eventType);
 #endif
@@ -1976,7 +1980,7 @@ void particle_broadcastToQuadSprites(s32 event, u8 eventType) {
 #if VERSION >= VERSION_US
     effect_sendEventToTypes(gQuadSpriteTypes, 3, event, eventType);
 #else
-    s32 types[3] = { OBJ_TYPE_1B, OBJ_TYPE_61, OBJ_TYPE_4A };
+    const s32 types[3] = { OBJ_TYPE_1B, OBJ_TYPE_61, OBJ_TYPE_4A };
 
     effect_sendEventToTypes(types, 3, event, eventType);
 #endif
