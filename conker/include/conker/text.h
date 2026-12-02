@@ -14,6 +14,7 @@
  *   game/Text/FixedFont/fixedfont.c
  *   game/Text/FontDraw/fontdraw.c
  *   game/Text/TextQueue/textqueue.c
+ *   game/Text/MsgRing/msgring.c
  *   game/Text/ContextText/contexttext.c
  *   game/Text/TextBoxCreate/textboxcreate.c
  *   game/Text/TextBox/textbox.c
@@ -60,6 +61,8 @@ void text_setPosition(s16 x, s16 y);
 void text_setColor(u8 red, u8 green, u8 blue, u8 alpha);
 Gfx *text_drawQueue(Gfx *gfx);
 extern Gfx gText2DSetupDL[]; // render setup for 2D text and sprites
+
+/* game/Text/MsgRing/msgring.c */
 void text_ringInit(MsgRing *ring, u8 *buffer, s32 capacity);
 s32 text_ringWrite(u8 *buffer, s32 capacity, s32 offset, u8 *src, s32 size);
 s32 text_ringRead(u8 *buffer, s32 capacity, s32 offset, u8 *dst, s32 size);
