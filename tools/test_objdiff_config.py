@@ -136,9 +136,9 @@ class KeepUnits(unittest.TestCase):
         self.assertIn("both have the key 0x2293F0", str(e.exception))
 
     def test_version_without_tables(self):
-        # debug and ECTS list no assets or padding: nothing is left out, nothing is required
-        objs = [("build/debug/asm/debug/data/2293F0.data.s.o", "game", 0x1000)]
-        self.assertEqual(quiet(oc.keep_units, objs, "build/debug", "debug"), objs)
+        # ECTS lists no assets or padding: nothing is left out, nothing is required
+        objs = [("build/ects/asm/ects/data/2293F0.data.s.o", "game", 0x1000)]
+        self.assertEqual(quiet(oc.keep_units, objs, "build/ects", "ects"), objs)
 
 
 MAP = """\

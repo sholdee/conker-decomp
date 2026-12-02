@@ -54,6 +54,14 @@ ASSET_DATA = {
         0x25A130: (0x300, "debugger font"),
         0x243AC0: (0xC60, "resource manifest lists and names"),
     },
+    "debug": {
+        0xA4E0: (0x1A00, "rspboot and audio microcode text"),
+        0xC048: (0x168, "crash screen font"),
+        0xC760: (0xB50, "audio microcode data"),
+        0x21AFC0: (0x1000, "font texture"),
+        0x253950: (0x300, "debugger font"),
+        0x23553C: (0xC44, "resource manifest lists and names"),
+    },
 }
 # Gaps that are padding, not data (reviewed): ROM start for .data/.rodata, address for .bss; (size, what it is).
 PADDING_DATA = {
@@ -66,6 +74,38 @@ PADDING_DATA = {
         0x24D668: (0x8, "unit padding at the end of the actoremitter unit's .rodata"),
         0x25ADB0: (0x8, "ROM fill between the debugger code and the 8-aligned spawn tables"),
         0x8003BFC8: (0x8, "unit padding in the .bss of the scheduler unit"),
+    },
+    "debug": {
+        0x23F1F8: (0x8, "unit padding at the end of the actoremitter unit's .rodata"),
+    },
+}
+# Data that no object owns (ACCOUNTING.md, "EU": six pieces, the same in every built version): ROM start for
+# .data/.rodata, address for .bss; (size, what it is). They count as asm in the data figures, as before; only
+# the check of a version with nothing left over reads this table (leftover_data).
+UNOWNED_DATA = {
+    "us": {
+        0x80035510: (0x400, ".bss between xprintf and pimgr"),
+        0x22CFF0: (0x10, "\"%d\\n\" after timercmd's gTimerUnitWraps"),
+        0x22D630: (0x10, "zeros between delayedburst and launcher"),
+        0x800D9A30: (0x10, ".bss between emissionsource and boneburst"),
+        0x800D9A60: (0x40, ".bss between castbeam and areaspray"),
+        0x800E09E0: (0x20, ".bss between bonefollower and rumble"),
+    },
+    "eu": {
+        0x80035870: (0x400, ".bss between xprintf and pimgr"),
+        0x22DB50: (0x10, "\"%d\\n\" after timercmd's gTimerUnitWraps"),
+        0x22E190: (0x10, "zeros between delayedburst and launcher"),
+        0x800D9E50: (0x10, ".bss between emissionsource and boneburst"),
+        0x800D9E80: (0x40, ".bss between castbeam and areaspray"),
+        0x800E0E10: (0x20, ".bss between bonefollower and rumble"),
+    },
+    "debug": {
+        0x80015370: (0x400, ".bss between xprintf and pimgr"),
+        0x21EBE0: (0x10, "\"%d\\n\" after timercmd's gTimerUnitWraps"),
+        0x21F190: (0x10, "zeros between delayedburst and launcher"),
+        0x800B4680: (0x10, ".bss between emissionsource and boneburst"),
+        0x800B46B0: (0x30, ".bss between castbeam and areaspray"),
+        0x800C13C0: (0x20, ".bss between bonefollower and steam"),
     },
 }
 COLOURS = {"c": "#3fb950", "hasm": "#388bfd"}
@@ -166,30 +206,14 @@ def code_figures():
     }
 
 
-def data_figures(ver="us", listed=frozenset()):
-    """Sizes of the data slices in the init_data, game_data and debugger segments of conker.<ver>.yaml. The
-    data of an object in `listed` (unmatched.<ver>.txt) is that ROM's asm: it counts as asm, and also as
-    data_unmatched_bytes."""
-    y = yaml.safe_load((REPO / "conker" / f"conker.{ver}.yaml").read_text())
+def data_slices(y):
+    """[(key, size, bss, type, name)] for every data slice of the init_data, game_data and debugger segments of
+    a parsed conker.<ver>.yaml: key is the ROM start of a .data/.rodata slice, which runs to the next
+    subsegment start (any type) or the segment end, or the address of a .bss slice, which runs to the next
+    .bss address (the last one to vram + bss_size). type is the yaml's: an unnamed entry's has no dot."""
     segs = y["segments"]
     starts = [s["start"] if isinstance(s, dict) else s[0] for s in segs]
-    out = {"in_source": 0, "asm": 0, "asset": 0, "padding": 0, "unmatched": 0}
-    seen = set()  # the positions of ASSET_DATA and PADDING_DATA that a slice has: each must have one
-
-    def _set_aside(*args, **kw):
-        try:
-            return set_aside(*args, **kw)
-        except ValueError as e:
-            raise SystemExit(f"progress.py: conker.{ver}.yaml: {e}") from None
-
-    def owned(typ, name, size):
-        """'in_source' or 'asm' for a slice that is not an asset or padding"""
-        if not str(typ).startswith("."):
-            return "asm"
-        if name in listed:
-            out["unmatched"] += size
-            return "asm"
-        return "in_source"
+    out = []
     for i, s in enumerate(segs):
         if not isinstance(s, dict) or "subsegments" not in s:
             continue
@@ -204,27 +228,45 @@ def data_figures(ver="us", listed=frozenset()):
         bss = [x for x in subs if str(x[1]).lstrip(".") == "bss" and x[2] is not None]
         if not data and not bss:
             continue
-        # .data/.rodata: a slice runs to the next subsegment start (any type) or the segment end
         all_starts = sorted({x[0] for x in subs if isinstance(x[0], int)} | ({rom_end} if rom_end else set()))
-        for start, typ, _vram, _name in data:
+        for start, typ, _vram, name in data:
             nxt = next((a for a in all_starts if a > start), None)
-            if nxt is None:
-                continue
-            kind = _set_aside(ver, start, nxt - start)
-            if kind:
-                seen.add(start)
-            out[kind or owned(typ, _name, nxt - start)] += nxt - start
-        # .bss: a slice runs to the next bss vram, the last one to vram + bss_size
+            if nxt is not None:
+                out.append((start, nxt - start, False, typ, name))
         if bss and "bss_size" in s:
             vram0 = s["vram"] + (rom_end - s["start"])
             end = vram0 + s["bss_size"]
             vrams = sorted(x[2] for x in bss)
             for _start, typ, vram, name in bss:
                 nxt = next((v for v in vrams if v > vram), end)
-                kind = _set_aside(ver, vram, nxt - vram, bss=True)
-                if kind:
-                    seen.add(vram)
-                out[kind or owned(typ, name, nxt - vram)] += nxt - vram
+                out.append((vram, nxt - vram, True, typ, name))
+    return out
+
+
+def data_figures(ver="us", listed=frozenset()):
+    """Sizes of the data slices in the init_data, game_data and debugger segments of conker.<ver>.yaml. The
+    data of an object in `listed` (unmatched.<ver>.txt) is that ROM's asm: it counts as asm, and also as
+    data_unmatched_bytes."""
+    y = yaml.safe_load((REPO / "conker" / f"conker.{ver}.yaml").read_text())
+    out = {"in_source": 0, "asm": 0, "asset": 0, "padding": 0, "unmatched": 0}
+    seen = set()  # the positions of ASSET_DATA and PADDING_DATA that a slice has: each must have one
+
+    def owned(typ, name, size):
+        """'in_source' or 'asm' for a slice that is not an asset or padding"""
+        if not str(typ).startswith("."):
+            return "asm"
+        if name in listed:
+            out["unmatched"] += size
+            return "asm"
+        return "in_source"
+    for key, size, bss, typ, name in data_slices(y):
+        try:
+            kind = set_aside(ver, key, size, bss=bss)
+        except ValueError as e:
+            raise SystemExit(f"progress.py: conker.{ver}.yaml: {e}") from None
+        if kind:
+            seen.add(key)
+        out[kind or owned(typ, name, size)] += size
     missing = (set(ASSET_DATA.get(ver, {})) | set(PADDING_DATA.get(ver, {}))) - seen
     if missing:
         raise SystemExit(f"progress.py: no data slice of conker.{ver}.yaml starts at "
@@ -235,6 +277,38 @@ def data_figures(ver="us", listed=frozenset()):
     if ver != "us":
         fig["data_unmatched_bytes"] = out["unmatched"]
     return fig
+
+
+def leftover_data(ver, y):
+    """The problems of a version with nothing left over (ACCOUNTING.md; tools/accounting.py runs it for the
+    versions of its NOTHING_LEFT): every unnamed data slice of its parsed yaml `y` is an asset or padding
+    (ASSET_DATA, PADDING_DATA) or a piece that no object owns (UNOWNED_DATA), at its pinned size, and every
+    pinned position of the version has a slice. A slice of a listed object is not checked here: the list
+    must be empty."""
+    problems, seen = [], set()
+    for key, size, bss, typ, _name in data_slices(y):
+        try:
+            kind = set_aside(ver, key, size, bss=bss)
+        except ValueError as e:
+            problems.append(f"conker.{ver}.yaml: {e}")
+            continue
+        if kind:
+            seen.add(key)
+            continue
+        if key in UNOWNED_DATA.get(ver, {}):
+            seen.add(key)
+            want, what = UNOWNED_DATA[ver][key]
+            if size != want:
+                problems.append(f"conker.{ver}.yaml: the {ver} piece that no object owns at 0x{key:X} ({what}) is "
+                                f"0x{size:X} bytes, not 0x{want:X}")
+            continue
+        if not str(typ).startswith("."):
+            problems.append(f"conker.{ver}.yaml: the unnamed {typ} slice at 0x{key:X} (0x{size:X} bytes) is not an "
+                            f"asset, padding or a piece that no object owns (tools/progress.py): give it its object")
+    pinned = set(ASSET_DATA.get(ver, {})) | set(PADDING_DATA.get(ver, {})) | set(UNOWNED_DATA.get(ver, {}))
+    for k in sorted(pinned - seen):
+        problems.append(f"conker.{ver}.yaml: no data slice starts at 0x{k:X}, which tools/progress.py pins for {ver}")
+    return problems
 
 
 # ---------------------------------------------------------------- names of fields and data
