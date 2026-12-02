@@ -233,7 +233,6 @@ game/Os/ContInit/continit:.data
 game/Particle/ActorEmitter/actoremitter:.data
 game/Particle/ActorEmitterData/actoremitterdata:.data
 game/Particle/BoneBurst/boneburst:.data
-game/Particle/FlickerParticle/flickerparticle:.data
 game/Particle/HitImpact/hitimpact:.data
 game/Particle/ModelParticle/modelparticle:.data
 game/Particle/QuadParticle/quadparticle:.data
