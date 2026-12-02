@@ -55,7 +55,7 @@ u8 gRumbleStopRequest;
 
 void game_requestLevelChange(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
 #if VERSION == VERSION_DEBUG
-    if (D_debug_800A09F0[11] != 0) {
+    if (D_debug_800A09F0.levelChangeLocked) {
         return;
     }
 #endif
