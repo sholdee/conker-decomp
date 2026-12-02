@@ -512,6 +512,7 @@ src/game/Particle/FootDust/footdust.c	particle	dust at an actor's feet
 src/game/Particle/GroundCluster/groundcluster.c	particle	shrinking particles and ground clusters; the jitter particle: easing, bend target, ballistic motion and relaunch
 src/game/Particle/GrowingBillboard/growingbillboard.c	particle	growing billboard particles
 src/game/Particle/HitImpact/hitimpact.c	particle	wobble particles and object emitters
+src/game/Particle/ViewBuffer/viewbuffer.c	particle	double-buffered vertex buffers of particle draws
 src/game/Particle/ImpactBurst/impactburst.c	particle	burst spawners and emitters
 src/game/Particle/ImpactStreak/impactstreak.c	particle	streak particles with surface hit records
 src/game/Particle/ModelParticle/modelparticle.c	particle	pooled physics particles (models, floors)
