@@ -231,13 +231,18 @@ void camera_checkOcclusion(Camera *camera) {
     s32 screenX;
     s32 screenY;
     f32 *q; // matching: one local carries the projected depth (as s32) and later &gOcclusionEyeDrop
+#if VERSION >= VERSION_US
     f32 targetY;
+#endif
     Vec3f pos;
 
+#if VERSION >= VERSION_US
     targetY = camera->target.y;
+#endif
     if (camera_clearZRow(camera) != 0) {
         return;
     }
+#if VERSION >= VERSION_US
     if (!(camera->AvailableModes & 0x10)) {
         if (camera->CharPtr->floorY < camera->CharPtr->ceilingY) {
             if (camera->CharPtr->ceilingY - 40.0f <= targetY) {
@@ -246,6 +251,9 @@ void camera_checkOcclusion(Camera *camera) {
         }
     }
     view_projectPoint(camera->CNumber, camera->target.x, targetY, camera->target.z, &gCameraTargetScreenX, &gCameraTargetScreenY, &gCameraTargetScreenDepth);
+#else
+    view_projectPoint(camera->CNumber, camera->target.x, camera->target.y, camera->target.z, &gCameraTargetScreenX, &gCameraTargetScreenY, &gCameraTargetScreenDepth);
+#endif
     q = (f32 *)(s32)gCameraTargetScreenDepth;
     screenX = ((s32)gCameraTargetScreenX < (s32)gViews[camera->CNumber].left) ? (s32)gViews[camera->CNumber].left : (((s32)gViews[camera->CNumber].right < (s32)gCameraTargetScreenX) ? (s32)gViews[camera->CNumber].right : (s32)gCameraTargetScreenX);
     screenY = ((s32)gCameraTargetScreenY < (s32)gViews[camera->CNumber].top) ? (s32)gViews[camera->CNumber].top : (((s32)gViews[camera->CNumber].bottom < (s32)gCameraTargetScreenY) ? (s32)gViews[camera->CNumber].bottom : (s32)gCameraTargetScreenY);
@@ -267,10 +275,12 @@ void camera_checkOcclusion(Camera *camera) {
 
         rate1 = 6.0f;
         rate2 = 8.0f;
+#if VERSION >= VERSION_US
         if (camera->PadPtr->button & 3) {
             rate1 *= 1.2f;
             rate2 *= 1.2f;
         }
+#endif
         math_springTo(&camera->eye.x, pos.x, &camera->HitVelX, rate1, rate2, camera->SpringTime);
         math_springTo(&camera->eye.y, pos.y, &camera->HitVelY, rate1, rate2, camera->SpringTime);
         math_springTo(&camera->eye.z, pos.z, &camera->HitVelZ, rate1, rate2, camera->SpringTime);
@@ -720,49 +730,58 @@ void func_1512C200(Camera *camera) {
 
 /* Keeps the camera outside the circle of radius avoidRadius around avoidCenter (horizontally), pushing it out to the edge. */
 void camera_keepOutsideCircle(Camera *camera) {
-    f32 dz; // matching: also holds the target distance later (a separate local grows the frame)
+    f32 dist;
     Vec3f pos;
     Vec3f offset;
     Vec3f toPos;
 
     if (camera->avoidActive) {
-        f32 dx; // matching: also holds the yaw difference later
+        f32 yawDiff; // debug has no nudge and does not use it
 
-        dx = camera->eye.x - camera->avoidCenter.x;
-        dz = camera->eye.z - camera->avoidCenter.z;
+        dist = sqrtf(SQ(camera->eye.x - camera->avoidCenter.x) + SQ(camera->eye.z - camera->avoidCenter.z));
         pos = camera->eye;
-        if (sqrtf(SQ(dx) + SQ(dz)) < camera->avoidRadius) {
+        if (dist < camera->avoidRadius) {
             Vec3f target;
+#if VERSION >= VERSION_US
             f32 outwardYaw;
             f32 yaw;
+#endif
 
             target = camera->focus;
             target.y = 0.0f;
             pos.y = 0.0f;
             camera->avoidCenter.y = 0.0f;
             math_dirTowards(&camera->avoidCenter, &pos, &offset);
+#if VERSION >= VERSION_US
             outwardYaw = math_vec3Heading(&offset) - 180.0f;
             math_normalizeDegrees(&outwardYaw);
+#endif
             math_dirTowards(&target, &pos, &toPos);
             math_vec3Scale(&offset, camera->avoidRadius, &offset);
             pos.x = camera->avoidCenter.x + offset.x;
+#if VERSION >= VERSION_US
             pos.y = 0.0f;
+#endif
             pos.z = camera->avoidCenter.z + offset.z;
-            dz = sqrtf(SQ(target.x - pos.x) + SQ(target.z - pos.z));
+            dist = sqrtf(SQ(target.x - pos.x) + SQ(target.z - pos.z));
             math_vec3Diff(&pos, &target, &offset);
+#if VERSION >= VERSION_US
             yaw = math_vec3Heading(&offset);
             math_normalizeDegrees(&yaw);
             camera->avoidYaw = yaw;
-            dx = math_angleDiff(outwardYaw, yaw);
-            if (fabsf(dx) < 35.0f) {
-                if (dx <= 0.0f) {
-                    dx = 5.0f;
+            yawDiff = math_angleDiff(outwardYaw, yaw);
+            if (fabsf(yawDiff) < 35.0f) {
+                if (yawDiff <= 0.0f) {
+                    yawDiff = 5.0f;
                 } else {
-                    dx = -5.0f;
+                    yawDiff = -5.0f;
                 }
-                math_rotateAroundY(&pos, &camera->avoidCenter, dx, &pos);
+                math_rotateAroundY(&pos, &camera->avoidCenter, yawDiff, &pos);
             }
-            gCameraAvoidTargetDist = dz;
+#else
+            camera->avoidYaw = math_vec3Heading(&offset);
+#endif
+            gCameraAvoidTargetDist = dist;
             pos.y = camera->eye.y;
             camera->eye = pos;
         } else {
