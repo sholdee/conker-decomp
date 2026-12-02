@@ -17,7 +17,6 @@ debugger/Debugger/DebuggerCont/debuggercont:func_debug_16008210
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_160086C4
 game/Actor/ActorActions/actoractions:actor_updateContextB
 game/Actor/KillRespawn/killrespawn:actor_updatePlayerStates
-game/Actor/Movement/movement:actor_updatePlayer
 game/Actor/ObjectSize/objectsize:actor_computeSize
 game/Beam/BoltChain/boltchain:beam_drawBolt
 game/Camera/AimCamera/aimcamera:camera_updateAim
@@ -73,7 +72,6 @@ init/Sched/Scheduler/scheduler:sched_threadMain
 debugger/Debugger/CrashScreen/crashscreen:.data
 debugger/Debugger/DebuggerCont/debuggercont:.data
 game/Actor/ActorActions/actoractions:.data
-game/Actor/Movement/movement:.data
 game/Actor/ObjectSize/objectsize:.data
 game/Attach/Attachment/attachment:.data
 game/Beam/BoltChain/boltchain:.data

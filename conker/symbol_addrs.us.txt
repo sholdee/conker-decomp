@@ -6028,6 +6028,7 @@ gAttackHitMask = 0x800CC260;
 gHitAttackerX = 0x800CC270;
 gHitAttackerZ = 0x800CC274;
 gHitAttackerY = 0x800CC278;
+debug_conker = 0x800CC2BC;
 gHitPointX = 0x800CC2C0;
 gHitPointY = 0x800CC2C4;
 gHitPointZ = 0x800CC2C8;

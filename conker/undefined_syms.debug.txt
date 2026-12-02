@@ -33,6 +33,8 @@ D_debug_800A6143 = movement_obj - 0x2ED;      /* [-1] + 0x3B: cutscene_isActorBo
 D_debug_800A618C = movement_obj - 0x2A4;      /* [-1] + 0x84: particle_updateBomb */
 D_debug_800A624C = movement_obj - 0x1E4;      /* [-1] + 0x144: collision_initModelData */
 D_debug_80092894 = movement_obj - 0x13B9C;    /* [-100] + 0x4 (character_type): actor_computeSize, actor_updatePlayer */
+D_debug_800A6434 = movement_obj + 0x4;        /* [i].character_type: collision_findFloorCore */
+D_debug_800A6748 = movement_obj + 0x318;      /* [0].mv: actor_updateContextB, debug_15041140 */
 D_debug_8008A554 = gLevelDisplayLists + 4;    /* gLevelDisplayLists[1]: view_buildWorldDisplayList (C in #281) */
 D_debug_8008A558 = gLevelDisplayLists + 8;    /* gLevelDisplayLists[2]: view_buildWorldDisplayList (C in #281) */
 D_debug_800AC430 = gMatchState + 0x208;
@@ -58,9 +60,9 @@ D_debug_001998A0 = D_1A34E0;
 D_debug_00199BA0 = compressed_ROM_START;
 D_debug_16010F68 = debugger_BSS_START + 0xFF8; /* faultdebugger_debug.s: the fault debugger's stack top, 0xFF8 bytes past the loaded image (US D_16005958) */
 
-/* second names of game_79F10.c's gCameraYawAngle and D_800CC2BC (see the comment there) */
+/* second names of game_79F10.c's gCameraYawAngle and debug_conker (see the comment there) */
 D_800cc280 = gCameraYawAngle;
-D_800cc2bc = D_800CC2BC;
+D_800cc2bc = debug_conker;
 
 
 /* Section ends and the regions that follow them: aliases of linker symbols, so they move with the
