@@ -11,6 +11,7 @@ static f32 gTaskMenuScrollOffset; // the scroll animation offset of debug_drawTa
 #include "conker/cont.h"
 #include "conker/debug.h"
 #include "conker/game.h"
+#include "conker/sched.h"
 #include "conker/script.h"
 #include "conker/text.h"
 #include "conker/view.h"
@@ -265,6 +266,35 @@ s32 debug_drawTaskMenu(Gfx **gfxp, u16 backButtons, u16 selectButtons) {
 }
 
 #if VERSION == VERSION_DEBUG
+#define CPU_COUNTS_PER_SECOND 46890360.0f
+
+f32 D_debug_800A0980;
+f32 D_debug_800A0984;
+f32 D_debug_800A0988;
+f32 D_debug_800A098C;
+f32 D_debug_800A0990;
+
+/* Debug: converts the frame and scheduler timings (CPU counts) to milliseconds for func_debug_1503FE0C, which it
+ * then calls to draw them. */
+Gfx *func_debug_1503F888(Gfx *gfx) {
+    static u32 sMaxFrameTime = 0;
+
+    if (sMaxFrameTime < D_debug_80098C1C) {
+        sMaxFrameTime = D_debug_80098C1C;
+    }
+    if (sMaxFrameTime > 300000) {
+        sMaxFrameTime = 0;
+    }
+    D_debug_800A0980 = (s32)D_debug_80098C1C * 1000.0f / CPU_COUNTS_PER_SECOND;
+    D_debug_800A0988 = (D_debug_800AD1B0 + D_debug_800AD1A4) * 1000.0f / CPU_COUNTS_PER_SECOND;
+    D_debug_800A0984 = (D_debug_800AD1AC + D_debug_800AD1A4) * 1000.0f / CPU_COUNTS_PER_SECOND;
+    D_debug_800A098C = (D_debug_800AD1A8 + D_debug_800AD1A4) * 1000.0f / CPU_COUNTS_PER_SECOND;
+    D_debug_800A0990 = D_debug_800AD1A4 * 1000.0f / CPU_COUNTS_PER_SECOND;
+    return func_debug_1503FE0C(gfx);
+}
+#endif
+
+#if VERSION == VERSION_DEBUG
 /* Debug: adds a heap block's size (with its header) to *total, and for a free block (tag 0) to *freeTotal and to
  * *largestFree if it is the largest so far; returns the next block. */
 AllocatorBlock *func_debug_1503F9E8(AllocatorBlock *block, s32 *freeTotal, s32 *total, s32 *largestFree) {
@@ -291,3 +321,4 @@ AllocatorBlock *func_debug_1503F9E8(AllocatorBlock *block, s32 *freeTotal, s32 *
     return next;
 }
 #endif
+
