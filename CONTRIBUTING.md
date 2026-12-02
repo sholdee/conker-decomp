@@ -35,6 +35,7 @@ succeeds only when every version's job succeeds; it is the check that a pull req
 | `tools/warncheck.py` | The number of IDO warnings is not above the limit in `tools/warnings_max.txt`. If you remove warnings, lower the limit in the same change. A file that tests `VERSION` includes `version.h` |
 | `tools/devicecheck.py` | No class of matching device has more sites than its limit in `tools/devices_max.txt`, and a count that went down has its new limit in your change (see "Matching devices") |
 | `tools/assetids.py --check` | `conker/include/assetids.h` and `conker/assetsyms.<v>.txt` are what the script writes from `config/`, and every id in symbol form is used in `conker/src` (AGENTS.md, "Asset ids") |
+| `tools/accounting_doc.py --check` | The generated parts of ACCOUNTING.md (section "Debug": the tables of unnamed data slices and their totals) are what the script writes from `conker/conker.debug.yaml` and `tools/debug_slices.tsv`. Run `python3 tools/accounting_doc.py` and commit the result; never edit those numbers by hand |
 | `tools/listcheck.py` | No shared object or function of another version goes back to that ROM's asm, no `conker/unmatched.<v>.txt` gains a line, and a function of the debug list has no debug-only code in its C body (see "Versions") |
 | Other versions | One job for each other version: the EU, debug and ECTS code bins and ROMs (shared source plus the ROM asm of `conker/unmatched.<v>.txt`), `tools/accounting.py --version <v>` (that ROM's asm only for what the list names), and the IDO warnings that the version's build has and the US build does not, against `tools/warnings_max.<v>.txt`; `tools/linkcheck.py --version <v>` for EU and debug (ECTS is not fully linked yet) |
 
@@ -390,3 +391,10 @@ ROM, and it commits only a matching result. Use `tools/mvfile.py` to move files 
 - Say in the description what changed and how you checked it.
 - Commits must not include build output (`assets/`, `rzip/`, `build/`, `conker/asm/`,
   `conker/build/`).
+- Generated files that change with almost every change are not part of a pull request, so that pull requests
+  do not conflict in them. `viewer/src/gen/syms.other.ts` is not committed: the viewer's npm scripts and its CI
+  write it (`node scripts/gen.ts --uncommitted`). `viewer/src/gen/map.us.ts` (the US symbol table of the code
+  views) is committed, but no pull request changes it: it is refreshed from a clean US build of master, in a pull
+  request that changes nothing else, with `node scripts/gen.ts --map-refresh` in `viewer/`. Between refreshes its
+  addresses and lines can lag master. The land tools (`cw.py`, `mw.py`, `rename.py`, `mvfile.py`) and
+  `npm run gen` leave it as it is.

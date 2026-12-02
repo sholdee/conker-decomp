@@ -1020,7 +1020,7 @@ segments:
       - {start: 0x21DA60, type: .data, name: game/Hud/PlayerOverlay/playeroverlay, linker_section_order: .rodata}
       - {start: 0x21DAA0, type: .data, name: game/Sprite/SpriteDraw/spritedraw, linker_section_order: .rodata}
       - {start: 0x21DAE0, type: .data, name: game/Script/TaskSet/taskset, linker_section_order: .rodata}
-      - [0x21DB00, rodata]  # cmdtables' debug data: its C does not build for debug yet (gTaskManifest is longer in US)
+      - {start: 0x21DB00, type: .data, name: game/Script/CmdTables/cmdtables, linker_section_order: .rodata}
       - {start: 0x21EBC0, type: .data, name: game/Script/TimerCmd/timercmd, linker_section_order: .rodata}
       - [0x21EBE0, rodata]
       - {start: 0x21EBF0, type: .data, name: game/Anim/BoneMtxState/bonemtxstate, linker_section_order: .rodata}
@@ -1478,7 +1478,7 @@ segments:
       - [0x23A950, .rodata, game/Camera/CameraCommands/cameracommands]
       - [0x23A9E0, .rodata, game/Particle/SpriteParticle/spriteparticle]
       - [0x23AA50, .rodata, game/Particle/ModelParticle/modelparticle]
-      - [0x23AA70, rodata]  # particlemodelids' debug table (US size 0x3B0): debug's model ids differ
+      - [0x23AA70, .rodata, game/Particle/ParticleModelIds/particlemodelids]
       - [0x23AE20, .rodata, game/Effects/Blood/blood]
       - [0x23BBB0, .rodata, game/Effects/DynModel/dynmodel]
       - [0x23BC90, .rodata, game/Particle/QuadParticle/quadparticle]

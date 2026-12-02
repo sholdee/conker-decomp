@@ -53,7 +53,9 @@ static s32 (*gModelParticleUpdateFuncs[])() = {
     particle_settleWobble, particle_moveBallisticFloor, particle_bobModelParticle, particle_updateGrowFade,
     effect_updateSway, particle_updateFallingDebris, particle_updateSwell, effect_updateProjectile,
     effect_updatePuffFollower, cutscene_updateTrackEffect, particle_moveSpiral, weapon_updateHoverModel,
+#if VERSION >= VERSION_US
     func_150C5310,
+#endif
 };
 static s32 (*gModelParticleUpdate2Funcs[])() = {
     NULL, particle_updateKickable, particle_splashOnFloor, particle_dieBelowFloor,
@@ -71,7 +73,11 @@ static void (*gModelParticleDestroyFuncs[])() = { NULL, blood_destroyDebris, par
 static ParticleUpdateFn gModelParticleSquashFuncs[] = { particle_updateSquash };
 static s32 (*gModelParticleMatrixFuncs[])() = {
     particle_buildScaledMatrix, particle_buildLookAtMatrix, particle_buildUniformMatrix, effect_setParticleIdentityMtx,
-    light_getLampParticleMatrix, particle_buildOwnerMatrix,
+    light_getLampParticleMatrix,
+#if VERSION == VERSION_DEBUG
+    func_debug_151CC2A0, /* the sight beam's, game/Effects/Sight/SightBeam/sightbeam.c */
+#endif
+    particle_buildOwnerMatrix,
 };
 static Gfx *(*gModelParticleDrawFuncs[])(Gfx *gfx, ModelParticle *particle, s16 view) = { particle_bindDataTexture, particle_bindFirstListTexture, particle_bindListTextures };
 static void (*gModelParticleDestroyVariants[])() = {
@@ -500,6 +506,7 @@ Gfx *particle_drawModelParticle(Gfx *gfx, ModelParticle *obj, s16 view) {
 
     particle = obj; // matching: IDO allocates s0/s1 and the frame from this param copy
 
+#if VERSION >= VERSION_US
     if (!(particle->flags & 0x200000)) {
         return gfx;
     }
@@ -510,6 +517,21 @@ Gfx *particle_drawModelParticle(Gfx *gfx, ModelParticle *obj, s16 view) {
         return gfx;
     }
     state = 1;
+#else
+    /* Debug builds the matrix here (US: particle_buildModelParticleMatrix). */
+    state = 1;
+    if (particle->flags & 0x20000) {
+        return gfx;
+    }
+    if (particle->flags & 0x400) {
+        if (particle->zone != NULL && !(particle->zone->views & (1 << view))) {
+            return gfx;
+        }
+    }
+    if (!gModelParticleMatrixFuncs[particle->matrixFn](&particle->mtx[gDrawBufferIndex], particle, view)) {
+        return gfx;
+    }
+#endif
     if (particle->alpha < 0xFF) {
         gSPSegment(gfx++, 8, gEffectXluRenderModes);
     } else {
@@ -962,10 +984,10 @@ void particle_onOwnerGone(ModelParticle *particle, ActorRef *data, u8 event) {
     }
 }
 
-/* Call effect_sendEventToTypes for both particle object kinds (0x19 and 0x48, see particle_newModelParticleWithFloor). */
+/* Call effect_sendEventToTypes for both particle object kinds (see particle_newModelParticleWithFloor). */
 
 void particle_broadcastToModelParticles(s32 event, u8 eventType) {
-    const s32 kinds[2] = { 0x19, 0x48 };
+    const s32 kinds[2] = { OBJ_TYPE_19, OBJ_TYPE_48 };
 
     effect_sendEventToTypes(kinds, ARRAY_COUNT(kinds), event, eventType);
 }

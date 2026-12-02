@@ -102,29 +102,36 @@ void trail_spawnCharacterTrail(Actor *owner, u8 fxOwner, s32 fxList) {
         params.alpha1 = 0.4499999881f;
         params.alpha0 = 0.3000000119f;
         params.fadeRate = 9.999999975e-07f;
+#if VERSION >= VERSION_US
         params.screenX[0] = -1;
         params.screenY[0] = -1;
-#if VERSION >= VERSION_US
         params.screenX[1] = -1;
         params.screenY[1] = -1;
         params.screenX[2] = -1;
         params.screenY[2] = -1;
         params.screenX[3] = -1;
         params.screenY[3] = -1;
+#else
+        params.screenX = -1;
+        params.screenY = -1;
 #endif
         params.attach = 0;
         params.scale = 1.0f;
-        params.zbufSample[0] = 0;
 #if VERSION >= VERSION_US
+        params.zbufSample[0] = 0;
         params.zbufSample[1] = 0;
         params.zbufSample[2] = 0;
         params.zbufSample[3] = 0;
+#else
+        params.zbufSample = 0;
 #endif
-        params.visibility[0] = 0;
 #if VERSION >= VERSION_US
+        params.visibility[0] = 0;
         params.visibility[1] = 0;
         params.visibility[2] = 0;
         params.visibility[3] = 0;
+#else
+        params.visibility = 0;
 #endif
         params.type = 0;
         params.handler = -1;
@@ -165,29 +172,36 @@ void trail_spawnCharacterTrail(Actor *owner, u8 fxOwner, s32 fxList) {
         params.width0 = params.height0 = 25.5f;
         params.offset0 = params.offset1 = 0.1000000015f;
         params.alpha1 = 1.0f;
+#if VERSION >= VERSION_US
         params.screenX[0] = -1;
         params.screenY[0] = -1;
-#if VERSION >= VERSION_US
         params.screenX[1] = -1;
         params.screenY[1] = -1;
         params.screenX[2] = -1;
         params.screenY[2] = -1;
         params.screenX[3] = -1;
         params.screenY[3] = -1;
+#else
+        params.screenX = -1;
+        params.screenY = -1;
 #endif
         params.attach = 0;
         params.scale = 1.0f;
-        params.zbufSample[0] = 0;
 #if VERSION >= VERSION_US
+        params.zbufSample[0] = 0;
         params.zbufSample[1] = 0;
         params.zbufSample[2] = 0;
         params.zbufSample[3] = 0;
+#else
+        params.zbufSample = 0;
 #endif
-        params.visibility[0] = 0;
 #if VERSION >= VERSION_US
+        params.visibility[0] = 0;
         params.visibility[1] = 0;
         params.visibility[2] = 0;
         params.visibility[3] = 0;
+#else
+        params.visibility = 0;
 #endif
         params.type = 0;
         params.handler = -1;

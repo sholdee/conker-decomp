@@ -108,15 +108,18 @@ void effect_spawnDelayedBurst(Actor *actor, u8 owner, s32 kind) {
             glow.ownerId = actor->unique_id;
             shape.alpha0 = 0.7f;
             shape.fadeRate = 1e-06f;
+#if VERSION >= VERSION_US
             shape.screenX[0] = -1;
             shape.screenY[0] = -1;
-#if VERSION >= VERSION_US
             shape.screenX[1] = -1;
             shape.screenY[1] = -1;
             shape.screenX[2] = -1;
             shape.screenY[2] = -1;
             shape.screenX[3] = -1;
             shape.screenY[3] = -1;
+#else
+            shape.screenX = -1;
+            shape.screenY = -1;
 #endif
             shape.width1 = 50.3f;
             shape.height1 = 50.3f;
@@ -127,17 +130,21 @@ void effect_spawnDelayedBurst(Actor *actor, u8 owner, s32 kind) {
             shape.alpha1 = 1.0f;
             shape.attach = 0;
             shape.scale = 1.0f;
-            shape.zbufSample[0] = 0;
 #if VERSION >= VERSION_US
+            shape.zbufSample[0] = 0;
             shape.zbufSample[1] = 0;
             shape.zbufSample[2] = 0;
             shape.zbufSample[3] = 0;
+#else
+            shape.zbufSample = 0;
 #endif
-            shape.visibility[0] = 0;
 #if VERSION >= VERSION_US
+            shape.visibility[0] = 0;
             shape.visibility[1] = 0;
             shape.visibility[2] = 0;
             shape.visibility[3] = 0;
+#else
+            shape.visibility = 0;
 #endif
             shape.type = 15;
             shape.handler = -1;

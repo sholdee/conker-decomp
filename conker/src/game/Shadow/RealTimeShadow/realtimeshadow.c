@@ -1,7 +1,10 @@
 #include <ultra64.h>
 #include "structs.h"
 
-/* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c); conker/shadow.h describes it. */
+/* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c); conker/shadow.h describes it.
+ * The debug build defines the light positions and the level settings up to gShadowUseDefaultLight last: its order
+ * shows in the addresses that its code uses. */
+#if VERSION != VERSION_DEBUG
 Vec3f gShadowLightPositions[8]; /* light position per shadow slot */
 Vec3f gShadowDefaultLightOffset;    /* default light offset from the object */
 /* Shadow settings, set per level by shadow_initLevelSettings. */
@@ -12,6 +15,7 @@ f32 D_800DE028;
 f32 gShadowAlpha; /* shadow alpha */
 s32 gShadowDepthScale; /* shadow viewport depth scale, in 1/1024 */
 s32 gShadowUseDefaultLight; /* nonzero: skip the light nodes and always use the default light offset */
+#endif
 s32 gShadowMaxLights; /* max lights (shadows) per object */
 f32 gShadowLightDistScale; /* light distance scale */
 u8 gShadowRaiseLight;  /* nonzero: keep the light at least 30 degrees above the object */
@@ -30,6 +34,17 @@ s32 gShadowAreaMaxZ;
 MtxF gShadowLightViewMtxs[8];
 Mtx gShadowProjMtxs[8][2];
 f32 gShadowLightDist; /* light-to-object distance */
+#if VERSION == VERSION_DEBUG
+Vec3f gShadowLightPositions[8];
+Vec3f gShadowDefaultLightOffset;
+s32 gShadowVtxBudgetMax;
+s32 D_800DE020;
+s32 gShadowVtxBudgetMin;
+f32 D_800DE028;
+f32 gShadowAlpha;
+s32 gShadowDepthScale;
+s32 gShadowUseDefaultLight;
+#endif
 
 #include <math.h>
 #include "conker/actor.h"

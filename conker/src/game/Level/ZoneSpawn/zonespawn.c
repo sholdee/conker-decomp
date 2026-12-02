@@ -145,11 +145,13 @@ s32 level_spawnPointGlowZone(TriggerZone *obj) {
     spawn.primMode = 0;
     spawn.envMode = 6;
     spawn.type = 3;
-    emit.visibility[0] = 0;
 #if VERSION >= VERSION_US
+    emit.visibility[0] = 0;
     emit.visibility[1] = 0;
     emit.visibility[2] = 0;
     emit.visibility[3] = 0;
+#else
+    emit.visibility = 0;
 #endif
     emit.scale = 1.0f;
     emit.offset1 = 0.4099999964f;

@@ -9,6 +9,7 @@
 #include "conker/particle.h"
 #include "conker/sight.h"
 #include "conker/view.h"
+#include "version.h"
 
 // matching: IDO orders the index addu as the original only when indexing through this (no-op) cast
 #define VIEWS ((RenderView *)gViews)
@@ -61,7 +62,7 @@ static GlowMsgFn gGlowMsgHandlers[] = {
     NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, beam_glowMessage, particle_onBoneGlowSwap, effect_handleTintMessageRedFrom1,
     effect_handleTintMessageRedFrom2, effect_handleTintMessageGreenOnly, effect_burstGlowMessage, effect_burstGlowMessage, effect_showHideGlowMessage,
 };
-static IdList2 gGlowEventTypes = { { 0x1C, 0x56 } }; /* effect-object kinds */
+static IdList2 gGlowEventTypes = { { OBJ_TYPE_1C, OBJ_TYPE_56 } }; /* object types */
 
 /*
  * Spawns a glow through particle_newQuadParticleWhite and copies paramSize bytes of params into it.
@@ -130,8 +131,13 @@ Vtx *flare_buildGlowQuad(GlowObj *obj, s16 view) {
     if (params->shape.handler != -1 && gGlowVisibilityTests[params->shape.handler](obj, view) == 0) {
         return NULL;
     }
+#if VERSION >= VERSION_US
     params->shape.screenY[view] = -1;
     params->shape.screenX[view] = -1;
+#else
+    params->shape.screenY = -1;
+    params->shape.screenX = -1;
+#endif
     if (obj->flags & 2) {
         onScreen = math_projectToScreen(obj->pos, screen, &projZ, &depth, &invDepth, view);
         if (onScreen == 0 || screen[0] < VIEWS[view].left || VIEWS[view].right < screen[0] || screen[1] < VIEWS[view].top || VIEWS[view].bottom < screen[1]) {
@@ -188,23 +194,41 @@ Vtx *flare_buildGlowQuad(GlowObj *obj, s16 view) {
         if (intensity == 0.0f && !(obj->flags & 0x10000)) {
             return NULL;
         }
+#if VERSION >= VERSION_US
         if (fabsf(toCam.x) > 0.0001f || fabsf(toCam.z) > 0.0001f) {
+#else
+        if (toCam.x != 0.0f || toCam.z != 0.0f) {
+#endif
             dist = sqrtf(toCam.x * toCam.x + toCam.y * toCam.y + toCam.z * toCam.z);
             fade = 1.0f - params->shape.fadeRate * dist;
             if (fade > 0.0f) {
+#if VERSION >= VERSION_US
                 zraw = params->shape.zbufSample[view];
+#else
+                zraw = params->shape.zbufSample;
+#endif
                 zbufDepth = ((((zraw >> 2) & 0x7FF) << gZDecodeTable[zraw >> 13].shift) + gZDecodeTable[zraw >> 13].base) >> 3;
                 visible = TRUE;
                 if (obj->flags & 0x10) {
                     if (onScreen != 0) {
+#if VERSION >= VERSION_US
                         params->shape.screenX[view] = screen[0];
                         params->shape.screenY[view] = screen[1];
+#else
+                        params->shape.screenX = screen[0];
+                        params->shape.screenY = screen[1];
+#endif
                         // matching: indexing a Vp_t[2] member directly allocates FP registers differently
                         vp = (GlowViewDepth *)((u8 *)gViews + view * sizeof(RenderView) + gDrawBufferIndex * sizeof(Vp_t));
                         glowDepth = (vp->vpTransZ + projZ * invDepth * vp->vpScaleZ) * 32.0f;
                     } else {
+#if VERSION >= VERSION_US
                         params->shape.screenX[view] = -1;
                         params->shape.screenY[view] = -1;
+#else
+                        params->shape.screenX = -1;
+                        params->shape.screenY = -1;
+#endif
                         visible = FALSE;
                     }
                     if (glowDepth - zbufDepth >= 31) {
@@ -212,12 +236,24 @@ Vtx *flare_buildGlowQuad(GlowObj *obj, s16 view) {
                     }
                     if (visible) {
                         s32 pad3; // matching: unused local keeps the stack layout
+#if VERSION >= VERSION_US
                         params->shape.visibility[view] += (u16)(0xFF - params->shape.visibility[view]) >> 3;
+#else
+                        params->shape.visibility += (u16)(0xFF - params->shape.visibility) >> 3;
+#endif
                     } else {
+#if VERSION >= VERSION_US
                         params->shape.visibility[view] -= params->shape.visibility[view] >> 3;
+#else
+                        params->shape.visibility -= params->shape.visibility >> 3;
+#endif
                     }
                 } else {
+#if VERSION >= VERSION_US
                     params->shape.visibility[view] = 0xFF;
+#else
+                    params->shape.visibility = 0xFF;
+#endif
                 }
                 horiz = sqrtf(toCam.x * toCam.x + toCam.z * toCam.z);
                 invHoriz = 1.0f / horiz;
@@ -260,7 +296,11 @@ Vtx *flare_buildGlowQuad(GlowObj *obj, s16 view) {
                 vtx->v.ob[2] = -upZ - leftZ + cz;
                 vtx->v.flag = 0;
                 alpha = (params->shape.alpha0 + (params->shape.alpha1 - params->shape.alpha0) * intensity) * 255.0f;
-                obj->alpha = (params->shape.visibility[view] * alpha) >> 8;
+#if VERSION >= VERSION_US
+                obj->alpha = (alpha * params->shape.visibility[view]) >> 8;
+#else
+                obj->alpha = (alpha * params->shape.visibility) >> 8;
+#endif
                 if (params->shape.attach != NULL) {
                     params->shape.attach->alpha = (obj->alpha * obj->unk2B) >> 8;
                 }
@@ -303,26 +343,27 @@ void flare_freeGlow(GlowObj *obj) {
 }
 
 /* Samples the z-buffer at each occlusion-tested glow's screen position, per view. */
+#if VERSION >= VERSION_US
 void flare_sampleGlowDepths(void) {
     s32 p;
     u8 i;
     u8 j;
-    GlowObj *cur;
-    GlowObj *obj;
+    EffectHeader *obj;
+    GlowObj *glow;
     GlowParams *params;
 
     for (p = 0; p < 2; p++) {
         for (i = 0; i < 4; i++) {
-            obj = (GlowObj *)gObjectLists[p][gQuadParticleTypes[i]];
+            obj = gObjectLists[p][gQuadParticleTypes[i]];
             while (obj != NULL) {
-                if (obj->flags & 0x2000) {
-                    obj->params.shape.zbufSample[3] = 0;
-                    obj->params.shape.zbufSample[2] = 0;
-                    obj->params.shape.zbufSample[1] = 0;
-                    cur = obj; // matching: a second copy of obj steers register allocation
-                    obj->params.shape.zbufSample[0] = 0;
-                    if (obj->flags & 0x10) {
-                        params = &cur->params;
+                glow = (GlowObj *)obj;
+                if (glow->flags & 0x2000) {
+                    glow->params.shape.zbufSample[3] = 0;
+                    glow->params.shape.zbufSample[2] = 0;
+                    glow->params.shape.zbufSample[1] = 0;
+                    glow->params.shape.zbufSample[0] = 0;
+                    if (glow->flags & 0x10) {
+                        params = &glow->params;
                         for (j = 0; j <= gScreenLayout; j++) {
                             if (params->shape.screenX[j] >= 0 && params->shape.screenX[j] < gScreenWidth && params->shape.screenY[j] >= 0 && params->shape.screenY[j] < gScreenHeight) {
                                 params->shape.zbufSample[j] = gZBuffer[params->shape.screenX[j] + params->shape.screenY[j] * gScreenWidth];
@@ -332,11 +373,40 @@ void flare_sampleGlowDepths(void) {
                         }
                     }
                 }
-                obj = (GlowObj *)obj->header.next;
+                obj = obj->next;
             }
         }
     }
 }
+#else
+/* Debug samples only the glows of type 0x1C, and only the first view. */
+void flare_sampleGlowDepths(void) {
+    s32 p;
+    EffectHeader *obj;
+
+    for (p = 0; p < 2; p++) {
+        obj = gObjectLists[p][OBJ_TYPE_1C];
+        while (obj != NULL) {
+            EffectHeader *next = obj->next;
+            GlowObj *glow = (GlowObj *)obj;
+
+            if (glow->flags & 0x2000) {
+                GlowParams *params = &glow->params;
+
+                params->shape.zbufSample = 0;
+                if (glow->flags & 0x10) {
+                    if (params->shape.screenX >= 0 && params->shape.screenX < gScreenWidth && params->shape.screenY >= 0 && params->shape.screenY < gScreenHeight) {
+                        params->shape.zbufSample = gZBuffer[params->shape.screenX + params->shape.screenY * gScreenWidth];
+                    } else {
+                        params->shape.zbufSample = 0x7FFF;
+                    }
+                }
+            }
+            obj = next;
+        }
+    }
+}
+#endif
 
 /* Moves the attachment, if any, to the glow's position. */
 void flare_moveGlowAttachment(GlowObj *obj) {
