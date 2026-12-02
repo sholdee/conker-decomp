@@ -1065,7 +1065,7 @@ segments:
       - {start: 0x21F1C0, type: .data, name: game/Weapon/ForwardShot/forwardshot, linker_section_order: .rodata}
       - {start: 0x21F1D0, type: .data, name: game/Weapon/GunShot/gunshot, linker_section_order: .rodata}
       - {start: 0x21F1E0, type: .data, name: game/Effects/FlagLights/flaglights, linker_section_order: .rodata}
-      - [0x21F1F0, rodata]  # 0x10 bytes that no US object has
+      - {start: 0x21F1F0, type: .data, name: game/Particle/RayBeam/raybeam, linker_section_order: .rodata}  # debug only: particle_stopObjEffect's types[2]
       - {start: 0x21F200, type: .data, name: game/Effects/BoneBeamParticle/bonebeamparticle, linker_section_order: .rodata}
       - {start: 0x21F210, type: .data, name: game/Beam/BoltChain/boltchain, linker_section_order: .rodata}
       - {start: 0x21F280, type: .data, name: game/Effects/SwingingLamp/swinginglamp, linker_section_order: .rodata}
