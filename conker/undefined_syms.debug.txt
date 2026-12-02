@@ -36,7 +36,6 @@ D_debug_1000A4E0 = rspbootTextStart;          /* audio_handleFrame, cutscene_sen
 D_debug_1000A5B0 = rspbootTextEnd;
 D_debug_800ABA40 = gContextTextBoxConfig;      /* actor_updateContextB */
 D_debug_1600A7F0 = D_debug_1600A8A8 - 0xB8;   /* debugger_drawMainMenu: a crashscreen table read with status codes 0x32..0x51 (IDO folds the index offset) */
-D_debug_8006AAAE = n_eqpower + 0xFE;          /* n_eqpower[127]: mp3voice's whole asm */
 
 /* The same for link-time values outside every section that the ROM's asm names by number: section ends, the
    regions after them and ROM positions (each is the name that US code uses, defined below) */
