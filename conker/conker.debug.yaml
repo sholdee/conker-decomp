@@ -645,7 +645,6 @@ segments:
       - [0x112C90, c, game/Particle/SegmentEmitter/segmentemitter]
       - [0x1141B0, c, game/Sprite/FadeSprite/fadesprite]
       - [0x1142A0, c, game/Prop/Clock/clock]
-      - [0x114760, c, debug_151074B0]  # only DEBUG has this code
       - [0x114840, c, init/Audio/SeqPlayer/seqplayer]
       - [0x115680, c, init/Audio/AudioMgr/audiomgr]
       - [0x1169C0, c, init/Audio/SoundPan/soundpan]
@@ -1073,7 +1072,7 @@ segments:
       - {start: 0x21F210, type: .data, name: game/Beam/BoltChain/boltchain, linker_section_order: .rodata}
       - {start: 0x21F280, type: .data, name: game/Effects/SwingingLamp/swinginglamp, linker_section_order: .rodata}
       - {start: 0x21F290, type: .data, name: game/Particle/SegmentEmitter/segmentemitter, linker_section_order: .rodata}
-      - {start: 0x21F2C0, type: .data, name: debug_151074B0, linker_section_order: .rodata}
+      - {start: 0x21F2C0, type: .data, name: game/Prop/Clock/clock, linker_section_order: .rodata}  # debug only: D_debug_800612C0
       - {start: 0x21F2D0, type: .data, name: init/Audio/AudioMgr/audiomgr, linker_section_order: .rodata}
       - {start: 0x21F4F0, type: .data, name: init/Audio/Tune/tune, linker_section_order: .rodata}
       - {start: 0x21FE90, type: .data, name: init/Audio/MixSelector/mixselector, linker_section_order: .rodata}
@@ -1433,7 +1432,6 @@ segments:
       - [0x2394C0, .rodata, game/Particle/SegmentEmitter/segmentemitter]
       - [0x2396B0, .rodata, game/Sprite/FadeSprite/fadesprite]
       - [0x2396C0, .rodata, game/Prop/Clock/clock]
-      - [0x2396CC, rodata]  # 0x14 bytes after clock's .rodata: clock's tail or a debug-only block
       - [0x2396E0, .rodata, init/Audio/SoundPan/soundpan]
       - [0x239700, .rodata, init/Audio/Tune/tune]
       - [0x239720, .rodata, init/Audio/DynamicSound/dynamicsound]
