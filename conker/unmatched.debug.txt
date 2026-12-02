@@ -50,8 +50,6 @@ game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Lighting/PointLight/pointlight:light_pickLights
 game/Mp/MpGame/mpgame:mp_update
 game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
-game/Particle/SprayObjects/sprayobjects:particle_updateBomb
-game/Particle/TwoSidedEmitter/twosidedemitter:particle_spawnSideEffect
 game/Rope/SwingRope/swingrope:rope_update
 game/Save/FrontEnd/frontend:save_checkMatchOver
 game/Save/FrontEnd/frontend:save_updateMenuPages
@@ -105,7 +103,6 @@ game/Particle/BoneBurst/boneburst:.data
 game/Particle/ModelParticle/modelparticle:.data
 game/Particle/QuadParticle/quadparticle:.data
 game/Particle/SpriteParticle/spriteparticle:.data
-game/Particle/TwoSidedEmitter/twosidedemitter:.data
 game/Rope/SwingRope/swingrope:.data
 game/Save/FrontEnd/frontend:.data
 game/Save/SaveData/savedata:.data
