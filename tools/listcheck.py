@@ -19,7 +19,8 @@ new source file exists. A file split or merge (ACCOUNTING.md, "File boundaries")
 objects: an object may shrink or go only when every byte of its base code range is in the change's shared
 objects, and by address every byte of the base's c (hasm) code stays c (hasm) code whatever the objects'
 sizes (the only way between the two is the US yaml's own change of an object's type); a function line may move to an object whose range takes some of the
-listing object's code (only for a function that the base lists), and an OBJECT:.data line may be added
+listing object's code (only for a function that the base lists), a new object that takes code only from objects that the base lists whole may
+be listed (whole or by function: all of that code was the ROM's asm), and an OBJECT:.data line may be added
 only for an object that takes some of the code that the base took from the ROM's asm (a listed function or
 a whole object) out of an object whose data the base took from the ROM. tools/test_listcheck.py has the cases. Any other
 disappearance counts as a loss. A version whose list is new in the
@@ -571,16 +572,19 @@ def main():
         mv = lambda o: moved.get(o, o)
         renamed = func_renames(base, head, ver)
         was_whole = {mv(o) for o in bw}
-        for n in hw:
-            if n not in was_whole:
-                bad.append(f"{ver}: unmatched.{ver}.txt adds {n}")
         # a split or merge: the base objects (other than o) whose code range the head object o takes some of
         took = lambda o: {n for n, (a, size, _) in b_code.items() if mv(n) != o and o in h_code
                           and overlaps((a, size), h_code[o][:2])}
+        # a split of an object that the base lists whole: a new object that takes code only from objects that
+        # the base lists whole may be listed whole (or by function) too, since all of that code was the ROM's asm
+        from_whole = lambda o: o not in b_code and bool(took(o)) and all(mv(n) in was_whole for n in took(o))
+        for n in hw:
+            if n not in was_whole and not from_whole(n):
+                bad.append(f"{ver}: unmatched.{ver}.txt adds {n}")
         base_funcs = {(mv(o), renamed.get(f, f)) for o, fs in bf.items() for f in fs}
         for o, fs in hf.items():
             for f in fs:
-                if (o, f) not in base_funcs and o not in was_whole and not any(
+                if (o, f) not in base_funcs and o not in was_whole and not from_whole(o) and not any(
                         (mv(n), f) in base_funcs for n in took(o)):
                     bad.append(f"{ver}: unmatched.{ver}.txt adds {o}:{f}")
         base_data = {mv(o) for o in bd}
