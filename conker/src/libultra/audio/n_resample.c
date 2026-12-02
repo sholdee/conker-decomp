@@ -9,6 +9,9 @@
  * downstream of here slides and the ROM breaks.
  */
 #include "n_synthInternals.h"
+#if VERSION == VERSION_DEBUG
+#include "conker/mp3.h"
+#endif
 
 Acmd *n_alResamplePull(N_PVoice *f, s16 *outp, Acmd *p) {
     Acmd *ptr;
@@ -32,14 +35,26 @@ Acmd *n_alResamplePull(N_PVoice *f, s16 *outp, Acmd *p) {
         inCount = finCount;
         f->rs_delta = finCount - inCount;
         ptr = n_alAdpcmPull(f, &inp, inCount, p);
-        incr = f->rs_ratio * 32768.0f;
-        n_aResample(ptr++, osVirtualToPhysical(f->rs_state), f->rs_first, incr, inp, 0);
-        f->rs_first = 0;
+#if VERSION == VERSION_DEBUG
+        if (f->unk98 == 0) {
+#endif
+            incr = f->rs_ratio * 32768.0f;
+            n_aResample(ptr++, osVirtualToPhysical(f->rs_state), f->rs_first, incr, inp, 0);
+            f->rs_first = 0;
+#if VERSION == VERSION_DEBUG
+        } else {
+            n_aLoadBuffer(ptr++, N_AL_DIVIDED, *outp, osVirtualToPhysical(D_debug_800C17F0));
+        }
+        if (f->unk94 != NULL) {
+            func_debug_1520BDD0(f);
+        }
+#endif
     }
     return ptr;
 }
 
-/* 0x40 of inter-TU padding at 0x100226B0..0x100226F0 -- see header. */
+/* 0x40 of inter-TU padding at 0x100226B0..0x100226F0 -- see header. Debug has none: debug_1520BDD0 follows at once. */
+#if VERSION >= VERSION_US
 GLOBAL_ASM(
 glabel pad_100226B0
     nop
@@ -59,3 +74,4 @@ glabel pad_100226B0
     nop
     nop
 )
+#endif

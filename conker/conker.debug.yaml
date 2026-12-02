@@ -947,7 +947,7 @@ segments:
       - [0x218980, c, libultra/audio/n_synsetpriority]
       - [0x2189A0, c, libultra/audio/n_auxbus]
       - [0x218DD0, c, libultra/audio/n_resample]
-      - [0x219080, asm, debug_1520BDD0]  # only DEBUG has this code
+      - [0x219080, c, debug_1520BDD0]  # only DEBUG has this code
   - name:  game_data
     type:  code
     start: 0x002190F0
