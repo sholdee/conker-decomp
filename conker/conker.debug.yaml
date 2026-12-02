@@ -1165,7 +1165,7 @@ segments:
       - {start: 0x228980, type: .data, name: libultra/audio/n_sndplayer, linker_section_order: .rodata}
       - {start: 0x2289A0, type: .data, name: libultra/audio/n_sl, linker_section_order: .rodata}
       - {start: 0x2289B0, type: .data, name: libultra/audio/n_env, linker_section_order: .rodata}
-      - [0x228AB0, rodata]  # 0xA0 bytes that no US object has
+      - {start: 0x228AB0, type: .data, name: game/Audio/Mp3Decoder/mp3decoder, linker_section_order: .rodata}
       - {start: 0x228B50, type: .data, name: libultra/audio/n_drvrNew, linker_section_order: .rodata}
       - {start: 0x228B80, type: .data, name: init/Audio/SeqCtrl/seqctrl, linker_section_order: .rodata}
       - [0x228D10, .rodata, game/Audio/LevelMusic/levelmusic]

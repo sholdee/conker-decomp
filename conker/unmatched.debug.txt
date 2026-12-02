@@ -126,7 +126,6 @@ game/Actor/Movement/movement:.data
 game/Actor/ObjectSize/objectsize:.data
 game/Anim/BoneMatrices/bonematrices:.data
 game/Attach/Attachment/attachment:.data
-game/Audio/Mp3Decoder/mp3decoder:.data
 game/Beam/BoltChain/boltchain:.data
 game/Beam/CastBeam/castbeam:.data
 game/Camera/AimCamera/aimcamera:.data
