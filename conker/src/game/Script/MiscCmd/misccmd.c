@@ -40,7 +40,7 @@ s32 script_miscCommand(s32 cmdId, s32 opcode, ScriptCmd *cmd) {
     f32 y;
     f32 z;
     Actor *obj;
-    f32 scale;
+    Camera *cam;
 
     switch (opcode) {
     case MISC_CMD_START_OPENING:
@@ -110,23 +110,23 @@ s32 script_miscCommand(s32 cmdId, s32 opcode, ScriptCmd *cmd) {
         mp_clearTeamKills(cmd->a[0].w);
         return 0;
     case MISC_CMD_SPRING_TO:
-        // matching: a function-scope scale plus a nested block makes IDO hoist the constant load
-        scale = 1.0f / 65536.0f;
         {
-        Camera *cam = camera_global_Cameras;
-        math_springTo(&gScriptSpringValues[cmd->a[0].w], cmd->a[1].w * scale, &gScriptSpringVelocities[cmd->a[0].w],
+            f32 scale = 1.0f / 65536.0f;
+
+            cam = camera_global_Cameras;
+            math_springTo(&gScriptSpringValues[cmd->a[0].w], cmd->a[1].w * scale, &gScriptSpringVelocities[cmd->a[0].w],
                       cmd->a[2].w * scale, cmd->a[3].w * scale, cam->SpringTime);
-        return gScriptSpringValues[cmd->a[0].w] * 65536.0f;
         }
+        return gScriptSpringValues[cmd->a[0].w] * 65536.0f;
     case MISC_CMD_SPRING_ANGLE_TO:
-        // matching: a function-scope scale plus a nested block makes IDO hoist the constant load
-        scale = 1.0f / 65536.0f;
         {
-        Camera *cam = camera_global_Cameras;
-        math_springAngleTo(&gScriptSpringValues[cmd->a[0].w], cmd->a[1].w * scale, &gScriptSpringVelocities[cmd->a[0].w],
+            f32 scale = 1.0f / 65536.0f;
+
+            cam = camera_global_Cameras;
+            math_springAngleTo(&gScriptSpringValues[cmd->a[0].w], cmd->a[1].w * scale, &gScriptSpringVelocities[cmd->a[0].w],
                       cmd->a[2].w * scale, cmd->a[3].w * scale, cam->SpringTime);
-        return gScriptSpringValues[cmd->a[0].w] * 65536.0f;
         }
+        return gScriptSpringValues[cmd->a[0].w] * 65536.0f;
     case MISC_CMD_REMOVE_OBJECT:
         obj = collision_findObjectById(cmd->a[0].w);
         if (obj != NULL) {
