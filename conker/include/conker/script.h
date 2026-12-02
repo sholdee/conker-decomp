@@ -1287,8 +1287,10 @@ enum TaskCmd {
     TASK_CMD_FADE_VIEWS = 18,           // screen_startViewFade(r, g, b, duration, toColor = a[0..4]) of every view
     TASK_CMD_SET_CHECKPOINT = 19,       // gCheckpointLevel = gNextLevel = a[0], gCheckpointSpawn = a[1]
     TASK_CMD_START_CREDITS = 20,        // save_startCredits()
-    TASK_CMD_PRINT_NUMBER = 22,         // text_print("%d", a[0])
-    TASK_CMD_SET_AUTOSAVE_DISABLED = 23 // gAutoSaveDisabled = a[0] != 0
+#if VERSION >= VERSION_US
+    TASK_CMD_SET_AUTOSAVE_DISABLED = 23, // gAutoSaveDisabled = a[0] != 0 (debug does not have it)
+#endif
+    TASK_CMD_PRINT_NUMBER = 22          // text_print("%d", a[0])
 };
 
 /* The opcodes of the script queries of class 5 (script_taskQuery); the numbers in the comments are US's (debug's are 1
