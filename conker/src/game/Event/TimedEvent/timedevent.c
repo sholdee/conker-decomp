@@ -4,13 +4,18 @@
 #include "version.h"
 
 /* This file's .bss (0x800D1580-0x800D188F), defined in address order before the headers declare it
-   (see game/Actor/Movement/movement.c). */
+   (see game/Actor/Movement/movement.c). Debug has gModelAnimTables after the four statics (0x800AB688). */
 s32 gEventParam; // parameter of the animation event being run (gEventParamF: the same bits as an f32)
+#if VERSION != VERSION_DEBUG
 ActorAnim *gModelAnimTables[187]; // per model id: animation table, after its AnimHeader (see model_loadAnimTable)
+#endif
 static f32 gEventParamF;
 static f32 gEventResult;
 static s32 gDeferredSound;
 static s32 gEventLoopRunning;
+#if VERSION == VERSION_DEBUG
+ActorAnim *gModelAnimTables[187];
+#endif
 
 #include <math.h>
 #include "conker/actor.h"
@@ -46,6 +51,11 @@ static s32 gEventLoopRunning;
 #include "conker/view.h"
 #include "conker/weapon.h"
 
+#if VERSION == VERSION_DEBUG
+/* Debug-only timed event 28 (defined below, before func_1506D958). */
+void func_debug_1506D79C(void);
+#endif
+
 /* matching: not in particle.h, as game/Effects/ModelBurst/modelburst.c passes an s32 style (definition: game/Particle/StyleParticle/styleparticle.c) */
 void particle_spawnQuadEdgeStyleParticles(f32 (*verts)[3], f32 x, f32 z, u8 style, f32 scale, s32 type, s32 countA, s32 countB, u8 owner,
                                           s32 list);
@@ -58,8 +68,12 @@ struct SoundChoices {
     s32 sound3;
 };
 
-/* Zero-terminated list of the event ids that run when event_runTimedEvents is filtered. */
+/* Zero-terminated list of the event ids that run when event_runTimedEvents is filtered (debug: no 0x29, 8 bytes). */
+#if VERSION == VERSION_DEBUG
+const u8 gFilteredEventIds[8] = { 0x69, 0x6A, 0x9D, 0x94, 0x7E, 0x7F, 0x7A, 0 };
+#else
 const u8 gFilteredEventIds[12] = { 0x69, 0x6A, 0x9D, 0x94, 0x7E, 0x7F, 0x7A, 0x29, 0 };
+#endif
 
 /* Turn-angle thresholds and animations per row (also read by game/Actor/ActorMotion/actormotion.c and game/Script/ObjScript/objscript.c). */
 const u8 gTurnAnimTable[12][10] = {
@@ -83,8 +97,8 @@ const u8 gPissedWalkFirstAnims[8] = { 0xAC, 0xAD, 0xAC, 0xAC, 0xAC, 0xAD, 0xAC, 
 
 /* Per projectile kind: hit value (also read by game/Collision/RayCast/raycast.c) and spawn offset x, y, z + bone. */
 const u8 gProjectileHitValues[20] = {
-    0x00, 0x00, 0x10, 0x10, 0x00, 0x13, 0x10, 0x12, 0x23, 0x24,
-    0x25, 0x10, 0x10, 0x10, 0x10, 0x3C, 0x1A, 0x10, 0x10, 0x00,
+    HIT_00, HIT_00, HIT_10, HIT_10, HIT_00, HIT_13, HIT_10, HIT_12, HIT_23, HIT_24,
+    HIT_25, HIT_10, HIT_10, HIT_10, HIT_10, HIT_3C, HIT_1A, HIT_10, HIT_10, HIT_00,
 };
 const s16 gProjectileSpawnOffsets[19][4] = {
     { -2, -14, 60, 4 },  { -2, -14, 60, 4 },  { -1, -22, 77, 9 },  { 0, 0, 0, 2 },
@@ -158,7 +172,10 @@ void (*gAnimCommandProcs[])(s32) = {
     event_rumbleNearbyPlayers, event_attachBeamTargetEffects, event_releaseBeamTargetEffects, event_spawnDelayedBurst,
     event_destroyActorEmitters, event_spawnBonePointSegmentParticle, event_spawnRandomBoneImpactBurst, event_spawnBonePointImpact0,
     event_spawnBonePointImpact1, event_spawnBonePointImpact2, event_emitLineBursts, func_15071A64,
-    event_startDustEmitter, func_15071B18, event_spawnImpactBurstNearBone,
+    event_startDustEmitter, func_15071B18,
+#if VERSION != VERSION_DEBUG
+    event_spawnImpactBurstNearBone,
+#endif
 };
 /* State handlers, run when an anim reaches its last frame; indexed by the state number of an animation entry (see game/Actor/ActorMotion/actormotion.c).
  * The comments above the handlers give state numbers in decimal, as the index here, and anim and entry numbers in hex. */
@@ -187,15 +204,28 @@ static EventHandler *gTimedEventProcs[] = {
     event_requestExpression, event_resetBlink, event_setHeadEffectOffset, event_doNothing,
     event_emptyTimedEvent16, event_stopHeadEffect, func_1506D4F4, event_finishDeathOutsideCutscene,
     event_setTurnAnimRow, event_doNothing, event_finishClimbUp, event_setYGravityTenths,
-    event_setHeldObjectState, event_dropHeldObject, func_1506D934, event_doNothing,
-    effect_rearmPlayerMarker, func_1506D958, event_setPlayerIvehitit, event_setImmune,
+    event_setHeldObjectState, event_dropHeldObject, func_1506D934,
+#if VERSION == VERSION_DEBUG
+    func_debug_1506D79C, effect_keepPlayerMarkerShown,
+#else
+    event_doNothing, effect_rearmPlayerMarker,
+#endif
+    func_1506D958, event_setPlayerIvehitit, event_setImmune,
     func_1506DA94, event_startChasing, event_callEmptyScriptCommand, event_setBreakStun,
     event_setSpeed, event_setTaskInt2, event_setIntelHitRoute, event_setTurnRates,
+#if VERSION == VERSION_DEBUG
+    event_playSwimStrokeSound, NULL, event_setBodyHeight, event_setTaskInt1,
+#else
     event_playSwimStrokeSound, event_removeWeaponProp, event_setBodyHeight, event_setTaskInt1,
+#endif
     event_setEnergy, event_emptyTimedEvent45, event_skipNextEventIfNotLifting, event_scaleByPlayerDistance,
     event_addNoShove, event_setMatrixPhysics, event_emptyTimedEvent50, event_spawnThrottledEmitterIfCameraAboveLimit,
     event_spawnWakePuffPair, event_playSound2Range1800, event_throwHeldObject, event_playSound1Range8000,
+#if VERSION == VERSION_DEBUG
+    event_playSound2Range8000, NULL, NULL, NULL,
+#else
     event_playSound2Range8000, event_jumpToFrame, NULL, NULL,
+#endif
     func_1506EC50, event_holdAnimLastFrame, NULL, event_setHopSpeed,
     NULL, NULL, func_1506ED0C, NULL,
     func_1506ED4C, func_1506ED68, event_setScriptTimer, event_pickTurnAnimAlt,
@@ -236,8 +266,10 @@ void (*gHitReactionProcs[])() = {
     effect_hitReactHeadShot, effect_hitReactImpactDebris, effect_hitReactCollapseUnlessRaptor, effect_hitReactFlashAndKill,
     effect_hitReactBulletHitAndKill, effect_hitReactLightBurst, effect_hitReactSetOnFire, effect_hitReactActorImpact,
     effect_hitReactSplash, event_hitReactSetYGravity, event_hitReactImpactAndKillNonRaptor, weapon_hitReactZombiePartHit,
-    effect_hitReactJointImpact, effect_hitReactSmallSplash, effect_hitReactKillPlayerAndRoboSpider, effect_hitReactLava,
-    effect_hitReactRumble,
+    effect_hitReactJointImpact, effect_hitReactSmallSplash, effect_hitReactKillPlayerAndRoboSpider,
+#if VERSION != VERSION_DEBUG
+    effect_hitReactLava, effect_hitReactRumble,
+#endif
 };
 
 /*
@@ -1664,8 +1696,62 @@ void event_spawnSmallQuadEdgeParticles(void) {
  * the top byte is a play chance out of 256 and bits 16-20 a count of random variants.
  * Returns 0 if nothing should play.
  */
+#if VERSION == VERSION_DEBUG
+/* Debug: the chance byte is rolled first, a table entry of 0 is not rejected. */
 s32 event_resolveSoundCommand(Actor *obj, s32 *command, s32 mode) {
-    u8 chance; /* debug keeps its math_random byte here */
+    u8 chance;
+    u32 cmd;
+    u32 sound;
+
+    cmd = *command;
+    sound = cmd & 0x7FFF;
+    chance = math_random() & 0xFF;
+    if (cmd & 0x200000) {
+        switch (mode) {
+        case 0:
+            if (sound_isActorSound2Playing(obj) != 0) {
+                return 0;
+            }
+            break;
+        case 1:
+            if (sound_isActorSound1Playing(obj) != 0) {
+                return 0;
+            }
+            break;
+        case 2:
+            if (mp3_getPlayState() == 1) {
+                return 0;
+            }
+            break;
+        }
+    }
+    if ((cmd & 0x7FFF) >= 2000) {
+        sound = gSpawnModelData[obj->modelTypeIndex][sound - 2000];
+        cmd &= 0xFF200000;
+        if (cmd != 0) {
+            cmd |= sound & 0xFFFFFF;
+        } else {
+            cmd |= sound;
+        }
+    }
+    if ((cmd >> 16) != 0) {
+        if ((cmd >> 24) >= chance) {
+            u8 variants = (cmd >> 16) & 0x1F;
+
+            cmd &= 0x7FFF;
+            if (variants) {
+                cmd = sound_pickVariant(cmd, variants);
+            }
+        } else {
+            return 0;
+        }
+    }
+    *command = cmd;
+    return 1;
+}
+#else
+s32 event_resolveSoundCommand(Actor *obj, s32 *command, s32 mode) {
+    u8 chance; /* not used here: the debug body above keeps its math_random byte in it */
     u32 cmd;
     s32 pad[3]; // matching: stack layout (pad[3] / inner pad)
     u32 id;
@@ -1725,6 +1811,7 @@ s32 event_resolveSoundCommand(Actor *obj, s32 *command, s32 mode) {
     *command = cmd;
     return 1;
 }
+#endif
 
 void event_playSound2Range1800(void) {
     if (event_resolveSoundCommand(gCurrentActor, &gEventParam, 0) != 0) {
@@ -2432,13 +2519,6 @@ void event_fireTankGun(s32 cmd) {
     u8 impactType;
     Actor *aimer;
     u8 idx;
-    IgnoreList ignore;
-    Vec3f localPos;
-    Vec3f endPos;
-    ParticleSize randoms;
-    Vec3f worldPos;
-    const Vec3f *srcs[1];
-    Vec3f *dsts[1];
 
     aimer = NULL;
     if (gCurrentActor->character_type == MODEL_TANK_LARGE) {
@@ -2473,6 +2553,7 @@ void event_fireTankGun(s32 cmd) {
     if (aimer != NULL) {
         weapon_rumbleShooter(aimer);
     }
+#if VERSION >= VERSION_US
     if (gIsMultiplayer != 0) {
         if (gCurrentActor->mv->tankFlags & 0x10) {
             gEventParam = 10;
@@ -2484,33 +2565,67 @@ void event_fireTankGun(s32 cmd) {
     } else {
         gEventParam = 5;
     }
+#endif
     if (useBullet) {
+        IgnoreList ignore;
+
         ignore.count = 3;
         ignore.objs[0] = shooter;
         ignore.objs[1] = aimer;
         ignore.objs[2] = gCurrentActor;
         weapon_fireBullet(shooter, aimer, &ignore, impactType, 0xFF, 1);
     } else {
+#if VERSION == VERSION_DEBUG
+        /* Debug sets the event parameter for the projectile only, and a 0x10 tank keeps its impact type. */
+        if (gIsMultiplayer != 0) {
+            if (gCurrentActor->mv->tankFlags & 0x10) {
+                gEventParam = 10;
+                gCurrentActor->mv->itemRemaining--;
+            } else {
+                gEventParam = 9;
+            }
+        } else {
+            gEventParam = 5;
+        }
+#endif
         event_fireProjectile();
     }
-    if (gCurrentActor->ob_matrix_ptr == NULL) {
+    if (!gCurrentActor->ob_matrix_ptr) {
         return;
     }
+#if VERSION >= VERSION_US
     if ((gCurrentActor->cullMask & 0xF) == 0xF) {
         return;
     }
-    localPos = gTankMuzzleStart;
-    endPos = gTankMuzzleEnd;
-    randoms.width = (math_randomFloat() * 30.0f) + 40.0f;
-    randoms.height = (math_randomFloat() * 2.512f) + 3.5900002f;
-    srcs[0] = &localPos;
-    dsts[0] = &worldPos;
-    math_transformOffsets(srcs, dsts, &gCurrentActor->ob_matrix_ptr[4], 1);
-    effect_spawnBoneBeamParticle(gCurrentActor, 4, &localPos, &endPos, &randoms,
-                  (math_random() % 5U) + 5, (math_random() % 56U) + 200,
-                  (math_randomFloat() * 510.0f) + 1296.0f,
-                  &worldPos, 0xFF, 0, -1, 0xFF, 1);
-    weapon_spawnShortLight(&worldPos, 0xFF, 1);
+#endif
+    {
+        Vec3f localPos;
+        Vec3f endPos;
+        ParticleSize randoms;
+        Vec3f worldPos;
+        const Vec3f *srcs[1];
+        Vec3f *dsts[1];
+
+        localPos = gTankMuzzleStart;
+        endPos = gTankMuzzleEnd;
+        randoms.width = (math_randomFloat() * 30.0f) + 40.0f;
+        randoms.height = (math_randomFloat() * 2.512f) + 3.5900002f;
+        srcs[0] = &localPos;
+        dsts[0] = &worldPos;
+        math_transformOffsets(srcs, dsts, &gCurrentActor->ob_matrix_ptr[4], 1);
+#if VERSION >= VERSION_US
+        effect_spawnBoneBeamParticle(gCurrentActor, 4, &localPos, &endPos, &randoms,
+                      (math_random() % 5U) + 5, (math_random() % 56U) + 200,
+                      (math_randomFloat() * 510.0f) + 1296.0f,
+                      &worldPos, 0xFF, 0, -1, 0xFF, 1);
+#else
+        effect_spawnBoneBeamParticle(gCurrentActor, 4, &localPos, &endPos, NULL, &randoms,
+                      (math_random() % 5U) + 5, (math_random() % 56U) + 200,
+                      (math_randomFloat() * 510.0f) + 1296.0f,
+                      &worldPos, 0xFF, 0, 0xFF, 1);
+#endif
+        weapon_spawnShortLight(&worldPos, 0xFF, 1);
+    }
 }
 
 void event_fireBeamSlot(s32 cmd) {

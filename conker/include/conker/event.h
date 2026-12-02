@@ -3,6 +3,7 @@
 
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /*
  * Subsystem "event": prototypes of the non-static functions and declarations of the globals
@@ -346,7 +347,11 @@ Actor *event_getFirstLiveOwnedObject(Actor *owner);
 extern void (*gAnimCommandProcs[])(s32);
 extern void (*gAnimStateProcs[])(void);
 extern void (*gHitReactionProcs[])(); /* see game/Event/TimedEvent/timedevent.c */
+#if VERSION == VERSION_DEBUG
+extern const u8 gFilteredEventIds[8];
+#else
 extern const u8 gFilteredEventIds[12];
+#endif
 extern const u8 gTurnAnimTable[12][10]; /* turn-angle thresholds per row */
 extern const u8 gPissedWalkAnims[8];
 extern const u8 gPissedWalkFirstAnims[8];

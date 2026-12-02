@@ -592,11 +592,13 @@ void effect_attachRedBoneGlowsAndLight(Actor *obj) {
     attach.p1.x = 0.0f;
     attach.p1.y = 0.0f;
     attach.bone = 0x2B;
-    emitter.visibility[0] = 0;
 #if VERSION >= VERSION_US
+    emitter.visibility[0] = 0;
     emitter.visibility[1] = 0;
     emitter.visibility[2] = 0;
     emitter.visibility[3] = 0;
+#else
+    emitter.visibility = 0;
 #endif
     attach.handler = 1;
 
@@ -639,11 +641,13 @@ void effect_attachRedBoneGlowsAndLight(Actor *obj) {
     attach.targetId = obj->unique_id;
     attach.target = obj;
     attach.bone = 5;
-    emitter.visibility[0] = 0;
 #if VERSION >= VERSION_US
+    emitter.visibility[0] = 0;
     emitter.visibility[1] = 0;
     emitter.visibility[2] = 0;
     emitter.visibility[3] = 0;
+#else
+    emitter.visibility = 0;
 #endif
     attach.handler = 0;
     attach.p0.y = 10.0f;
@@ -923,11 +927,13 @@ void effect_attachBone6GlowAndBone5Trail(Actor *obj) {
     attach.p1.y = 27.0f;
     attach.target = obj;
     attach.bone = 6;
-    emitter.visibility[0] = 0;
 #if VERSION >= VERSION_US
+    emitter.visibility[0] = 0;
     emitter.visibility[1] = 0;
     emitter.visibility[2] = 0;
     emitter.visibility[3] = 0;
+#else
+    emitter.visibility = 0;
 #endif
     attach.handler = -1;
 
@@ -979,11 +985,13 @@ void effect_attachNarrowBone6GlowAndBone5Trail(Actor *obj) {
     attach.p1.y = 27.0f;
     attach.target = obj;
     attach.bone = 6;
-    emitter.visibility[0] = 0;
 #if VERSION >= VERSION_US
+    emitter.visibility[0] = 0;
     emitter.visibility[1] = 0;
     emitter.visibility[2] = 0;
     emitter.visibility[3] = 0;
+#else
+    emitter.visibility = 0;
 #endif
     attach.handler = -1;
 
@@ -1035,11 +1043,13 @@ void effect_attachBone12GlowAndLight(Actor *obj) {
     attach.p1.y = 0.0f;
     attach.target = obj;
     attach.bone = 0xC;
-    emitter.visibility[0] = 0;
 #if VERSION >= VERSION_US
+    emitter.visibility[0] = 0;
     emitter.visibility[1] = 0;
     emitter.visibility[2] = 0;
     emitter.visibility[3] = 0;
+#else
+    emitter.visibility = 0;
 #endif
     attach.handler = 2;
 
@@ -1481,11 +1491,13 @@ void effect_attachBone1RedLightAndGlow(Actor *obj) {
         attach.p0 = gBone1GlowP0;
         attach.p1 = gBone1GlowP1;
         attach.bone = 1;
-        emitter.visibility[0] = 0;
 #if VERSION >= VERSION_US
+        emitter.visibility[0] = 0;
         emitter.visibility[1] = 0;
         emitter.visibility[2] = 0;
         emitter.visibility[3] = 0;
+#else
+        emitter.visibility = 0;
 #endif
         emitter.scale = 1.0f;
         attach.handler = 3;

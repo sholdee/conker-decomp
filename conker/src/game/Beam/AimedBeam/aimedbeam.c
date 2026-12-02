@@ -537,29 +537,36 @@ Glow *beam_spawnGlow(Actor *actor, u8 slot, u8 r, u8 g, u8 b, AimedBeam *beam, u
     sprite.alpha1 = 1.0f;
     sprite.alpha0 = 0.6999999881f;
     sprite.fadeRate = 9.999999975e-07f;
+#if VERSION >= VERSION_US
     sprite.screenX[0] = -1;
     sprite.screenY[0] = -1;
-#if VERSION >= VERSION_US
     sprite.screenX[1] = -1;
     sprite.screenY[1] = -1;
     sprite.screenX[2] = -1;
     sprite.screenY[2] = -1;
     sprite.screenX[3] = -1;
     sprite.screenY[3] = -1;
+#else
+    sprite.screenX = -1;
+    sprite.screenY = -1;
 #endif
     sprite.attach = 0;
     sprite.scale = 1.0f;
-    sprite.zbufSample[0] = 0;
 #if VERSION >= VERSION_US
+    sprite.zbufSample[0] = 0;
     sprite.zbufSample[1] = 0;
     sprite.zbufSample[2] = 0;
     sprite.zbufSample[3] = 0;
+#else
+    sprite.zbufSample = 0;
 #endif
-    sprite.visibility[0] = 0xFF;
 #if VERSION >= VERSION_US
+    sprite.visibility[0] = 0xFF;
     sprite.visibility[1] = 0xFF;
     sprite.visibility[2] = 0xFF;
     sprite.visibility[3] = 0xFF;
+#else
+    sprite.visibility = 0xFF;
 #endif
     sprite.type = 10;
     sprite.handler = -1;

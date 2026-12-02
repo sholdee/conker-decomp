@@ -1389,7 +1389,7 @@ void particle_broadcastToQuadSprites(s32 event, u8 eventType);
 Vtx *particle_buildQuadFromAxes(DefParticleHead *particle, Vec3f *axisU, Vec3f *axisV, s16 viewport);
 s32 particle_sortDrawList(s32 gfx, s32 type, s32 list, s16 view);
 extern const VtxColor gWhiteVtxColors[4];
-extern const RenderModePair gEffectRenderModes[28]; /* indexed by the effects' render-mode bytes */
+extern const RenderModePair gEffectRenderModes[]; /* indexed by the effects' render-mode bytes (28 pairs; 27 in debug, 24 in ECTS) */
 extern const s32 gQuadParticleTypes[4];
 
 /* game/Particle/ChannelParticle/channelparticle.c */

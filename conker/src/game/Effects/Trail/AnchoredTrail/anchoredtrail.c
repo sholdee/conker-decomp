@@ -19,14 +19,29 @@ struct AnchoredTrail;
 static s32 (*gAnchorUpdateProcs[])(AnchoredTrailEmitter *) = { trail_updateBoneAnchor };
 static void (*gAnchorMessageProcs[])(AnchoredTrailEmitter *, TrailBoneLink *, u8) = { trail_onBoneAnchorMessage };
 /* The extra checks of a bone link (TrailBoneLink.condition). */
-static s32 (*gAnchorConditionProcs[])(AnchoredTrailEmitter *) = { trail_checkCarlAndQuentinAnchor, trail_checkDonWeasoAnchor, trail_checkAnchorInWater };
-
-/* Per TrailBoneLink.bone: the anchor point in the bone's space, and the bone matrix it is on. */
-static const Vec3f gTrailBoneAnchors[7] = {
-    { -21.0f, -12.0f, 32.0f }, { -22.0f, -4.0f, 16.0f }, { -8.0f, 24.0f, 2.0f }, { -24.0f, 16.0f, 18.0f },
-    { 6.0f, 14.0f, 35.0f },    { 35.0f, 27.0f, 59.0f },  { -79.0f, 18.0f, 36.0f },
+static s32 (*gAnchorConditionProcs[])(AnchoredTrailEmitter *) = {
+    trail_checkCarlAndQuentinAnchor,
+    trail_checkDonWeasoAnchor,
+#if VERSION >= VERSION_US
+    trail_checkAnchorInWater,
+#endif
 };
-static const u8 gTrailBoneMatrices[7] = { 15, 17, 15, 2, 6, 6, 14 };
+
+/* Per TrailBoneLink.bone: the anchor point in the bone's space, and the bone matrix it is on. The debug build has no
+ * seventh bone. */
+static const Vec3f gTrailBoneAnchors[] = {
+    { -21.0f, -12.0f, 32.0f }, { -22.0f, -4.0f, 16.0f }, { -8.0f, 24.0f, 2.0f }, { -24.0f, 16.0f, 18.0f },
+    { 6.0f, 14.0f, 35.0f },    { 35.0f, 27.0f, 59.0f },
+#if VERSION >= VERSION_US
+    { -79.0f, 18.0f, 36.0f },
+#endif
+};
+static const u8 gTrailBoneMatrices[] = {
+    15, 17, 15, 2, 6, 6,
+#if VERSION >= VERSION_US
+    14,
+#endif
+};
 
 /* Creates an emitter of the given anchor type with `extraSize` more bytes of data after the TrailAnchor. */
 TimedEffect *trail_createAnchoredEmitter(s16 timer, u8 flags, u8 anchorType, f32 maxStep, s32 extraSize, u8 owner, s32 list) {
