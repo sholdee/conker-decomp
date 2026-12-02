@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 
 /* This file's .bss, before the headers: after them, its order would change with the number of declarations in them. */
 /* Not referenced: the 0x50 bytes of .bss before gTaskMenuScrollOffset. The .bss of game/Zone/ZoneTree/zonetree ends with
@@ -6,17 +7,25 @@
  * block before this file's .bss, also without a reference. */
 static u8 D_800C6800[0x50];
 static f32 gTaskMenuScrollOffset; // the scroll animation offset of debug_drawTaskMenu, +-11 at the end of a step
+#if VERSION == VERSION_DEBUG
+/* func_debug_1503F888's timings in milliseconds, which func_debug_1503FE0C draws */
+f32 D_debug_800A0980;
+f32 D_debug_800A0984;
+f32 D_debug_800A0988;
+f32 D_debug_800A098C;
+f32 D_debug_800A0990;
+#endif
 
 #include <math.h>
 #include "conker/cont.h"
 #include "conker/debug.h"
 #include "conker/game.h"
+#include "conker/sched.h"
 #include "conker/script.h"
 #include "conker/text.h"
 #include "conker/view.h"
 #include "conker/zone.h"
 #include "libc/string.h"
-#include "version.h"
 
 s16 D_80084480 = 0; // the first word of this file's .data; read by game/Camera/camera_camera.c and game/Game/MainLoop/mainloop.c
 
@@ -263,6 +272,29 @@ s32 debug_drawTaskMenu(Gfx **gfxp, u16 backButtons, u16 selectButtons) {
     } while (i < rowCount);
     return -2;
 }
+
+#if VERSION == VERSION_DEBUG
+#define CPU_COUNTS_PER_SECOND 46890360.0f
+
+/* Debug: converts the frame and scheduler timings (CPU counts) to milliseconds for func_debug_1503FE0C, which it
+ * then calls to draw them. */
+Gfx *func_debug_1503F888(Gfx *gfx) {
+    static u32 D_debug_8005CB24 = 0; // the longest frame so far (CPU counts)
+
+    if (D_debug_8005CB24 < D_debug_80098C1C) {
+        D_debug_8005CB24 = D_debug_80098C1C;
+    }
+    if (D_debug_8005CB24 > 300000) {
+        D_debug_8005CB24 = 0;
+    }
+    D_debug_800A0980 = (s32)D_debug_80098C1C * 1000.0f / CPU_COUNTS_PER_SECOND;
+    D_debug_800A0988 = (D_debug_800AD1B0 + D_debug_800AD1A4) * 1000.0f / CPU_COUNTS_PER_SECOND;
+    D_debug_800A0984 = (D_debug_800AD1AC + D_debug_800AD1A4) * 1000.0f / CPU_COUNTS_PER_SECOND;
+    D_debug_800A098C = (D_debug_800AD1A8 + D_debug_800AD1A4) * 1000.0f / CPU_COUNTS_PER_SECOND;
+    D_debug_800A0990 = D_debug_800AD1A4 * 1000.0f / CPU_COUNTS_PER_SECOND;
+    return func_debug_1503FE0C(gfx);
+}
+#endif
 
 #if VERSION == VERSION_DEBUG
 /* Debug: adds a heap block's size (with its header) to *total, and for a free block (tag 0) to *freeTotal and to

@@ -231,6 +231,11 @@ change the layout. It writes two tables, which hold addresses, names and grades 
 - `docs/file-boundary-candidates.tsv`: places where the evidence says that one of our files was two
   files (split), or that two of our files were one file (merge), with the conditions that hold.
 
+Where an older build proves a split but no US evidence pins its US address, the owner's rule picks the
+address (the code between the candidates decides if it points one way, otherwise the lower address). The
+tool's `CHOSEN` table then adds "US address chosen, not proven" to that row's note (quadtree | mapsettings,
+0x15002F40).
+
 The tool uses these facts:
 
 - IDO pads the code of each C object to 16 bytes. It puts no padding between the functions of one
