@@ -37,6 +37,7 @@ void boot_initScreen(void);
  * Scheduler state, linked at 0x8003B1E8..0x8003BC28 in this order (with gPreNmiTime of sched_preNmiThread last).
  * They are defined before conker/sched.h declares them: an earlier extern changes the order.
  */
+#if VERSION != VERSION_DEBUG /* debug: init/Sched/Scheduler/scheduler.c's .bss has these (0x800AD128, after its own) */
 OSMesgQueue gSchedTaskQueue;
 OSMesgQueue gSchedAudioTaskQueue;
 OSMesgQueue gSchedInterruptQueue;
@@ -46,6 +47,7 @@ u8 gSchedRetraceCount;
 u8 D_8003B239;
 u8 D_8003B23A;
 OSScMsg gSchedRetraceMsg; /* retrace message */
+#endif
 u64 gSchedThreadStack[0x80]; /* scheduler thread stack; [0] holds a fill pattern */
 OSMesg gSchedTaskMsgs[4];
 OSMesg gSchedAudioTaskMsgs[4];
@@ -57,10 +59,12 @@ OSThread gSchedThread; /* scheduler thread */
 u64 D_eu_8003BB90[0x10]; /* not referenced: 0x80 such bytes also follow gIdleThread, gAudioThread and gPreNmiThread */
 OSMesg gSchedInterruptMsgs[8]; /* EU: boot_mainThread creates gSchedInterruptQueue */
 #endif
+#if VERSION != VERSION_DEBUG /* debug has no pre-NMI thread */
 u64 gPreNmiThreadStack[PRENMI_STACK_SIZE / sizeof(u64)]; /* pre-NMI thread stack */
 OSMesgQueue gPreNmiQueue;
 OSMesg gPreNmiMsgs[2];
 OSThread gPreNmiThread; /* pre-NMI thread */
+#endif
 u64 D_8003BBA0[0x10]; /* not referenced */
 
 #include "conker/sched.h"

@@ -57,5 +57,4 @@ game/Save/FrontEnd/frontend:.data
 game/Sprite/SpriteDraw/spritedraw:.data
 game/Swarm/SwarmCentre/swarmcentre:.data
 init/Boot/BootMain/bootmain:.data
-init/Sched/SchedInit/schedinit:.data
 init/Sched/Scheduler/scheduler:.data
