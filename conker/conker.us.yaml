@@ -338,6 +338,7 @@ segments:
       - [0x2DDF0, c, game/Level/LevelTints/leveltints]
       - [0x2DF70, c, game/Collision/MapBackground/mapbackground]
       - [0x2E910, c, game/Collision/QuadTree/quadtree]
+      - [0x303F0, c, game/Collision/MapSettings/mapsettings]
       - [0x305D0, c, game/Level/LevelModels/levelmodels]
       - [0x30E60, c, game/Level/MeshMaterials/meshmaterials]
       - [0x30E90, c, game/Level/LevelObjects/levelobjects]

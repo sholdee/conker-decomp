@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "conker/boot.h"
 #include "conker/colourfb.h"
 #include "conker/cutscene.h"
 #include "conker/effect.h"
@@ -6,6 +7,7 @@
 #include "conker/particle.h"
 #include "conker/screen.h"
 #include "conker/sight.h"
+#include "conker/view.h"
 #include "libc/string.h"
 #include "version.h"
 
@@ -137,6 +139,67 @@ s32 colourfb_readTunables(ColourFrameBufferEffect *effect) {
 #endif
     return 1;
 }
+
+#if VERSION == VERSION_DEBUG
+/*
+ * Draw handler (debug only): pixelates the rectangle that colourfb_readTunables sets, scaled to the
+ * screen mode's size, as screen_drawMosaic does.
+ */
+void func_debug_15164458(ColourFrameBufferEffect *effect, u16 *fb) {
+    ColourFrameBufferData *data = &effect->data;
+    f32 width, height;
+    f32 centreX, centreY;
+    s32 x, y;
+    s32 left, right, bottom, top;
+    s16 srcColumn[298];
+    s16 srcRow[216];
+    u32 acc;
+    u32 i;
+    u32 src;
+
+    width = gScreenModeSizes[D_debug_80098AF8][0] * data->size[0] * 0.5f;
+    height = gScreenModeSizes[D_debug_80098AF8][1] * data->size[1] * 0.5f;
+    centreX = gScreenModeSizes[D_debug_80098AF8][0] * (data->pos[0] + 1.0f) * 0.5f;
+    centreY = gScreenModeSizes[D_debug_80098AF8][1] * (data->pos[1] + 1.0f) * 0.5f;
+    {
+        s32 cx = centreX;
+        s32 cy = centreY;
+
+        left = cx - ((s32)width >> 1);
+        top = cy - ((s32)height >> 1);
+        right = ((s32)width >> 1) + cx;
+        bottom = ((s32)height >> 1) + cy;
+    }
+
+    acc = 0;
+    src = left;
+    for (i = left; i <= right; i++) {
+        srcColumn[i] = src;
+        acc += data->pixelation;
+        if (acc >= 0x10000) {
+            src = i;
+            acc -= 0x10000;
+        }
+    }
+
+    acc = 0;
+    src = top;
+    for (i = top; i <= bottom; i++) {
+        srcRow[i] = src;
+        acc += data->pixelation;
+        if (acc >= 0x10000) {
+            src = i;
+            acc -= 0x10000;
+        }
+    }
+
+    for (y = bottom; y >= top; y--) {
+        for (x = right; x >= left; x--) {
+            fb[y * gScreenWidth + x] = fb[srcRow[y] * gScreenWidth + srcColumn[x]];
+        }
+    }
+}
+#endif
 
 /* Sends message `event` with `data` to every screen effect. */
 void colourfb_broadcastMessage(data, event)
