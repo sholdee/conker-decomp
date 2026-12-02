@@ -7,13 +7,9 @@ debug_15016E40
 debug_1503FD50
 debug_15041140
 debug_1508DC90
-debug_1520BDD0
 debug_16008BC0
 game/Audio/Mp3Voice/mp3voice
 game/Camera/CameraMessages/cameramessages
-init/Audio/AdpcmLoad/adpcmload
-libultra/audio/n_mainbus
-libultra/audio/n_resample
 
 # Functions (object:function): the build swaps each one for its asm (asm/debug/matchings/) in a
 # copy of the object's C file. A US function that DEBUG does not have is left out of that copy; a
@@ -142,13 +138,10 @@ game/Text/TextQueue/textqueue:text_drawQueue
 game/Texture/TextureUse/textureuse:texture_emitBindings
 game/View/Projection/projection:view_buildWorldDisplayList
 game/Zone/ZoneState/zonestate:zone_updateActor
-init/Audio/AudioMgr/audiomgr:audio_updateBanks
-init/Audio/Tune/tune:func_1000E17C
 init/Audio/Tune/tune:music_updateChannel
 init/Boot/BootMain/bootmain:boot_entry
 init/Boot/HardwareCheck/hardwarecheck:func_1000390C
 init/Sched/Scheduler/scheduler:sched_threadMain
-libultra/audio/n_sndplayer:_n_handleEvent
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
 debugger/Debugger/CrashScreen/crashscreen:.data
@@ -264,7 +257,6 @@ game_data_800D9920:.data
 init/Audio/AudioMgr/audiomgr:.data
 init/Audio/DynamicSound/dynamicsound:.data
 init/Audio/MixSelector/mixselector:.data
-init/Audio/SeqPlayer/seqplayer:.data
 init/Audio/Tune/tune:.data
 init/Boot/BootMain/bootmain:.data
 init/Boot/Exception/exceptasm:.data
