@@ -169,7 +169,6 @@ void effect_hitReactBloodSpray(Actor *self, Actor *other, u8 *result) {
     Vec3f pos;
     s16 facingYaw;
     SplashSpraySpec burst;
-    CollisionHit ground;
 
     facingYaw = (self->langle >> 8) - 0x40; // unk7A is a u16 angle; >> 8 makes it a byte angle
     pos.x = other->xpos;
@@ -177,6 +176,7 @@ void effect_hitReactBloodSpray(Actor *self, Actor *other, u8 *result) {
     pos.z = other->zpos;
 #if VERSION >= VERSION_US
     {
+        CollisionHit ground;
         s32 kind;
         s32 profile;
 
@@ -220,7 +220,7 @@ void effect_hitReactBloodSpray(Actor *self, Actor *other, u8 *result) {
     }
 #else
     {
-        typedef s32 padA; // matching: a scope with a declaration (-g3) keeps the pos.z store out of the call's delay slot
+        CollisionHit ground;
 
         collision_initHitFromObject(&ground, other);
         burst.spray.pos = pos;
