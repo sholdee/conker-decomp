@@ -5,7 +5,9 @@
 import { describe, expect, it } from 'vitest';
 import { ParticleWorld } from '../src/runtime/particles/world.ts';
 import type { MotionTrail, ParticleHost, SpriteParticle, SteamData, Vec3 } from '../src/runtime/particles/objects.ts';
-import { bloodSpray, sprayFromBone } from '../src/runtime/particles/blood.ts';
+import { bloodSpray, scatterDecals, sprayFromBone, startShortTrail } from '../src/runtime/particles/blood.ts';
+import type { BloodTrail, QuadSprite } from '../src/runtime/particles/objects.ts';
+import { randomFloat as randomFloatOf } from '../src/runtime/random.ts';
 import { WOBBLE, spawnSteamParticle } from '../src/runtime/particles/steam.ts';
 import { PARTICLE } from '../src/runtime/particles/sprite.ts';
 import { BLOOD_BONE_POINTS } from '../src/gen/particles.ts';
@@ -180,6 +182,60 @@ describe('particle_spawnSteamParticle', () => {
     // it sits 2 + 0.06 * height above the floor
     expect(p.desc.pos[1]).toBeCloseTo(2 + 40 * 0.06, 4);
     expect([...w.objects()].length).toBe(1);
+  });
+});
+
+describe('blood_startShortTrail', () => {
+  it('follows the point the host gives, spraying lit kind 0 steam against the move through emitter 5', () => {
+    let x = 0;
+    const w = new ParticleWorld({ ...host(null), point: () => [x, 50, 0] }, { seed: 0x9e3779b97f4a7c15n });
+    const t = startShortTrail(w, { track: 3 }, [0, 50, 0], 20, 4, 0);
+    expect([t.type, t.list, t.owner, t.emitter, t.flags, t.callback, t.lifetime, t.radius, t.rate]).toEqual([0x2a, 0, 4, 5, 1 | 2 | 4, -1, 20, Math.fround(10.30000019), Math.fround(0.5008999705)]);
+    // the first update skips its drops
+    x = 10;
+    w.step(2);
+    expect(all(w, 'sprite')).toHaveLength(0);
+    x = 40;
+    w.step(2);
+    // (1 + 30 / 20.6) * 0.5009 = 1.23: one drop
+    const s = all(w, 'sprite') as SpriteParticle[];
+    expect(s).toHaveLength(1);
+    const d = s[0].desc;
+    // against the move (previous - current = -30 along x): +x, at 0.247 to 0.359 of 30
+    expect(d.vel[0]).toBeGreaterThanOrEqual(30 * 0.247 - 0.01);
+    expect(d.vel[0]).toBeLessThanOrEqual(30 * 0.359 + 0.01);
+    expect(d.renderMode >> 8).toBe(0x44);
+    // 20 ticks: at 0 after 10 frames, gone below 0 on the 11th
+    for (let k = 0; k < 8; k++) w.step(2);
+    expect((t as BloodTrail).dead).toBe(false);
+    w.step(2);
+    expect((t as BloodTrail).dead).toBe(true);
+  });
+});
+
+describe('blood_scatterDecals', () => {
+  it('lays (108 to 413) / 1e6 of the area in marks, less one, rounded up, on the floor within the radius', () => {
+    for (const seed of [1n, 0x9e3779b97f4a7c15n, 77n]) {
+      const w = new ParticleWorld(host(-30), { seed });
+      const r = w.rng.clone();
+      scatterDecals(w, [100, 0, 200], 90, 5, 1);
+      const area = Math.fround(Math.fround(Math.fround(3.141592741) * 90) * 90);
+      const count = Math.ceil(((randomFloatOf(r) * 305 + 108) * 1e-6 * area) - 1);
+      const marks = all(w, 'quadSprite') as QuadSprite[];
+      expect(marks).toHaveLength(count);
+      for (const m of marks) {
+        expect([m.list, m.owner, m.def.lifetime >= 400 && m.def.lifetime <= 600, m.def.alpha >= 100 && m.def.alpha <= 200]).toEqual([1, 5, true, true]);
+        const c = [0, 1, 2].map((k) => (m.vtx[k] + m.vtx[3 + k] + m.vtx[6 + k] + m.vtx[9 + k]) / 4);
+        expect(Math.hypot(c[0] - 100, c[2] - 200)).toBeLessThanOrEqual(91);
+        expect(Math.abs(c[1] + 30)).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it('lays nothing without a floor', () => {
+    const w = new ParticleWorld(host(null), { seed: 1n });
+    scatterDecals(w, [0, 0, 0], 90, 0, 1);
+    expect(all(w, 'quadSprite')).toHaveLength(0);
   });
 });
 

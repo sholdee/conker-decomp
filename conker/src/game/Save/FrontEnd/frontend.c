@@ -1444,7 +1444,9 @@ void save_updateSaveSlotPage(void) {
     s32 sfx;
     s32 score;
     SaveSlotInfo *entry;
+#if VERSION >= VERSION_US
     s32 y;
+#endif
 
     alpha = gMenuBrightness;
     sfx = 0;
@@ -1471,6 +1473,7 @@ void save_updateSaveSlotPage(void) {
         text_setColor(0x20, 0x55, 0xFF, alpha);
     }
     if (entry->sequence != -1) {
+#if VERSION >= VERSION_US
         score = entry->score;
         y = 0;
         if (score == 32000) {
@@ -1480,6 +1483,9 @@ void save_updateSaveSlotPage(void) {
         }
         text_printAt(0x70, y + 0x33, 0, "%d", score);
         text_setScale(1.0f);
+#else
+        text_printAt(0x74, 0x33, 0, "%d", entry->score);
+#endif
         {
             u32 time;
             u32 seconds;
@@ -1509,14 +1515,18 @@ void save_updateSaveSlotPage(void) {
         }
         if (gPauseCursor == 0) {
             if (gMenuState->input & MENU_ACCEPT) {
+#if VERSION >= VERSION_US
                 s32 pad; // matching: -g3 block scope keeps the stores in order
 
+#endif
                 gFrontEndState = 7;
                 gPendingTransition = save_startSavedGame;
                 gFrontEndFadeStep = 3;
                 gCurrentSaveSlot = slot;
                 gScanBestFlagCount = -1;
+#if VERSION >= VERSION_US
                 gSaveScanning = 0;
+#endif
                 save_requestReadFile(entry->eepromSlot);
                 sfx = 0x500;
             }
@@ -1537,7 +1547,9 @@ void save_updateSaveSlotPage(void) {
                 zone_resetTaskProgress();
                 entry->checkpointLevel = 0x18;
                 entry->score = 0;
+#if VERSION >= VERSION_US
                 entry->sequence = -1;
+#endif
                 gMenuLoadStep = 0;
             } else {
                 gPauseCursor = 1;
@@ -2398,6 +2410,7 @@ void save_storeModeSettings(void) {
  * roster gRoster[0..3]. With out == NULL they are inserted as extra roster slots; otherwise they are
  * written to out. Returns the number of rostered players, or 0 when nothing was added.
  */
+#if VERSION >= VERSION_US
 s32 save_addPartnerPlayers(s32 *out) {
     s32 i;
     s32 j;
@@ -2469,6 +2482,70 @@ s32 save_addPartnerPlayers(s32 *out) {
 
     return 0;
 }
+#else
+/* Debug has no connected-pad test: with one rostered player it also adds pads that are not connected. */
+s32 save_addPartnerPlayers(s32 *out) {
+    s32 i;
+    s32 j;
+    s32 count;
+    u8 mask;
+
+    if (out == NULL) {
+        gPartnerSlots[0] = 0;
+        gPartnerSlots[1] = 0;
+    }
+
+    if (gModeEntries[gMenuState->selection].defaultCharacter == 8) {
+        mask = 0;
+        count = 0;
+        if (gSettings[14] != 0) {
+            s8 used[4];
+
+            for (i = 0; i < 4; i++) {
+                used[i] = 0;
+            }
+            for (i = 0; i < 4; i++) {
+                if (gRoster[i] >= 0) {
+                    count++;
+                    used[gRoster[i]] = 1;
+                    mask |= 1 << gRoster[i];
+                }
+            }
+            mask = gConnectedPads & ~mask;
+            if (count < 3) {
+                if (mask != 0) {
+                    j = 0;
+                    if (out == NULL) {
+                        for (j = 16; j >= count * 2; j--) {
+                            gRoster[j] = gRoster[j - count];
+                            gRosterTeams[j] = gRosterTeams[j - count];
+                        }
+                        for (j = count, i = 0; (i < 4) && (j < count * 2); i++) {
+                            if (used[i] == 0) {
+                                gRoster[j] = i;
+                                gRosterTeams[j] = gRosterTeams[j - count];
+                                gPartnerSlots[j - count] = j;
+                                gDefaultCharacters[j] = 10;
+                                j++;
+                            }
+                        }
+                    } else {
+                        for (i = 0; (i < 4) && (j < count); i++) {
+                            if (used[i] == 0) {
+                                out[j] = i;
+                                j++;
+                            }
+                        }
+                    }
+                    return count;
+                }
+            }
+        }
+    }
+
+    return 0;
+}
+#endif
 
 
 /* Sets up a match from the current mode's table entry: roster, teams, rules flags and per-player kinds. */

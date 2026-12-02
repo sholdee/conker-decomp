@@ -15,6 +15,7 @@
 #include "conker/sprite.h"
 #include "conker/texture.h"
 #include "conker/trail.h"
+#include "libc/stddef.h"
 #include "version.h"
 
 /*
@@ -61,12 +62,17 @@ void trail_spawnCharacterTrail(Actor *owner, u8 fxOwner, s32 fxList) {
         end.y = 500.0f;
     }
     // matching: one local holds the actor and then its state (a separate actor local adds a stack slot)
+#if VERSION >= VERSION_US
     state = effect_newEffectObj(&spawn, 0x20, 0x14, 0, 0xD, 0xD, 0, 0, 0, fxOwner, fxList);
+#else
+    state = effect_newEffectObj(&spawn, spawn.itemCount * 2 + 4, 0x14, 0, 0xD, 0xD, 0, 0, 0, sizeof(CharacterTrailState), fxOwner, fxList);
+#endif
     if (state == NULL) {
         return;
     }
     state = ((CharacterTrail *)state)->head.userData;
     memcpy(state, &init, sizeof(CharacterTrailState));
+#if VERSION >= VERSION_US
     if (gPlayerCount < 5) {
         sound_addDynamicSound(0x5B3, state->owner->xpos, state->owner->ypos, state->owner->zpos, 1000, 1000, 200, (SoundRecordCallback)trail_characterTrailSoundCallback, state, 0x5B3, 12, 0);
     }
@@ -74,6 +80,13 @@ void trail_spawnCharacterTrail(Actor *owner, u8 fxOwner, s32 fxList) {
     if (gPlayerCount < 7 || owner->CameraPtr != NULL) {
         sound_addDynamicSound(0x5BC, state->owner->xpos, state->owner->ypos, state->owner->zpos, 1000, 1000, 200, (SoundRecordCallback)trail_characterTrailSoundCallback, state, 0x5BC, 12, 0);
     }
+#else
+    if (gPlayerCount < 5) {
+        sound_addDynamicSound(0x5B3, state->owner->xpos, state->owner->ypos, state->owner->zpos, 10000, 1000, 200, (SoundRecordCallback)trail_characterTrailSoundCallback, state, 0x5B3, 4, 0);
+    }
+    sound_addDynamicSound(0x5B4, state->owner->xpos, state->owner->ypos, state->owner->zpos, 10000, 1000, 200, (SoundRecordCallback)trail_characterTrailSoundCallback, state, 0x5B4, 4, 0);
+    sound_addDynamicSound(0x5BC, state->owner->xpos, state->owner->ypos, state->owner->zpos, 10000, 1000, 200, (SoundRecordCallback)trail_characterTrailSoundCallback, state, 0x5BC, 4, 0);
+#endif
     {
         GlowShape params;
         ParticleDef desc;
@@ -89,22 +102,28 @@ void trail_spawnCharacterTrail(Actor *owner, u8 fxOwner, s32 fxList) {
         params.fadeRate = 9.999999975e-07f;
         params.screenX[0] = -1;
         params.screenY[0] = -1;
+#if VERSION >= VERSION_US
         params.screenX[1] = -1;
         params.screenY[1] = -1;
         params.screenX[2] = -1;
         params.screenY[2] = -1;
         params.screenX[3] = -1;
         params.screenY[3] = -1;
+#endif
         params.attach = 0;
         params.scale = 1.0f;
         params.zbufSample[0] = 0;
+#if VERSION >= VERSION_US
         params.zbufSample[1] = 0;
         params.zbufSample[2] = 0;
         params.zbufSample[3] = 0;
+#endif
         params.visibility[0] = 0;
+#if VERSION >= VERSION_US
         params.visibility[1] = 0;
         params.visibility[2] = 0;
         params.visibility[3] = 0;
+#endif
         params.type = 0;
         params.handler = -1;
         desc.texture = 0x15;
@@ -131,7 +150,7 @@ void trail_spawnCharacterTrail(Actor *owner, u8 fxOwner, s32 fxList) {
         desc.envMode = 6;
         desc.zone = 0;
         desc.viewportMask = 0xFF;
-        state->effects[0] = flare_spawnGlow(&params, 0x60, &desc, 0, 0, 0, 0, -1, fxOwner, fxList);
+        state->effects[0] = flare_spawnGlow(&params, offsetof(GlowParams, anim), &desc, 0, 0, 0, 0, -1, fxOwner, fxList);
     }
     {
         GlowShape params;
@@ -146,28 +165,38 @@ void trail_spawnCharacterTrail(Actor *owner, u8 fxOwner, s32 fxList) {
         params.alpha1 = 1.0f;
         params.screenX[0] = -1;
         params.screenY[0] = -1;
+#if VERSION >= VERSION_US
         params.screenX[1] = -1;
         params.screenY[1] = -1;
         params.screenX[2] = -1;
         params.screenY[2] = -1;
         params.screenX[3] = -1;
         params.screenY[3] = -1;
+#endif
         params.attach = 0;
         params.scale = 1.0f;
         params.zbufSample[0] = 0;
+#if VERSION >= VERSION_US
         params.zbufSample[1] = 0;
         params.zbufSample[2] = 0;
         params.zbufSample[3] = 0;
+#endif
         params.visibility[0] = 0;
+#if VERSION >= VERSION_US
         params.visibility[1] = 0;
         params.visibility[2] = 0;
         params.visibility[3] = 0;
+#endif
         params.type = 0;
         params.handler = -1;
         params.alpha0 = 0.8000000119f;
         params.fadeRate = 9.999999975e-07f;
+#if VERSION >= VERSION_US
         // matching: indexing gCharacterTrailTextures[...] costs IDO an extra 8-byte stack slot
         desc.texture = *(gCharacterTrailTextures + (math_random() & 3));
+#else
+        desc.texture = 0x60;
+#endif
         desc.type = 3;
         desc.renderModes = 0x2203;
         desc.lifetime = 300;
@@ -181,6 +210,11 @@ void trail_spawnCharacterTrail(Actor *owner, u8 fxOwner, s32 fxList) {
         desc.size.height = 100.0f;
         desc.pos = spawn.pos;
         desc.rot = end;
+#if VERSION < VERSION_US
+        desc.scale.x = 1.0f;
+        desc.scale.y = 1.0f;
+        desc.scale.z = 1.0f;
+#endif
         desc.flags = 0xCD2006;
         desc.alpha = 0xFF;
         desc.colorLevel = 0xFF;
@@ -188,10 +222,12 @@ void trail_spawnCharacterTrail(Actor *owner, u8 fxOwner, s32 fxList) {
         desc.envMode = 7;
         desc.zone = 0;
         desc.viewportMask = 0xFF;
+#if VERSION >= VERSION_US
         desc.scale.x = 1.0f;
         desc.scale.y = 1.0f;
         desc.scale.z = 1.0f;
-        state->effects[1] = flare_spawnGlow(&params, 0x68, &desc, 0, 0x27, 0, 0, -1, fxOwner, fxList);
+#endif
+        state->effects[1] = flare_spawnGlow(&params, offsetof(GlowParams, anim) + sizeof(TrailGlowData), &desc, 0, 0x27, 0, 0, -1, fxOwner, fxList);
         if (state->effects[1] != NULL) {
             memcpy(&state->effects[1]->tail, &tail, sizeof(TrailGlowData));
         }
@@ -508,8 +544,12 @@ Gfx *trail_drawCharacterTrail(CharacterTrail *actor, Gfx *gfx, s16 view) {
     }
     state = actor->head.userData;
     points = actor->head.items;
+#if VERSION >= VERSION_US
     owner = state->owner;
     if (owner->ob_matrix_ptr == NULL || (owner->cullMask & 0xF) == 0xF) {
+#else
+    if (state->owner->ob_matrix_ptr == NULL) {
+#endif
         return gfx;
     }
     particle_getViewBuffer(actor->head.buffers, view, (actor->head.tmpl.itemCount * 3 * sizeof(Vtx)) + (5 * 3 * sizeof(Vtx)), &vtx, &fresh);
@@ -881,7 +921,11 @@ s32 trail_characterTrailSoundCallback(TrailSound *snd, s32 *active, u32 *volumeO
             targetVolume = 16000;
             targetPitch = 400;
             volume = targetVolume;
+#if VERSION >= VERSION_US
         } else if (state->mode == 1 || gPlayerCount >= 5) {
+#else
+        } else if (state->mode == 1) {
+#endif
             targetVolume = 12000;
         } else {
             targetPitch = 400;
@@ -926,12 +970,16 @@ s32 trail_characterTrailSoundCallback(TrailSound *snd, s32 *active, u32 *volumeO
     snd->y = state->owner->ypos;
     snd->z = state->owner->zpos;
 
+#if VERSION >= VERSION_US
     if (gCutsceneStates[0] == 1) {
         snd->volume = volume >> 1;
         *volumeOut >>= 1;
     } else {
         snd->volume = volume;
     }
+#else
+    snd->volume = volume;
+#endif
     *pitchOut = snd->pitch = pitch;
 
     if (*volumeOut == 0) {
