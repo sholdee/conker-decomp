@@ -3,6 +3,9 @@
 // in the last bits, which an s16 or u8 store can show.
 //
 // src: src/libultra/gu/sinf.c, src/libultra/gu/cosf.c, src/game/Math/SinCos/sincos.s
+// src: src/game/Math/AcosTable/acostable.c, src/game/Math/AcosLookup/acoslookup.c, src/game/Math/Atan2/atan2.c
+
+import { ACOS_TABLES } from '../gen/particles.ts';
 
 const f = Math.fround;
 const buf = new DataView(new ArrayBuffer(4));
@@ -84,3 +87,56 @@ export function mathSin(x: number): number {
 
 /** math_cos: math_sin(x + pi/2). src: src/game/Math/SinCos/sincos.s */
 export const mathCos = (x: number): number => mathSin(f(f(x) + HALF_PI));
+
+/**
+ * math_acosFixedAbs: acos of 0 <= x <= 0x7FFF, interpolated in the table of its range. For x from 32760 the C reads one
+ * entry past gAcosTableFine: the .data padding of acostable.c, 0.
+ */
+function acosFixedAbs(x: number): number {
+  let table: readonly number[];
+  let shift: number;
+  let mask: number;
+  if (x >= 32736) {
+    [table, shift, mask, x] = [ACOS_TABLES.fine, 3, 7, x - 32736];
+  } else if (x >= 30720) {
+    [table, shift, mask, x] = [ACOS_TABLES.medium, 5, 31, x - 30720];
+  } else [table, shift, mask] = [ACOS_TABLES.coarse, 9, 511];
+  const index = x >> shift;
+  const lo = table[index];
+  const hi = table[index + 1] ?? 0;
+  return lo - (((lo - hi) * (x & mask)) >> shift);
+}
+
+/** math_acosFixed: acos of an s16 as a u16 (0x8000 = pi / 2), acos(-x) = 0xFFFF - acos(x). */
+export function acosFixed(x: number): number {
+  const a = acosFixedAbs(x >= 0 ? x : -x);
+  return (x < 0 ? 0xffff - a : a) & 0xffff;
+}
+
+const PI = f(3.1415927410125732);
+const ACOS_UNIT = f(PI / 65535);
+
+/** math_acosLookup: acos in radians, x clamped to [-1, 1] and taken as an s16 (x * 32767, truncated). */
+export function acosLookup(x: number): number {
+  x = f(x);
+  const fixed = x >= 1 ? 0x7fff : x <= -1 ? -0x7fff : Math.trunc(f(x * 32767));
+  return f(acosFixed(fixed) * ACOS_UNIT);
+}
+
+/** math_atan2(y, x): the angle of (x, y) in radians, 0 to 2 pi, by the arc cosine table. */
+export function mathAtan2(y: number, x: number): number {
+  y = f(y);
+  x = f(x);
+  if (y === 0) return x >= 0 ? 0 : PI;
+  if (x === 0) return y > 0 ? f(PI / 2) : f((3 * PI) / 2);
+  let r = f(Math.sqrt(f(f(y * y) + f(x * x))));
+  if (x < y) {
+    r = acosLookup(f(x / r));
+    if (y < 0) r = f(f(2 * PI) - r);
+  } else {
+    r = f(f(PI / 2) - acosLookup(f(y / r)));
+    if (x < 0) r = f(PI - r);
+    if (r < 0) r = f(r + f(2 * PI));
+  }
+  return r;
+}

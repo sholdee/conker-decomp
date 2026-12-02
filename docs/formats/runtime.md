@@ -765,6 +765,11 @@ not list those.
   the alpha `alpha - alpha / duration^2 * elapsed^2`, and the particle ends once `elapsed` passes the duration. With no
   height it turns at random on all three axes and spins about x and z by up to 4.256 degrees a tick (five random
   floats). Else it turns about y only (two).
+  `cutscene_spawnTrackEffect` (`eventeffects.c`) makes particle model `id` placed by a cutscene track: lit with three
+  point lights (flags 0x980), the uniform matrix (2), for `duration` ticks, with the update function 0x15
+  (`cutscene_updateTrackEffect`), which copies the track's state every frame: size xz `unk18 * 0.1`, size y
+  `unk1C * 0.1`, the pitch, yaw and roll, and the position (`ParticleHost.trackState`). The C leaves the template's
+  `drawFn` unset (a stack byte), as the droplets do: the playback takes -1 (none).
 - `blooddebris.ts`: `blood_spawnDebris` (`blooddebris.c`, US flags 0x21E9): `count` pieces of particle model 0x1B, each
   at a random point within `radius` of the position along a random yaw and pitch. The velocity comes from the mode (0:
   a horizontal speed along the yaw and a separate `vel.y`, 1: a speed along the direction, 2: `dir`, 3: `dir` times a
@@ -789,7 +794,17 @@ not list those.
   piece's size, rate 0.358) use emitter 1, `blood_emitDebrisDrop`: a drag-fade sprite (no drag, colour (86, 39, 0),
   size 400 to 900 times the piece's size, 15 to 35 ticks, alpha 100 to 200, gravity -0.6 to -0.009) that goes the
   piece's way at 0.16 to 0.326 of its speed, so it falls behind (five random numbers, then the sprite's two flip bits).
-  The other emitters and the owner callback (flag 4) are counted, not run.
+  `blood_startShortTrail` (radius 10.3, rate 0.5009, for `lifetime` ticks, callback -1) uses emitter 5,
+  `blood_emitTrailSpray`: a lit steam particle of kind 0 against the move at 0.247 to 0.359 of it, gravity -0.31 to
+  -0.04, 25 to 40 ticks, alpha 155 to 255, size 129 to 248 (the speed, then the gravity, life, alpha and size). A trail
+  can follow a pointer that the host answers (`BloodTrail.follow`, a PointRef: the cutscene's `pos`), read in
+  `effect_updateObjects`. The other emitters and the owner callback (flag 4) are counted, not run.
+- `blood.ts` also has `blood_scatterDecals`: (108 to 413) / 1000000 of the area `pi * radius^2` blood marks, less one and
+  rounded up, at random binary angles and distances within the radius (`math_dirFromBinAngleXZ`), each where the floor
+  probe from the actor's y + 500 down to its y - 5000 finds a floor that is not collision set 3 (one CollisionHit for the
+  call): a kind 0 mark (`particle_spawnKindEmitter`) of half size 10 to 30, alpha 100 to 200, 400 to 600 ticks, render
+  mode 2, lit. The C starts the probe's cache from the actor's floor triangle (`collision_initHitFromObject`); the
+  playback starts from none.
 - `style.ts`: the sprite emitters (`particle_newSpriteEmitter`, `particle_updateSpriteEmitter`: type 0x11) and the style
   particles (`particle_newStyleParticle`, `particle_updateStyleParticle`: type 0x12). An emitter's countdown falls by
   `gFrameTicks`. While it is below 0 it rises by `interval` and the emitter makes `burst` particles, each with the chance
@@ -867,6 +882,62 @@ not list those.
   adds a point at the spawn point until `itemCount - 1` are out), fades the alpha to `life * 36` below 7 ticks, and
   shrinks the width (flag 8, not set for the sparks).
 - `kinds.ts`: the textures of each effect kind (`gKindParticleTexturePickers`, `gKindSplatTexturePickers`).
+- `droplets.ts`: the droplets (`droplets.c`). `particle_spawnModelDroplets(pos, radius, size, count, model)` takes
+  `count` random points within `radius` of pos (a binary angle and a distance, and a height from pos.y + radius down by up
+  to 2 * radius). Where the floor probe (`collision_probeFloorSurfABSet0Cached` down to -10000, one CollisionHit for the
+  whole call) finds a floor it makes a model particle of size `size` that splashes there (update2 2) and 1 to 4 small
+  ones (size 0.1 to 0.4) up to 16 * size around and 16 * size to 16 * size + 25 above it, which end at the floor
+  (update2 3). All are list 0, 300 ticks, lit (flags 0x9E8: gravity -1.3, move, spin, lifetime; no floor probe of their
+  own), spinning by up to 25 degrees a tick about x and y, matrix function 0, each with the floor height after it
+  (`FloorParticle.floorY`). `particle_splashOnFloor` (update2 2): below its floor the droplet ends and throws 4 to 7
+  droplets of its model from the floor (size up to half its radius plus 0.05, 5 to 15 at a binary pitch of -32 to -63,
+  50 ticks; above size 0.25 they splash again, the others fade in by height and lifetime: `particle_fadeInAboveFloor`,
+  update2 4), then a growing billboard (`particle_spawnGrowingBillboard`, mode 1: type 5, list 1, owner 0xFF,
+  `gEffectAnimTextures[0]` at a frame a tick, 600 ticks, fading by 10 a frame, rising by 300 to 500 / 256 a tick, size
+  radius * 200 growing by (20 to 30) * radius a frame through callback 9, `particle_updateGrowingBillboard`, and the
+  colours of `math_pickPaletteColour` (`gColourPalettes`, palette 1 for model 4, else 0). The C leaves the template's
+  `drawFn` unset (a stack byte): the playback takes -1 (none).
+- `screensprite.ts`: the screen sprites (`screensprite.c`: types 0x5D, and 0x57 with flag 0x20), texture rectangles on
+  the screen in pixels from the view's centre. `sprite_newScreenSprite` makes none when given sprite kinds and its
+  rectangle overlaps a live sprite of one of them (`sprite_overlapsScreenSprite`). `sprite_updateScreenSprite`: with flag 1
+  the timer counts down by `gFrameTicks` (below 0 the sprite ends), the update function runs, and with flag 8 the alpha
+  falls to `timer * fadeRate` below `fadeStart`. `blood_spawnSplat` (`blood.c`): a splat of kind 2 (texture 0x3A or
+  0x3B, flipped at random; 0x3A also in t) that grows by (0.1 to 0.2) * size a tick and drifts by up to 0.006 times its
+  position a tick for `delay` ticks, then runs down the screen (`blood_updateSplat`, update function 3: y by
+  vel.y * dt + gravity * dt^2 / 2, growing by |mean x velocity| * spread). It ends 200 pixels from the centre. With it
+  come (100 to 400) * size / 1000 - 1, rounded up, sparks (kind 3, texture 0x3C or 0x3D, 50 ticks, fading over the last
+  16) at a random angle, (1.3 to 1.6) * size out. A new splat over a live one (kind 2) is not made, nor its sparks.
+- `tracer.ts`: the tracers (`beam_spawnTracer`, `beam_updateTracer`: type 0x0B, list 0, owner 0xFF, `tracer.c`). The
+  playback ports mode 0 (no owner; the modes that fire again and again from an owner's bone are not ported). A tracer
+  starts at its first point with the yaw `math_atan2(-dx, -dz)` and the pitch `math_atan2(dy, horizontal distance)`
+  towards its second point, and timer 1. Each frame its lifetime counts down by `gFrameTicks` (below 0 it goes), its
+  direction is (0, 0, -1) turned by the pitch and then the yaw (`math_sin`, `math_cos`), and it moves `speed *
+  gFrameTicks` along it. Before its first draw (`beam_drawTracer` sets `drawn`) the direction is halved, so the first
+  step is half long. With `stopDist` it stops at its target; the cutscene's tracers have `stopDist` 0 and fly on past
+  it for their whole life. The impact effect (`effect_spawnMaterialImpact`) and the ray test against the objects are
+  not ported (no ported spawn uses them). `math_atan2` (`atan2.c`) is ported with the arc cosine tables of
+  `acostable.c` (`gen.ts`: `ACOS_TABLES`); for an s16 from 32760 the C reads one entry past `gAcosTableFine`, which is
+  the 0 of the file's .data padding.
+- `afterimage.ts`: the afterimages of the actors (`afterimage.c`, type-0 bone trails in `gBoneTrailLists[0]`; they are
+  not effect objects). `trail_startActorAfterimage` adds a trail at the end of the list with 3 history frames, alpha 20
+  and the timer `duration`; for an actor that has a trail already it only raises the timer (never lowers it) and takes
+  the new `maxDist`. `trail_updateBoneTrails(0)` runs after the cutscene events and before `actor_updateObjects`: the
+  timer counts down by `gFrameTicks`, the history shifts (`trail_shiftActorHistory`), and the alpha goes up by 16 a tick
+  to 255 while the timer runs, then down by 8 a tick; at 0 the trail goes. The history is double-buffered on
+  `gDrawBufferIndex`: frame i of this frame's half takes frame i + 1 of the other half, and the newest frame takes
+  `ob_matrix_ptr`, which still holds the matrices of the frame before. So the three frames are the poses of the three
+  frames before. Those matrices were collapsed at the end of their frame (`bone_collapseAllMaskedBones`: the 3x3 part
+  of each bone in `Actor.hiddenBones` zeroed), so each history frame keeps the hidden bones of the frame it was
+  captured in (the stage's host gives each actor's `hiddenBones` from its parts). `numFilled` counts up from 0, but the
+  draw takes frames 0 to `numFilled - 1` of the history: for the first two frames of a trail it draws frames that the C
+  cleared (`bzero`), which draw nothing. An owner without matrices sets `numFilled` to 0. After the display list is
+  built, `game_mainLoop` collapses the hidden bones, flushes the matrices to fixed point and runs
+  `trail_limitHistorySpacing(0)`, all before `cutscene_sendGfxTask`. The afterimage draws point segment 3 at the history
+  itself, so the frame draws the limited history. The limit pulls each history frame whose root bone is more than
+  `maxDist` from the next newer one (for frame `numFilled - 1` the owner's matrices of this frame) towards it: every
+  bone's translation by the ratio of the root bones, written as an integer (the fraction cleared). `maxDist` 0 turns
+  this off. `actor_remove` removes the actor's trails. The playback keeps the history as f32 matrices: the s15.16
+  rounding of `math_mtxFToLInPlace` is not modelled (only the limit's integer write is).
 - Numbers: the f32 steps use `Math.fround`, the u8 and s16 fields wrap as in the C, and the random numbers
   come from the port of `math_random` and `math_randomFloat` (`viewer/src/runtime/random.ts`). The arguments
   of a call are taken left to right.
@@ -885,7 +956,22 @@ splashes, 10 for 0, of kind `unk5`, 0 from 13 on; command 0x3A: kind 6; list 0),
 particle model `unk5`, 0 from 0xE9 on, and the scale `unk6 * 0.01`, 1 for 0. `unk5` is an s8: a negative value is 0xE9
 or more as a u16), `particle_spawnBlast` (command 0x5F case 8, list 1), `blood_spawnDebris` (commands 0x4D and
 0x4E, list 1), `particle_spawnEmitterFollowingPos` (command 0x1B case 0, list 0: texture `unk5` for the span) and
-`particle_newFallingEmitter` (commands 0x0A and 0x0B, list 0, for the span). The
+`particle_newFallingEmitter` (commands 0x0A and 0x0B, list 0, for the span), the tracers (command 0x1A with `unk4`
+not 1: from the track's first path key, `gSeqPathKeys[scene][track]`, towards its state (x, y + yOffset, z) as
+`cutscene_evalTracks` left it, at speed 40, half width 8, length 60, for 600 ticks, texture 0x23), the droplets
+(command 0x02: `particle_spawnModelDroplets` of model 0x1E; command 0x27: `particle_spawnDroplets`, model 4; `unk4`
+droplets, 1 for 0, of size `unk5 * 0.1`, 1 for 0, within `unk6`, 30 below 0, of the dispatcher's pos), the blood on the camera (command 0x48 with `unk4` 0: `blood_spawnSplat` at a random point, x
+-100 to 100 and y -150 to 150, half size 10 to 30, gravity 0.035 to 0.1, spread 0.2 to 0.36, alpha 100 to 200, a delay
+of 4 to 6 ticks, for the span up to the end event with the same `unk5`, fading over its last 4 ticks; list 1), the
+short blood trails (command 0x21 with `unk4` 0: `blood_startShortTrail` on the dispatcher's `pos` for the span, list
+0: the trail starts from the pointer's value at the event, the actor's position of the frame before for an object
+track, and then reads it each frame), the blood marks (command 0x52 on an object track: `blood_scatterDecals(obj, 90)`,
+list 1), the track effects (command 0x65 sub-command 13: `cutscene_spawnTrackEffect` of particle model `unk6` as a
+u16, 0 from 0xE9 on, on the event's track for the span, list 1; the stage loads the model), and the afterimages
+(command 0x2D on an object track: `trail_startActorAfterimage(obj, span, unk5)`; its end event removes the trail only
+while the scene is skipped, so the trail ends by its timer). The playback runs the trail update after the events, with
+the actor's matrices of the frame before (collapsed by that frame's hidden bones), and the spacing limit at the end of
+the frame with its own matrices, so that the world after a frame holds the history as that frame draws it. The
 stage lists the bank 09 asset of each particle model that its effects spawn
 (`CutsceneStage.particleModels`, also in its links), and the playback loads them. The blood spray reads the actor's
 bone matrices when the event runs, before `actor_updateObjects`: `ob_matrix_ptr` still points at the matrices of the
@@ -1002,6 +1088,36 @@ trails (`trail_drawMotionTrail`).
   angle and pitch) is not ported: such a billboard is not drawn. The billboards are type 5, in group 0. The falling
   emitters draw nothing.
 - The light effects and the blood trails draw nothing.
+- The screen sprites (`sprite_drawScreenSprite`) are drawn over everything, after the scene: type 0x57 in group 2 of
+  the main pass, then group 4 (type 0x5D) in `game_drawViewOverlays`. Each is frame 0 of `gEffectTextures[texture]`
+  stretched over its rectangle (flag 2 flips s, 4 flips t), with the colours of `math_pickPrimColour` and
+  `math_pickEnvColour` (colour 2, colour 1, `colorLevel`), `gCombineModes[combiner]` and
+  `gEffectRenderModes[renderMode]`, one cycle, bilerp. A pixel offset p from the view's centre is p / 151 across and
+  p / 113 up in clip space (the viewport's scale is (width + 10) / 2 and (height + 10) / 2 pixels). Not ported: the
+  rectangle's quarter-pixel rounding, the scissor at the screen's edge (the stage shows the 5 pixels beyond it), and
+  flags 0x10 (one viewport), 0x40 (no draw in a cutscene), 0x80 (scaled), 0x100 (texture offset), 0x200 (the texture
+  wraps: cm 0 instead of 2), 0x400 (the texture load's asset argument 0x3E instead of 3) and the iris bits (no ported
+  sprite sets them).
+- A tracer (`beam_drawTracer`) is a quad from its head (position + length times direction) back to its position.
+  At each end the side vector is (end - eye) x direction, scaled to the half width; corners 0 and 1 are the head plus
+  and minus it, 2 and 3 the position. The texture is frame 0 of `gEffectAnimTextures[texture]`: s from 0 at the
+  position to width - 1 at the head, t across, clamped, with the tile at (256, 256) so that the coordinates' 0x2000
+  offset lands on texel 0. The texture scale is taken as 1: the tracer's setup (`gTracerRenderSetupDl`) does not set
+  `gSPTexture`, so the game keeps what the draw before it set. `G_CC_DECALRGBA`, `G_RM_ZB_XLU_SURF` in one cycle with
+  bilerp. On the first frame of a tracer the half direction makes it half as long. When a side vector has length 0
+  the C draws nothing (and does not set `drawn`); the playback takes every tracer as drawn.
+- An afterimage (`trail_drawActorAfterimage`, `actor_drawModel` mode 4) draws its actor's model again for each history
+  frame below `numFilled`, oldest first, at the history's bone matrices (`gBoneTrailMtxs`) and the alpha
+  `((i + 3) * 32 * alpha) >> 8` (`gAfterimageAlpha`), times the actor's own alpha `>> 8`; at 0 (or with the actor at
+  alpha 0) nothing draws. The alpha is below 255, so `actor_emitModel` binds `gModelXluRenderModes` to segment 8 and
+  the env alpha is that alpha. The owner's `hiddenParts` is the trail's while it draws: 0, so every part but the shadow
+  parts shows. The matrices are the history's, collapsed by the hidden bones of the frame each was captured in. The rest
+  is the actor's state of this frame: its morphed vertices (the morph writes the model's own vertices), its colours,
+  textures and lights. The cutscene stage builds up to three copies of the
+  actor's model for this (`stage3d.ts:ActorModel.showGhosts`) and draws them after the effects of groups 0 and 1, as
+  `game_drawMainPass` draws `trail_drawBoneTrails` before the second actor pass. The game draws the model of the
+  actor's level of detail (`collision_getLodModelId`); the stage has one model for each actor. A vertex without a matrix
+  slot takes the actor's root matrix of this frame.
 
 The playback panel lists the effect spawns of the scene by C function and says which ones it draws.
 

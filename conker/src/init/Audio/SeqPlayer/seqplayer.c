@@ -242,7 +242,7 @@ void audio_setChannelsFxBus(u8 player, s32 mask, s32 arg2) {
 
 #if VERSION == VERSION_DEBUG
 void func_debug_15107F3C(u8 player, s32 tempo) {
-    func_debug_151FB1D0(gSeqPlayers[player], tempo);
+    n_alCSPSetTempo(gSeqPlayers[player], tempo);
 }
 #endif
 

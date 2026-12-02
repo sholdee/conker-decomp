@@ -22,6 +22,7 @@
 
 /* game/Game/ClearBss/clearbss.c */
 void game_clearBss(void);
+extern u8 game_data_BSS_START; // start of the game segment's .bss (linker-defined)
 
 /* game/Game/LevelStart/levelstart.c */
 void game_startMatch(s16 arg0, s16 arg1, s16 arg2);

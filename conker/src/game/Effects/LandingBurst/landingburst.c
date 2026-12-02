@@ -280,14 +280,16 @@ JointEmitterTask *effect_startJointEmitterTask(Actor *actor, s16 lifetime, u8 ow
 #endif
     JointEmitterTask *task;
     JointEmitter emitter;
+#if VERSION >= VERSION_US
     s32 profile;
+#endif
     s16 life;
     u8 timed;
-    ActorRef msg;
 
     if (actor == NULL) {
         return NULL;
     }
+#if VERSION >= VERSION_US
     profile = EFFECT_PROFILE(other);
     if (profile == 99) {
         return NULL;
@@ -300,9 +302,14 @@ JointEmitterTask *effect_startJointEmitterTask(Actor *actor, s16 lifetime, u8 ow
     } else {
         emitter.profileFlag = 0;
     }
-    msg.actor = actor;
-    msg.uniqueId = actor->unique_id;
-    effect_sendEventToTimedEffects((s32)&msg, MSG_13);
+#endif
+    {
+        ActorRef msg;
+
+        msg.actor = actor;
+        msg.uniqueId = actor->unique_id;
+        effect_sendEventToTimedEffects((s32)&msg, MSG_13);
+    }
     timed = FALSE;
     if (lifetime == -1) {
         life = 300;
