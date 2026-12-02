@@ -3,17 +3,12 @@
 # byte-identically for this version too.
 #
 # Whole objects (yaml names): their code and data are the ROM's asm.
-debug_15016E40
 debug_1503FD50
 debug_15041140
 debug_1508DC90
-debug_1520BDD0
 debug_16008BC0
 game/Audio/Mp3Voice/mp3voice
 game/Camera/CameraMessages/cameramessages
-init/Audio/AdpcmLoad/adpcmload
-libultra/audio/n_mainbus
-libultra/audio/n_resample
 
 # Functions (object:function): the build swaps each one for its asm (asm/debug/matchings/) in a
 # copy of the object's C file. A US function that DEBUG does not have is left out of that copy; a
@@ -27,11 +22,8 @@ debugger/Debugger/DebuggerCont/debuggercont:func_debug_16008210
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_160086C4
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_1600898C
 game/Actor/ActorActions/actoractions:actor_updateContextB
-game/Actor/ActorMotion/actormotion:actor_applyHit
-game/Actor/ActorMotion/actormotion:actor_checkGrab
 game/Actor/ActorMotion/actormotion:actor_remove
 game/Actor/KillRespawn/killrespawn:actor_updatePlayerStates
-game/Actor/Movement/movement:actor_updateAll
 game/Actor/Movement/movement:actor_updatePlayer
 game/Actor/ObjectSize/objectsize:actor_computeSize
 game/Anim/VertexMorph/vertexmorph:anim_morphVertices
@@ -85,23 +77,17 @@ game/Event/TimedEvent/timedevent:event_resolveSoundCommand
 game/Flare/Glow/glow:flare_buildGlowQuad
 game/Flare/Glow/glow:flare_sampleGlowDepths
 game/Flare/LensFlare/lensflare:flare_drawAll
-game/Game/LevelStart/levelstart:game_loadLevel
-game/Game/MainLoop/mainloop:game_processMessage
 game/Hud/HudOverlay/hudoverlay:hud_drawTeamScores
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Level/LevelSetupReset/levelsetupreset:level_setEffectDetail
 game/Lighting/PointLight/pointlight:light_pickLights
 game/Model/Reflection/reflection:model_drawAttachmentReflections
-game/Mp/MpGame/mpgame:mp_checkLineOfSight
-game/Mp/MpGame/mpgame:mp_takeOverPlayer
 game/Mp/MpGame/mpgame:mp_update
-game/Mp/MpGame/mpgame:mp_updatePickups
 game/Particle/HitImpact/hitimpact:particle_getGunAxes
 game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
 game/Particle/ModelParticle/modelparticle:particle_newModelParticleWithFloor
 game/Particle/SprayObjects/sprayobjects:particle_updateBomb
 game/Particle/TwoSidedEmitter/twosidedemitter:particle_spawnSideEffect
-game/Player/FlyControl/flycontrol:player_updateFlying
 game/Prop/Scenery/scenery:prop_scatterPieces
 game/Prop/Scenery/scenery:prop_updateSinkingPlatform
 game/Rope/SwingRope/swingrope:rope_placeRider
@@ -113,8 +99,6 @@ game/Save/FrontEnd/frontend:save_initMenu
 game/Save/FrontEnd/frontend:save_recordHit
 game/Save/FrontEnd/frontend:save_updateListPage
 game/Save/FrontEnd/frontend:save_updateMenuPages
-game/Save/FrontEnd/frontend:save_updatePauseMenu
-game/Save/FrontEnd/frontend:save_updateResultsScreen
 game/Save/SaveData/savedata:save_writeSlot
 game/Screen/Mosaic/mosaic:screen_updateMosaic
 game/Script/ActorCmd/actorcmd:script_actorCommand
@@ -134,13 +118,10 @@ game/Text/TextQueue/textqueue:text_drawQueue
 game/Texture/TextureUse/textureuse:texture_emitBindings
 game/View/Projection/projection:view_buildWorldDisplayList
 game/Zone/ZoneState/zonestate:zone_updateActor
-init/Audio/AudioMgr/audiomgr:audio_updateBanks
-init/Audio/Tune/tune:func_1000E17C
 init/Audio/Tune/tune:music_updateChannel
 init/Boot/BootMain/bootmain:boot_entry
 init/Boot/HardwareCheck/hardwarecheck:func_1000390C
 init/Sched/Scheduler/scheduler:sched_threadMain
-libultra/audio/n_sndplayer:_n_handleEvent
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
 debugger/Debugger/CrashScreen/crashscreen:.data
@@ -261,7 +242,6 @@ game_data_800D9920:.data
 init/Audio/AudioMgr/audiomgr:.data
 init/Audio/DynamicSound/dynamicsound:.data
 init/Audio/MixSelector/mixselector:.data
-init/Audio/SeqPlayer/seqplayer:.data
 init/Audio/Tune/tune:.data
 init/Boot/BootMain/bootmain:.data
 init/Boot/Exception/exceptasm:.data
