@@ -9,6 +9,7 @@
 #include "conker/particle.h"
 #include "conker/sight.h"
 #include "conker/view.h"
+#include "version.h"
 
 // matching: IDO orders the index addu as the original only when indexing through this (no-op) cast
 #define VIEWS ((RenderView *)gViews)

@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "conker/particle.h"
+#include "version.h"
 
 /*
  * A data-only unit between game/Particle/ModelParticle/modelparticle and game/Effects/Blood/blood in the link. Its .rodata
