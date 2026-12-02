@@ -97,11 +97,7 @@ game/Flare/Glow/glow:flare_sampleGlowDepths
 game/Flare/LensFlare/lensflare:flare_drawAll
 game/Game/LevelStart/levelstart:game_loadLevel
 game/Game/MainLoop/mainloop:game_processMessage
-game/Hud/HudOverlay/hudoverlay:hud_drawResultsTable
-game/Hud/HudOverlay/hudoverlay:hud_drawScorePips
-game/Hud/HudOverlay/hudoverlay:hud_drawStartupScene
 game/Hud/HudOverlay/hudoverlay:hud_drawTeamScores
-game/Hud/PlayerOverlay/playeroverlay:hud_drawClock
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Level/LevelSetupReset/levelsetupreset:level_setEffectDetail
 game/Lighting/PointLight/pointlight:light_pickLights
