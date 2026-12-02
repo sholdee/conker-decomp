@@ -49,7 +49,7 @@ export interface DustEmitterData {
 }
 
 /** A timed effect (type 35, or 95 with flag 2): a timer and a tick callback (gTimedEffectTickFuncs). */
-export interface TimedEffect<D = DustEmitterData | ColorEmitterData | FlashData | StreamSpawnerData> extends ObjectHeader {
+export interface TimedEffect<D = DustEmitterData | ColorEmitterData | FlashData | StreamSpawnerData | DripLink> extends ObjectHeader {
   kind: 'timed';
   /** EffectHeader.state: the timer, counted down by gFrameTicks when flag 1 is set. */
   state: number;
@@ -344,6 +344,8 @@ export interface ParticleDef {
   width: number;
   height: number;
   pos: Vec3;
+  /** ParticleDef.rot (or a point): the drops keep their position of the frame before in it. Absent where unused. */
+  rot?: Vec3;
   scale: Vec3;
   flags: number;
   /** u8: faded with the lifetime (flag 0x8000000). */
@@ -383,6 +385,51 @@ export interface QuadParticle extends ObjectHeader {
   lightMask: number;
   /** The data after the particle: the squash's (particle_spawnSquash). */
   squash: SquashData | null;
+  /** The data after the particle of a drop (particle_updateDripEmitter). */
+  drip?: DripMotion;
+}
+
+/** ActorLink (include/conker/particle.h): an actor (by unique_id), a timer (counted down with flags bit 0) and the
+ *  gDripEmitterKinds index. A drip retry task (tick 13) keeps one. */
+export interface DripLink {
+  actorId: number;
+  timer: number;
+  flags: number;
+  kind: number;
+}
+
+/** DripMotion (include/conker/particle.h): a drop's motion, wobble and floor probe. */
+export interface DripMotion {
+  vel: Vec3;
+  gravity: number;
+  drag: number;
+  fadeStart: number;
+  fadeRate: number;
+  /** How far rot (the tail) lags behind pos. */
+  trail: number;
+  /** Tilt per sqrt of sideways speed (particle_buildDripQuad). */
+  stretch: number;
+  dropKind: number;
+  /** u8 width and height wobble angles and their s8 steps a tick. */
+  phase: [number, number];
+  phaseSpeed: [number, number];
+  baseSize: [number, number];
+  wobble: [number, number];
+  ground: FloorHit;
+  /** The effect kind, for the splash spawners. */
+  kind: number;
+}
+
+/** A drip emitter (type 0x20: particle_newDripEmitter): the drops it holds on the mounts of its actor's bones. */
+export interface DripEmitter extends ObjectHeader {
+  kind: 'drip';
+  link: DripLink;
+  spawnAccum: number;
+  dropCount: number;
+  /** DRIP_SLOT_COUNT slots: the held drop and the ticks until it falls. */
+  slots: { drop: QuadParticle | null; timer: number }[];
+  /** gKindSpriteTextures / D_800AB404 index (particle_getContextEffectKind). */
+  effectKind: number;
 }
 
 /**
@@ -801,7 +848,8 @@ export type EffectObject =
   | FallingEmitter
   | Tracer
   | ScreenSprite
-  | LevelStream;
+  | LevelStream
+  | DripEmitter;
 
 /** What the simulation needs of the scene. The cutscene playback answers from its actors and the level collision. */
 export interface ParticleHost {

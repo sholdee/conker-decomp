@@ -31,6 +31,7 @@ import type { Billboard, EffectObject, FallingTrail, FlashData, LevelStream, Str
 import { SCREEN_SPRITE } from '../runtime/particles/screensprite.ts';
 import { isScreenFlash } from '../runtime/particles/coloremitter.ts';
 import { STREAM_FLAG, STREAM_TEXTURES } from '../runtime/particles/stream.ts';
+import { DRIP, dripQuad } from '../runtime/particles/drips.ts';
 import { tracerQuad } from '../runtime/particles/tracer.ts';
 import { BILLBOARD } from '../runtime/particles/billboard.ts';
 import { TRAIL_BURST } from '../runtime/particles/fallingtrail.ts';
@@ -131,7 +132,7 @@ export function drawOrder(w: ParticleWorld): Drawn[] {
   const out: Drawn[] = [];
   // A timed effect draws through gTimedEffectDrawFuncs; the playback ports draw 3 (screen_drawFlash) of view 0.
   const drawn = (o: EffectObject): o is Drawn =>
-    (o.kind !== 'timed' || isScreenFlash(o)) && o.kind !== 'model' && o.kind !== 'light' && o.kind !== 'bloodTrail' && o.kind !== 'spriteEmitter' && o.kind !== 'fallingEmitter' && o.kind !== 'screenSprite';
+    (o.kind !== 'timed' || isScreenFlash(o)) && o.kind !== 'model' && o.kind !== 'light' && o.kind !== 'bloodTrail' && o.kind !== 'spriteEmitter' && o.kind !== 'fallingEmitter' && o.kind !== 'screenSprite' && o.kind !== 'drip';
   for (const g of GROUP_ORDER) {
     const [first, last] = GROUPS[g];
     for (let list = 0; list < 2; list++) for (let type = first; type < last; type++) for (const o of w.lists[list][type] ?? []) if (!o.dead && drawn(o)) out.push(o);
@@ -907,8 +908,8 @@ export class ParticleLayer {
   }
 
   /**
-   * particle_drawQuadParticle for the squash (vertex function 14, particle_buildSquashQuad): an upright quad facing the
-   * camera's yaw (TrueCameraAngleRad, from the camera's view direction here), the vertex template's texture coordinates
+   * particle_drawQuadParticle for the squash (vertex function 14, particle_buildSquashQuad) and the drop (13,
+   * particle_buildDripQuad, drips.ts): a quad facing the camera's yaw (TrueCameraAngleRad, from the camera's view direction here), the vertex template's texture coordinates
    * (particle_setQuadTexCoords with the particle's flip), triangles 0 1 2 and 0 2 3. Prim colour mode primMode with
    * flag 0x40000 (else 4), env colour mode envMode with 0x80000 (else 5), lit with 0x100000 (lights picked at pos), two
    * cycles with 0x20000000. The other vertex functions are not ported.
@@ -916,12 +917,15 @@ export class ParticleLayer {
   private quadParticle(q: QuadParticle, back: THREE.Vector3, lit: LitColour, use: (m: THREE.ShaderMaterial) => void, vertex: VertexFn, index: number[]) {
     const d = q.def;
     if (d.flags & QUAD_PARTICLE.VIEWPORT_MASK && !(d.viewportMask & 1)) return;
-    if (q.vertexFn !== SQUASH.VERTEX || d.texture === 0xff) return;
+    if ((q.vertexFn !== SQUASH.VERTEX && q.vertexFn !== DRIP.VERTEX) || d.texture === 0xff) return;
     const entry = this.tex.entries[d.texture];
     if (!entry || !entry.frameCount) return;
     // The camera looks along -back; math_vec3Heading's angle a has that direction at (-sin a, -cos a) in x and z.
     const len = Math.hypot(back.x, back.z) || 1;
-    const vtx = squashQuad(q, Math.fround(back.x / len), Math.fround(back.z / len));
+    const sinA = Math.fround(back.x / len);
+    const cosA = Math.fround(back.z / len);
+    // vertex function 14 particle_buildSquashQuad, 13 particle_buildDripQuad (gFrameDelta of the 2-tick frame: 1)
+    const vtx = q.vertexFn === DRIP.VERTEX ? dripQuad(q, sinA, cosA, 1) : squashQuad(q, sinA, cosA);
     const frame = Math.min(entry.frameCount - 1, Math.max(0, d.frame >> 16));
     const r = EFFECT_RENDER_MODES[d.renderModes & 0xff] ?? EFFECT_RENDER_MODES[0];
     const h = (QUAD_OTHER_MODE_H | (d.flags & QUAD_PARTICLE.TWO_CYCLE ? 0x100000 : 0)) >>> 0;
