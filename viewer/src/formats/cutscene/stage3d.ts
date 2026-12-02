@@ -442,6 +442,7 @@ export class CutsceneStage3D {
             const t = (await client.decode(EFFECT_TEXTURES_ASSET)).value as EffectTexturesValue;
             this.particleLayer = new ParticleLayer(t);
             this.scene.add(this.particleLayer.mesh);
+            this.scene.add(this.particleLayer.screen);
             // The seed and gCosTable default to the stage's (the ROM's .data values).
             this.particles = new CutsceneParticles(this.v, (tick) => this.particleHost(tick), { frameCounts: t.entries.map((e) => e.frameCount), animFrameCounts: t.anims.map((e) => e?.frameCount ?? 0) });
           } catch (e) {

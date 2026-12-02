@@ -48,7 +48,7 @@ extern const u8 gCharacterTypeGroupBat[];
 extern const u8 gCharacterTypeGroupRockman[];
 extern const u8 gCharacterTypeGroupRaptor[];
 extern const u8 gCharacterTypeGroupWasp[];
-extern const u8 gCharacterTypeGroupLengths[12];
+extern const u8 gCharacterTypeGroupLengths[];
 extern s32 gTeam0SpawnMask;         /* team 0 spawn mask (bit per spawn point) */
 extern s32 gTeam1SpawnMask;         /* team 1 spawn mask */
 extern s32 gSpawnPointCount;         /* number of entries in gSpawnPoints */

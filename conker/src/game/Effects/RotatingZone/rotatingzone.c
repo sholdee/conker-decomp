@@ -4,6 +4,7 @@
 #include "conker/gfx.h"
 #include "conker/math.h"
 #include "conker/zone.h"
+#include "version.h"
 
 
 // matching: the cosine local sits in a 0x1C-byte block, so the stack frame has the original size
@@ -23,7 +24,11 @@ void effect_levelUpdateRotatingZone(s32 unused) {
 
     cx = -1.0f;
     cy = 44.0f;
+#if VERSION >= VERSION_US
     z = -1805.0f;
+#else
+    z = -1853.0f;
+#endif
     object = gfx_findObjectById(4);
     angle = object->v * 0.017453292f;
     c.c = math_sin(angle);

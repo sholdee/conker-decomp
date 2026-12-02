@@ -16,9 +16,11 @@
  * LEVEL_W2_LAB. */
 void effect_levelHook12(Camera *camera) {
     if (camera->CharContext == 9) {
+#if VERSION >= VERSION_US
         if (level == LEVEL_W2_FLAMETUNNEL) {
             script_command(0, 0x4044, ZONE_CMD_DISABLE);
         }
+#endif
         if ((camera->Mode != 0x100) && (camera->cmdRunning == 0)) {
             if (camera_pushMode(camera, 8, 0, 0, CAMERA_MODE_NORMAL) != 0) {
                 camera->AvailableModes |= 0x300000;
@@ -35,6 +37,7 @@ void effect_levelHook12(Camera *camera) {
             camera->YOffsetTget = 0.0f;
         }
     } else {
+#if VERSION >= VERSION_US
         if ((camera->Mode == 8) && (camera->cmdRunning == 0) && (camera_popMode(camera, CAMERA_MODE_NORMAL) != 0)) {
             camera->idealHeight = 110.0f;
             camera->height = 110.0f;
@@ -43,7 +46,13 @@ void effect_levelHook12(Camera *camera) {
         if (level == LEVEL_W2_FLAMETUNNEL) {
             script_command(0, 0x4044, ZONE_CMD_ENABLE);
         }
+#else
+        if ((camera->Mode == 8) && (camera->cmdRunning == 0)) {
+            camera_popMode(camera, CAMERA_MODE_NORMAL);
+        }
+#endif
     }
+#if VERSION >= VERSION_US
     if (level == LEVEL_W2_LAB) {
         camera->AvailableModes &= 0x7FFFFFFF;
     } else if (level == LEVEL_W2_FLAMETUNNEL) {
@@ -80,4 +89,12 @@ void effect_levelHook12(Camera *camera) {
             camera->AvailableModes &= 0x7FFFFFFF;
         }
     }
+#else
+    /* debug tests one zone, in every map that uses the hook */
+    if (script_query(1, 0x406A, ZONE_QUERY_CONTAINS, 0x2000) != 0) {
+        camera->AvailableModes &= ~0x1000;
+    } else {
+        camera->AvailableModes |= 0x1000;
+    }
+#endif
 }

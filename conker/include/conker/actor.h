@@ -358,6 +358,31 @@ void func_1506AB7C(Actor *obj, ImpactBlastArgs *arg);
 void func_1506ABC4(Actor *obj, ImpactBlastArgs *arg);
 void actor_hitSpawnRibbon(Actor *obj, s32 arg);
 void actor_hitSpawnWaveTrail(Actor *obj, s32 arg);
+/* The movement-hit handler slots of gActorHitHandlers (movementhit.c), named after their handlers. Debug has
+   func_debug_1506A798 at slot 7 and no func_1506ABC4, so the slots after 6 are one higher in debug. */
+enum ActorHitHandler {
+    ACTOR_HIT_BURST_DEBRIS,
+    ACTOR_HIT_BLOOD_DRIP,
+    ACTOR_HIT_SHOT_IMPACT,
+    ACTOR_HIT_MIDPOINT_IMPACT,
+    ACTOR_HIT_1506A79C,
+    ACTOR_HIT_1506A83C,
+    ACTOR_HIT_FLASH,
+#if VERSION == VERSION_DEBUG
+    ACTOR_HIT_DEBUG_1506A798,
+#endif
+    ACTOR_HIT_1506A968,
+    ACTOR_HIT_TRAILS,
+    ACTOR_HIT_FLAMETHROWER,
+    ACTOR_HIT_BLOOD_IMPACTS,
+    ACTOR_HIT_1506AB7C,
+    ACTOR_HIT_RIBBON,
+    ACTOR_HIT_WAVE_TRAIL,
+#if VERSION >= VERSION_US
+    ACTOR_HIT_1506ABC4,
+#endif
+    ACTOR_HIT_COUNT
+};
 void actor_runHitHandler(Actor *obj, s32 type, void *arg);
 
 /* game/Actor/ObjectSize/objectsize.c */

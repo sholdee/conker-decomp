@@ -794,10 +794,10 @@ s32 shadow_gatherLevelFaces(s32 x, s32 z, s32 radius, ShadowVtx *out, f32 *mtx, 
  */
 Gfx *shadow_drawRealTime(Gfx *gfx, s32 view) {
     ShadowVtx *recv;
-    s32 recvCount;
+    u32 recvCount;
     Vtx *vtx;
     u32 vtxTotal;
-    u32 idx;
+    s32 idx;
     s32 split;
     u32 j;
     s32 batch;
@@ -852,11 +852,17 @@ Gfx *shadow_drawRealTime(Gfx *gfx, s32 view) {
     gfxShadows = gfx;
     vtxTotal = 0;
     for (i = 0; i < 25; i++) {
+#if VERSION >= VERSION_US
         // matching: the dead store to v and the repeated cullMask test (as u32) steer IDO's register allocation
         if (movement_obj[i].type == ACTOR_TYPE_NONE || movement_obj[i].ob_matrix_ptr == NULL ||
             ((v = movement_obj[i].cullMask) & (1 << view)) || movement_obj[i].drawtype != 0 ||
             (movement_obj[i].drawFlags & 0x10) != 0x10 ||
             (u32)(movement_obj[i].cullMask & (1 << view)) == (u32)(1 << view) ||
+#else
+        if (movement_obj[i].ob_matrix_ptr == NULL || movement_obj[i].type == ACTOR_TYPE_NONE ||
+            movement_obj[i].drawtype != 0 || (movement_obj[i].drawFlags & 0x10) != 0x10 ||
+            (u32)(movement_obj[i].cullMask & (1 << view)) == (u32)(1 << view) ||
+#endif
             movement_obj[i].animseq.uh == 0x2D8 ||
             (movement_obj[i].mv != NULL && (movement_obj[i].mv->ladder != 0 || movement_obj[i].mv->rope != 0)) ||
             (D_800DF0E0 & (1 << i))) {
@@ -901,7 +907,11 @@ Gfx *shadow_drawRealTime(Gfx *gfx, s32 view) {
                 }
                 gSPDisplayList(gfx++, gShadowReceiverSetupDl);
                 gSPViewport(gfx++, &gShadowViewports[view]);
+#if VERSION >= VERSION_US
                 gDPSetOtherMode(gfx++, 0x082C3F, 0x5049D8);
+#else
+                gDPSetOtherMode(gfx++, 0x082C3F, 0x504A50);
+#endif
                 gDPLoadTextureBlock(gfx++, gShadowTex, G_IM_FMT_I, G_IM_SIZ_8b, 64, 64, 0, G_TX_CLAMP, G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
                 vtxCmd = gfx++;
                 for (idx = 0; idx < recvCount && vtxTotal < gShadowVtxBudget; idx++) {
