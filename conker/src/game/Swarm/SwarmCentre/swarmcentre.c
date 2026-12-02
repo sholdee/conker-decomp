@@ -504,7 +504,7 @@ void swarm_updateSwarm(Swarm *swarm) {
     } else {
         tx = swarm->target.fixed.x;
         ty = swarm->target.fixed.y;
-        z = swarm->targetZ.z;
+        z = swarm->targetZ.z; // matching: the target z goes through a local (the ROM keeps it in a3)
         tz = z;
     }
     dx = tx - swarm->x;
