@@ -1,108 +1,42 @@
 #include <ultra64.h>
-
-/* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c): per camera slot, the tint
- * channels texture_updateTint steps and waves (set up by level_initTintWaves from the tables below). */
-u16 gTintWavePhases[4][3]; // wave phase (12 bits after >> 4)
-u8 gTintWaveSteps[4][3];  // wave phase step
-u8 gTintWaveAmps[4][3];  // wave amplitude
-u8 gTintLevels[4][3];  // current level
-u8 gTintDefaultTargets[3];     // default target level
-u8 gTintTargetOverrides[4][3];  // override target level ([0] != 0: use it for this frame)
-
 #include "assetids.h"
-#include "conker/boot.h"
-#include "conker/camera.h"
-#include "conker/collision.h"
-#include "conker/game.h"
-#include "conker/heap.h"
-#include "conker/level.h"
-#include "conker/math.h"
-#include "conker/rom.h"
-#include "conker/texture.h"
-#include "conker/view.h"
 #include "version.h"
 
-/* Tint presets, chosen per level by level_initTintWaves: an entry's three indices pick the phase step,
- * amplitude and target level rows. */
-const u8 gTintPresets[7][3] = {
-    { 0, 0, 0 }, { 0, 1, 1 }, { 0, 2, 2 }, { 0, 3, 3 }, { 0, 4, 4 }, { 0, 5, 5 }, { 0, 6, 6 },
-};
-const u8 gTintPresetSteps[1][3] = {
-    { 11, 23, 34 },
-};
-const u8 gTintPresetAmps[7][3] = {
-    { 20, 40, 20 }, { 20, 20, 40 }, { 0, 16, 40 }, { 20, 20, 20 }, { 10, 10, 10 }, { 0, 0, 0 }, { 20, 20, 10 },
-};
-const u8 gTintPresetTargets[7][3] = {
-    { 80, 127, 235 }, { 80, 235, 127 }, { 0, 71, 70 }, { 59, 102, 12 }, { 70, 85, 45 }, { 128, 128, 128 }, { 90, 67, 31 },
-};
+/* An object's texture and palette addresses, bound to RSP segments when it is drawn. */
+typedef struct {
+    /* 0x0 */ void *object;
+    /* 0x4 */ s32 texture;
+    /* 0x8 */ s32 palette; // 0 when there is none
+    /* 0xC */ u8 textureSegment;
+    /* 0xD */ u8 paletteSegment;
+} TextureBinding; // size 0x10
 
-/* Steps slot's tint channels toward their targets and applies a math_cosBinAngle wave to the prim/env colors. */
-void texture_updateTint(s32 slot) {
-    f32 wave;
-    s32 step;
-    s32 target;
-    s32 diff;
-    s32 override;
-    s32 cur;
-    s32 amount;
-    s32 i;
+/* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). The debug build
+ * has the use counts, the load cooldown and the last freed id first. */
+#if VERSION == VERSION_DEBUG
+// per texture: use count; gTextureLifetimes holds each texture's lifetime (see texture_getAddress below)
+u8 gTexUseCounts[ASSET_COUNT];
+u8 gTexLoadCooldown;       // set to 5 when texture_getAddress loads a texture; texture_updateAging counts it down
+s32 gTexLastFreed;      // last texture id freed by texture_updateAging (-1 while it runs, -2 after)
+#endif
+u8 gTexBindingCount; // number of bindings in use
+TextureBinding gTexBindings[8];
+s32 gTexAgeFirst;      // lowest texture id that texture_updateAging must age
+s32 gTexAgeLast;      // highest texture id that texture_updateAging must age (-1: none)
+u8 gTexAgeThrottle;       // set: texture_updateAging ages textures only while gTexLoadCooldown counts down
+#if VERSION != VERSION_DEBUG
+// per texture: use count; gTextureLifetimes holds each texture's lifetime (see texture_getAddress below)
+u8 gTexUseCounts[ASSET_COUNT];
+u8 gTexLoadCooldown;       // set to 5 when texture_getAddress loads a texture; texture_updateAging counts it down
+s32 gTexLastFreed;      // last texture id freed by texture_updateAging (-1 while it runs, -2 after)
+#endif
 
-    if (camera_global_Cameras[slot].SpecialFlags & 1) {
-        override = gTintTargetOverrides[slot][0];
-        step = gFrameTicks * 2;
-
-        for (i = 0; i < 3; i++) {
-            cur = gTintLevels[slot][i];
-            if (override) {
-                target = gTintTargetOverrides[slot][i];
-            } else {
-                target = gTintDefaultTargets[i];
-            }
-
-            diff = target - cur;
-            if (diff != 0) {
-                amount = (diff < 0) ? -diff : diff;
-                if (amount < step) {
-                    cur = target;
-                } else if (diff < 0) {
-                    cur -= step;
-                } else {
-                    cur += step;
-                }
-                gTintLevels[slot][i] = cur;
-            }
-
-            wave = gTintWaveAmps[slot][i] * math_cosBinAngle(gTintWavePhases[slot][i] >> 4);
-            amount = (s32)wave + cur - 127;
-            if (amount >= 0) {
-                gTintPrimColors[slot][i] += amount;
-            } else {
-                gTintEnvColors[slot][i] -= amount;
-            }
-
-            if (gTintPrimColors[slot][i] >= 128) {
-                gTintPrimColors[slot][i] = 127;
-            }
-            if (gTintEnvColors[slot][i] >= 128) {
-                gTintEnvColors[slot][i] = 127;
-            }
-
-            gTintWavePhases[slot][i] += gTintWaveSteps[slot][i];
-            gTintWavePhases[slot][i] &= 0xFFF;
-        }
-
-        gTintTargetOverrides[slot][0] = 0;
-    }
-}
-
-/* Emits the prim and env colors for slot's current tint. */
-Gfx *texture_setTintColors(Gfx *gfx, s32 primAlpha, s32 envAlpha, s32 slot) {
-    gDPSetPrimColor(gfx++, 0xF2, 0, gTintPrimColors[slot][0], gTintPrimColors[slot][1], gTintPrimColors[slot][2], primAlpha);
-    gDPSetEnvColor(gfx++, gTintEnvColors[slot][0], gTintEnvColors[slot][1], gTintEnvColors[slot][2], envAlpha);
-    return gfx;
-}
-
+#include "conker/boot.h"
+#include "conker/collision.h"
+#include "conker/heap.h"
+#include "conker/level.h"
+#include "conker/rom.h"
+#include "conker/texture.h"
 
 #define GFX_OPCODE(gfx) (*(s8 *)(gfx))
 
@@ -411,4 +345,86 @@ void texture_releaseId(s32 id) {
         }
         texture_setLifetime(id, 3);
     }
+}
+
+/*
+ * Drops one use of texture `index`. When the last use goes, the texture is queued for
+ * aging (the gTexAgeFirst..gTexAgeLast range) with lifetime 2.
+ */
+void texture_dropUse(s32 index) {
+    if (gTextureLifetimes[index] != 0) {
+        if (gTexUseCounts[index] != 0) {
+            if (--gTexUseCounts[index] == 0) {
+                if (index < gTexAgeFirst) {
+                    gTexAgeFirst = index;
+                }
+                if (gTexAgeLast < index) {
+                    gTexAgeLast = index;
+                }
+                texture_setLifetime(index, 2);
+            }
+        }
+    }
+}
+
+#if VERSION >= VERSION_US
+/*
+ * Drops one use of texture `index` and frees it right away when the last use goes
+ * (including its packed buffer when flagged 0x40).
+ */
+void texture_dropUseAndFree(u32 index) {
+    s8 *lifetime;
+
+    lifetime = &gTextureLifetimes[index];
+    if (*lifetime != 0) {
+        if (gTexUseCounts[index] != 0) {
+            if (--gTexUseCounts[index] == 0) {
+                if (*lifetime & 0x40) {
+                    heap_free(*(s16 **)gTextureAddrs[index]);
+                }
+                heap_free((s16 *)gTextureAddrs[index]);
+                gTextureAddrs[index] = -1;
+                *lifetime = 0;
+            }
+        }
+    }
+}
+#endif
+
+/* Clears all texture bindings. */
+void texture_clearBindings(void) {
+    gTexBindingCount = 0;
+}
+
+/* Adds a texture binding for `object`, if there is room. */
+void texture_addBinding(void *object, s32 texture, s32 palette, s32 textureSegment, s32 paletteSegment) {
+    TextureBinding *binding;
+    u8 count = gTexBindingCount;
+
+    if (gTexBindingCount < 8) {
+        binding = &gTexBindings[count];
+        binding->object = object;
+        binding->texture = texture;
+        binding->palette = palette;
+        binding->textureSegment = textureSegment;
+        binding->paletteSegment = paletteSegment;
+        gTexBindingCount = count + 1;
+    }
+}
+
+/* Emits the segment commands for every texture binding of `object`. */
+Gfx *texture_emitBindings(Gfx *gfx, void *object) {
+    s32 i;
+
+    for (i = 0; i < gTexBindingCount; i++) {
+        if (object == gTexBindings[i].object) {
+            TextureBinding *binding = &gTexBindings[i];
+
+            gSPSegment(gfx++, binding->textureSegment, binding->texture);
+            if (binding->palette != 0) {
+                gSPSegment(gfx++, binding->paletteSegment, binding->palette);
+            }
+        }
+    }
+    return gfx;
 }

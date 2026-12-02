@@ -249,7 +249,9 @@ void *func_151BEEE0(f32 rotY, Vec3f *pos, s32 maxLights, u8 lightMask, u8 varian
     }
     {
         ParticleSpawn spawn;
+#if VERSION >= VERSION_US
         s32 i;
+#endif
 
         spawn.radius = 1.0f;
         spawn.elasticity = 1.0f;
@@ -269,17 +271,25 @@ void *func_151BEEE0(f32 rotY, Vec3f *pos, s32 maxLights, u8 lightMask, u8 varian
         spawn.rotVel.y = 0.0f;
         spawn.rotVel.z = 0.0f;
         spawn.gravity = 0.0f;
+#if VERSION >= VERSION_US
         spawn.flags = (altObjectType ? 0x4000 : 0) | 0x1D00 | 0x80000 | 0x40000;
+#else
+        spawn.flags = (altObjectType ? 0x4000 : 0) | 0x1F00;
+#endif
         spawn.lifetime = 300;
         spawn.model = 0x26;
         spawn.variant = variantIds[variant];
         spawn.zone = zone;
         spawn.alpha = 0xFF;
+#if VERSION >= VERSION_US
         if (level == LEVEL_W1_DOG_FISH) {
             spawn.updateFn = 0x18;
         } else {
             spawn.updateFn = 0;
         }
+#else
+        spawn.updateFn = 0;
+#endif
         spawn.update2Fn = 0;
         spawn.floorHitFn = 0;
         spawn.floorType3Fn = 0;
@@ -293,11 +303,13 @@ void *func_151BEEE0(f32 rotY, Vec3f *pos, s32 maxLights, u8 lightMask, u8 varian
         spawn.fadeStart = 1;
         spawn.fadeRate = 0xFF;
         particle = particle_newModelParticle(&spawn, maxLights, lightMask, 0, owner, list);
+#if VERSION >= VERSION_US
         if (particle != NULL) {
             for (i = 0; i < 2; i++) {
                 particle_buildUniformMatrix(&particle->mtx[i], particle);
             }
         }
+#endif
         return particle;
     }
 }
@@ -380,11 +392,15 @@ void effect_showStatCounter(u8 owner, s32 kind) {
     s32 digits[2];
     CounterDisplay *display;
 
+#if VERSION >= VERSION_US
     effect_sendEventToTimedEffects(0, MSG_57);
+#endif
     count = player_getStat(0, 3);
+#if VERSION >= VERSION_US
     if (count != 0) {
         count--;
     }
+#endif
     if (count >= 100) {
         count = 99;
     }
@@ -412,7 +428,7 @@ void effect_showStatCounter(u8 owner, s32 kind) {
             panelConfig.preDrawFunc = 3;
             panelConfig.postDrawFunc = 0;
             panelConfig.lifetime = 300;
-            panelConfig.model = 0xA3;
+            panelConfig.model = ATTACH_MODEL_0A3;
             panelConfig.bank = 8;
             panelConfig.render.otherModeH = 0x100000;
             panelConfig.render.setGeometryMode = 0x200004;
@@ -437,11 +453,15 @@ void effect_showStatCounter(u8 owner, s32 kind) {
             panelConfig.fadeStart = 1;
             panelConfig.fadeRate = 0xFF;
             panelConfig.pos.x = 300.0f;
+#if VERSION >= VERSION_US
             if (gHudClockShown) {
                 panelConfig.pos.y = 32.0f;
             } else {
                 panelConfig.pos.y = 79.0f;
             }
+#else
+            panelConfig.pos.y = 79.0f;
+#endif
             panelConfig.pos.z = 0.0f;
             panelExtra.rot = gZeroVec3f;
             panelExtra.scaleXZ = 0.3010000288f;
@@ -454,12 +474,20 @@ void effect_showStatCounter(u8 owner, s32 kind) {
                 const s32 digitSprites[10] = { 0xC4, 0xC5, 0xC6, 0xC7, 0xC8, 0xC9, 0xCA, 0xCB, 0xCC, 0xCD };
                 u8 i;
 
+#if VERSION == VERSION_DEBUG
+                digitArg.halfWidth = 16.0f;
+                digitArg.halfHeight = 16.0f;
+#endif
                 digitArg.pos.x = -500.0f;
+#if VERSION >= VERSION_US
                 if (gHudClockShown) {
                     digitArg.pos.y = -15.0f;
                 } else {
                     digitArg.pos.y = -62.0f;
                 }
+#else
+                digitArg.pos.y = -62.0f;
+#endif
                 digitArg.timer = 300;
                 digitArg.flags = 0x20;
                 digitArg.fadeStart = 1;
@@ -484,12 +512,19 @@ void effect_showStatCounter(u8 owner, s32 kind) {
                 digitArg.render.colorDither = 0x80;
                 digitArg.render.alphaDither = 0x20;
                 digitArg.viewport = 0;
+#if VERSION == VERSION_DEBUG
+                digitArg.scaleX = 1.f; // matching: spelling it 1.0f swaps the FP registers of 0.0f and 1.0f
+                digitArg.scaleY = 1.f;
+                digitArg.offsetS = 0.0f;
+                digitArg.offsetT = 0.0f;
+#else
                 digitArg.offsetS = 0.0f;
                 digitArg.offsetT = 0.0f;
                 digitArg.halfHeight = 16.0f;
                 digitArg.halfWidth = 16.0f;
                 digitArg.scaleX = 1.f; // matching: spelling it 1.0f swaps the FP registers of 0.0f and 1.0f
                 digitArg.scaleY = 1.f;
+#endif
                 if (digits[0] == 0) {
                     digitArg.texture = digitSprites[digits[1]];
                     display->digits[0] = sprite_newScreenSprite(&digitArg, 0, NULL, 0, 0, owner, kind);
@@ -539,28 +574,34 @@ void effect_updateStatCounter(CounterEffect *effect) {
     }
     if (display->panel != NULL) {
         display->panel->params.pos.x = slide * -85.0f + 150.0f;
+#if VERSION >= VERSION_US
         if (gHudClockShown != 0) {
             display->panel->params.pos.y = 32.0f;
         } else {
             display->panel->params.pos.y = 79.0f;
         }
+#endif
     }
     if (display->digits[0] != NULL) {
         // matching: the no-op / 1.0f is needed; without it IDO emits shorter code
         display->digits[0]->x = ((slide * -85.0f + 150.0f) / 1.0f + 48.0f) - 12.0f;
+#if VERSION >= VERSION_US
         if (gHudClockShown != 0) {
             display->digits[0]->y = -15.0f;
         } else {
             display->digits[0]->y = -62.0f;
         }
+#endif
     }
     if (display->digits[1] != NULL) {
         display->digits[1]->x = ((slide * -85.0f + 150.0f) / 1.0f + 48.0f) + 12.0f;
+#if VERSION >= VERSION_US
         if (gHudClockShown != 0) {
             display->digits[1]->y = -15.0f;
         } else {
             display->digits[1]->y = -62.0f;
         }
+#endif
     }
     display->timer -= gFrameDelta;
     if (display->timer < 0.0f) {

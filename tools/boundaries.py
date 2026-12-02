@@ -83,6 +83,16 @@ import yaml
 REPO = Path(__file__).resolve().parent.parent
 CODE_SEGMENTS = ("init", "game", "debugger")
 SEG_OF_VRAM = {0x10: "init", 0x15: "game", 0x16: "debugger"}
+
+# US boundaries whose address was chosen, not proven: an older build proves a file boundary, but no US
+# evidence pins its address among the candidates. The owner's rule (2026-12-02): the code between the
+# candidates decides if it points one way, otherwise the lower address. The row's note says so.
+CHOSEN = {
+    0x15002F40: "US address chosen, not proven: debug and ECTS pin the split, not its US address; "
+                "0x15002FA0 builds the same ROM (owner rule: the lower address)",
+    0x15047390: "US address chosen, not proven: the debug .rodata pins the split (a pad word after probe's literals, "
+                "then guLookAtF's 0.001f literals 16-aligned); the code is flush in all four builds",
+}
 DATA_KINDS = {".data": "data", "data": "data", ".rodata": "rodata", "rodata": "rodata",
               ".bss": "bss", "bss": "bss"}
 # sha1 of the segment-only forms that --ects / --debug also accept (hashes, not ROM bytes)
@@ -1238,6 +1248,8 @@ def main():
                 notes.append("against: " + "; ".join(contra))
             order = ["padding-us", "padding-eu", "padding-ects", "padding-debug", "data-edge", "flags-change", "rare-name"]
             evs = ",".join(k for k in order if k in ev) or "none"
+            if va2 in CHOSEN:
+                notes.append(CHOSEN[va2])
             rows.append((va2, L, R, grade, evs, "; ".join(notes)))
 
     # ---- split candidates: two adjacent functions of one US C object (padding inside hand-written asm

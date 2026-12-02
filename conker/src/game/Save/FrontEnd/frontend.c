@@ -3724,7 +3724,7 @@ void save_updateFrontEnd(void) {
     }
 
 #if VERSION == VERSION_DEBUG
-    if (D_debug_800A09F0[0] != 0) {
+    if (D_debug_800A09F0.state != SOAK_NOT_STARTED) {
         return;
     }
 #endif
@@ -4170,6 +4170,7 @@ void save_recordHit(Actor *source, Actor *victim, s32 cause) {
                     if (variants != 0) {
                         sound = sound_pickVariant(sound, variants);
                     }
+                    if (victim) {} // matching: empty if on a dead read of victim (a true fake): it steers uopt's register colouring; without it victim stays in a1 instead of its argument slot
                     sound_playActorSound1Delayed(sound, attacker, 0x7D00, 0x258, 0x7D0, delay);
                 }
             } else if (attacker->character_type == MODEL_WEASEL_PATTERNED_SHIRT) {
@@ -4179,7 +4180,6 @@ void save_recordHit(Actor *source, Actor *victim, s32 cause) {
                 if ((source != attacker) && (source->type == ACTOR_TYPE_PROJECTILE)) {
                     sourceState2 = source->headEffectState;
                 }
-                if (1) {} if (1) {} // matching: two empty ifs (a true fake) steer uopt's register colouring: without them victim stays in a1 instead of its argument slot
                 if (sourceState2 == 2) {
                     if ((victim->energy <= 0) || ((math_random() & 7) == 7)) {
                         sound_playActorSound1((math_random() % 3) + 0x538, attacker, 0x7D00, 0x258, 0x7D0);
@@ -5115,7 +5115,7 @@ void save_clearMenuCharacters(void) {
 /* Switches to state 8 once gFrontEndTimer passes 160 frames (held at 0 while screen_areViewsCovered() returns 0). */
 void save_startCredits(void) {
 #if VERSION == VERSION_DEBUG
-    if (D_debug_800A09F0[0] != 0) {
+    if (D_debug_800A09F0.state != SOAK_NOT_STARTED) {
         func_debug_15041A64();
         return;
     }

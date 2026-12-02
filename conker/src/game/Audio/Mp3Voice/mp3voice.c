@@ -5,6 +5,7 @@
 
 
 
+/* The debug build has no mp3voice: its mp3_initVoice is in game/Audio/Mp3Player/mp3player.c. */
 void mp3_initVoice(ALHeap *heap) {
     bzero(&gStreamVoice, 0xA0);
     gStreamVoice.em_state = alHeapDBAlloc(NULL, 0, heap, 1, 0x50);
@@ -26,4 +27,3 @@ void mp3_initVoice(ALHeap *heap) {
     gStreamVoice.em_wetamt = 0;
     mp3_setReadFn(mp3_readStream, gStreamVoice.em_volume, 0x40);
 }
-
