@@ -51,7 +51,6 @@ game/Event/TimedEvent/timedevent:event_fireTankGun
 game/Event/TimedEvent/timedevent:event_resolveSoundCommand
 game/Hud/HudOverlay/hudoverlay:hud_drawTeamScores
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
-game/Lighting/PointLight/pointlight:light_pickLights
 game/Mp/MpGame/mpgame:mp_update
 game/Particle/TwoSidedEmitter/twosidedemitter:particle_spawnSideEffect
 game/Rope/SwingRope/swingrope:rope_placeRider
