@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "assetids.h"
+#include "version.h"
 
 /* An object's texture and palette addresses, bound to RSP segments when it is drawn. */
 typedef struct {
@@ -10,16 +11,25 @@ typedef struct {
     /* 0xD */ u8 paletteSegment;
 } TextureBinding; // size 0x10
 
-/* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). */
+/* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). The debug build
+ * has the use counts, the load cooldown and the last freed id first. */
+#if VERSION == VERSION_DEBUG
+// per texture: use count; gTextureLifetimes holds each texture's lifetime (see texture_getAddress below)
+u8 gTexUseCounts[ASSET_COUNT];
+u8 gTexLoadCooldown;       // set to 5 when texture_getAddress loads a texture; texture_updateAging counts it down
+s32 gTexLastFreed;      // last texture id freed by texture_updateAging (-1 while it runs, -2 after)
+#endif
 u8 gTexBindingCount; // number of bindings in use
 TextureBinding gTexBindings[8];
 s32 gTexAgeFirst;      // lowest texture id that texture_updateAging must age
 s32 gTexAgeLast;      // highest texture id that texture_updateAging must age (-1: none)
 u8 gTexAgeThrottle;       // set: texture_updateAging ages textures only while gTexLoadCooldown counts down
+#if VERSION != VERSION_DEBUG
 // per texture: use count; gTextureLifetimes holds each texture's lifetime (see texture_getAddress below)
 u8 gTexUseCounts[ASSET_COUNT];
 u8 gTexLoadCooldown;       // set to 5 when texture_getAddress loads a texture; texture_updateAging counts it down
 s32 gTexLastFreed;      // last texture id freed by texture_updateAging (-1 while it runs, -2 after)
+#endif
 
 #include "conker/boot.h"
 #include "conker/collision.h"
@@ -27,7 +37,6 @@ s32 gTexLastFreed;      // last texture id freed by texture_updateAging (-1 whil
 #include "conker/level.h"
 #include "conker/rom.h"
 #include "conker/texture.h"
-#include "version.h"
 
 #define GFX_OPCODE(gfx) (*(s8 *)(gfx))
 
