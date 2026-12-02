@@ -89,7 +89,6 @@ game/Camera/CameraViews/cameraviews:.data
 game/Camera/ViewMatrix/viewmatrix:.data
 game/Camera/camera_camera:.data
 game/Collision/Floor/floor:.data
-game/Collision/Probe/probe:.data
 game/Collision/Spawn/spawn:.data
 game/Cont/PadRead/padread:.data
 game/Cont/Rumble/rumble:.data
