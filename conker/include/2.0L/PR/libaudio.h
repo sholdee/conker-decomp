@@ -35,6 +35,7 @@ extern "C" {
 
 #include <PR/ultratypes.h>
 #include <PR/mbi.h>
+#include "version.h"
 
 /***********************************************************************
  * misc defines
@@ -222,6 +223,9 @@ typedef struct ALWaveTable_s {
         ALADPCMWaveInfo adpcmWave;
         ALRAWWaveInfo   rawWave;
     } waveInfo;
+#if VERSION == VERSION_DEBUG
+    struct N_PVoiceMarker_s *unk14; /* debug: the wave's marker list (audio_setDecoderParam copies it to N_PVoice.unk94) */
+#endif
 } ALWaveTable;
 
 typedef struct ALSound_s {

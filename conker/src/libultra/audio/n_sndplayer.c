@@ -179,6 +179,10 @@ void _n_handleEvent(SndEvent *event) {
     SndState     *state = NULL;      /* 0x4C */
     SndState     *next = NULL;       /* 0x48 */
     s32           looping;           /* 0x44 */
+#if VERSION == VERSION_DEBUG
+    SndState     *victim;
+    SndEvent      stopEvt;
+#endif
 
     do {
         if (next != NULL) {
@@ -195,11 +199,15 @@ void _n_handleEvent(SndEvent *event) {
 
         if ((snd == NULL) && (event->type != 0x4000)) {
             if (state->retries > 0) {
+#if VERSION >= VERSION_US
                 if ((event->type != 4) && (event->type != 8) && (event->type != 0x100) &&
                     (event->type != 0x10) && (event->type != 0x800) &&
                     (event->type != 0x2000)) {
                     state->retries--;
                 }
+#else
+                state->retries--;
+#endif
                 n_alEvtqPostEvent(&gSndPlayer->evtq, (N_ALEvent *)event, 0x8235, 2);
             } else {
                 audio_endSound(state);
@@ -224,9 +232,11 @@ void _n_handleEvent(SndEvent *event) {
                         if ((u32)snd->envelope < 0x1000000) {
                             _bnkfPatchSound(snd, (s32)snd, (s32)((SndPlayer *)gSndPlayer)->unk54);
                         }
+#if VERSION >= VERSION_US
                         if (((s32)snd->envelope & 0xFF000003) != 0x80000000) {
                             break;
                         }
+#endif
                         keyMap = snd->keyMap;
                         state->snd = snd;
                         looping = (snd->envelope->decayTime == -1);
@@ -262,6 +272,30 @@ void _n_handleEvent(SndEvent *event) {
                             state->state = 4;
                             state->retries--;
                             n_alEvtqPostEvent(&gSndPlayer->evtq, (N_ALEvent *)event, 0x8235, 2);
+#if VERSION == VERSION_DEBUG
+                        } else if (noRoom) {
+                            /* debug: no voice is free. Walking back from the list's tail, release the first sound
+                             * that has a voice, is not flagged 2 or 0x10 and is not being released (3); then post
+                             * this event again. */
+                            victim = gSndStateTail;
+                            do {
+                                if (!(victim->flags & 0x12) && (victim->flags & 4) && (victim->state != 3)) {
+                                    noRoom = 0;
+                                    stopEvt.type = 0x80;
+                                    stopEvt.state = victim;
+                                    victim->state = 3;
+                                    n_alEvtqPostEvent(&gSndPlayer->evtq, (N_ALEvent *)&stopEvt, 1000, 2);
+                                    n_alSynSetVol(&victim->voice, 0, 1000);
+                                }
+                                victim = victim->prev;
+                            } while (noRoom && (victim != NULL));
+                            if (!noRoom) {
+                                state->retries = 2;
+                                n_alEvtqPostEvent(&gSndPlayer->evtq, (N_ALEvent *)event, 1001, 2);
+                            } else {
+                                audio_endSound(state);
+                            }
+#endif
                         } else {
                             audio_endSound(state);
                         }
