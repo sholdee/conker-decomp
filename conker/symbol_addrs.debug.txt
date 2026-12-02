@@ -6557,6 +6557,7 @@ gWhiteVtxColors = 0x8007DC90;
 gEffectRenderModes = 0x8007DCB8;
 D_800A5200 = 0x8007E3E0;
 gZeroVec3f = 0x8007E660;
+gScreenModeSizes = 0x8007E66C;
 gUnitCircleTable = 0x8007E6A4;
 gEffectObjTypes = 0x8007E980;
 gTimedEffectTypes = 0x8007E990;
