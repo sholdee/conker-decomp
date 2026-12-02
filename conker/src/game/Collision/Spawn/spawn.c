@@ -280,9 +280,11 @@ s32 collision_spawnObject(SpawnRecord *spawn, s32 spawnIdx, s32 arg2, s32 arg3, 
     if (obj->noshove & 0x200000) {
         obj->unk224 = obj->ypos;
     }
+#if VERSION >= VERSION_US
     if (obj->noshove & 0x10000000) {
         obj->killHeight = obj->ypos - 500.0f;
     }
+#endif
     if (obj->noshove & 0x800000) {
         gZoneCursorEnabled = 1;
     }
@@ -342,6 +344,13 @@ s32 collision_spawnObject(SpawnRecord *spawn, s32 spawnIdx, s32 arg2, s32 arg3, 
         found = obj->modelCount;
         if (found == 0) {
             found = 1;
+#if VERSION == VERSION_DEBUG
+            // matching: two empty tests (empty_stmt): their block boundaries keep spawn in its stack home, as debug has it
+            if (1) {
+            }
+            if (1) {
+            }
+#endif
         }
         for (i = 0; i < found; i++) {
             gModelUnloadTimers[obj->modelIds[i]] = 0xFF;
@@ -360,9 +369,15 @@ s32 collision_spawnObject(SpawnRecord *spawn, s32 spawnIdx, s32 arg2, s32 arg3, 
         }
     }
     if (found) {
+#if VERSION >= VERSION_US
         mem = allocate_memory(sizeof(VtxMorphState), 1, 0, 2);
         obj->morph = mem;
-        if (mem != NULL) {
+        if (mem != NULL)
+#else
+        mem = allocate_memory(sizeof(VtxMorphState), 1, 0, 0);
+        obj->morph = mem;
+#endif
+        {
             mem->prev = 0;
             mem->cur = 0xFF;
             mem->blend = 0.0f;
