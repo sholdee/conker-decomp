@@ -422,7 +422,7 @@ same object.)
 | Data of the 135 `OBJECT:.data` lines and the 2 listed objects with data | - | 388,048 |
 | Assets and padding (not counted) | 17,968 | 17,924 |
 | Data that no object owns (the six pieces of section "EU") | 1,168 | 1,168 |
-| Unnamed data slices that no object has yet (below) | 0 | 3,732 |
+| Unnamed data slices that no object has yet (below) | 0 | 3,716 |
 | Shift test (`--levels`: attract mode and levels 4 and 28; init and game code moved, in debug the debugger code too) | PASS | PASS |
 
 `tools/progress.py` on master does not set the debug assets and padding aside yet. It counts them as asm, so its
@@ -490,7 +490,6 @@ object, or the same evidence as the six pieces above:
 | `.rodata` 0x236750 | 0x10 | quadinview | mtxrotaterpy |
 | `.rodata` 0x242E60 | 0x10 | libm_vals | n_sndplayer |
 | `.bss` 0x8000D2B0 | 0x60 | leodiskinit | bootmain |
-| `.bss` 0x80098AF0 | 0x10 | motorinit | levelchange (`gScreenScaleX`/`Y`, screeninit's `.bss` in US, and the screen mode bytes; debug_1501C2D0, debug's screen setup, sets them) |
 | `.bss` 0x800C16F0 | 0x10 | pfsisplug | mp3player |
 | `.bss` 0x800C1750 | 0xB0 | outputmode | mp3decoder |
 
