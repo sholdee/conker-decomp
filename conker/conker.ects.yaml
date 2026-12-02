@@ -1,20 +1,39 @@
+sha1: 7adf6d939e572ac59a363678a6a83c06be3fbccd
+
+# The ECTS split: the US objects at their ECTS addresses, in ECTS link order, mapped function by
+# function (tools/vermap.py ects), then kept by hand like conker.us.yaml. unmatched.ects.txt lists
+# what the shared source does not build yet: whole objects, single functions (tools/unmatched.py
+# swaps each one for this ROM's asm) and objects whose data is the ROM's. An entry named
+# ects_<address> is code or data that only this version has.
+
 options:
+  platform: n64
   basename: conker
   target_path: conker.ects.bin
   base_path: .
-  find_file_boundaries: yes
   compiler: IDO
-  cpp_args:
-  - "-Iinclude"
-  - "-Iinclude/2.0L"
-  - "-D_LANGUAGE_C"
-  - "-D_FINALROM"
+  hasm_in_src_path: True
   generated_c_preamble: |
     #include <ultra64.h>
     #include "structs.h"
-  create_detected_syms: yes
-  undefined_syms_path: undefined_syms.ects.txt
   symbol_addrs_path:   symbol_addrs.ects.txt
+  undefined_funcs_auto_path: undefined_funcs_auto.ects.txt
+  undefined_syms_auto_path: undefined_syms_auto.ects.txt
+  build_path: build/ects
+  asm_path: asm/ects
+  ld_script_path: conker.ects.ld
+  # a symbol with no US name is named by its ECTS address with a version tag: func_ects_<addr>,
+  # D_ects_<addr> (an untagged address name is a US name: tools/RENAMING.md)
+  symbol_name_format: ects_$VRAM
+  symbol_name_format_no_rom: ects_$VRAM
+  # the asm of every function of a C object (asm/ects/matchings/): tools/unmatched.py swaps a
+  # listed function for it. A C object's .rodata is its own or the ROM's, never moved into functions.
+  disassemble_all: True
+  migrate_rodata_to_functions: False
+
+  auto_link_sections: []
+  string_encoding: ASCII
+
 segments:
   - name:  header
     type:  header
@@ -24,568 +43,1577 @@ segments:
     start: 0x00000040
   - name:  init
     type:  code
-    start: 0x1000
+    start: 0x00001000
     vram:  0x10001000
+    subalign: 4
     subsegments:
-    - [0x1000, asm, "entrypoint"]
-    - [0x1E20, asm]
-    - [0x2B60, asm]
-    - [0x2F30, asm]
-    - [0x3500, asm]
-    - [0x35D0, asm]
-    - [0x35F0, asm]
-    - [0x36B0, asm]
-    - [0x36F0, asm]
-    - [0x3770, asm]
-    - [0x3EF0, asm]
-    - [0x4460, asm]
-    - [0x6870, asm]
-    - [0x6910, asm]
-    - [0x6BD0, asm]
-    - [0x6E90, asm]
-    - [0x6F40, asm]
-    - [0x6F80, asm]
-    - [0x7020, asm]
-    - [0x71B0, asm]
-    - [0x7450, asm]
-    - [0x7590, asm]
-    - [0x77A0, asm]
-    - [0x7890, asm]
-    - [0x7900, asm]
-    - [0x7920, asm]
-    - [0x7E70, asm]
-    - [0x7EF0, asm]
-    - [0x7F00, asm]
-    - [0x7F40, asm]
-    - [0x7FD0, asm]
-    - [0x8000, asm]
-    - [0x8550, asm]
-    - [0x8560, asm]
-    - [0x88C0, asm]
-    - [0x88D0, asm]
-    - [0x8AC0, asm]
-    - [0x8BC0, asm]
-    - [0x8C60, asm]
-    - [0x8C70, asm]
-    - [0x8CB0, asm]
-    - [0x8D70, asm]
-    - [0x8E10, asm]
-    - [0x8E70, asm]
-    - [0x9A40, asm]
-    - [0x9B00, asm]
-    - [0x9B10, asm]
-    - [0x9C90, asm]
-    - [0x9CC0, asm]
+      - [0x1000, c, init/Boot/BootMain/bootmain]
+      - [0x1300, c, init/Libc/Xldtob/xldtob]
+      - [0x1E20, c, init/Libc/Xprintf/xprintf]
+      - [0x2B60, c, init/Os/DevMgr/devmgr]
+      - [0x2DB0, c, libultra/io/pimgr]
+      - [0x2F30, c, libultra/io/sptask]
+      - [0x31F0, c, libultra/io/vimgr]
+      - [0x3500, c, libultra/os/createthread]
+      - [0x35D0, c, init/Boot/ArgStub/argstub]
+      - [0x35F0, c, init/Boot/HardwareCheck/hardwarecheck]
+      - [0x36B0, asm, ects_100036B0]  # only ECTS has this code
+      - [0x36F0, c, init/Heap/MemoryLayout/memorylayout]
+      - [0x3770, c, init/Heap/Allocator/allocator]
+      - [0x3EF0, c, init/Rom/RomDma/romdma]
+      - [0x4460, hasm, init/Boot/Paging/pagesetup_ects]
+      - [0x4548, hasm, init/Boot/Paging/pagebitmap_ects]
+      - [0x488C, hasm, init/Boot/Paging/pagefault_ects]
+      - [0x48D0, hasm, init/Boot/Inflate/decompress_ects]
+      - [0x4904, hasm, init/Boot/Inflate/inflatestream]
+      - [0x49D4, hasm, init/Boot/Inflate/inflate]
+      - [0x4A28, hasm, init/Boot/Inflate/inflateblock_ects]
+      - [0x4FD4, hasm, init/Boot/Inflate/inflatefixed]
+      - [0x5014, hasm, init/Boot/Inflate/huftbuild]
+      - [0x5744, hasm, init/Boot/Inflate/inflatetables_ects]
+      - [0x5870, hasm, init/Boot/Exception/exceptasm_ects]
+      - [0x6490, hasm, init/Boot/DebugTrap/debugtrap]
+      - [0x649C, hasm, init/Boot/FaultDebugger/faultdebugger_ects]
+      - [0x67D0, hasm, libultra/os/maptlbrdb_ects]
+      - [0x6870, hasm, libultra/libc/bzero]
+      - [0x6910, c, libultra/os/initialize]
+      - [0x6BB0, hasm, libultra/os/setsr]
+      - [0x6BC0, hasm, libultra/os/getsr]
+      - [0x6BD0, hasm, libultra/os/setfpccsr]
+      - [0x6BE0, c, libultra/os/startthread]
+      - [0x6D30, c, libultra/os/setthreadpri]
+      - [0x6E10, hasm, libultra/os/invalicache]
+      - [0x6E90, hasm, libultra/os/invaldcache]
+      - [0x6F40, hasm, libultra/os/interrupt]
+      - [0x6F80, c, libultra/libc/string]
+      - [0x7020, c, libultra/libc/ldiv]
+      - [0x71B0, c, libultra/libc/xlitob]
+      - [0x7450, c, libultra/os/recvmesg]
+      - [0x7590, c, libultra/os/stopthread]
+      - [0x7650, c, libultra/os/sendmesg]
+      - [0x77A0, c, libultra/os/piacs]
+      - [0x7860, c, libultra/os/createmesgqueue]
+      - [0x7890, c, libultra/os/seteventmesg]
+      - [0x7900, c, libultra/os/getthreadpri]
+      - [0x7920, c, libultra/io/pirawdma]
+      - [0x7A00, c, libultra/io/epirawdma]
+      - [0x7AE0, hasm, libultra/libc/bcopy]
+      - [0x7DF0, c, libultra/os/virtualtophysical]
+      - [0x7E70, hasm, libultra/os/writebackdcache]
+      - [0x7EF0, c, libultra/io/spsetstat]
+      - [0x7F00, c, libultra/io/spsetpc]
+      - [0x7F40, c, libultra/io/sprawdma]
+      - [0x7FD0, c, libultra/io/sp]
+      - [0x8000, c, libultra/os/timerintr]
+      - [0x8400, c, libultra/io/vi]
+      - [0x8550, c, libultra/io/vigetcurrcontext]
+      - [0x8560, c, libultra/io/viswapcontext]
+      - [0x88C0, hasm, libultra/os/getcount]
+      - [0x88D0, c, libultra/os/thread]
+      - [0x8910, hasm, libultra/os/setintmask]
+      - [0x89B0, c, libultra/io/pidma]
+      - [0x8AC0, c, libultra/os/destroythread]
+      - [0x8BC0, c, libultra/io/viblack]
+      - [0x8C30, asm, ects_10008C30]  # only ECTS has this code
+      - [0x8C60, c, libultra/io/pigetstat]
+      - [0x8C70, hasm, libultra/os/unmaptlb]
+      - [0x8CB0, hasm, libultra/os/maptlb]
+      - [0x8D70, c, libultra/io/sirawread]
+      - [0x8DC0, c, libultra/io/sirawwrite]
+      - [0x8E10, c, libultra/io/pirawread]
+      - [0x8E70, c, libultra/libc/ll]
+      - [0x9130, c, libultra/os/sethwinterrupt]
+      - [0x9180, c, libultra/io/leointerrupt]
+      - [0x9A40, hasm, libultra/os/probetlb]
+      - [0x9B00, hasm, libultra/os/setcompare]
+      - [0x9B10, c, libultra/os/jammesg]
+      - [0x9C60, c, libultra/io/pigetcmdq]
+      - [0x9C90, c, libultra/io/si]
+      - [0x9CC0, asm, ects_10009CC0]  # only ECTS has this code
   - name:  init_data
     type:  code
     start: 0x00009DB0
     vram:  0x80009DB0
+    vram_symbol: (0x80000000 + init_data_ROM_START)
+    subalign: 4
+    bss_size: 0xB4A0
     subsegments:
-    - [0x00009DB0, bin] # might be too early
+      - [0x9DB0, data]
+      - [0xB7B0, .data, init/Boot/BootMain/bootmain]
+      - [0xB7C0, .data, init/Libc/Xprintf/xprintf]
+      - [0xB810, data]  # in US: libultra/io/aisetnextbuf
+      - [0xB820, .data, libultra/io/pimgr]
+      - [0xB830, .data, libultra/io/vimgr]
+      - [0xB850, data]  # in US: init/Boot/ScreenInit/screeninit
+      - [0xB870, .data, init/Boot/Exception/exceptasm]
+      - [0xB884, data]
+      - [0xB9EC, .data, init/Boot/FaultDebugger/faultdebugger]
+      - [0xBA40, .data, libultra/os/initialize]
+      - [0xBA60, .data, libultra/libc/xlitob]
+      - [0xBA90, .data, libultra/os/piacs]
+      - [0xBAA0, .data, libultra/os/timerintr]
+      - [0xBAB0, .data, libultra/io/vi]
+      - [0xBB20, .data, libultra/os/thread]
+      - [0xBB40, .data, libultra/io/vimodepallan1]
+      - [0xBB90, .data, libultra/io/vimodempallan1]
+      - [0xBBE0, .data, libultra/io/vimodentsclan1]
+      - [0xBC30, .rodata, init/Libc/Xldtob/xldtob]
+      - [0xBC90, .rodata, init/Libc/Xprintf/xprintf]
+      - [0xBD90, .rodata, init/Sched/Scheduler/scheduler]
+      - [0xBDB0, .rodata, init/Boot/Inflate/inflateblock]
+      - [0xBEA0, .rodata, init/Boot/Exception/exceptasm]
+      - [0xBEF0, .rodata, libultra/os/setintmask]
+      - [0xBF70, .rodata, init/View/SetupDl/setupdl]
+      - [0xBFA0, rodata]
+      - {start: 0xCAF0, type: bss, vram: 0x8000CAF0, name: bss_8000CAF0}
+      - {start: 0xCAF0, type: .bss, vram: 0x80011350, name: init/Libc/Xprintf/xprintf}
+      - {start: 0xCAF0, type: bss, vram: 0x80011360, name: bss_80011360}
+      - {start: 0xCAF0, type: .bss, vram: 0x80011760, name: libultra/io/pimgr}
+      - {start: 0xCAF0, type: .bss, vram: 0x800129B0, name: libultra/io/sptask}
+      - {start: 0xCAF0, type: .bss, vram: 0x800129F0, name: libultra/io/vimgr}
+      - {start: 0xCAF0, type: .bss, vram: 0x80013C90, name: init/Boot/Exception/exceptasm}
+      - {start: 0xCAF0, type: .bss, vram: 0x80013EC0, name: init/Boot/HardwareCheck/hardwarecheck}
+      - {start: 0xCAF0, type: bss, vram: 0x80013ED0, name: bss_80013ED0}
+      - {start: 0xCAF0, type: .bss, vram: 0x80013EE0, name: init/Heap/MemoryLayout/memorylayout}
+      - {start: 0xCAF0, type: .bss, vram: 0x80013EEC, name: init/Heap/Allocator/allocator}
+      - {start: 0xCAF0, type: .bss, vram: 0x80013F1C, name: init/Rom/RomDma/romdma}
+      - {start: 0xCAF0, type: .bss, vram: 0x800163C0, name: init/Boot/Inflate/inflatefixed}
+      - {start: 0xCAF0, type: .bss, vram: 0x80016E10, name: init/Boot/FaultDebugger/faultdebugger}
+      - {start: 0xCAF0, type: .bss, vram: 0x80016E20, name: libultra/os/initialize}
+      # init/Audio/SeqPlayer/seqplayer: no bss in this version (0x1A80 bytes in US)
+      - {start: 0xCAF0, type: .bss, vram: 0x80016E30, name: libultra/os/piacs}
+      - {start: 0xCAF0, type: .bss, vram: 0x80016E50, name: libultra/os/seteventmesg}
+      - {start: 0xCAF0, type: .bss, vram: 0x80016ED0, name: libultra/os/timerintr}
+      - {start: 0xCAF0, type: bss, vram: 0x80017F10, name: bss_80017F10}
   - name:  game
     type:  code
-    start: 0xCAF0
+    start: 0x0000CAF0
     vram:  0x15000000
+    subalign: 4
     subsegments:
-    - [0xCAF0, asm]
-    - [0xCBA0, asm]
-    - [0xCE20, asm]
-    - [0xCE40, asm]
-    - [0xD5F0, asm]
-    - [0xD640, asm]
-    - [0xD690, asm]
-    - [0xD6A0, asm]
-    - [0xD6C0, asm]
-    - [0xD6F0, asm]
-    - [0xD700, asm]
-    - [0xD760, asm]
-    - [0xD7C0, asm]
-    - [0xD820, asm]
-    - [0xD8A0, asm]
-    - [0xD900, asm]
-    - [0xD930, asm]
-    - [0xD940, asm]
-    - [0xD9C0, asm]
-    - [0xD9E0, asm]
-    - [0xDA50, asm]
-    - [0xDA90, asm]
-    - [0xDAD0, asm]
-    - [0xDB10, asm]
-    - [0xDB70, asm]
-    - [0xE160, asm]
-    - [0xEDC0, asm]
-    - [0xEFD0, asm]
-    - [0xF610, asm]
-    - [0xF670, asm]
-    - [0xFC50, asm]
-    - [0xFC80, asm]
-    - [0xFE20, asm]
-    - [0xFFA0, asm]
-    - [0x10000, asm]
-    - [0x10060, asm]
-    - [0x103B0, asm]
-    - [0x10420, asm]
-    - [0x11D80, asm]
-    - [0x133C0, asm]
-    - [0x13460, asm]
-    - [0x134C0, asm]
-    - [0x13560, asm]
-    - [0x159F0, asm]
-    - [0x15C30, asm]
-    - [0x15E90, asm]
-    - [0x16020, asm]
-    - [0x16310, asm]
-    - [0x16390, asm]
-    - [0x16AE0, asm]
-    - [0x16F40, asm]
-    - [0x17200, asm]
-    - [0x17330, asm]
-    - [0x173B0, asm]
-    - [0x173C0, asm]
-    - [0x175E0, asm]
-    - [0x17630, asm]
-    - [0x176B0, asm]
-    - [0x176D0, asm]
-    - [0x176E0, asm]
-    - [0x17700, asm]
-    - [0x178B0, asm]
-    - [0x17940, asm]
-    - [0x17E90, asm]
-    - [0x18020, asm]
-    - [0x18050, asm]
-    - [0x180D0, asm]
-    - [0x18530, asm]
-    - [0x18560, asm]
-    - [0x18630, asm]
-    - [0x18810, asm]
-    - [0x18890, asm]
-    - [0x18920, asm]
-    - [0x18BD0, asm]
-    - [0x18C00, asm]
-    - [0x193D0, asm]
-    - [0x19430, asm]
-    - [0x1BAA0, asm]
-    - [0x1C360, asm]
-    - [0x1C3C0, asm]
-    - [0x1C4F0, asm]
-    - [0x1C5F0, asm]
-    - [0x1D270, asm]
-    - [0x1D420, asm]
-    - [0x1D660, asm]
-    - [0x1D780, asm]
-    - [0x1D900, asm]
-    - [0x1DA70, asm]
-    - [0x1DC80, asm]
-    - [0x296C0, asm]
-    - [0x29720, asm]
-    - [0x30AC0, asm]
-    - [0x34AF0, asm]
-    - [0x3A7A0, asm]
-    - [0x3A9F0, asm]
-    - [0x3B0D0, asm]
-    - [0x3FA90, asm]
-    - [0x41100, asm]
-    - [0x41CD0, asm]
-    - [0x41D70, asm]
-    - [0x437F0, asm]
-    - [0x44150, asm]
-    - [0x44700, asm]
-    - [0x450D0, asm]
-    - [0x45600, asm]
-    - [0x482D0, asm]
-    - [0x48800, asm]
-    - [0x488B0, asm]
-    - [0x49ED0, asm]
-    - [0x4A4D0, asm]
-    - [0x4D160, asm]
-    - [0x4D2C0, asm]
-    - [0x4D6F0, asm]
-    - [0x4DA00, asm]
-    - [0x4DB40, asm]
-    - [0x4DC80, asm]
-    - [0x4DD40, asm]
-    - [0x4DF10, asm]
-    - [0x4E070, asm]
-    - [0x4E7C0, asm]
-    - [0x4E9A0, asm]
-    - [0x4EB10, asm]
-    - [0x4ED40, asm]
-    - [0x4EF00, asm]
-    - [0x4F1A0, asm]
-    - [0x4F810, asm]
-    - [0x4F960, asm]
-    - [0x4FB40, asm]
-    - [0x4FB80, asm]
-    - [0x5D460, asm]
-    - [0x691C0, asm]
-    - [0x69DA0, asm]
-    - [0x6EC50, asm]
-    - [0x6F3F0, asm]
-    - [0x7F8A0, asm]
-    - [0x7FE70, asm]
-    - [0x802F0, asm]
-    - [0x81810, asm]
-    - [0x820C0, asm]
-    - [0x83700, asm]
-    - [0x83A80, asm]
-    - [0x84220, asm]
-    - [0x84B90, asm]
-    - [0x85920, asm]
-    - [0x87EC0, asm]
-    - [0x88710, asm]
-    - [0x88B50, asm]
-    - [0x8C8B0, asm]
-    - [0x92230, asm]
-    - [0x92510, asm]
-    - [0x925F0, asm]
-    - [0x92D50, asm]
-    - [0x93B80, asm]
-    - [0xAAC50, asm]
-    - [0xB5990, asm]
-    - [0xB5CC0, asm]
-    - [0xB7200, asm]
-    - [0xBA690, asm]
-    - [0xBBB90, asm]
-    - [0xBC130, asm]
-    - [0xBCF40, asm]
-    - [0xBCF50, asm]
-    - [0xBE8F0, asm]
-    - [0xBED20, asm]
-    - [0xBF080, asm]
-    - [0xBFA00, asm]
-    - [0xC0650, asm]
-    - [0xC0F00, asm]
-    - [0xC1300, asm]
-    - [0xC1670, asm]
-    - [0xC1C10, asm]
-    - [0xC2690, asm]
-    - [0xC4150, asm]
-    - [0xC5490, asm]
-    - [0xC5D90, asm]
-    - [0xC60C0, asm]
-    - [0xC6150, asm]
-    - [0xC61E0, asm]
-    - [0xC7420, asm]
-    - [0xC8CA0, asm]
-    - [0xC9C60, asm]
-    - [0xCAAE0, asm]
-    - [0xCB990, asm]
-    - [0xCBAB0, asm]
-    - [0xCC750, asm]
-    - [0xCCD70, asm]
-    - [0xCDBD0, asm]
-    - [0xCDC70, asm]
-    - [0xCE400, asm]
-    - [0xCE8E0, asm]
-    - [0xCE9E0, asm]
-    - [0xCEBC0, asm]
-    - [0xCEED0, asm]
-    - [0xCF230, asm]
-    - [0xCF570, asm]
-    - [0xCF810, asm]
-    - [0xD03E0, asm]
-    - [0xD2300, asm]
-    - [0xD43C0, asm]
-    - [0xD4740, asm]
-    - [0xD4AA0, asm]
-    - [0xD4CD0, asm]
-    - [0xD6EB0, asm]
-    - [0xDA140, asm]
-    - [0xDA150, asm]
-    - [0xDA6A0, asm]
-    - [0xDA6D0, asm]
-    - [0xDB160, asm]
-    - [0xDB200, asm]
-    - [0xDB830, asm]
-    - [0xDBCF0, asm]
-    - [0xDBD50, asm]
-    - [0xDC260, asm]
-    - [0xE04F0, asm]
-    - [0xE09E0, asm]
-    - [0xE1220, asm]
-    - [0xE4960, asm]
-    - [0xE58D0, asm]
-    - [0xE5B40, asm]
-    - [0xE6A60, asm]
-    - [0xE6BD0, asm]
-    - [0xE96B0, asm]
-    - [0xE9D00, asm]
-    - [0xEA210, asm]
-    - [0xEADC0, asm]
-    - [0xEADF0, asm]
-    - [0xEB5E0, asm]
-    - [0xEB7B0, asm]
-    - [0xEBE50, asm]
-    - [0xECDF0, asm]
-    - [0xEDF80, asm]
-    - [0xEECD0, asm]
-    - [0xEFD40, asm]
-    - [0xEFD70, asm]
-    - [0xF0250, asm]
-    - [0xF0280, asm]
-    - [0xF0730, asm]
-    - [0xF1020, asm]
-    - [0xF19C0, asm]
-    - [0xF2030, asm]
-    - [0xF2280, asm]
-    - [0xF2290, asm]
-    - [0xF2550, asm]
-    - [0xF4670, asm]
-    - [0xF5080, asm]
-    - [0xF50B0, asm]
-    - [0xF56F0, asm]
-    - [0xF5D90, asm]
-    - [0xF5DE0, asm]
-    - [0xF8270, asm]
-    - [0xF9830, asm]
-    - [0xF9DB0, asm]
-    - [0xFA960, asm]
-    - [0xFBE80, asm]
-    - [0xFBF70, asm]
-    - [0xFC360, asm]
-    - [0xFD250, asm]
-    - [0xFE980, asm]
-    - [0x102210, asm]
-    - [0x104FD0, asm]
-    - [0x105530, asm]
-    - [0x1057C0, asm]
-    - [0x1057E0, asm]
-    - [0x105970, asm]
-    - [0x106830, asm]
-    - [0x1073D0, asm]
-    - [0x107730, asm]
-    - [0x107F90, asm]
-    - [0x108D90, asm]
-    - [0x10A9A0, asm]
-    - [0x10C720, asm]
-    - [0x10F030, asm]
-    - [0x11A260, asm]
-    - [0x11A500, asm]
-    - [0x11A540, asm]
-    - [0x11BDE0, asm]
-    - [0x11C150, asm]
-    - [0x11C1E0, asm]
-    - [0x11C9A0, asm]
-    - [0x11CB00, asm]
-    - [0x121580, asm]
-    - [0x121A40, asm]
-    - [0x122320, asm]
-    - [0x122640, asm]
-    - [0x122DA0, asm]
-    - [0x124960, asm]
-    - [0x1257E0, asm]
-    - [0x1259B0, asm]
-    - [0x125B40, asm]
-    - [0x1261B0, asm]
-    - [0x1265A0, asm]
-    - [0x126860, asm]
-    - [0x126B50, asm]
-    - [0x127DB0, asm]
-    - [0x127E00, asm]
-    - [0x129920, asm]
-    - [0x12B470, asm]
-    - [0x133AC0, asm]
-    - [0x137BF0, asm]
-    - [0x138B40, asm]
-    - [0x139350, asm]
-    - [0x13FFB0, asm]
-    - [0x140F90, asm]
-    - [0x1426D0, asm]
-    - [0x145740, asm]
-    - [0x145ED0, asm]
-    - [0x148640, asm]
-    - [0x14D400, asm]
-    - [0x14DE80, asm]
-    - [0x14F340, asm]
-    - [0x14FF40, asm]
-    - [0x152E30, asm]
-    - [0x1539E0, asm]
-    - [0x153D50, asm]
-    - [0x154250, asm]
-    - [0x1552D0, asm]
-    - [0x156FF0, asm]
-    - [0x15C700, asm]
-    - [0x15D990, asm]
-    - [0x15DC80, asm]
-    - [0x15DC90, asm]
-    - [0x15ECF0, asm]
-    - [0x160F90, asm]
-    - [0x1612F0, asm]
-    - [0x161DF0, asm]
-    - [0x164880, asm]
-    - [0x168040, asm]
-    - [0x168A90, asm]
-    - [0x169130, asm]
-    - [0x16A0B0, asm]
-    - [0x16A390, asm]
-    - [0x16A700, asm]
-    - [0x16ADD0, asm]
-    - [0x16B120, asm]
-    - [0x16BAB0, asm]
-    - [0x16BDB0, asm]
-    - [0x16C020, asm]
-    - [0x16E490, asm]
-    - [0x16F000, asm]
-    - [0x16FE90, asm]
-    - [0x16FEF0, asm]
-    - [0x170DE0, asm]
-    - [0x171BD0, asm]
-    - [0x172410, asm]
-    - [0x174FC0, asm]
-    - [0x175D50, asm]
-    - [0x179620, asm]
-    - [0x17A030, asm]
-    - [0x17ADD0, asm]
-    - [0x17DDB0, asm]
-    - [0x17E680, asm]
-    - [0x17EFD0, asm]
-    - [0x1808B0, asm]
-    - [0x180C80, asm]
-    - [0x1812D0, asm]
-    - [0x1815D0, asm]
-    - [0x181F60, asm]
-    - [0x182340, asm]
-    - [0x1831D0, asm]
-    - [0x183330, asm]
-    - [0x1835D0, asm]
-    - [0x183A60, asm]
-    - [0x188050, asm]
-    - [0x188C90, asm]
-    - [0x188CD0, asm]
-    - [0x188DF0, asm]
-    - [0x189860, asm]
-    - [0x189B90, asm]
-    - [0x18A1D0, asm]
-    - [0x194360, asm]
-    - [0x196050, asm]
-    - [0x198590, asm]
-    - [0x19A750, asm]
-    - [0x19BC40, asm]
-    - [0x19BEB0, asm]
-    - [0x19C8F0, asm]
-    - [0x19D980, asm]
-    - [0x19E830, asm]
-    - [0x1A0AA0, asm]
-    - [0x1A1BF0, asm]
-    - [0x1A3650, asm]
-    - [0x1A3720, asm]
-    - [0x1A4AF0, asm]
-    - [0x1A5600, asm]
-    - [0x1A6E70, asm]
-    - [0x1A7420, asm]
-    - [0x1A8260, asm]
-    - [0x1A9EA0, asm]
-    - [0x1AACD0, asm]
-    - [0x1AAD20, asm]
-    - [0x1AB0E0, asm]
-    - [0x1AB3F0, asm]
-    - [0x1ADC70, asm]
-    - [0x1AE3B0, asm]
-    - [0x1AE620, asm]
-    - [0x1AEEF0, asm]
-    - [0x1AF760, asm]
-    - [0x1B6CF0, asm]
-    - [0x1B96B0, asm]
-    - [0x1BA630, asm]
-    - [0x1BB170, asm]
-    - [0x1BD560, asm]
-    - [0x1BD850, asm]
-    - [0x1C4550, asm]
-    - [0x1C4EE0, asm]
-    - [0x1C7170, asm]
-    - [0x1C7B10, asm]
-    - [0x1C7D80, asm]
-    - [0x1C8780, asm]
-    - [0x1CB280, asm]
-    - [0x1CB4D0, asm]
-    - [0x1CB730, asm]
-    - [0x1CB7F0, asm]
-    - [0x1CB870, asm]
-    - [0x1CBD00, asm]
-    - [0x1D5970, asm]
-    - [0x1DAC20, asm]
-    - [0x1DAC40, asm]
-    - [0x1DB000, asm]
-    - [0x1DB570, asm]
-    - [0x1DB920, asm]
-    - [0x1DBAD0, asm]
-    - [0x1DBC90, asm]
-    - [0x1DBD00, asm]
-    - [0x1DBF60, asm]
-    - [0x1DC2D0, asm]
-    - [0x1DC440, asm]
-    - [0x1DC4B0, asm]
-    - [0x1DC540, asm]
-    - [0x1DC7B0, asm]
-    - [0x1DC970, asm]
-    - [0x1DC9F0, asm]
-    - [0x1DCA80, asm]
-    - [0x1DCB60, asm]
-    - [0x1DCC90, asm]
-    - [0x1DCEA0, asm]
-    - [0x1DCEB0, asm]
-    - [0x1DCF70, asm]
-    - [0x1DD000, asm]
-    - [0x1DDD60, asm]
-    - [0x1DE7D0, asm]
-    - [0x1DEA10, asm]
-    - [0x1DFE30, asm]
-    - [0x1E2160, asm]
-    - [0x1E2210, asm]
-    - [0x1E2C90, asm]
-    - [0x1E4E60, asm]
-    - [0x1E50C0, asm]
-    - [0x1E50E0, asm]
-    - [0x1E5130, asm]
-    - [0x1E5430, asm]
-    - [0x1E5500, asm]
-    - [0x1E5590, asm]
-    - [0x1E55E0, asm]
-    - [0x1E6330, asm]
-    - [0x1E6380, asm]
-    - [0x1E6470, asm]
-    - [0x1E64A0, asm]
-    - [0x1E6560, asm]
-    - [0x1E71B0, asm]
-    - [0x1E7250, asm]
-    - [0x1E82F0, asm]
-    - [0x1EC810, asm]
-    - [0x1EDE50, asm]
-    - [0x1EE440, asm]
-    - [0x1EFAB0, asm]
-    - [0x1F0060, asm]
-    - [0x1F0190, asm]
-    - [0x1F1570, asm]
-    - [0x1F18C0, asm]
-    - [0x1F19A0, asm]
-    - [0x1F1A20, asm]
-    - [0x1F1B10, asm]
-    - [0x1F1BA0, asm]
-    - [0x1F31B0, asm]
-    - [0x1F45A0, asm]
-    - [0x1F4A20, asm]
-    - [0x1F5920, asm]
-    - [0x1F5E60, asm]
-    - [0x1F5E80, asm]
-    - [0x1F62B0, asm]
+      - [0xCAF0, asm, ects_15000000]  # only ECTS has this code
+      - [0xCCE0, c, game/Level/LevelTints/leveltints]
+      - [0xCE60, c, game/Collision/MapBackground/mapbackground]
+      - [0xD910, c, game/Collision/QuadTree/quadtree]
+      - [0xF430, c, game/Level/LevelModels/levelmodels]
+      - [0xFC00, c, game/Level/MeshMaterials/meshmaterials]
+      - [0xFC30, c, game/Level/LevelObjects/levelobjects]
+      - [0x10F30, c, game/Model/ActorQuadAlloc/actorquadalloc]
+      - [0x10FD0, c, game/Model/PartsReset/partsreset]
+      - [0x110D0, c, game/Model/AttachReset/attachreset]
+      - [0x11100, c, game/Actor/ClearModelTables/clearmodeltables]
+      - [0x111B0, c, game/Aim/AimPoints/aimpoints]
+      - [0x11430, c, game/Zone/ZoneCursor/zonecursor]
+      - [0x11450, c, game/Camera/CameraViews/cameraviews]
+      - [0x11C00, c, game/Camera/LevelCamSetup/levelcamsetup]
+      - [0x11C50, c, game/Camera/LevelCamSetup01/levelcamsetup01]
+      - [0x11CA0, c, game/Camera/LevelCamSetupDogFish/levelcamsetupdogfish]
+      - [0x11CB0, asm, ects_150051C0]  # only ECTS has this code
+      - [0x11CD0, c, game/Camera/LevelCamSetupBarnOutside/levelcamsetupbarnoutside]
+      - [0x11D00, c, game/Camera/LevelCamSetupDinoArena/levelcamsetupdinoarena]
+      - [0x11D10, c, game/Camera/LevelCamSetupBarnInside/levelcamsetupbarninside]
+      - [0x11D70, c, game/Camera/LevelCamSetupHeist/levelcamsetupheist]
+      - [0x11DD0, c, game/Camera/LevelCamSetup09/levelcamsetup09]
+      - [0x11E30, c, game/Camera/LevelCamSetup10/levelcamsetup10]
+      - [0x11EB0, c, game/Camera/LevelCamSetup12/levelcamsetup12]
+      - [0x11F10, c, game/Camera/LevelCamSetupPooCabin/levelcamsetuppoocabin]
+      - [0x11F40, c, game/Camera/LevelCamSetupWarboss/levelcamsetupwarboss]
+      - [0x11F50, c, game/Camera/LevelCamSetupArena/levelcamsetuparena]
+      - [0x11FD0, asm, ects_150054E0]  # only ECTS has this code
+      - [0x11FF0, c, game/Camera/LevelCamSetupTraining/levelcamsetuptraining]
+      - [0x12060, c, game/Camera/LevelCamSetup19/levelcamsetup19]
+      - [0x120A0, c, game/Camera/LevelCamSetup20/levelcamsetup20]
+      - [0x120E0, c, game/Camera/LevelCamSetupUBend/levelcamsetupubend]
+      - [0x12120, asm, ects_15005630]  # only ECTS has this code
+      - [0x12180, c, game/Cont/PadInit/padinit]
+      - [0x124A0, c, init/Cont/MotorInit/motorinit]
+      - [0x12770, c, game/Save/SaveData/savedata]
+      - [0x133D0, c, game/Boot/GameMain/gamemain]
+      - [0x135E0, c, game/Game/ClearBss/clearbss]
+      - [0x13620, c, game/Game/LevelStart/levelstart]
+      - [0x13C20, asm, ects_15007130]  # only ECTS has this code
+      - [0x13C80, c, game/Game/PendingCutscene/pendingcutscene]
+      - [0x13D60, c, game/Zone/RandomPoint/randompoint]
+      - [0x14260, c, game/Effects/HomingReset/homingreset]
+      - [0x14290, c, game/Effects/ObjectReset/objectreset]
+      - [0x143F0, c, game/Particle/StyleTimerReset/styletimerreset]
+      - [0x14430, c, game/Screen/ResetEffects/reseteffects]
+      - [0x145B0, c, game/Effects/EffectQueueInit/effectqueueinit]
+      - [0x14610, asm, ects_15007B20]  # only ECTS has this code
+      - [0x14640, c, game/Anim/MorphReset/morphreset]
+      - [0x14670, c, game/Prop/WaveChainStart/wavechainstart]
+      - [0x149C0, c, game/Flare/FlareReset/flarereset]
+      - [0x14A30, c, game/Lighting/LevelLights/levellights]
+      - [0x16390, c, game/Sprite/LevelSpriteSetup/levelspritesetup]
+      - [0x179D0, c, game/Swarm/SwarmReset/swarmreset]
+      - [0x17A70, c, game/Particle/AreaParticles/areaparticles]
+      - [0x19D00, c, game/Game/LevelInit/levelinit]
+      - [0x19E74, c, game/Level/LevelSetupReset/levelsetupreset]
+      - [0x1A240, c, game/Level/LevelSetupBarnInside/levelsetupbarninside]
+      - [0x1A250, c, game/Level/LevelSetupBarnOutside/levelsetupbarnoutside]
+      - [0x1A4A0, c, game/Level/LevelSetupBarnArena/levelsetupbarnarena]
+      - [0x1A630, c, game/Level/LevelSetupBrontoCavern/levelsetupbrontocavern]
+      - [0x1A920, c, game/Level/LevelSetupBrontoThroat/levelsetupbrontothroat]
+      - [0x1A9A0, c, game/Level/LevelSetupDogFish/levelsetupdogfish]
+      - [0x1B0F0, c, game/Level/LevelSetupCogLand/levelsetupcogland]
+      - [0x1B550, c, game/Level/LevelSetupDinoArena/levelsetupdinoarena]
+      - [0x1B810, c, game/Level/LevelSetupPooCabin/levelsetuppoocabin]
+      - [0x1B940, c, game/Level/LevelSetupW1VolcanoRace/levelsetupw1volcanorace]
+      - [0x1B9C0, c, game/Level/LevelSetupRockSolid/levelsetuprocksolid]
+      - [0x1B9D0, c, game/Level/LevelSetup30/levelsetup30]
+      - [0x1BBF0, c, game/Level/LevelSetupHarbour/levelsetupharbour]
+      - [0x1BC40, c, game/Level/LevelSetupBoilerRoom/levelsetupboilerroom]
+      - [0x1BCC0, c, game/Level/LevelSetupOutsideMolehole/levelsetupoutsidemolehole]
+      - [0x1BCE0, c, game/Level/LevelSetup07/levelsetup07]
+      - [0x1BCF0, c, game/Level/LevelSetupTankFactory/levelsetuptankfactory]
+      - [0x1BD10, c, game/Level/LevelSetup18/levelsetup18]
+      - [0x1BF50, c, game/Level/LevelSetupLab/levelsetuplab]
+      - [0x1C4A0, c, game/Level/LevelSetupW3HauntedHouse/levelsetupw3hauntedhouse]
+      - [0x1C5B0, c, game/Level/LevelSetupHauntedOuthouse/levelsetuphauntedouthouse]
+      - [0x1C630, c, game/Level/LevelSetupLiftTunnel/levelsetuplifttunnel]
+      - [0x1C660, c, game/Level/LevelSetupBankEntrance/levelsetupbankentrance]
+      - [0x1C6E0, c, game/Level/LevelSetupThroneRoom/levelsetupthroneroom]
+      - [0x1CA50, c, game/Level/LevelSetupFrontEnd/levelsetupfrontend]
+      - [0x1CB40, c, game/Level/LevelSetupHeist/levelsetupheist]
+      - [0x1CB70, c, game/Level/LevelSetup25/levelsetup25]
+      - [0x1CC40, c, game/Level/LevelSetupMainWar/levelsetupmainwar]
+      - [0x1CE20, c, game/Level/AmbientAction3/ambientaction3]
+      - [0x1CEA0, c, game/Level/ZoneAreaEmitter/zoneareaemitter]
+      - [0x1CF30, c, game/View/ViewOrtho/viewortho]
+      - [0x1CF60, c, game/Level/PipeBurstSetup/pipeburstsetup]
+      - [0x1D1D0, c, game/Level/SetupResetStub/setupresetstub]
+      - [0x1D1E0, c, game/Level/WaveReset/wavereset]
+      - [0x1D210, c, game/Env/VtxColourSetup/vtxcoloursetup]
+      - [0x1DA20, c, game/Level/ZoneSpawn/zonespawn]
+      - [0x200B0, c, game/Text/FontLoad/fontload]
+      - [0x20620, c, game/Gfx/DisplayListAlloc/displaylistalloc]
+      - [0x206A0, c, game/View/ViewLayout/viewlayout]
+      - [0x208C0, c, game/Actor/ClearActors/clearactors]
+      - [0x20970, c, game/Actor/DefaultSize/defaultsize]
+      - [0x209D0, c, game/Collision/CylinderSets/cylindersets]
+      - [0x20B00, asm, ects_15014010]  # only ECTS has this code
+      - [0x20B20, c, game/Text/TextInit/textinit]
+      - [0x20C00, c, game/Player/SpawnLoad/spawnload]
+      - [0x20DA0, c, game/Level/SpawnTable/spawntable]
+      - [0x21880, c, game/Player/StatsInit/statsinit]
+      - [0x21A30, asm, ects_15014F40]  # only ECTS has this code
+      - [0x21C70, c, game/Player/LinkGroups/linkgroups]
+      - [0x21D90, c, init/Sched/SchedInit/schedinit]
+      - [0x21F10, c, game/Player/HudBlockInit/hudblockinit]
+      - [0x22080, asm, ects_15015590]  # ECTS code that vermap gave to no US object; it holds 1 of zonebounds's functions (zone_resetTaskProgress) in another order or place than US
+      - [0x220E0, c, game/Zone/ZoneBounds/zonebounds]
+      - [0x22CD0, hasm, game/Zone/CodeTree/codetree_ects]
+      - [0x22FC0, c, game/Game/MainLoop/mainloop]
+      - [0x248C0, c, game/View/Views/views]
+      - [0x259C0, c, game/Lighting/PlayerLight/playerlight]
+      - [0x25D10, c, game/Model/VertexColour/vertexcolour]
+      - [0x261D0, c, game/Cont/PadRead/padread]
+      - [0x269E0, c, init/Cont/Motor/motor]
+      - [0x26C50, asm, ects_1501A160]  # only ECTS has this code
+      - [0x26F60, c, game/Game/LevelChange/levelchange]
+      - [0x27090, c, game/Game/FrameStub/framestub]
+      - [0x270A0, c, game/Game/UpdateStub/updatestub]
+      - [0x270B0, c, game/Cutscene/GfxTask/gfxtask]
+      - [0x27570, c, game/Cutscene/Sequence/sequence]
+      - [0x2DCD0, c, game/Cutscene/StartCallback/startcallback]
+      - [0x2DD30, c, game/Cutscene/SeqEvents/seqevents]
+      - [0x340B0, c, game/Rom/RomTable/romtable]
+      - [0x350D0, c, game/Actor/ObjectUpdate/objectupdate]
+      - [0x39100, c, game/Attach/Attachment/attachment]
+      - [0x3CBA0, c, game/Bone/BoneCommands/bonecommands]
+      - [0x3D3C0, c, game/Bone/BoneChannels/bonechannels]
+      - [0x3DA80, c, game/Model/Reflection/reflection]
+      - [0x3EDB0, c, game/Bone/BoneLookAt/bonelookat]
+      - [0x3F000, c, game/Model/ActorQuad/actorquad]
+      - [0x3F6E0, c, game/Aim/AimUpdate/aimupdate]
+      - [0x440A0, c, game/Bone/BoneChain/bonechain]
+      - [0x45710, c, game/Model/ModelLoad/modelload]
+      - [0x462E0, c, game/Aim/AimRemove/aimremove]
+      - [0x46380, c, game/Model/ObjParts/objparts]
+      - [0x47950, c, game/Anim/AnimInstance/animinstance]
+      - [0x47C10, c, game/Zone/ZoneTree/zonetree]
+      - [0x47E00, c, game/Debug/TaskMenu/taskmenu]
+      - [0x48760, asm, ects_1503BC70]  # only ECTS has this code
+      - [0x48D10, c, game/Debug/DlCheck/dlcheck]
+      - [0x496E0, c, game/Debug/PixelMarker/pixelmarker]
+      - [0x49C10, c, game/Text/FixedFont/fixedfont]
+      - [0x49F30, c, game/Text/FontDraw/fontdraw]
+      - [0x4B940, c, game/Text/TextQueue/textqueue]
+      - [0x4C8E0, c, game/Math/MtxBuild/mtxbuild]
+      - [0x4CE10, c, game/Math/MtxTranslate/mtxtranslate]
+      - [0x4CEC0, c, game/Collision/ActorWalls/actorwalls]
+      - [0x4E4E0, c, game/Collision/Probe/probe]
+      - [0x51770, c, libultra/gu/cosf]
+      - [0x518D0, c, libultra/gu/sinf]
+      - [0x51A70, c, libultra/gu/guPerspectiveF]
+      - [0x51D00, c, libultra/gu/guRotateF]
+      - [0x51ED0, c, game/Math/AcosLookup/acoslookup]
+      - [0x52010, c, game/Math/Atan2/atan2]
+      - [0x52150, c, game/Math/AcosTable/acostable]
+      - [0x52290, c, game/Math/AngleLerp/anglelerp]
+      - [0x52350, c, game/Math/AsinTable/asintable]
+      - [0x52520, c, game/Math/BinAngle/binangle]
+      - [0x52680, c, game/Math/VectorOps/vectorops]
+      - [0x52DD0, c, game/Math/TriBox/tribox]
+      - [0x52FB0, c, game/Math/BoxInView/boxinview]
+      - [0x53120, c, game/Math/Spring/spring]
+      - [0x53350, c, game/Math/CatmullRom/catmullrom]
+      - [0x53510, c, game/Math/MtxInverse/mtxinverse]
+      - [0x537B0, c, game/Math/Quaternion/quaternion]
+      - [0x53E20, c, game/Math/Expf/expf]
+      - [0x53F70, c, game/Math/Powf/powf]
+      - [0x54150, c, game/Math/Tanf/tanf]
+      - [0x54190, c, game/Math/Logf/logf]
+      - [0x542A0, c, game/Actor/Movement/movement]
+      - [0x5D5F0, c, game/Weapon/Tank/tank]
+      - [0x5F250, asm, ects_15052760]  # ECTS code that vermap gave to no US object; it holds 21 of movement's functions (actor_checkDeath, actor_fadeOutAndRemove, ...) in another order or place than US
+      - [0x61A70, c, game/Actor/ActorMotion/actormotion]
+      - [0x6D7D0, c, game/Actor/ActorBody/actorbody]
+      - [0x6E3B0, c, game/Actor/ActorActions/actoractions]
+      - [0x73260, c, game/Actor/MovementHit/movementhit]
+      - [0x73A00, c, game/Event/TimedEvent/timedevent]
+      - [0x7D1E0, c, game/Script/ObjScript/objscript]
+      - [0x83EB0, c, game/Anim/AnimPlayback/animplayback]
+      - [0x84480, c, game/Actor/ObjectSize/objectsize]
+      - [0x84900, c, game/Actor/KillRespawn/killrespawn]
+      - [0x85E20, c, game/Face/Expression/expression]
+      - [0x866D0, c, game/Anim/IdleAnim/idleanim]
+      - [0x87D10, c, game/Face/ScriptedExpression/scriptedexpression]
+      - [0x88090, c, game/Text/ContextText/contexttext]
+      - [0x88830, c, game/Collision/HitSphere/hitsphere]
+      - [0x891A0, c, game/Collision/RayCast/raycast]
+      - [0x89F30, c, game/Collision/Spawn/spawn]
+      - [0x8C4D0, c, game/Player/SpawnPoint/spawnpoint]
+      - [0x8CD20, c, game/Player/PlayerStats/playerstats]
+      - [0x8D160, c, game/Path/PathGraph/pathgraph]
+      - [0x8E1B0, c, game/Mp/Race/race]
+      - [0x90EC0, c, game/Mp/MpGame/mpgame]
+      - [0x959C0, asm, ects_15088ED0]  # only ECTS has this code
+      - [0x96840, c, game/Mp/LinkGroupOps/linkgroupops]
+      - [0x96B20, c, game/Math/RotateAroundY/rotatearoundy]
+      - [0x96C00, c, init/Sched/Scheduler/scheduler]
+      - [0x97360, asm, ects_1508A870]  # only ECTS has this code
+      - [0x98190, c, game/Hud/PlayerOverlay/playeroverlay]
+      - [0x9D230, c, game/Sprite/PointGroup/pointgroup]
+      - [0x9D810, c, game/Sprite/SpriteDraw/spritedraw]
+      - [0x9F2E0, c, game/Script/CameraCmd/cameracmd]
+      - [0xA02E0, c, game/Script/ActorCmd/actorcmd]
+      - [0xA3700, c, game/Script/TaskSet/taskset]
+      - [0xA40F0, asm, ects_15097600]  # ECTS code that vermap gave to no US object; it holds 3 of taskset's functions (script_command, script_query, ...) in another order or place than US
+      - [0xA44E0, c, game/Script/CutsceneCmd/cutscenecmd]
+      - [0xA49C0, c, game/Script/TaskTable/tasktable]
+      - [0xA5200, c, game/Script/EffectCmd/effectcmd]
+      - [0xA5C20, c, game/Script/SwarmCmd/swarmcmd]
+      - [0xA5E20, c, game/Script/MiscCmd/misccmd]
+      - [0xA64A0, c, game/Script/MusicCmd/musiccmd]
+      - [0xA6720, c, game/Script/ObjectCmd/objectcmd]
+      - [0xA7640, c, game/Script/TaskCmd/taskcmd]
+      - [0xA7D60, c, game/Script/TimerCmd/timercmd]
+      - [0xA8020, c, game/Script/ZoneCmd/zonecmd]
+      - [0xA8570, c, game/Zone/ZoneState/zonestate]
+      - [0xAB1C0, hasm, game/Collision/GroundQuery/groundquery_ects]
+      - [0xABA4C, hasm, game/Collision/PropGround/propground_ects]
+      - [0xABB5C, hasm, game/Collision/PropTris/proptris_ects]
+      - [0xAC164, hasm, game/Collision/ActorHitMesh/actorhitmesh_ects]
+      - [0xAC5F4, hasm, game/Collision/ActorGround/actorground_ects]
+      - [0xAC710, hasm, game/Gfx/CullDl/culldl_ects]
+      - [0xAC7AC, hasm, game/Gfx/CullLevelDl/cullleveldl_ects]
+      - [0xAD1E0, hasm, game/Shadow/ShadowFaces/shadowfaces]
+      - [0xAD860, hasm, game/View/QuadInView/quadinview]
+      - [0xAD9B0, hasm, game/View/CylinderInView/cylinderinview_ects]
+      - [0xADB50, hasm, game/Collision/PropQuery/propquery]
+      - [0xADBB8, hasm, game/Collision/PropBoxQuery/propboxquery_ects]
+      - [0xADEB0, hasm, game/Effects/ObjectList/quadfxdraw_ects]
+      - [0xAE5F0, hasm, game/Prop/WaveVertices/wavevertices]
+      - [0xAEDC0, hasm, game/Libc/FillBytes/fillbytes]
+      - [0xAEDE0, hasm, libultra/gu/guMtxF2L]
+      - [0xAEFB0, hasm, game/Math/TransformPoint/transformpoint]
+      - [0xAF050, hasm, game/Math/TransformPointW/transformpointw]
+      - [0xAF064, hasm, game/Math/TransformW/transformw]
+      - [0xAF098, hasm, game/Math/MtxMulF/mtxmulf]
+      - [0xAF1D0, hasm, game/Math/MtxIdentity/mtxidentity]
+      - [0xAF210, hasm, libultra/gu/guMtxIdentF]
+      - [0xAF260, hasm, game/Math/MtxScale/mtxscale]
+      - [0xAF300, hasm, game/Math/MtxScaleF/mtxscalef]
+      - [0xAF350, hasm, game/Math/TranslateMtx/translatemtx]
+      - [0xAF3F0, hasm, game/Math/MtxTranslateF/mtxtranslatef]
+      - [0xAF440, hasm, game/Math/MtxRotateRPY/mtxrotaterpy]
+      - [0xAF6A0, hasm, game/Math/MtxRotateRPYF/mtxrotaterpyf]
+      - [0xAF7F0, hasm, game/Anim/BoneMtxState/bonemtxstate]
+      - [0xAF820, hasm, game/Anim/BoneMatrices/bonematrices_ects]
+      - [0xAFF68, hasm, game/Anim/BoneMtxEval/bonemtxeval_ects]
+      - [0xB0FD4, hasm, game/Math/MtxFToL/mtxftol]
+      - [0xB115C, hasm, game/Math/MtxRotScaleF/mtxrotscalef_ects]
+      - [0xB1290, hasm, game/Math/TriBoxFace/triboxface]
+      - [0xB1B20, hasm, game/Math/TriBoxBevel/triboxbevel]
+      - [0xB1E64, hasm, game/Math/TriBoxPointInTri/triboxpointintri]
+      - [0xB1FF0, hasm, game/Math/TriCube/tricube_ects]
+      - [0xB2410, hasm, game/Math/TriBoxOverlap/triboxoverlap_ects]
+      - [0xB2890, hasm, game/Collision/WallCollide/wallcollide_ects]
+      - [0xB3EC0, hasm, game/Collision/RayWorld/rayworld_ects]
+      - [0xB4C20, hasm, game/Debug/FatalTrap/fataltrap]
+      - [0xB4C30, hasm, game/Math/SinCos/sincos_ects]
+      - [0xB4D60, hasm, game/Math/Cross3/cross3]
+      - [0xB4DB0, hasm, game/Math/DotLength/dotlength]
+      - [0xB4E10, hasm, game/Math/Distance2D/distance2d]
+      - [0xB4E50, hasm, game/Math/Rand64/rand64]
+      - [0xB4FA0, hasm, game/Script/ScriptInterp/scriptinterp_ects]
+      - [0xB571C, hasm, game/Script/TaskExit/taskexit_ects]
+      - [0xB5740, c, game/Collision/WobbleQuad/wobblequad]
+      - [0xB59E0, c, game/Camera/LevelHookTheWindmill/levelhookthewindmill]
+      - [0xB5B50, c, game/Effects/AttachedBurst/attachedburst]
+      - [0xB6410, c, game/Effects/Trail/TrailSpray/trailspray]
+      - [0xB6760, c, game/Particle/SmokeEmitter/smokeemitter]
+      - [0xB7510, c, game/Effects/ActorImpact/actorimpact]
+      - [0xB7770, c, game/Actor/HoverUpdates/hoverupdates]
+      - [0xB8460, c, game/Particle/PointEmitter/pointemitter]
+      - [0xB8970, c, game/Particle/YawStreak/yawstreak]
+      - [0xB8C30, c, game/Effects/PipeExplode/pipeexplode]
+      - [0xB9FA0, c, game/Effects/BoneStreak/bonestreak]
+      - [0xBA2D0, c, game/Effects/Trail/ScatterTrail/scattertrail]
+      - [0xBB810, c, game/Effects/OwnerSpark/ownerspark]
+      - [0xBBC80, c, game/Effects/ObjBurst/objburst]
+      - [0xBCA70, c, game/Camera/LevelHookBarnInside/levelhookbarninside]
+      - [0xBCE00, c, game/Sprite/SpriteRoutines/spriteroutines]
+      - [0xBDD80, c, game/Effects/BreakUp/breakup]
+      - [0xBECA0, c, game/Particle/ShatterPieces/shatterpieces]
+      - [0xC01A0, c, game/Particle/MoveHitBurst/movehitburst]
+      - [0xC0740, c, game/Particle/ObjGroundEffects/objgroundeffects]
+      - [0xC09D0, c, game/Effects/JointDecal/jointdecal]
+      - [0xC1550, asm, ects_150B4A60]  # only ECTS has this code
+      - [0xC1560, c, game/Effects/ParticleBursts/particlebursts]
+      - [0xC2F00, c, game/Effects/SegmentTrail/segmenttrail]
+      - [0xC3330, c, game/Actor/Follower/follower]
+      - [0xC3690, c, game/Effects/Sfx/effects_sfx_w1_bee_cavern]
+      - [0xC3DE0, c, game/Effects/DebrisSplash/debrissplash]
+      - [0xC4010, c, game/Camera/LevelHookBullPaddock/levelhookbullpaddock]
+      - [0xC4150, c, game/Prop/Scenery/scenery]
+      - [0xC4C60, c, game/Particle/PoolEmitter/poolemitter]
+      - [0xC5510, c, game/Particle/FootDust/footdust]
+      - [0xC5910, c, game/Effects/Trail/TrailRing/trailring]
+      - [0xC5C80, c, game/Effects/BoneRing/bonering]
+      - [0xC6220, c, game/Particle/PuffSprays/puffsprays]
+      - [0xC6CA0, c, game/Particle/DiscEmitter/discemitter]
+      - [0xC7410, c, game/Particle/SprayObjects/sprayobjects]
+      - [0xC8120, c, game/Camera/LevelHookDogFish/levelhookdogfish]
+      - [0xC8200, c, game/Prop/Pendulum/pendulum]
+      - [0xC8760, c, game/Beam/Strip/strip]
+      - [0xC91A0, c, game/Particle/WatcherEmitter/watcheremitter]
+      - [0xC9AA0, c, game/Effects/WatcherEffects/watchereffects]
+      - [0xCA3A0, c, game/Effects/BloodStrips/bloodstrips]
+      - [0xCA6D0, c, game/Camera/LevelHookDogFishNurseryPart1/levelhookdogfishnurserypart1]
+      - [0xCA760, asm, ects_150BDC70]  # only ECTS has this code
+      - [0xCA7F0, c, game/Level/GroundParticles/groundparticles]
+      - [0xCA950, c, game/Effects/ParticleCallbacks/particlecallbacks]
+      - [0xCAA50, asm, ects_150BDF60]  # only ECTS has this code
+      - [0xCAC50, c, game/Prop/LinkedSpinners/linkedspinners]
+      - [0xCB1A0, c, game/Camera/LevelHookDinoArena/levelhookdinoarena]
+      - [0xCB4C0, c, game/Effects/BounceRecords/bouncerecords]
+      - [0xCB888, c, game/Attach/AttachProjectile/attachprojectile]
+      - [0xCBA30, c, game/Effects/RingEffect/ringeffect]
+      - [0xCD2B0, c, game/Effects/ImpactRing/impactring]
+      - [0xCE270, c, game/Particle/SideDust/sidedust]
+      - [0xCF0F0, c, game/Particle/BoneGroundBurst/bonegroundburst]
+      - [0xCFFA0, c, game/Particle/DepthTint/depthtint]
+      - [0xD00C0, c, game/Particle/DriftQuad/driftquad]
+      - [0xD0D60, c, game/Particle/YawLaunch/yawlaunch]
+      - [0xD1380, c, game/Screen/Mosaic/mosaic]
+      - [0xD19C0, c, game/Actor/MountControl/mountcontrol]
+      - [0xD20A0, asm, ects_150C55B0]  # only ECTS has this code
+      - [0xD20B0, c, game/Effects/RotatingZone/rotatingzone]
+      - [0xD21E0, c, game/Prop/LinkedToggle/linkedtoggle]
+      - [0xD2280, c, game/Effects/ActorEmitterTick/actoremittertick]
+      - [0xD2670, c, game/Effects/HopSprite/hopsprite]
+      - [0xD27C0, c, game/Camera/LevelHookTraining/levelhooktraining]
+      - [0xD2880, c, game/Effects/ZoneSounds/zonesounds]
+      - [0xD2A10, c, game/Level/LevelHookUBend/levelhookubend]
+      - [0xD2EF0, c, game/Actor/SpinDown/spindown]
+      - [0xD2F60, c, game/Effects/LevelActorHooks/levelactorhooks]
+      - [0xD2FF0, c, game/Camera/SpeedDistance/speeddistance]
+      - [0xD31D0, c, game/Env/SkyGradient/skygradient]
+      - [0xD34E0, c, game/Effects/AmbientPulse/ambientpulse]
+      - [0xD3570, c, game/Effects/RaySpinner/rayspinner]
+      - [0xD3840, c, game/Screen/Strobe/strobe]
+      - [0xD3B80, c, game/Effects/ColourWave/colourwave]
+      - [0xD3E20, c, game/Particle/SparkEmitter/sparkemitter]
+      - [0xD49F0, c, game/Effects/Trail/CharacterTrail/charactertrail]
+      - [0xD6910, c, game/Particle/FollowEffect/followeffect]
+      - [0xD86D0, c, game/Effects/HitSpray/hitspray]
+      - [0xD89D0, c, game/Effects/TintedObject/tintedobject]
+      - [0xD8D50, c, game/Attach/TextureScroll/texturescroll]
+      - [0xD90B0, c, game/Attach/BonePoint/bonepoint]
+      - [0xD92E0, c, game/Effects/Trail/PissTrail/pisstrail]
+      - [0xDB4C0, c, game/Beam/BeamQuad/beamquad]
+      - [0xDBF20, c, game/Effects/PuffTimer/pufftimer]
+      - [0xDC2B0, c, game/Effects/FallingStream/fallingstream]
+      - [0xDE750, c, game/Effects/LevelHookCanyon/levelhookcanyon]
+      - [0xDE760, c, game/Effects/ZonePairEmitter/zonepairemitter]
+      - [0xDECB0, c, game/Effects/RainHook/rainhook]
+      - [0xDECE0, c, game/Effects/Explosion/explosion]
+      - [0xDF770, c, game/Camera/LevelHookHarbour/levelhookharbour]
+      - [0xDF810, c, game/Effects/MaterialScroll/materialscroll]
+      - [0xDFE40, c, game/Effects/SplashBurst/splashburst]
+      - [0xE0130, c, game/Effects/PushableActor/pushableactor]
+      - [0xE0300, asm, ects_150D3810]  # only ECTS has this code
+      - [0xE0360, c, game/Effects/PropEmitter/propemitter]
+      - [0xE0870, c, game/Collision/ObjectRay/objectray]
+      - [0xE0AF0, c, game/Beam/Tracer/tracer]
+      - [0xE2070, c, game/Effects/HomingEffect/homingeffect]
+      - [0xE31E0, c, game/Effects/GroundHits/groundhits]
+      - [0xE3570, c, game/Effects/MaterialImpact/materialimpact]
+      - [0xE4B00, c, game/Effects/DistantBolts/distantbolts]
+      - [0xE4FF0, c, game/Particle/ImpactStreak/impactstreak]
+      - [0xE5830, c, game/Particle/EmissionSource/emissionsource]
+      - [0xE8820, c, game/Particle/ImpactBurst/impactburst]
+      - [0xE8F70, c, game/Effects/Oscillator/oscillator]
+      - [0xE9AA0, c, game/Effects/GroundFlash/groundflash]
+      - [0xE9EE0, c, game/Effects/BoneGroundHit/bonegroundhit]
+      - [0xEA150, c, game/Camera/LevelHookTankFactory/levelhooktankfactory]
+      - [0xEA2A0, c, game/Prop/MoverSwing/moverswing]
+      - [0xEAA90, c, game/Weapon/TwinMuzzle/twinmuzzle]
+      - [0xEB070, asm, ects_150DE580]  # only ECTS has this code
+      - [0xEB1E0, c, game/Beam/AimedBeam/aimedbeam]
+      - [0xEDCC0, c, game/Effects/ActorExplosion/actorexplosion]
+      - [0xEE310, c, game/Effects/SwayObject/swayobject]
+      - [0xEE6E0, c, game/Particle/BoneBurst/boneburst]
+      - [0xEE820, c, game/Player/FlyControl/flycontrol]
+      - [0xEF370, asm, ects_150E2880]  # only ECTS has this code
+      - [0xEF3D0, c, game/Camera/LevelHookBankEntrance/levelhookbankentrance]
+      - [0xEF400, c, game/Beam/ModelBeam/modelbeam]
+      - [0xEFBF0, c, game/Camera/SegmentProgress/segmentprogress]
+      - [0xEFDC0, c, game/Beam/CastBeam/castbeam]
+      - [0xF0460, c, game/Effects/ProjectilePuffs/projectilepuffs]
+      - [0xF1400, c, game/Effects/StageEffect/stageeffect]
+      - [0xF2590, c, game/Screen/StarSky/starsky]
+      - [0xF2690, c, game/Effects/DelayedBurst/delayedburst]
+      - [0xF2F00, hasm, game/Effects/StarField/starfield_ects]
+      - [0xF32E0, c, game/Particle/TwoSidedEmitter/twosidedemitter]
+      - [0xF4350, c, game/Camera/LevelHookArena/levelhookarena]
+      - [0xF4380, c, game/Effects/AreaSpray/areaspray]
+      - [0xF4890, c, game/Weapon/Launcher/launcher]
+      - [0xF4D40, c, game/Effects/BonePointFx/bonepointfx]
+      - [0xF51B0, c, game/Weapon/ForwardShot/forwardshot]
+      - [0xF5630, c, game/Weapon/AttachedGun/attachedgun]
+      - [0xF5FD0, c, game/Weapon/GunShot/gunshot]
+      - [0xF6640, c, game/Effects/OwnerEffect/ownereffect]
+      - [0xF6890, c, game/Effects/LevelHookHeist/levelhookheist]
+      - [0xF68A0, c, game/Effects/FlagLights/flaglights]
+      - [0xF6B60, c, game/Particle/RayBeam/raybeam]
+      - [0xF8C80, c, game/Effects/BoneBeamParticle/bonebeamparticle]
+      - [0xF9680, c, game/Effects/DebrisThrow/debristhrow]
+      - [0xF96C0, c, game/Audio/ObjectSound/objectsound]
+      - [0xF9D00, c, game/Effects/ImpactSplash/impactsplash]
+      - [0xFA010, c, game/Screen/Fade/fade]
+      - [0xFA3A0, c, game/Camera/DistanceReset/distancereset]
+      - [0xFA3F0, asm, ects_150ED900]  # only ECTS has this code
+      - [0xFB310, c, game/Collision/GroundHeight/groundheight]
+      - [0xFB750, c, game/Beam/BoltRain/boltrain]
+      - [0xFC880, asm, ects_150EFD90]  # only ECTS has this code
+      - [0xFC9C0, c, game/Beam/BoltChain/boltchain]
+      - [0xFDE40, c, game/Particle/AreaFlash/areaflash]
+      - [0xFE3C0, c, game/Effects/SwingingLamp/swinginglamp]
+      - [0xFEF70, c, game/Particle/SegmentEmitter/segmentemitter]
+      - [0x100490, c, game/Sprite/FadeSprite/fadesprite]
+      - [0x100580, c, game/Prop/Clock/clock]
+      - [0x100970, c, init/Audio/SeqPlayer/seqplayer]
+      - [0x101860, c, init/Audio/AudioMgr/audiomgr]
+      - [0x102B10, c, init/Audio/SoundPan/soundpan]
+      - [0x102F90, c, init/Audio/Tune/tune]
+      - [0x104250, c, game/Audio/LevelMusic/levelmusic]
+      - [0x104960, asm, ects_150F7E70]  # ECTS code that vermap gave to no US object; it holds 28 of tune's functions (func_1000E134, func_1000E17C, ...) in another order or place than US
+      - [0x106820, asm, ects_150F9D30]  # only ECTS has this code
+      - [0x106830, c, init/Audio/DynamicSound/dynamicsound]
+      - [0x1095E0, c, init/Audio/MixSelector/mixselector]
+      - [0x109B40, c, init/Audio/Mp3Stream/mp3stream]
+      - [0x109DD0, asm, ects_150FD2E0]  # only ECTS has this code
+      - [0x109DF0, c, game/Prop/FrustumTest/frustumtest]
+      - [0x109F80, c, game/View/Projection/projection]
+      - [0x10AE40, c, game/Texture/UvWobble/uvwobble]
+      - [0x10B9E0, c, game/Texture/TextureLoad/textureload]
+      - [0x10C49C, c, game/Texture/TextureUse/textureuse]
+      - [0x10C5A0, c, game/Shadow/BlobShadow/blobshadow]
+      - [0x10D3A0, c, game/Collision/Floor/floor]
+      - [0x10EFB0, c, game/Env/Sky/sky]
+      - [0x110D30, c, game/Gfx/Turret/turret]
+      - [0x111290, c, game/Gfx/WorldObject/worldobject]
+      - [0x113640, c, game/Prop/ShakeSink/shakesink]
+      - [0x113B50, c, game/Prop/Seesaw/seesaw]
+      - [0x1146A0, c, game/Prop/ScrollBob/scrollbob]
+      - [0x114950, c, game/Prop/PushBob/pushbob]
+      - [0x115224, c, game/Prop/PropMover/propmover]
+      - [0x115D90, c, game/Prop/SwingSpring/swingspring]
+      - [0x115DE0, c, game/Prop/SwingBounce/swingbounce]
+      - [0x1160B0, c, game/Prop/DoorsLifts/doorslifts]
+      - [0x118954, c, game/Prop/Pickup/pickup]
+      - [0x118D84, c, game/Prop/TextureAnim/textureanim]
+      - [0x1190A4, c, game/Prop/RippleMesh/ripplemesh]
+      - [0x119800, c, game/Prop/PropUpdates/propupdates]
+      - [0x11DED0, c, game/Prop/PropMotions/propmotions]
+      - [0x11E870, c, game/Prop/PropLinks/proplinks]
+      - [0x11EB10, c, game/Prop/DrawHooks/drawhooks]
+      - [0x11EB50, c, game/Camera/AimCamera/aimcamera]
+      - [0x120150, c, game/Camera/GroupFraming/groupframing]
+      - [0x120370, c, game/Camera/YawSpring/yawspring]
+      - [0x1203F0, c, game/Camera/YawBehind/yawbehind]
+      - [0x120760, c, game/Camera/Heading/heading]
+      - [0x1207F0, c, game/Camera/HeadingToPoint/headingtopoint]
+      - [0x120B30, c, game/Camera/OrbitEye/orbiteye]
+      - [0x120FB0, c, game/Camera/YawFollow/yawfollow]
+      - [0x121110, c, game/Camera/camera_camera]
+      - [0x125B90, c, game/Camera/TiltPresets/tiltpresets]
+      - [0x126050, c, game/Camera/CameraMessages/cameramessages]
+      - [0x126930, c, game/Camera/CameraPoses/cameraposes]
+      - [0x126C50, c, game/Camera/FreeFlyCamera/freeflycamera]
+      - [0x1273B0, c, game/Camera/CameraOcclusion/cameraocclusion]
+      - [0x128F70, c, game/Camera/ViewMatrix/viewmatrix]
+      - [0x129DF0, c, game/Camera/ManualOrbit/manualorbit]
+      - [0x129FC0, c, game/Camera/MessageQueue/messagequeue]
+      - [0x12A150, c, game/Camera/ViewEnvelope/viewenvelope]
+      - [0x12A7C0, c, game/Camera/RailCamera/railcamera]
+      - [0x12ABB0, c, game/Camera/HeightEasing/heighteasing]
+      - [0x12AD40, c, game/Camera/AimAtObject/aimatobject]
+      - [0x12AE70, c, game/Camera/ZRowCopy/zrowcopy]
+      - [0x12B160, c, game/Camera/CameraCommands/cameracommands]
+      - [0x12C3C0, c, game/Level/LevelHooks/levelhooks]
+      - [0x12C410, c, game/Particle/SpriteParticle/spriteparticle]
+      - [0x12DF30, c, game/Particle/ModelParticle/modelparticle]
+      - [0x12FA80, asm, ects_15122F90]  # only ECTS has this code
+      - [0x130B00, c, game/Effects/Blood/blood]
+      - [0x137650, c, game/Effects/DynModel/dynmodel]
+      - [0x1380D0, c, game/Particle/QuadParticle/quadparticle]
+      - [0x13C200, c, game/Flare/Glow/glow]
+      - [0x13D150, c, game/Effects/ActorEffects/actoreffects]
+      - [0x13D960, c, game/Math/MathUtil/mathutil]
+      - [0x1445C0, c, game/Effects/ActorDamageFx/actordamagefx]
+      - [0x1455A0, c, game/Effects/EffectObj/effectobj]
+      - [0x145AC0, c, game/Effects/Trail/MotionTrail/motiontrail]
+      - [0x146CE0, c, game/Effects/TimedEffect/timedeffect]
+      - [0x147100, c, game/Particle/ChannelParticle/channelparticle]
+      - [0x147B5C, c, game/Particle/FlickerParticle/flickerparticle]
+      - [0x1481A4, c, game/Particle/GroundCluster/groundcluster]
+      - [0x149D50, c, game/Particle/SpawnShapes/spawnshapes]
+      - [0x14A4E0, c, game/Effects/ActorAttachments/actorattachments]
+      - [0x14CC50, c, game/Particle/BurstConfigs/burstconfigs]
+      - [0x151A10, c, game/Sprite/ScreenSprite/screensprite]
+      - [0x152490, c, game/Effects/PlayerMarker/playermarker]
+      - [0x152BA0, c, game/Particle/StreakParticle/streakparticle]
+      - [0x153950, c, game/Effects/ModelEffect/modeleffect]
+      - [0x154550, c, game/Effects/EffectActor/effectactor]
+      - [0x154FD0, c, game/Effects/CharacterWatcher/characterwatcher]
+      - [0x157440, c, game/Particle/SlidingSprite/slidingsprite]
+      - [0x157FF0, c, game/Sprite/TexQuad/texquad]
+      - [0x158860, c, game/Effects/Trail/FallingTrail/fallingtrail]
+      - [0x1598E0, c, game/Lighting/PointLight/pointlight]
+      - [0x15B600, c, game/Lighting/AmbientZone/ambientzone]
+      - [0x15C1E0, c, game/Effects/ColourFrameBuffer/colourframebuffer]
+      - [0x15CA80, c, game/Effects/Light/light]
+      - [0x160D10, c, game/Camera/CameraWobble/camerawobble]
+      - [0x161FA0, c, game/Effects/VertexSwing/vertexswing]
+      - [0x162290, c, game/Effects/LevelUpdateStub/levelupdatestub]
+      - [0x1622A0, c, game/Effects/QuadEffect/quadeffect]
+      - [0x162CA0, c, game/Particle/PuffQuad/puffquad]
+      - [0x163300, c, game/Effects/ObjectList/objectlist]
+      - [0x1655A0, c, game/Sprite/Sprite2D/sprite2d]
+      - [0x165900, c, game/Particle/BounceDebris/bouncedebris]
+      - [0x166400, c, game/Text/TextBoxCreate/textboxcreate]
+      - [0x1666F0, c, game/Text/TextBox/textbox]
+      - [0x168E90, c, game/Particle/StyleParticle/styleparticle]
+      - [0x16C650, c, game/Effects/ModelBurst/modelburst]
+      - [0x16D740, c, game/Particle/FloorSprite/floorsprite]
+      - [0x16E6C0, c, game/Player/PlayerWarp/playerwarp]
+      - [0x16E9A0, c, game/Flare/ScreenFlash/screenflash]
+      - [0x16ED10, c, game/Env/Fog/fog]
+      - [0x16F3E0, c, game/Env/VtxColourFade/vtxcolourfade]
+      - [0x16F730, c, game/Flare/VisProbe/visprobe]
+      - [0x1700C0, c, game/Particle/WakePuff/wakepuff]
+      - [0x1703C0, c, game/Effects/LevelUpdate/levelupdate]
+      - [0x170630, c, game/Swarm/SwarmActor/swarmactor]
+      - [0x172AA0, c, game/Prop/WaveDeformer/wavedeformer]
+      - [0x173610, c, game/Swarm/SwarmCentre/swarmcentre]
+      - [0x1744A0, c, game/Level/HeightCheck/heightcheck]
+      - [0x174500, c, game/Effects/Rain/rain]
+      - [0x1753F0, c, game/Swarm/WaveBob/wavebob]
+      - [0x175620, c, game/Particle/SpinDebris/spindebris]
+      - [0x1761E0, c, game/Anim/VertexMorph/vertexmorph]
+      - [0x176A20, c, game/Sprite/LevelSprites/levelsprites]
+      - [0x1795D0, c, game/Flare/LensFlare/lensflare]
+      - [0x17A360, c, game/Screen/ViewEffects/vieweffects]
+      - [0x17DC30, c, game/Prop/WaveChain/wavechain]
+      - [0x17E640, c, game/Swarm/ModelSlots/modelslots]
+      - [0x17F3E0, c, game/Shadow/RealTimeShadow/realtimeshadow]
+      - [0x1823C0, c, game/Effects/FadeBurst/fadeburst]
+      - [0x182C90, c, game/Effects/ColorAnim/coloranim]
+      - [0x1835E0, c, game/Effects/Trail/Afterimage/afterimage]
+      - [0x1846C0, c, game/Effects/Trail/SprayEmitter/sprayemitter]
+      - [0x184EC0, c, game/Particle/BoneGlow/boneglow]
+      - [0x185290, c, game/Effects/TumblingPiece/tumblingpiece]
+      - [0x1858E0, c, game/Effects/EffectQueue/effectqueue]
+      - [0x185BE0, c, game/Particle/Droplets/droplets]
+      - [0x186570, c, game/Particle/BillboardBurst/billboardburst]
+      - [0x186950, c, game/Effects/Trail/TrailEmitter/trailemitter]
+      - [0x1877E0, c, game/Attach/AttachModel/attachmodel]
+      - [0x187940, c, game/Particle/GrowingBillboard/growingbillboard]
+      - [0x187BE0, c, game/Particle/PlacementRing/placementring]
+      - [0x188070, c, game/Particle/ActorEmitter/actoremitter]
+      - [0x1898FC, c, game/Beam/BeamMotion/beammotion]
+      - [0x189EF8, c, game/Particle/AnchorEmitter/anchoremitter]
+      - [0x18B170, c, game/Effects/BurnDamage/burndamage]
+      - [0x18B300, c, game/Effects/TriggerSwap/triggerswap]
+      - [0x18B390, c, game/Particle/Drips/drips]
+      - [0x18C660, c, game/Particle/DustEmitter/dustemitter]
+      - [0x18D2A0, c, game/Particle/BillboardRenew/billboardrenew]
+      - [0x18D2E0, c, game/Effects/SurfaceHandlers/surfacehandlers]
+      - [0x18D400, c, game/Particle/SideEmitter/sideemitter]
+      - [0x18DE70, c, game/Effects/FallingObject/fallingobject]
+      - [0x18E1A0, c, game/Particle/SegmentBurst/segmentburst]
+      - [0x18E7E0, c, game/Effects/ContactEffects/contacteffects]
+      - [0x18FBE0, c, game/Effects/CharacterFlameThrower/characterflamethrower]
+      - [0x196F20, c, game/Effects/Trail/MatrixTrail/matrixtrail]
+      - [0x198850, c, game/Cutscene/EventEffects/eventeffects]
+      - [0x198950, c, game/Effects/ActorEventStub/actoreventstub]
+      - [0x198970, c, game/Effects/Trail/SurfaceTrail/surfacetrail]
+      - [0x19A1C0, c, game/Particle/FastSpark/fastspark]
+      - [0x19A660, c, game/Particle/SphereEmitter/sphereemitter]
+      - [0x19CBA0, c, game/Effects/Trail/BoneTrail/bonetrail]
+      - [0x19E6D0, c, game/Screen/Tint/tint]
+      - [0x19ED60, c, game/Particle/RegionEmitter/regionemitter]
+      - [0x1A0250, c, game/Effects/DebrisBurst/debrisburst]
+      - [0x1A04C0, c, game/Effects/BloodDebris/blooddebris]
+      - [0x1A0F00, c, game/Beam/Lightning/lightning]
+      - [0x1A1F90, c, game/Beam/AreaEmitter/areaemitter]
+      - [0x1A2E40, c, game/Effects/ActorTasks/actortasks]
+      - [0x1A50B0, asm, ects_151985C0]  # ECTS code that vermap gave to no US object; it holds 5 of impactsets's functions (effect_fadeImpactTrailByLife, effect_spawnImpact, ...); 1 of levelstream's functions (trail_getModelPoint) in another order or place than US
+      - [0x1A5DA0, c, game/Effects/ImpactSets/impactsets]
+      - [0x1A60F0, asm, ects_15199600]  # only ECTS has this code
+      - [0x1A6200, c, game/Rope/SwingRope/swingrope]
+      - [0x1A7C60, c, game/Effects/TaskGroundFx/taskgroundfx]
+      - [0x1A7D30, c, game/Effects/BloodDrip/blooddrip]
+      - [0x1A9100, c, game/Effects/BloodSpray/bloodspray]
+      - [0x1A91D0, c, game/Particle/SideSpray/sidespray]
+      - [0x1A9C10, c, game/Effects/LandingBurst/landingburst]
+      - [0x1AB480, c, game/Particle/OwnerSideEmitter/ownersideemitter]
+      - [0x1ABA30, c, game/Rope/RopeTie/ropetie]
+      - [0x1AC870, c, game/Effects/HoltenRope/holtenrope]
+      - [0x1AE4B0, c, game/Effects/BloodEmitters/bloodemitters]
+      - [0x1AE980, c, game/Beam/WavyBeam/wavybeam]
+      - [0x1AF2E0, c, game/Effects/SpawnEmitterHook/spawnemitterhook]
+      - [0x1AF330, c, game/Particle/SoundPulse/soundpulse]
+      - [0x1AF6F0, c, game/Particle/Pulse/pulse]
+      - [0x1AFA00, asm, ects_151A2F10]  # ECTS code that vermap gave to no US object; it holds 1 of materialscroll's functions (effect_attachBloodDrip); 1 of levelstream's functions (trail_freeTracker) in another order or place than US
+      - [0x1B0110, c, game/Effects/Trail/TrackerTrail/trackertrail]
+      - [0x1B0474, c, game/Effects/Trail/RibbonTrail/ribbontrail]
+      - [0x1B2280, c, game/Weapon/BulletParticle/bulletparticle]
+      - [0x1B29C0, c, game/Particle/Bob/bob]
+      - [0x1B2C30, c, game/Effects/LampParticle/lampparticle]
+      - [0x1B3500, c, game/Particle/FallingParticle/fallingparticle]
+      - [0x1B3D70, c, game/Effects/FollowEffects/followeffects]
+      - [0x1B8580, c, game/Effects/StatCounter/statcounter]
+      - [0x1B8F90, c, game/Weapon/Bullet/bullet]
+      - [0x1BB300, c, game/Weapon/Projectile/projectile]
+      - [0x1BDCC0, c, game/Weapon/SegmentShot/segmentshot]
+      - [0x1BEC40, c, game/Weapon/JointShot/jointshot]
+      - [0x1BF780, c, game/Effects/Sight/SightBeam/sightbeam]
+      - [0x1C1E60, c, game/Effects/Sight/effects_sight]
+      - [0x1C5150, asm, ects_151B8660]  # ECTS code that vermap gave to no US object; it holds 11 of levelstream's functions (trail_createStreamEmitter, trail_createStreamTask, ...) in another order or place than US
+      - [0x1C61F0, c, game/Effects/Trail/LevelStream/levelstream]
+      - [0x1C6750, asm, ects_151B9C60]  # ECTS code that vermap gave to no US object; it holds 10 of levelstream's functions (trail_breakApart, trail_drawStripEffect, ...) in another order or place than US
+      - [0x1C83A0, c, game/Effects/ActorSoundBurst/actorsoundburst]
+      - [0x1C8770, c, game/Screen/Overlay/overlay]
+      - [0x1C8B60, c, game/Effects/BoneFollower/bonefollower]
+      - [0x1C94F0, c, game/Particle/HitImpact/hitimpact]
+      - [0x1CB780, asm, ects_151BEC90]  # only ECTS has this code
+      - [0x1CB830, c, game/Screen/FrameImage/frameimage]
+      - [0x1CC120, c, game/Text/AmountText/amounttext]
+      - [0x1CC3AC, c, game/Effects/Trail/AnchoredTrail/anchoredtrail]
+      - [0x1CC8B0, c, game/Cont/Rumble/rumble]
+      - [0x1CCD90, c, game/Particle/Steam/steam]
+      - [0x1CF890, c, game/Save/EepromTimedWrite/eepromtimedwrite]
+      - [0x1CFAE0, c, game/Os/EepromRead/eepromread]
+      - [0x1CFD40, c, game/Os/EepromLongRead/eepromlongread]
+      - [0x1CFE00, c, game/Os/EepromProbe/eepromprobe]
+      - [0x1CFE80, c, game/Os/EepromWrite/eepromwrite]
+      - [0x1D0310, c, game/Save/FrontEnd/frontend]
+      - [0x1D9F80, c, game/Hud/HudOverlay/hudoverlay]
+      - [0x1DF230, c, game/Hud/CodeFlags/codeflags]
+      - [0x1DF240, hasm, libultra/gu/sqrtf]
+      - [0x1DF250, c, game/Os/ContInit/continit]
+      - [0x1DF610, c, libultra/io/pfsinit]
+      - [0x1DF7D0, c, libultra/io/contramwrite]
+      - [0x1DFB80, c, libultra/io/contramread]
+      - [0x1DFF30, c, libultra/io/crc]
+      - [0x1E00B0, c, game/Math/Random/random]
+      - [0x1E00E0, c, game/Os/ViSetSpecial/visetspecial]
+      - [0x1E02A0, asm, ects_151D37B0]  # only ECTS has this code
+      - [0x1E0310, c, libultra/io/contreaddata]
+      - [0x1E0570, c, libultra/io/pfsisplug]
+      - [0x1E08E0, c, libultra/io/siacs]
+      - [0x1E09A0, c, libultra/io/sirawdma]
+      - [0x1E0A50, c, libultra/io/visetmode]
+      - [0x1E0AC0, c, libultra/io/viswapbuf]
+      - [0x1E0B50, c, libultra/gu/mtxutil]
+      - [0x1E0DC0, c, libultra/gu/ortho]
+      - [0x1E0F80, c, game/Libc/Sprintf/sprintf]
+      - [0x1E1000, c, libultra/gu/guNormalize]
+      - [0x1E1090, c, libultra/os/settimer]
+      - [0x1E1170, c, libultra/io/sptaskyielded]
+      - [0x1E11F0, c, libultra/io/sptaskyield]
+      - [0x1E1210, c, libultra/io/vigetcurrframebuf]
+      - [0x1E1250, c, libultra/io/vigetnextframebuf]
+      - [0x1E1290, asm, ects_151D47A0]  # only ECTS has this code
+      - [0x1E12A0, c, libultra/io/aisetfreq]
+      - [0x1E1400, asm, ects_151D4910]  # only ECTS has this code
+      - [0x1E14B0, asm, ects_151D49C0]  # only ECTS has this code
+      - [0x1E14C0, c, libultra/gu/mtxcatl]
+      - [0x1E1580, c, libultra/os/gettime2]
+      - [0x1E1610, c, libultra/io/contpfs]
+      - [0x1E2370, c, libultra/io/pfschecker]
+      - [0x1E2DD0, c, libultra/io/spgetstat]
+      - [0x1E2DE0, asm, ects_151D62F0]  # only ECTS has this code
+      - [0x1E2E10, c, game/Os/MtxCatF/mtxcatf]
+      - [0x1E3020, c, game/Audio/Mp3Voice/mp3voice]
+      - [0x1E3294, c, libultra/io/sirawdma2]
+      - [0x1E3330, c, game/Audio/Mp3Player/mp3player]
+      - [0x1E4440, c, libultra/audio/n_sndplayer]
+      - [0x1E6770, c, libultra/audio/heap]
+      - [0x1E6820, c, libultra/audio/bnkf]
+      - [0x1E6D00, c, libultra/audio/osc]
+      - [0x1E72A0, c, libultra/audio/n_csplayer]
+      - [0x1E9470, c, libultra/audio/n_cspsetbank]
+      - [0x1E94C0, c, init/Audio/OutputMode/outputmode]
+      - [0x1E96D0, c, libultra/audio/n_cspgetstate]
+      - [0x1E96F0, c, libultra/audio/n_cspplay]
+      - [0x1E9740, c, init/Audio/SeqChannel/seqchannel]
+      - [0x1E99D0, c, libultra/audio/n_cspsetpan]
+      - [0x1E9A40, c, init/Audio/SeqFxMix/seqfxmix]
+      - [0x1E9B10, asm, ects_151DD020]  # only ECTS has this code
+      - [0x1E9BA0, c, libultra/audio/n_cspgettempo]
+      - [0x1E9BF0, c, init/Audio/SeqFxParam/seqfxparam]
+      - [0x1E9C60, c, libultra/audio/n_csq]
+      - [0x1EA940, c, libultra/audio/n_cspstop]
+      - [0x1EA990, c, libultra/audio/n_cspsetseq]
+      - [0x1EA9E0, c, libultra/audio/n_cspsetvol]
+      - [0x1EAA30, c, init/Audio/SeqPause/seqpause]
+      - [0x1EAA80, asm, ects_151DDF90]  # only ECTS has this code
+      - [0x1EAAB0, c, libultra/audio/n_sl]
+      - [0x1EAB70, c, libultra/audio/n_synthesizer]
+      - [0x1EB7C0, c, libultra/audio/cents2ratio]
+      - [0x1EB860, c, libultra/audio/n_env]
+      - [0x1EC900, c, game/Audio/Mp3Decoder/mp3decoder]
+      - [0x1F0E20, c, game/Audio/Mp3Frame/mp3frame]
+      - [0x1F1740, c, libultra/audio/n_drvrNew]
+      - [0x1F2460, c, libultra/audio/n_event]
+      - [0x1F2A50, c, libultra/audio/n_synaddplayer]
+      - [0x1F2B30, c, libultra/audio/n_seqplayer]
+      - [0x1F40C0, c, libultra/audio/n_synallocvoice]
+      - [0x1F45A0, c, libultra/audio/n_synsetvol]
+      - [0x1F4670, c, libultra/audio/n_synstartvoiceparam]
+      - [0x1F47A0, c, libultra/audio/n_synsetpan]
+      - [0x1F4850, c, libultra/audio/n_synsetpitch]
+      - [0x1F4900, c, libultra/audio/n_synsetfxmix]
+      - [0x1F49B0, c, init/Audio/SynLowPassCount/synlowpasscount]
+      - [0x1F4A60, c, libultra/audio/n_synstopvoice]
+      - [0x1F4B00, c, libultra/audio/n_synfreevoice]
+      - [0x1F4BF0, c, init/Audio/SeqCtrl/seqctrl]
+      - [0x1F5B80, c, init/Audio/SynLowPassCutoff/synlowpasscutoff]
+      - [0x1F5C30, c, init/Audio/SynLowPassGain/synlowpassgain]
+      - [0x1F5CE0, c, libultra/audio/n_syngetfxref]
+      - [0x1F5DD0, c, libultra/audio/n_synsetfxparam]
+      - [0x1F5ED0, c, libultra/audio/n_cseqnextdelta]
+      - [0x1F5FB0, c, libultra/audio/n_cspsendmidi]
+      - [0x1F6030, asm, ects_151E9540]  # only ECTS has this code
+      - [0x1F6100, c, libultra/audio/n_syndelete]
+      - [0x1F6120, c, libultra/audio/n_synallocfx]
+      - [0x1F61B0, c, libultra/audio/n_reverb]
+      - [0x1F77C0, c, libultra/audio/n_mainbus]
+      - [0x1F7CF0, c, init/Audio/AdpcmLoad/adpcmload]
+      - [0x1F8790, c, init/Audio/VoiceLowPass/voicelowpass]
+      - [0x1F8BB0, hasm, game/Audio/Mp3Decoder/mp3huffman_ects]
+      - [0x1F9030, hasm, game/Audio/Mp3Decoder/mp3imdctlong]
+      - [0x1F9F30, hasm, game/Audio/Mp3Decoder/mp3imdctshort]
+      - [0x1FA470, c, libultra/audio/n_synsetpriority]
+      - [0x1FA490, c, libultra/audio/n_auxbus]
+      - [0x1FA8C0, c, libultra/audio/n_resample]
+      - [0x1FAB70, asm, ects_151EE080]  # only ECTS has this code
   - name:  game_data
     type:  code
-    start: 0x001F65C0
-    vram:  0x8018C0E0
+    start: 0x001FABE0
+    vram:  0x80068F90
+    # RAM after the init bss: gPageSlots (0x1000 bytes in ECTS), the audio heap gAudioHeapMemory (0x50000 bytes), then the game data
+    vram_symbol: (init_data_BSS_END + 0x1000 + 0x50000)
+    subalign: 4
+    bss_size: 0x47760
     subsegments:
-    - [0x001F65C0, bin]
-  - name: debugger
-    type: code
-    start: 0x00224500
+      - [0x1FABE0, .data, init/Sched/Scheduler/scheduler]  # also holds: init/Audio/Tune/tune
+      - [0x1FBE90, .data, game/Cutscene/Sequence/sequence]
+      - [0x1FBF30, .data, game/Cutscene/SeqEvents/seqevents]
+      - [0x1FBF80, .data, game/Actor/ObjectUpdate/objectupdate]
+      - [0x1FBFE0, .data, game/Attach/Attachment/attachment]
+      - [0x1FC040, .data, game/Bone/BoneRemap/boneremap]
+      - [0x1FC110, .data, game/Model/ActorQuad/actorquad]
+      - [0x1FC190, .data, game/Aim/AimUpdate/aimupdate]
+      - [0x1FC220, .data, game/Model/ModelLoad/modelload]
+      - [0x1FC240, .data, game/Model/ObjParts/objparts]
+      - [0x1FC290, .data, game/Debug/TaskMenu/taskmenu]
+      - [0x1FC2C0, data]  # 0x10 bytes that no US object has
+      - [0x1FC2D0, .data, game/Debug/DlCheck/dlcheck]
+      - [0x1FC6E0, .data, game/Debug/PixelMarker/pixelmarker]
+      - [0x1FC6F0, .data, game/Text/FixedFont/fixedfont]
+      - [0x1FC750, data]
+      - [0x1FD750, .data, game/Text/FontDraw/fontdraw]  # also holds: game/Text/TextQueue/textqueue
+      - [0x1FD9B0, .data, game/Collision/ActorWalls/actorwalls]
+      - [0x1FDB50, data]  # 0x10 bytes that no US object has
+      - [0x1FDB60, .data, game/Collision/Probe/probe]
+      - [0x1FDB80, .data, libultra/gu/cosf]
+      - [0x1FDB90, .data, libultra/gu/sinf]
+      - [0x1FDBA0, .data, game/Math/AcosTable/acostable]
+      - [0x1FDCB0, .data, game/Math/VectorOps/vectorops]
+      - [0x1FDCD0, .data, game/Math/Quaternion/quaternion]
+      - [0x1FDCE0, .data, game/Actor/Movement/movement]  # also holds: game/Actor/ActorMotion/actormotion, game/Actor/ActorActions/actoractions
+      - {start: 0x1FDDC0, type: .data, name: game/Actor/MovementHit/movementhit, linker_section_order: .rodata}
+      - {start: 0x1FDE00, type: .data, name: game/Event/TimedEvent/timedevent, linker_section_order: .rodata}  # also holds: game/Script/ObjScript/objscript, game_22B560
+      - {start: 0x1FE7D0, type: .data, name: game/Actor/KillRespawn/killrespawn, linker_section_order: .rodata}
+      - {start: 0x1FE7F0, type: .data, name: game/Anim/IdleAnim/idleanim, linker_section_order: .rodata}  # also holds: game/Collision/HitSphere/hitsphere, game/Collision/PartSets/partsets, game/Player/SpawnPoint/spawnpoint
+      - {start: 0x1FEE20, type: .data, name: game/Player/PlayerStats/playerstats, linker_section_order: .rodata}
+      - {start: 0x1FEE50, type: .data, name: game/Path/PathGraph/pathgraph, linker_section_order: .rodata}
+      - {start: 0x1FEE60, type: .data, name: game/Mp/Race/race, linker_section_order: .rodata}
+      - {start: 0x1FEE70, type: .data, name: game/Mp/MpGame/mpgame, linker_section_order: .rodata}
+      - {start: 0x1FEF10, type: .data, name: game/Math/RotateAroundY/rotatearoundy, linker_section_order: .rodata}
+      - {start: 0x1FEFB0, type: .data, name: game/Hud/PlayerOverlay/playeroverlay, linker_section_order: .rodata}
+      - {start: 0x1FEFF0, type: .data, name: game/Sprite/SpriteDraw/spritedraw, linker_section_order: .rodata}
+      - {start: 0x1FF030, type: .data, name: game/Script/TaskSet/taskset, linker_section_order: .rodata}  # also holds: game/Script/CmdTables/cmdtables
+      - {start: 0x200620, type: .data, name: game/Script/TimerCmd/timercmd, linker_section_order: .rodata}
+      - [0x200640, rodata]
+      - {start: 0x200650, type: .data, name: game/Anim/BoneMtxState/bonemtxstate, linker_section_order: .rodata}
+      - {start: 0x200690, type: .data, name: game/Anim/BoneMatrices/bonematrices, linker_section_order: .rodata}
+      - {start: 0x2006C0, type: .data, name: game/Math/Rand64/rand64, linker_section_order: .rodata}
+      - {start: 0x2006D0, type: .data, name: game/Script/ScriptInterp/scriptinterp, linker_section_order: .rodata}
+      - {start: 0x2007F0, type: .data, name: game/Effects/AttachedBurst/attachedburst, linker_section_order: .rodata}
+      - {start: 0x200800, type: .data, name: game_22D1B0, linker_section_order: .rodata}
+      - {start: 0x200810, type: .data, name: game/Effects/PipeExplode/pipeexplode, linker_section_order: .rodata}
+      - {start: 0x200820, type: .data, name: game/Camera/LevelHookBarnInside/levelhookbarninside, linker_section_order: .rodata}
+      - {start: 0x200830, type: .data, name: game/Particle/ShatterPieces/shatterpieces, linker_section_order: .rodata}
+      - {start: 0x200860, type: .data, name: game/Effects/JointDecal/jointdecal, linker_section_order: .rodata}
+      - {start: 0x200870, type: .data, name: game/Beam/Strip/strip, linker_section_order: .rodata}
+      - {start: 0x2008E0, type: .data, name: game/Particle/WatcherEmitter/watcheremitter, linker_section_order: .rodata}
+      - {start: 0x2008F0, type: .data, name: game/Effects/WatcherEffects/watchereffects, linker_section_order: .rodata}
+      - {start: 0x200900, type: .data, name: game/Prop/LinkedSpinners/linkedspinners, linker_section_order: .rodata}
+      - {start: 0x200910, type: .data, name: game/Camera/LevelHookDinoArena/levelhookdinoarena, linker_section_order: .rodata}
+      - {start: 0x200920, type: .data, name: game/Effects/BounceRecords/bouncerecords, linker_section_order: .rodata}
+      - {start: 0x200930, type: .data, name: game/Effects/RingEffect/ringeffect, linker_section_order: .rodata}
+      - {start: 0x200980, type: .data, name: game/Particle/DriftQuad/driftquad, linker_section_order: .rodata}
+      - {start: 0x2009A0, type: .data, name: game/Effects/HopSprite/hopsprite, linker_section_order: .rodata}
+      - {start: 0x2009B0, type: .data, name: game/Effects/TintedObject/tintedobject, linker_section_order: .rodata}
+      - {start: 0x2009C0, type: .data, name: game/Beam/BeamQuad/beamquad, linker_section_order: .rodata}
+      - {start: 0x200A00, type: .data, name: game/Effects/ZonePairEmitter/zonepairemitter, linker_section_order: .rodata}
+      - {start: 0x200A10, type: .data, name: game/Effects/Explosion/explosion, linker_section_order: .rodata}
+      - {start: 0x200A30, type: .data, name: game/Effects/MaterialScroll/materialscroll, linker_section_order: .rodata}  # also holds: game/Camera/LevelHookOutsideMolehole/levelhookoutsidemolehole
+      - {start: 0x200A40, type: .data, name: game/Beam/Tracer/tracer, linker_section_order: .rodata}
+      - {start: 0x200A60, type: .data, name: game/Effects/DistantBolts/distantbolts, linker_section_order: .rodata}
+      - {start: 0x200A70, type: .data, name: game/Particle/ImpactStreak/impactstreak, linker_section_order: .rodata}
+      - {start: 0x200A80, type: .data, name: game/Particle/EmissionSource/emissionsource, linker_section_order: .rodata}
+      - {start: 0x200AF0, type: .data, name: game/Camera/LevelHookTankFactory/levelhooktankfactory, linker_section_order: .rodata}
+      - {start: 0x200B00, type: .data, name: game/Prop/MoverSwing/moverswing, linker_section_order: .rodata}
+      - [0x200B30, rodata]  # in US: game/Particle/FogFlash/fogflash
+      - {start: 0x200B40, type: .data, name: game/Effects/ActorExplosion/actorexplosion, linker_section_order: .rodata}
+      - {start: 0x200B50, type: .data, name: game/Weapon/SecondGun/secondgun, linker_section_order: .rodata}  # also holds: game/Particle/Spiral/spiral, game/Effects/SurfaceSound/surfacesound, game/Effects/StageEffect/stageeffect, game/Effects/DelayedBurst/delayedburst, data, game/Weapon/Launcher/launcher, game/Effects/BonePointFx/bonepointfx
+      - {start: 0x200B80, type: .data, name: game/Weapon/ForwardShot/forwardshot, linker_section_order: .rodata}
+      - {start: 0x200B90, type: .data, name: game/Weapon/GunShot/gunshot, linker_section_order: .rodata}
+      - {start: 0x200BA0, type: .data, name: game/Effects/FlagLights/flaglights, linker_section_order: .rodata}
+      - {start: 0x200BB0, type: .data, name: game/Effects/BoneBeamParticle/bonebeamparticle, linker_section_order: .rodata}  # also holds: game/Beam/BoltChain/boltchain, game/Effects/SwingingLamp/swinginglamp, game/Particle/SegmentEmitter/segmentemitter, game/Level/ObjectTables/objecttables
+      - {start: 0x201470, type: .data, name: init/Audio/MixSelector/mixselector, linker_section_order: .rodata}
+      - [0x201480, rodata]  # 0x400 bytes that no US object has
+      - {start: 0x201880, type: .data, name: game/Shadow/BlobShadow/blobshadow, linker_section_order: .rodata}
+      - {start: 0x2018E0, type: .data, name: game/Collision/Floor/floor, linker_section_order: .rodata}
+      - {start: 0x2018F0, type: .data, name: game/Env/Sky/sky, linker_section_order: .rodata}
+      - {start: 0x2019F0, type: .data, name: game/Gfx/Turret/turret, linker_section_order: .rodata}
+      - {start: 0x201A30, type: .data, name: game/Gfx/WorldObject/worldobject, linker_section_order: .rodata}
+      - {start: 0x201A50, type: .data, name: game/Prop/PropMover/propmover, linker_section_order: .rodata}  # also holds: game/Prop/TextureAnim/textureanim
+      - {start: 0x201C10, type: .data, name: game/Prop/PropUpdates/propupdates, linker_section_order: .rodata}
+      - {start: 0x201C3C, type: .data, name: game/Camera/CameraData/cameradata, linker_section_order: .rodata}  # also holds: game/Camera/OrbitEye/orbiteye, game/Camera/camera_camera
+      - {start: 0x202240, type: .data, name: game/Camera/TiltPresets/tiltpresets, linker_section_order: .rodata}
+      - {start: 0x202270, type: .data, name: game/Camera/CameraMessages/cameramessages, linker_section_order: .rodata}
+      - {start: 0x202280, type: .data, name: game/Camera/CameraPoses/cameraposes, linker_section_order: .rodata}
+      - {start: 0x202290, type: .data, name: game/Camera/FreeFlyCamera/freeflycamera, linker_section_order: .rodata}  # also holds: game/Camera/CameraOcclusion/cameraocclusion
+      - {start: 0x2022E0, type: .data, name: game/Camera/ViewEnvelope/viewenvelope, linker_section_order: .rodata}
+      - {start: 0x202340, type: .data, name: game/Camera/ZRowCopy/zrowcopy, linker_section_order: .rodata}
+      - {start: 0x202380, type: .data, name: game/Level/LevelHooks/levelhooks, linker_section_order: .rodata}
+      - {start: 0x2023F0, type: .data, name: game/Particle/SpriteParticle/spriteparticle, linker_section_order: .rodata}
+      - {start: 0x2025A0, type: .data, name: game/Particle/ModelParticle/modelparticle, linker_section_order: .rodata}  # also holds: game/Effects/Blood/blood
+      - {start: 0x203200, type: .data, name: game/Effects/DynModel/dynmodel, linker_section_order: .rodata}
+      - {start: 0x2032B0, type: .data, name: game/Particle/QuadParticle/quadparticle, linker_section_order: .rodata}  # also holds: game/Flare/Glow/glow, game/Effects/ActorEffects/actoreffects
+      - {start: 0x203730, type: .data, name: game/Math/MathUtil/mathutil, linker_section_order: .rodata}
+      - {start: 0x2037A0, type: .data, name: game/Effects/EffectObj/effectobj, linker_section_order: .rodata}  # also holds: game/Effects/Trail/MotionTrail/motiontrail, game/Effects/TimedEffect/timedeffect
+      - {start: 0x203ED0, type: .data, name: game/Particle/SpawnShapes/spawnshapes, linker_section_order: .rodata}
+      - {start: 0x203F40, type: .data, name: game/Effects/ActorAttachments/actorattachments, linker_section_order: .rodata}
+      - {start: 0x20401C, type: .data, name: game/Effects/AttachmentTables/attachmenttables, linker_section_order: .rodata}
+      - [0x2040EC, rodata]  # 0x4 bytes that no US object has
+      - {start: 0x2040F0, type: .data, name: game/Particle/BurstConfigs/burstconfigs, linker_section_order: .rodata}
+      - {start: 0x204100, type: .data, name: game/Sprite/ScreenSprite/screensprite, linker_section_order: .rodata}
+      - {start: 0x2041B0, type: .data, name: game/Effects/PlayerMarker/playermarker, linker_section_order: .rodata}
+      - {start: 0x2041C0, type: .data, name: game/Particle/StreakParticle/streakparticle, linker_section_order: .rodata}
+      - {start: 0x2041E0, type: .data, name: game/Effects/ModelEffect/modeleffect, linker_section_order: .rodata}
+      - {start: 0x204230, type: .data, name: game/Effects/EffectActor/effectactor, linker_section_order: .rodata}
+      - {start: 0x2042C0, type: .data, name: game/Effects/CharacterWatcher/characterwatcher, linker_section_order: .rodata}
+      - [0x2044B0, rodata]  # 0x10 bytes that no US object has
+      - {start: 0x2044C0, type: .data, name: game/Sprite/TexQuad/texquad, linker_section_order: .rodata}
+      - {start: 0x2044F0, type: .data, name: game/Effects/Trail/FallingTrail/fallingtrail, linker_section_order: .rodata}  # also holds: game/Lighting/AmbientZone/ambientzone, game/Effects/ColourFrameBuffer/colourframebuffer, game/Effects/Light/light
+      - {start: 0x2047F0, type: .data, name: game/Camera/CameraWobble/camerawobble, linker_section_order: .rodata}
+      - {start: 0x204800, type: .data, name: game/Effects/QuadEffect/quadeffect, linker_section_order: .rodata}
+      - {start: 0x204840, type: .data, name: game/Particle/PuffQuad/puffquad, linker_section_order: .rodata}
+      - {start: 0x2048E0, type: .data, name: game/Effects/ObjectList/objectlist, linker_section_order: .rodata}
+      - {start: 0x205BD0, type: .data, name: game/Particle/StyleParticle/styleparticle, linker_section_order: .rodata}
+      - {start: 0x205C80, type: .data, name: game/Effects/ModelBurst/modelburst, linker_section_order: .rodata}
+      - {start: 0x205C90, type: .data, name: game/Particle/FloorSprite/floorsprite, linker_section_order: .rodata}
+      - {start: 0x205CD0, type: .data, name: game/Env/Fog/fog, linker_section_order: .rodata}
+      - {start: 0x205D60, type: .data, name: game/Effects/LevelUpdate/levelupdate, linker_section_order: .rodata}
+      - {start: 0x205DE0, type: .data, name: game/Particle/SpinDebris/spindebris, linker_section_order: .rodata}
+      - {start: 0x205F00, type: .data, name: game/Sprite/LevelSprites/levelsprites, linker_section_order: .rodata}
+      - {start: 0x206040, type: .data, name: game/Flare/LensFlare/lensflare, linker_section_order: .rodata}
+      - {start: 0x206060, type: .data, name: game/Screen/ViewEffects/vieweffects, linker_section_order: .rodata}
+      - {start: 0x2060A0, type: .data, name: game/Prop/WaveChain/wavechain, linker_section_order: .rodata}
+      - {start: 0x206100, type: .data, name: game/Swarm/ModelSlots/modelslots, linker_section_order: .rodata}
+      - {start: 0x206430, type: .data, name: game/Shadow/RealTimeShadow/realtimeshadow, linker_section_order: .rodata}
+      - {start: 0x206540, type: .data, name: game/Effects/FadeBurst/fadeburst, linker_section_order: .rodata}
+      - [0x2065C8, .rodata, game/Effects/FadeBurst/fadeburst]
+      - {start: 0x2065D0, type: .data, name: game/Effects/Trail/Afterimage/afterimage, linker_section_order: .rodata}
+      - {start: 0x2065F0, type: .data, name: game/Particle/BoneGlow/boneglow, linker_section_order: .rodata}  # also holds: game/Effects/TumblingPiece/tumblingpiece
+      - {start: 0x206620, type: .data, name: game/Effects/EffectQueue/effectqueue, linker_section_order: .rodata}
+      - {start: 0x206630, type: .data, name: game/Particle/GrowingBillboard/growingbillboard, linker_section_order: .rodata}
+      - {start: 0x206640, type: .data, name: game/Particle/ActorEmitter/actoremitter, linker_section_order: .rodata}
+      - {start: 0x206678, type: .data, name: game/Particle/AnchorEmitter/anchoremitter, linker_section_order: .rodata}
+      - {start: 0x2066CC, type: .data, name: game/Effects/BurnDamage/burndamage, linker_section_order: .rodata}
+      - {start: 0x2066D8, type: .data, name: game/Particle/ActorEmitterData/actoremitterdata, linker_section_order: .rodata}
+      - {start: 0x208890, type: .data, name: game/Effects/SurfaceHandlers/surfacehandlers, linker_section_order: .rodata}
+      - {start: 0x2088C0, type: .data, name: game/Effects/CharacterFlameThrower/characterflamethrower, linker_section_order: .rodata}
+      - {start: 0x208920, type: .data, name: game/Particle/FastSpark/fastspark, linker_section_order: .rodata}
+      - {start: 0x208930, type: .data, name: game/Particle/SphereEmitter/sphereemitter, linker_section_order: .rodata}
+      - {start: 0x208950, type: .data, name: game/Screen/Tint/tint, linker_section_order: .rodata}
+      - {start: 0x208960, type: .data, name: game/Beam/Lightning/lightning, linker_section_order: .rodata}
+      - {start: 0x2089C0, type: .data, name: game/Beam/AreaEmitter/areaemitter, linker_section_order: .rodata}  # also holds: game/Particle/DripData/dripdata
+      - {start: 0x208AD0, type: .data, name: game/Particle/OwnerSideEmitter/ownersideemitter, linker_section_order: .rodata}
+      - {start: 0x208AF0, type: .data, name: game/Effects/HoltenRope/holtenrope, linker_section_order: .rodata}
+      - {start: 0x208B70, type: .data, name: game/Beam/WavyBeam/wavybeam, linker_section_order: .rodata}
+      - {start: 0x208B80, type: .data, name: game/Effects/Trail/RibbonTrail/ribbontrail, linker_section_order: .rodata}
+      - {start: 0x208B90, type: .data, name: game/Effects/FollowEffects/followeffects, linker_section_order: .rodata}
+      - {start: 0x208BB0, type: .data, name: game/Effects/StatCounter/statcounter, linker_section_order: .rodata}
+      - {start: 0x208BC0, type: .data, name: game/Weapon/Projectile/projectile, linker_section_order: .rodata}
+      - {start: 0x208C00, type: .data, name: game/Effects/Sight/effects_sight, linker_section_order: .rodata}  # also holds: game/Effects/Trail/LevelStream/levelstream
+      - {start: 0x208C20, type: .data, name: game/Effects/BoneFollower/bonefollower, linker_section_order: .rodata}
+      - {start: 0x208C50, type: .data, name: game/Particle/HitImpact/hitimpact, linker_section_order: .rodata}  # also holds: game/Effects/Trail/AnchoredTrail/anchoredtrail
+      - {start: 0x208C80, type: .data, name: game/Cont/Rumble/rumble, linker_section_order: .rodata}
+      - {start: 0x208C90, type: .data, name: game/Particle/Steam/steam, linker_section_order: .rodata}  # also holds: game/Save/FrontEnd/frontend, game/Hud/HudOverlay/hudoverlay, game/Texture/TextureTables/texturetables
+      - {start: 0x20AAF0, type: .data, name: game/Math/Random/random, linker_section_order: .rodata}
+      - {start: 0x20AB00, type: .data, name: libultra/io/siacs, linker_section_order: .rodata}
+      - [0x20AB10, rodata]  # 0x10 bytes that no US object has
+      - {start: 0x20AB20, type: .data, name: libultra/audio/n_sndplayer, linker_section_order: .rodata}
+      - {start: 0x20AB40, type: .data, name: libultra/audio/n_sl, linker_section_order: .rodata}
+      - {start: 0x20AB50, type: .data, name: libultra/audio/n_env, linker_section_order: .rodata}
+      - [0x20AC50, rodata]  # 0xA0 bytes that no US object has
+      - {start: 0x20ACF0, type: .data, name: libultra/audio/n_drvrNew, linker_section_order: .rodata}
+      - [0x20AD20, rodata]  # 0x45B0 bytes that no US object has
+      - [0x20F2D0, .rodata, game/Level/LevelObjects/levelobjects]
+      - [0x20F2E0, .rodata, game/Camera/CameraViews/cameraviews]  # also holds: game/Save/SaveData/savedata, game/Boot/GameMain/gamemain, game/Game/LevelStart/levelstart
+      - [0x20F370, .rodata, game/Zone/RandomPoint/randompoint]
+      - [0x20F3A0, rodata]  # in US: game/Level/ZoneSpray/zonespray
+      - [0x20F420, .rodata, game/Sprite/LevelSpriteSetup/levelspritesetup]
+      - [0x20F520, .rodata, game/Swarm/SwarmReset/swarmreset]
+      - [0x20F7E0, .rodata, game/Particle/AreaParticles/areaparticles]
+      - [0x20FA10, .rodata, game/Level/LevelSetupReset/levelsetupreset]
+      - [0x20FA60, .rodata, game/Level/LevelSetupBrontoCavern/levelsetupbrontocavern]
+      - [0x20FA90, .rodata, game/Level/LevelSetupDogFish/levelsetupdogfish]
+      - [0x20FB60, .rodata, game/Level/LevelSetupCogLand/levelsetupcogland]
+      - [0x20FBE0, rodata]  # 0x10 bytes that no US object has
+      - [0x20FBF0, .rodata, game/Level/LevelSetupPooCabin/levelsetuppoocabin]
+      - [0x20FC80, .rodata, game/Level/LevelSetup18/levelsetup18]
+      - [0x20FCA0, .rodata, game/Level/LevelSetupLab/levelsetuplab]
+      - [0x20FD10, .rodata, game/Level/LevelSetupThroneRoom/levelsetupthroneroom]
+      - [0x20FD60, .rodata, game/Level/ZoneAreaEmitter/zoneareaemitter]
+      - [0x20FD70, .rodata, game/Level/PipeBurstSetup/pipeburstsetup]
+      - [0x20FD80, .rodata, game/Level/ZoneSpawn/zonespawn]
+      - [0x20FEA0, .rodata, game/View/ViewLayout/viewlayout]
+      - [0x20FF40, .rodata, game/Level/SpawnTable/spawntable]
+      - [0x210090, .rodata, game/Player/HudBlockInit/hudblockinit]
+      - [0x2100A0, .rodata, game/Zone/ZoneBounds/zonebounds]
+      - [0x2100B0, .rodata, game/Game/MainLoop/mainloop]
+      - [0x2100C0, .rodata, game/View/Views/views]
+      - [0x2100F0, .rodata, game/Lighting/PlayerLight/playerlight]
+      - [0x210100, .rodata, game/Model/VertexColour/vertexcolour]
+      - [0x210140, .rodata, game/Cont/PadRead/padread]  # also holds: game/Game/LevelChange/levelchange, game/Cutscene/Sequence/sequence, game/Cutscene/SeqEvents/seqevents
+      - [0x2103B0, .rodata, game/Actor/ObjectUpdate/objectupdate]
+      - [0x210510, .rodata, game/Attach/Attachment/attachment]  # also holds: game/Bone/BoneRemap/boneremap
+      - [0x210F20, .rodata, game/Bone/BoneCommands/bonecommands]
+      - [0x210FE0, .rodata, game/Bone/BoneChannels/bonechannels]
+      - [0x211010, .rodata, game/Model/Reflection/reflection]
+      - [0x211020, .rodata, game/Model/ActorQuad/actorquad]
+      - [0x211030, .rodata, game/Aim/AimUpdate/aimupdate]  # also holds: game/Bone/BoneChain/bonechain, game/Model/ModelLoad/modelload
+      - [0x2114BC, .rodata, game/Effects/BoneBeamParticle/bonebeamparticle]
+      - [0x2114CC, .rodata, game/Effects/DebrisThrow/debristhrow]
+      - [0x211B00, .rodata, game/Model/ObjParts/objparts]
+      - [0x211BA0, .rodata, game/Debug/TaskMenu/taskmenu]
+      - [0x211BD0, .rodata, game/Debug/DlCheck/dlcheck]  # also holds: game/Text/FontDraw/fontdraw
+      - [0x211D80, .rodata, game/Text/TextQueue/textqueue]
+      - [0x211E60, .rodata, game/Collision/ActorWalls/actorwalls]
+      - [0x211F30, rodata]  # 0x10 bytes that no US object has
+      - [0x211F40, .rodata, game/Collision/Probe/probe]
+      - [0x211F70, .rodata, libultra/gu/cosf]
+      - [0x211F90, .rodata, libultra/gu/sinf]
+      - [0x211FB0, .rodata, libultra/gu/guPerspectiveF]
+      - [0x211FC0, .rodata, libultra/gu/guRotateF]
+      - [0x211FD0, .rodata, game/Math/AcosLookup/acoslookup]
+      - [0x211FE0, .rodata, game/Math/Atan2/atan2]
+      - [0x212000, .rodata, game/Math/AsinTable/asintable]
+      - [0x212220, .rodata, game/Math/VectorOps/vectorops]
+      - [0x212280, .rodata, game/Math/TriBox/tribox]
+      - [0x212290, .rodata, game/Math/Quaternion/quaternion]
+      - [0x2122A0, .rodata, game/Math/Expf/expf]
+      - [0x2122B0, .rodata, game/Math/Logf/logf]
+      - [0x2122C0, .rodata, game/Actor/Movement/movement]  # also holds: game/Actor/ActorMotion/actormotion, game/Actor/ActorActions/actoractions
+      - [0x212B10, .rodata, game/Actor/MovementHit/movementhit]
+      - [0x212B30, .rodata, game/Event/TimedEvent/timedevent]  # also holds: game/Script/ObjScript/objscript, game_22B560
+      - [0x21418C, .rodata, game/Actor/ObjectSize/objectsize]
+      - [0x21437C, .rodata, game/Actor/KillRespawn/killrespawn]
+      - [0x214510, .rodata, game/Face/Expression/expression]
+      - [0x214520, .rodata, game/Anim/IdleAnim/idleanim]
+      - [0x214940, .rodata, game/Face/ScriptedExpression/scriptedexpression]
+      - [0x214960, .rodata, game/Collision/HitSphere/hitsphere]
+      - [0x215810, .rodata, game/Collision/RayCast/raycast]
+      - [0x215850, .rodata, game/Collision/Spawn/spawn]
+      - [0x2159F0, .rodata, game/Collision/PartSets/partsets]  # also holds: game/Player/SpawnPoint/spawnpoint
+      - [0x216470, .rodata, game/Player/PlayerStats/playerstats]
+      - [0x2164C0, .rodata, game/Path/PathGraph/pathgraph]
+      - [0x2164E0, .rodata, game/Mp/Race/race]  # also holds: game/Mp/MpGame/mpgame
+      - [0x216730, .rodata, game/Math/RotateAroundY/rotatearoundy]
+      - [0x216740, .rodata, game/Hud/PlayerOverlay/playeroverlay]  # also holds: game/Sprite/PointGroup/pointgroup, game/Sprite/SpriteDraw/spritedraw, game/Script/CameraCmd/cameracmd, game/Script/ActorCmd/actorcmd
+      - [0x216F3C, .rodata, game/Script/CutsceneCmd/cutscenecmd]
+      - [0x216F6C, rodata]  # also holds: game/Script/EffectCmd/effectcmd, game/Script/MiscCmd/misccmd, game/Script/MusicCmd/musiccmd
+      - [0x217E70, .rodata, game/Script/ObjectCmd/objectcmd]
+      - [0x217F20, .rodata, game/Script/TaskCmd/taskcmd]
+      - [0x217FA0, .rodata, game/Script/ZoneCmd/zonecmd]
+      - [0x217FF0, .rodata, game/Zone/ZoneState/zonestate]
+      - [0x218090, .rodata, game/Collision/PropTris/proptris]
+      - [0x2180A0, .rodata, game/Gfx/CullLevelDl/cullleveldl]
+      - [0x2180B0, .rodata, game/View/QuadInView/quadinview]
+      - [0x2180C0, .rodata, game/Math/MtxRotateRPY/mtxrotaterpy]
+      - [0x2180D0, .rodata, game/Math/MtxRotateRPYF/mtxrotaterpyf]
+      - [0x2180E0, .rodata, game/Math/MtxRotScaleF/mtxrotscalef]
+      - [0x2180F0, .rodata, game/Math/TriBoxPointInTri/triboxpointintri]
+      - [0x218100, .rodata, game/Collision/WallCollide/wallcollide]
+      - [0x218120, .rodata, game/Math/SinCos/sincos]
+      - [0x218150, .rodata, game/Math/Rand64/rand64]
+      - [0x218160, .rodata, game/Collision/WobbleQuad/wobblequad]
+      - [0x218170, .rodata, game/Effects/AttachedBurst/attachedburst]  # also holds: game/Particle/SmokeEmitter/smokeemitter, game/Effects/ActorImpact/actorimpact, game/Effects/PerimeterEmitter/perimeteremitter
+      - [0x218210, .rodata, game/Actor/HoverUpdates/hoverupdates]
+      - [0x218240, .rodata, game/Particle/PointEmitter/pointemitter]
+      - [0x218260, .rodata, game/Particle/YawStreak/yawstreak]
+      - [0x218280, .rodata, game/Effects/PipeExplode/pipeexplode]
+      - [0x218520, .rodata, game/Effects/BoneStreak/bonestreak]
+      - [0x218550, .rodata, game/Effects/Trail/ScatterTrail/scattertrail]
+      - [0x218580, .rodata, game/Effects/OwnerSpark/ownerspark]
+      - [0x218590, .rodata, game/Effects/ObjBurst/objburst]
+      - [0x218650, .rodata, game/Sprite/SpriteRoutines/spriteroutines]
+      - [0x218680, .rodata, game/Effects/BreakUp/breakup]
+      - [0x218700, .rodata, game/Particle/ShatterPieces/shatterpieces]
+      - [0x218760, .rodata, game/Particle/MoveHitBurst/movehitburst]
+      - [0x218780, rodata]  # in US: game/Particle/OwnerEmitter/owneremitter
+      - [0x218790, .rodata, game/Effects/JointDecal/jointdecal]
+      - [0x2187B0, .rodata, game/Effects/ParticleBursts/particlebursts]
+      - [0x218820, .rodata, game/Effects/SegmentTrail/segmenttrail]
+      - [0x2188D0, .rodata, game/Actor/Follower/follower]
+      - [0x2188E0, .rodata, game/Effects/Sfx/effects_sfx_w1_bee_cavern]  # also holds: game/Effects/DebrisSplash/debrissplash, game/Camera/LevelHookBullPaddock/levelhookbullpaddock, game/Effects/BoneGroundFx/bonegroundfx, game/Prop/Scenery/scenery
+      - [0x218E00, .rodata, game/Particle/PoolEmitter/poolemitter]
+      - [0x218E10, .rodata, game/Particle/FootDust/footdust]
+      - [0x218E30, .rodata, game/Effects/Trail/TrailRing/trailring]
+      - [0x218E50, .rodata, game/Effects/BoneRing/bonering]
+      - [0x218E70, .rodata, game/Particle/PuffSprays/puffsprays]
+      - [0x218EE0, .rodata, game/Particle/DiscEmitter/discemitter]
+      - [0x218F60, .rodata, game/Particle/SprayObjects/sprayobjects]
+      - [0x218F80, .rodata, game/Prop/Pendulum/pendulum]
+      - [0x218F90, .rodata, game/Beam/Strip/strip]
+      - [0x218FA0, .rodata, game/Particle/WatcherEmitter/watcheremitter]
+      - [0x218FE0, .rodata, game/Effects/WatcherEffects/watchereffects]
+      - [0x219020, .rodata, game/Effects/BloodStrips/bloodstrips]
+      - [0x219040, rodata]  # in US: game/Attach/FlashingLight/flashinglight
+      - [0x219050, .rodata, game/Effects/ParticleCallbacks/particlecallbacks]
+      - [0x219060, .rodata, game/Prop/LinkedSpinners/linkedspinners]
+      - [0x219070, .rodata, game/Attach/AttachProjectile/attachprojectile]
+      - [0x219080, .rodata, game/Effects/RingEffect/ringeffect]
+      - [0x219120, .rodata, game/Effects/ImpactRing/impactring]
+      - [0x219160, .rodata, game/Particle/SideDust/sidedust]
+      - [0x2191C0, .rodata, game/Particle/BoneGroundBurst/bonegroundburst]
+      - [0x219280, .rodata, game/Particle/DepthTint/depthtint]
+      - [0x219290, .rodata, game/Particle/DriftQuad/driftquad]
+      - [0x219330, .rodata, game/Particle/YawLaunch/yawlaunch]
+      - [0x219370, .rodata, game/Screen/Mosaic/mosaic]
+      - [0x219380, .rodata, game/Actor/MountControl/mountcontrol]
+      - [0x2193A0, .rodata, game/Effects/RotatingZone/rotatingzone]
+      - [0x2193B0, .rodata, game/Effects/ActorEmitterTick/actoremittertick]
+      - [0x2193D0, .rodata, game/Level/LevelHookUBend/levelhookubend]
+      - [0x2193F0, .rodata, game/Actor/SpinDown/spindown]
+      - [0x219400, .rodata, game/Camera/SpeedDistance/speeddistance]
+      - [0x219410, .rodata, game/Effects/AmbientPulse/ambientpulse]
+      - [0x219420, .rodata, game/Effects/RaySpinner/rayspinner]
+      - [0x2194C0, .rodata, game/Particle/SparkEmitter/sparkemitter]
+      - [0x2194F0, .rodata, game/Effects/Trail/CharacterTrail/charactertrail]
+      - [0x219570, .rodata, game/Particle/FollowEffect/followeffect]
+      - [0x219620, .rodata, game/Effects/HitSpray/hitspray]
+      - [0x219630, .rodata, game/Effects/TintedObject/tintedobject]  # also holds: game/Attach/TextureScroll/texturescroll
+      - [0x219640, .rodata, game/Attach/BonePoint/bonepoint]
+      - [0x219650, .rodata, game/Effects/Trail/PissTrail/pisstrail]  # also holds: game/Beam/BeamQuad/beamquad
+      - [0x219700, .rodata, game/Effects/PuffTimer/pufftimer]
+      - [0x219740, .rodata, game/Effects/FallingStream/fallingstream]
+      - [0x219800, .rodata, game/Effects/ZonePairEmitter/zonepairemitter]  # also holds: game/Effects/Explosion/explosion, game/Camera/LevelHookHarbour/levelhookharbour, game/Effects/MaterialScroll/materialscroll
+      - [0x219A40, .rodata, game/Effects/PropEmitter/propemitter]
+      - [0x219A90, .rodata, game/Effects/HomingEffect/homingeffect]
+      - [0x219AC0, .rodata, game/Effects/GroundHits/groundhits]
+      - [0x219AD0, .rodata, game/Effects/MaterialImpact/materialimpact]
+      - [0x219BD0, .rodata, game/Effects/DistantBolts/distantbolts]
+      - [0x219BF0, .rodata, game/Particle/EmissionSource/emissionsource]
+      - [0x219E80, .rodata, game/Particle/ImpactBurst/impactburst]
+      - [0x219EA0, .rodata, game/Effects/Oscillator/oscillator]
+      - [0x219EF0, .rodata, game/Effects/GroundFlash/groundflash]
+      - [0x219F00, .rodata, game/Effects/BoneGroundHit/bonegroundhit]
+      - [0x219F10, .rodata, game/Camera/LevelHookTankFactory/levelhooktankfactory]
+      - [0x219F20, .rodata, game/Prop/MoverSwing/moverswing]
+      - [0x219F90, .rodata, game/Weapon/TwinMuzzle/twinmuzzle]
+      - [0x21A000, rodata]  # in US: game/Particle/FogFlash/fogflash
+      - [0x21A280, .rodata, game/Effects/SwayObject/swayobject]
+      - [0x21A2B0, .rodata, game/Particle/BoneBurst/boneburst]  # also holds: game/Player/FlyControl/flycontrol, game/Weapon/SecondGun/secondgun, game/Particle/Spiral/spiral, game/Effects/BeamZones/beamzones, game/Beam/ModelBeam/modelbeam
+      - [0x21A320, .rodata, game/Camera/SegmentProgress/segmentprogress]
+      - [0x21A350, .rodata, game/Beam/CastBeam/castbeam]
+      - [0x21A360, .rodata, game/Effects/ProjectilePuffs/projectilepuffs]
+      - [0x21A3A0, .rodata, game/Effects/StageEffect/stageeffect]  # also holds: game/Effects/DelayedBurst/delayedburst, game/Particle/TwoSidedEmitter/twosidedemitter, game/Effects/AreaSpray/areaspray, game/Weapon/Launcher/launcher, game/Effects/BonePointFx/bonepointfx, game/Weapon/ForwardShot/forwardshot, game/Weapon/AttachedGun/attachedgun, game/Weapon/GunShot/gunshot
+      - [0x21A7F0, .rodata, game/Particle/RayBeam/raybeam]
+      - [0x21A990, rodata]  # 0x50 bytes that no US object has
+      - [0x21A9E0, .rodata, game/Beam/BoltRain/boltrain]
+      - [0x21AA70, .rodata, game/Particle/AreaFlash/areaflash]
+      - [0x21AA90, .rodata, game/Effects/SwingingLamp/swinginglamp]
+      - [0x21AAD0, .rodata, game/Particle/SegmentEmitter/segmentemitter]
+      - [0x21ACC0, .rodata, game/Sprite/FadeSprite/fadesprite]
+      - [0x21ACD0, .rodata, game/Prop/Clock/clock]
+      - [0x21ACE0, .rodata, init/Audio/SoundPan/soundpan]
+      - [0x21AD00, .rodata, init/Audio/Tune/tune]  # also holds: init/Audio/DynamicSound/dynamicsound, init/Audio/MixSelector/mixselector
+      - [0x21B420, .rodata, game/View/Projection/projection]
+      - [0x21B440, .rodata, game/Texture/TextureLoad/textureload]
+      - [0x21B490, .rodata, game/Shadow/BlobShadow/blobshadow]
+      - [0x21B4C0, .rodata, game/Texture/UvWobble/uvwobble]
+      - [0x21B580, .rodata, game/Gfx/Turret/turret]
+      - [0x21B590, .rodata, game/Gfx/WorldObject/worldobject]
+      - [0x21B5A0, .rodata, game/Prop/ShakeSink/shakesink]
+      - [0x21B5C8, .rodata, game/Prop/Seesaw/seesaw]
+      - [0x21B5D8, .rodata, game/Prop/ScrollBob/scrollbob]
+      - [0x21B5E0, .rodata, game/Prop/PushBob/pushbob]
+      - [0x21B604, rodata]  # 0x8 bytes that no US object has
+      - [0x21B60C, .rodata, game/Prop/PropMover/propmover]
+      - [0x21B614, .rodata, game/Prop/DoorsLifts/doorslifts]
+      - [0x21B7A8, .rodata, game/Prop/Pickup/pickup]
+      - [0x21B7B8, .rodata, game/Prop/RippleMesh/ripplemesh]
+      - [0x21B7C0, .rodata, game/Prop/PropUpdates/propupdates]  # also holds: game/Prop/PropMotions/propmotions, game/Camera/AimCamera/aimcamera
+      - [0x21BA00, .rodata, game/Camera/GroupFraming/groupframing]
+      - [0x21BA10, .rodata, game/Camera/YawSpring/yawspring]
+      - [0x21BA20, .rodata, game/Camera/YawBehind/yawbehind]
+      - [0x21BA40, .rodata, game/Camera/Heading/heading]
+      - [0x21BA50, rodata]  # 0x8 bytes that no US object has
+      - [0x21BA58, .rodata, game/Camera/HeadingToPoint/headingtopoint]
+      - [0x21BA68, .rodata, game/Camera/OrbitEye/orbiteye]  # also holds: game/Camera/YawFollow/yawfollow, game/Camera/camera_camera
+      - [0x21BB80, .rodata, game/Camera/TiltPresets/tiltpresets]
+      - [0x21BBA0, .rodata, game/Camera/CameraMessages/cameramessages]  # also holds: game/Camera/CameraPoses/cameraposes
+      - [0x21BBE0, .rodata, game/Camera/FreeFlyCamera/freeflycamera]
+      - [0x21BC10, .rodata, game/Camera/CameraOcclusion/cameraocclusion]  # also holds: game/Camera/ViewMatrix/viewmatrix
+      - [0x21BCB0, .rodata, game/Camera/ManualOrbit/manualorbit]
+      - [0x21BCC0, .rodata, game/Camera/ViewEnvelope/viewenvelope]
+      - [0x21BCE0, .rodata, game/Camera/RailCamera/railcamera]
+      - [0x21BCF0, .rodata, game/Camera/AimAtObject/aimatobject]
+      - [0x21BD00, .rodata, game/Camera/CameraCommands/cameracommands]  # also holds: game/Particle/SpriteParticle/spriteparticle, game/Particle/ModelParticle/modelparticle, game/Particle/ParticleModelIds/particlemodelids, game/Effects/Blood/blood
+      - [0x21CF40, .rodata, game/Effects/DynModel/dynmodel]
+      - [0x21D020, .rodata, game/Particle/QuadParticle/quadparticle]  # also holds: game/Flare/Glow/glow, game/Effects/ActorEffects/actoreffects, game/Math/MathUtil/mathutil, game/Effects/ActorDamageFx/actordamagefx, game/Effects/EffectObj/effectobj, game/Effects/TimedEffect/timedeffect
+      - [0x21DAD0, .rodata, game/Collision/GroundHeight/groundheight]
+      - [0x21DAE0, rodata]  # 0xA0 bytes that no US object has
+      - [0x21DB80, .rodata, game/Particle/ChannelParticle/channelparticle]
+      - [0x21DB94, .rodata, game/Particle/FlickerParticle/flickerparticle]
+      - [0x21DBB0, .rodata, game/Particle/GroundCluster/groundcluster]
+      - [0x21DCA0, .rodata, game/Effects/ActorAttachments/actorattachments]  # also holds: game/Effects/AttachmentTables/attachmenttables, game/Particle/BurstConfigs/burstconfigs, game/Sprite/ScreenSprite/screensprite
+      - [0x21E270, .rodata, game/Particle/StreakParticle/streakparticle]
+      - [0x21E290, .rodata, game/Effects/EffectActor/effectactor]
+      - [0x21E2A0, .rodata, game/Effects/CharacterWatcher/characterwatcher]  # also holds: game/Particle/SlidingSprite/slidingsprite
+      - [0x21E680, .rodata, game/Sprite/TexQuad/texquad]
+      - [0x21E6B0, .rodata, game/Effects/Trail/FallingTrail/fallingtrail]
+      - [0x21E730, .rodata, game/Lighting/PointLight/pointlight]
+      - [0x21E740, .rodata, game/Lighting/AmbientZone/ambientzone]
+      - [0x21E750, .rodata, game/Effects/ColourFrameBuffer/colourframebuffer]  # also holds: game/Effects/Light/light, game/Camera/CameraWobble/camerawobble
+      - [0x21EE60, .rodata, game/Effects/VertexSwing/vertexswing]
+      - [0x21EE70, .rodata, game/Effects/QuadEffect/quadeffect]
+      - [0x21EE90, .rodata, game/Effects/ObjectList/objectlist]
+      - [0x21EEA0, .rodata, game/Particle/BounceDebris/bouncedebris]
+      - [0x21EEC0, .rodata, game/Text/TextBoxCreate/textboxcreate]
+      - [0x21EEC8, .rodata, game/Text/TextBox/textbox]
+      - [0x21EFE0, .rodata, game/Particle/StyleParticle/styleparticle]
+      - [0x21F080, .rodata, game/Effects/ModelBurst/modelburst]
+      - [0x21F1C0, .rodata, game/Particle/FloorSprite/floorsprite]
+      - [0x21F350, .rodata, game/Particle/WakePuff/wakepuff]
+      - [0x21F360, .rodata, game/Swarm/SwarmActor/swarmactor]
+      - [0x21F390, .rodata, game/Prop/WaveDeformer/wavedeformer]
+      - [0x21F3B0, .rodata, game/Swarm/SwarmCentre/swarmcentre]
+      - [0x21F3C0, .rodata, game/Effects/Rain/rain]
+      - [0x21F3E0, .rodata, game/Swarm/WaveBob/wavebob]
+      - [0x21F3F0, .rodata, game/Particle/SpinDebris/spindebris]
+      - [0x21F400, .rodata, game/Anim/VertexMorph/vertexmorph]
+      - [0x21F410, .rodata, game/Sprite/LevelSprites/levelsprites]
+      - [0x21F420, .rodata, game/Flare/LensFlare/lensflare]
+      - [0x21F430, .rodata, game/Screen/ViewEffects/vieweffects]  # also holds: game/Swarm/ModelSlots/modelslots, game/Shadow/RealTimeShadow/realtimeshadow
+      - [0x21F540, .rodata, game/Effects/ColorAnim/coloranim]
+      - [0x21F550, .rodata, game/Effects/Trail/SprayEmitter/sprayemitter]
+      - [0x21F570, .rodata, game/Particle/BoneGlow/boneglow]
+      - [0x21F580, .rodata, game/Particle/Droplets/droplets]
+      - [0x21F5B0, .rodata, game/Particle/BillboardBurst/billboardburst]
+      - [0x21F5C0, .rodata, game/Effects/Trail/TrailEmitter/trailemitter]
+      - [0x21F600, .rodata, game/Particle/PlacementRing/placementring]
+      - [0x21F610, .rodata, game/Particle/ActorEmitter/actoremitter]  # also holds: game/Particle/AnchorEmitter/anchoremitter, data, game/Particle/Drips/drips, game/Particle/DustEmitter/dustemitter
+      - [0x21FF70, .rodata, game/Effects/SurfaceHandlers/surfacehandlers]
+      - [0x21FF90, .rodata, game/Particle/SideEmitter/sideemitter]
+      - [0x21FFC0, .rodata, game/Effects/FallingObject/fallingobject]
+      - [0x21FFD0, .rodata, game/Particle/SegmentBurst/segmentburst]
+      - [0x220020, .rodata, game/Effects/ContactEffects/contacteffects]
+      - [0x220510, .rodata, game/Effects/CharacterFlameThrower/characterflamethrower]
+      - [0x220980, .rodata, game/Effects/Trail/MatrixTrail/matrixtrail]
+      - [0x220AC0, .rodata, game/Cutscene/EventEffects/eventeffects]  # also holds: game/Effects/Trail/SurfaceTrail/surfacetrail, game/Particle/FastSpark/fastspark
+      - [0x220AE0, .rodata, game/Particle/SphereEmitter/sphereemitter]
+      - [0x220B10, .rodata, game/Effects/Trail/BoneTrail/bonetrail]
+      - [0x220B30, .rodata, game/Screen/Tint/tint]
+      - [0x220B40, .rodata, game/Particle/RegionEmitter/regionemitter]
+      - [0x220B70, .rodata, game/Effects/DebrisBurst/debrisburst]
+      - [0x220B80, .rodata, game/Effects/BloodDebris/blooddebris]
+      - [0x220BA0, .rodata, game/Beam/Lightning/lightning]
+      - [0x220BB0, .rodata, game/Beam/AreaEmitter/areaemitter]  # also holds: game/Effects/ActorTasks/actortasks, game/Effects/ImpactSets/impactsets, game/Rope/SwingRope/swingrope, game/Particle/DripData/dripdata, game/Effects/TaskGroundFx/taskgroundfx, game/Effects/BloodDrip/blooddrip
+      - [0x221760, .rodata, game/Effects/BloodSpray/bloodspray]
+      - [0x221A60, .rodata, game/Particle/SideSpray/sidespray]
+      - [0x221A90, .rodata, game/Effects/LandingBurst/landingburst]
+      - [0x221BC0, .rodata, game/Particle/OwnerSideEmitter/ownersideemitter]
+      - [0x221BE0, .rodata, game/Rope/RopeTie/ropetie]  # also holds: game/Effects/HoltenRope/holtenrope
+      - [0x221CC0, .rodata, game/Effects/BloodEmitters/bloodemitters]
+      - [0x221CF0, .rodata, game/Beam/WavyBeam/wavybeam]
+      - [0x221D20, .rodata, game/Particle/SoundPulse/soundpulse]
+      - [0x221D40, .rodata, game/Particle/Pulse/pulse]
+      - [0x221D50, .rodata, game/Effects/Trail/RibbonTrail/ribbontrail]  # also holds: game/Weapon/BulletParticle/bulletparticle
+      - [0x221FD0, .rodata, game/Effects/LampParticle/lampparticle]
+      - [0x222070, .rodata, game/Particle/FallingParticle/fallingparticle]
+      - [0x222080, .rodata, game/Effects/FollowEffects/followeffects]  # also holds: game/Effects/StatCounter/statcounter, game/Weapon/Bullet/bullet, game/Weapon/Projectile/projectile, game/Weapon/SegmentShot/segmentshot, game/Weapon/JointShot/jointshot, game/Effects/Sight/SightBeam/sightbeam, game/Effects/Sight/effects_sight, game/Effects/Trail/LevelStream/levelstream, game/Effects/Trail/TrackerTrail/trackertrail
+      - [0x222B50, .rodata, game/Effects/ActorSoundBurst/actorsoundburst]
+      - [0x222BE0, .rodata, game/Effects/BoneFollower/bonefollower]  # also holds: game/Particle/HitImpact/hitimpact, game/Text/AmountText/amounttext, game/Effects/Trail/AnchoredTrail/anchoredtrail, game/Cont/Rumble/rumble, game/Particle/Steam/steam, game/Particle/ColorEmitter/coloremitter, game/Particle/SmallDebris/smalldebris, game/Save/FrontEnd/frontend, game/Hud/HudOverlay/hudoverlay, libultra/gu/libm_vals2, game/Audio/Mp3Decoder/mp3decoder
+      - [0x223450, .rodata, libultra/gu/libm_vals]
+      - {start: 0x223460, type: .data, name: game/Level/LevelModels/levelmodels, linker_section_order: .rodata}  # also holds: game/Camera/LevelCamSetup/levelcamsetup, game/Save/SaveData/savedata, game/Effects/ObjectReset/objectreset, game/Lighting/LevelLights/levellights, game/Sprite/LevelSpriteSetup/levelspritesetup, game/Game/LevelInit/levelinit, game/Level/ZoneSpawn/zonespawn, game/Text/FontLoad/fontload, game/Game/MainLoop/mainloop, game/View/Views/views, game/Model/VertexColour/vertexcolour, game/Cont/PadRead/padread
+      - [0x223470, .rodata, libultra/audio/n_sndplayer]
+      - [0x223510, .rodata, libultra/audio/osc]
+      - [0x223520, .rodata, libultra/audio/n_csplayer]
+      - [0x223770, .rodata, libultra/audio/n_synthesizer]
+      - [0x223780, .rodata, libultra/audio/cents2ratio]
+      - [0x223790, .rodata, libultra/audio/n_env]
+      - [0x2237E0, rodata]  # 0x5130 bytes that no US object has
+      - [0x228910, .rodata, libultra/audio/n_drvrNew]
+      - [0x228930, .rodata, libultra/audio/n_synsetfxparam]
+      - [0x228940, .rodata, libultra/audio/n_reverb]
+      - [0x228970, .rodata, init/Audio/VoiceLowPass/voicelowpass]
+      - [0x228980, .rodata, game/Audio/Mp3Decoder/mp3imdctlong]
+      - [0x228A8C, .rodata, game/Audio/Mp3Decoder/mp3imdctshort]
+      - [0x228AF0, .rodata, libultra/audio/n_auxbus]
+      - [0x228B00, .rodata, libultra/audio/n_resample]
+      - {start: 0x228B10, type: .bss, vram: 0x80096EC0, name: game/Collision/QuadTree/quadtree}
+      - {start: 0x228B10, type: .bss, vram: 0x80096EF0, name: game/Level/LevelHeader/levelheader}
+      - {start: 0x228B10, type: .bss, vram: 0x80096F00, name: game/Level/LevelModels/levelmodels}
+      - {start: 0x228B10, type: .bss, vram: 0x800A55E0, name: game/Level/LevelObjects/levelobjects}
+      - {start: 0x228B10, type: .bss, vram: 0x800A55F0, name: game/Camera/CameraViews/cameraviews}
+      - {start: 0x228B10, type: .bss, vram: 0x800A5600, name: game/Cont/PadInit/padinit}
+      - {start: 0x228B10, type: .bss, vram: 0x800A5630, name: game/Save/SaveData/savedata}
+      - {start: 0x228B10, type: .bss, vram: 0x800A5910, name: game/Sprite/LevelSpriteSetup/levelspritesetup}
+      - {start: 0x228B10, type: .bss, vram: 0x800A59C0, name: game/Level/LevelSetupDinoArena/levelsetupdinoarena}
+      - {start: 0x228B10, type: .bss, vram: 0x800A59D0, name: game/Level/LevelSetupW3HauntedHouse/levelsetupw3hauntedhouse}
+      - {start: 0x228B10, type: .bss, vram: 0x800A59E0, name: game/Level/LevelSetupHeist/levelsetupheist}
+      - {start: 0x228B10, type: .bss, vram: 0x800A59F0, name: game/Env/VtxColourSetup/vtxcoloursetup}
+      - {start: 0x228B10, type: .bss, vram: 0x800A5A50, name: game/Level/ZoneSpawn/zonespawn}
+      - {start: 0x228B10, type: .bss, vram: 0x800A5A60, name: game/Text/TextInit/textinit}
+      - {start: 0x228B10, type: .bss, vram: 0x800A5A70, name: game/Level/SpawnTable/spawntable}
+      - {start: 0x228B10, type: .bss, vram: 0x800A5AB0, name: game/Zone/CodeTree/codetree}
+      - {start: 0x228B10, type: .bss, vram: 0x800A5AC0, name: game/Game/MainLoop/mainloop}
+      - {start: 0x228B10, type: .bss, vram: 0x800A5B00, name: game/View/Views/views}
+      - {start: 0x228B10, type: .bss, vram: 0x800A5BA0, name: game/Lighting/PlayerLight/playerlight}
+      - {start: 0x228B10, type: .bss, vram: 0x800A6268, name: game/Cont/PadRead/padread}
+      - {start: 0x228B10, type: .bss, vram: 0x800A6510, name: init/Cont/Motor/motor}
+      - {start: 0x228B10, type: .bss, vram: 0x800A6528, name: game/Game/LevelChange/levelchange}
+      - {start: 0x228B10, type: .bss, vram: 0x800A6658, name: game/Cutscene/GfxTask/gfxtask}
+      - {start: 0x228B10, type: .bss, vram: 0x800A6710, name: init/Cont/MotorInit/motorinit}
+      # init/Boot/ScreenInit/screeninit: no bss in this version (0x10 bytes in US)
+      - {start: 0x228B10, type: .bss, vram: 0x800A6750, name: init/Boot/Paging/pagesetup}
+      - {start: 0x228B10, type: .bss, vram: 0x800AB098, name: game/Cutscene/Sequence/sequence}
+      - {start: 0x228B10, type: .bss, vram: 0x800ABB00, name: game/Rom/RomTable/romtable}
+      - {start: 0x228B10, type: .bss, vram: 0x800ABC10, name: game/Actor/ObjectUpdate/objectupdate}
+      - {start: 0x228B10, type: .bss, vram: 0x800ABC40, name: game/Attach/Attachment/attachment}
+      - {start: 0x228B10, type: .bss, vram: 0x800ABC50, name: game/Bone/BoneChannels/bonechannels}
+      - {start: 0x228B10, type: .bss, vram: 0x800ABC60, name: game/Model/Reflection/reflection}
+      - {start: 0x228B10, type: .bss, vram: 0x800ABD20, name: game/Model/ActorQuad/actorquad}
+      - {start: 0x228B10, type: .bss, vram: 0x800ABD30, name: game/Aim/AimUpdate/aimupdate}
+      - {start: 0x228B10, type: .bss, vram: 0x800ABD60, name: game/Bone/BoneChain/bonechain}
+      - {start: 0x228B10, type: .bss, vram: 0x800ABD80, name: game/Model/ModelLoad/modelload}
+      - {start: 0x228B10, type: .bss, vram: 0x800AE2A0, name: game/Aim/AimRemove/aimremove}
+      - {start: 0x228B10, type: .bss, vram: 0x800AE2B0, name: game/Model/ObjParts/objparts}
+      - {start: 0x228B10, type: .bss, vram: 0x800AE440, name: game/Zone/ZoneTree/zonetree}
+      - {start: 0x228B10, type: .bss, vram: 0x800AE450, name: game/Debug/TaskMenu/taskmenu}
+      - {start: 0x228B10, type: .bss, vram: 0x800AE4D0, name: game/Debug/DlCheck/dlcheck}
+      - {start: 0x228B10, type: .bss, vram: 0x800AE520, name: game/Text/FontDraw/fontdraw}
+      - {start: 0x228B10, type: .bss, vram: 0x800B38F0, name: game/Text/TextQueue/textqueue}
+      - {start: 0x228B10, type: .bss, vram: 0x800B3930, name: game/Collision/ActorWalls/actorwalls}
+      - {start: 0x228B10, type: .bss, vram: 0x800B3980, name: game/Collision/Probe/probe}
+      - {start: 0x228B10, type: .bss, vram: 0x800B3990, name: game_data_800CBE10}
+      - {start: 0x228B10, type: .bss, vram: 0x800B3D90, name: game/Math/TriBox/tribox}
+      - {start: 0x228B10, type: .bss, vram: 0x800B3DD0, name: game/Actor/Movement/movement}
+      - {start: 0x228B10, type: .bss, vram: 0x800B8FF0, name: game/Actor/MovementHit/movementhit}
+      - {start: 0x228B10, type: .bss, vram: 0x800B9010, name: game/Event/TimedEvent/timedevent}
+      # game/Script/ObjScript/objscript: no bss in this version (0x10 bytes in US)
+      - {start: 0x228B10, type: .bss, vram: 0x800B9320, name: game/Actor/KillRespawn/killrespawn}
+      - {start: 0x228B10, type: .bss, vram: 0x800B9330, name: game/Face/Expression/expression}
+      - {start: 0x228B10, type: .bss, vram: 0x800B9340, name: game/Anim/IdleAnim/idleanim}
+      - {start: 0x228B10, type: .bss, vram: 0x800B9350, name: game/Face/ScriptedExpression/scriptedexpression}
+      - {start: 0x228B10, type: .bss, vram: 0x800B93C0, name: game/Text/ContextText/contexttext}
+      - {start: 0x228B10, type: .bss, vram: 0x800B9420, name: game/Collision/Spawn/spawn}
+      - {start: 0x228B10, type: .bss, vram: 0x800B9B70, name: game/Player/PlayerStats/playerstats}
+      - {start: 0x228B10, type: .bss, vram: 0x800B9BA0, name: game/Player/SpawnPoint/spawnpoint}
+      - {start: 0x228B10, type: .bss, vram: 0x800B9D90, name: game/Path/PathGraph/pathgraph}
+      - {start: 0x228B10, type: .bss, vram: 0x800B9DD0, name: game/Mp/Race/race}
+      - {start: 0x228B10, type: .bss, vram: 0x800B9DF0, name: game/Mp/MpGame/mpgame}
+      - {start: 0x228B10, type: .bss, vram: 0x800B9E10, name: game/Math/RotateAroundY/rotatearoundy}
+      # init/Sched/Scheduler/scheduler: no bss in this version (0xC68 bytes in US)
+      - {start: 0x228B10, type: .bss, vram: 0x800B9E20, name: game/Hud/PlayerOverlay/playeroverlay}
+      - {start: 0x228B10, type: .bss, vram: 0x800BAA68, name: init/Sched/SchedInit/schedinit}
+      - {start: 0x228B10, type: bss, vram: 0x800BB4A8, name: bss_800BB4A8}
+      - {start: 0x228B10, type: .bss, vram: 0x800BD360, name: game/Sprite/PointGroup/pointgroup}
+      - {start: 0x228B10, type: .bss, vram: 0x800BD3B0, name: game/Sprite/SpriteDraw/spritedraw}
+      - {start: 0x228B10, type: .bss, vram: 0x800BD4F0, name: game/Script/CameraCmd/cameracmd}
+      - {start: 0x228B10, type: .bss, vram: 0x800BD580, name: game/Script/TaskSet/taskset}
+      - {start: 0x228B10, type: .bss, vram: 0x800BD6E0, name: game/Script/TaskTable/tasktable}
+      - {start: 0x228B10, type: .bss, vram: 0x800BD6F0, name: game/Script/MiscCmd/misccmd}
+      - {start: 0x228B10, type: .bss, vram: 0x800BD730, name: game/Script/TaskCmd/taskcmd}
+      - {start: 0x228B10, type: .bss, vram: 0x800BD750, name: game/Script/TimerCmd/timercmd}
+      - {start: 0x228B10, type: .bss, vram: 0x800BD7D0, name: game/Zone/ZoneState/zonestate}
+      - {start: 0x228B10, type: .bss, vram: 0x800BDA50, name: game/Collision/GroundQuery/groundquery}
+      - {start: 0x228B10, type: .bss, vram: 0x800BDB50, name: game/Gfx/CullDl/culldl}
+      - {start: 0x228B10, type: .bss, vram: 0x800BDBF0, name: game/Shadow/ShadowFaces/shadowfaces}
+      - {start: 0x228B10, type: .bss, vram: 0x800BDD50, name: game/Collision/PropBoxQuery/propboxquery}
+      - {start: 0x228B10, type: .bss, vram: 0x800BDDB0, name: game/Script/ScriptInterp/scriptinterp}
+      - {start: 0x228B10, type: .bss, vram: 0x800C3DE0, name: game_data_800D9860}
+      - {start: 0x228B10, type: .bss, vram: 0x800C3E10, name: game/Sprite/SpriteRoutines/spriteroutines}
+      - {start: 0x228B10, type: .bss, vram: 0x800C3E40, name: game/Prop/Pendulum/pendulum}
+      - {start: 0x228B10, type: .bss, vram: 0x800C3E80, name: game/Particle/SideDust/sidedust}
+      - {start: 0x228B10, type: .bss, vram: 0x800C3E90, name: game/Effects/ZoneSounds/zonesounds}
+      - {start: 0x228B10, type: .bss, vram: 0x800C3EA0, name: game/Screen/Strobe/strobe}
+      # game/Effects/TintedObject/tintedobject: no bss in this version (0x10 bytes in US)
+      - {start: 0x228B10, type: .bss, vram: 0x800C3EB0, name: game_data_800D9920}
+      - {start: 0x228B10, type: .bss, vram: 0x800C3EE0, name: game/Effects/MaterialScroll/materialscroll}
+      - {start: 0x228B10, type: .bss, vram: 0x800C3F00, name: game/Beam/Tracer/tracer}
+      - {start: 0x228B10, type: .bss, vram: 0x800C3F70, name: game/Effects/HomingEffect/homingeffect}
+      - {start: 0x228B10, type: .bss, vram: 0x800C3F90, name: game/Effects/GroundHits/groundhits}
+      - {start: 0x228B10, type: .bss, vram: 0x800C3FA0, name: game/Effects/DistantBolts/distantbolts}
+      - {start: 0x228B10, type: .bss, vram: 0x800C3FC0, name: game/Particle/EmissionSource/emissionsource}
+      - {start: 0x228B10, type: bss, vram: 0x800C3FD0, name: bss_800C3FD0}
+      - {start: 0x228B10, type: .bss, vram: 0x800C3FE0, name: game/Particle/BoneBurst/boneburst}
+      # game/Beam/CastBeam/castbeam: no bss in this version (0x10 bytes in US)
+      - {start: 0x228B10, type: .bss, vram: 0x800C3FF0, name: game/Effects/AreaSpray/areaspray}
+      # bss_800D9A60: no bss in this version (0x40 bytes in US)
+      - {start: 0x228B10, type: .bss, vram: 0x800C4000, name: game/Audio/ObjectSound/objectsound}
+      - {start: 0x228B10, type: .bss, vram: 0x800C4010, name: game/View/Projection/projection}
+      - {start: 0x228B10, type: .bss, vram: 0x800C9500, name: init/Audio/DynamicSound/dynamicsound}
+      - {start: 0x228B10, type: .bss, vram: 0x800C9D60, name: init/Audio/MixSelector/mixselector}
+      - {start: 0x228B10, type: .bss, vram: 0x800C9D90, name: init/Audio/Mp3Stream/mp3stream}
+      - {start: 0x228B10, type: .bss, vram: 0x800CA130, name: game/Texture/UvWobble/uvwobble}
+      - {start: 0x228B10, type: .bss, vram: 0x800CA140, name: game/Texture/TextureLoad/textureload}
+      - {start: 0x228B10, type: .bss, vram: 0x800CA1A0, name: game/Texture/TextureUse/textureuse}
+      - {start: 0x228B10, type: .bss, vram: 0x800CC090, name: game/Collision/Floor/floor}
+      - {start: 0x228B10, type: .bss, vram: 0x800CC3B0, name: game/Env/Sky/sky}
+      # game/Gfx/Turret/turret: no bss in this version (0x10 bytes in US)
+      - {start: 0x228B10, type: .bss, vram: 0x800CC3F0, name: game/Gfx/WorldObject/worldobject}
+      - {start: 0x228B10, type: .bss, vram: 0x800CC4E0, name: game/Prop/PropLinks/proplinks}
+      - {start: 0x228B10, type: .bss, vram: 0x800CC500, name: game/Camera/CameraData/cameradata}
+      - {start: 0x228B10, type: .bss, vram: 0x800CC510, name: game/Camera/camera_camera}
+      # game/Camera/CameraMessages/cameramessages: no bss in this version (0x10 bytes in US)
+      - {start: 0x228B10, type: .bss, vram: 0x800CC520, name: game/Camera/CameraPoses/cameraposes}
+      - {start: 0x228B10, type: .bss, vram: 0x800CC5C0, name: game/Camera/CameraOcclusion/cameraocclusion}
+      - {start: 0x228B10, type: .bss, vram: 0x800CC760, name: game/Camera/ViewMatrix/viewmatrix}
+      - {start: 0x228B10, type: .bss, vram: 0x800CC7C0, name: game/Camera/MessageQueue/messagequeue}
+      - {start: 0x228B10, type: .bss, vram: 0x800CC7D0, name: game/Camera/ViewEnvelope/viewenvelope}
+      - {start: 0x228B10, type: .bss, vram: 0x800CC970, name: game/Particle/ModelParticle/modelparticle}
+      - {start: 0x228B10, type: .bss, vram: 0x800CCEF0, name: game_data_800DCA20}
+      # game/Flare/Glow/glow: no bss in this version (0x10 bytes in US)
+      - {start: 0x228B10, type: .bss, vram: 0x800CCF00, name: game/Particle/StreakParticle/streakparticle}
+      - {start: 0x228B10, type: .bss, vram: 0x800CCF10, name: game/Math/MathUtil/mathutil}
+      - {start: 0x228B10, type: .bss, vram: 0x800CD0E0, name: game/Effects/ModelEffect/modeleffect}
+      - {start: 0x228B10, type: .bss, vram: 0x800CD1A0, name: game/Camera/CameraWobble/camerawobble}
+      - {start: 0x228B10, type: .bss, vram: 0x800CD1E0, name: game/Lighting/PointLight/pointlight}
+      - {start: 0x228B10, type: .bss, vram: 0x800CD200, name: game/Effects/QuadEffect/quadeffect}
+      - {start: 0x228B10, type: .bss, vram: 0x800CD210, name: game/Effects/ObjectList/objectlist}
+      - {start: 0x228B10, type: .bss, vram: 0x800CD260, name: game/Lighting/AmbientZone/ambientzone}
+      - {start: 0x228B10, type: .bss, vram: 0x800CD2A0, name: game/Effects/Light/light}
+      - {start: 0x228B10, type: .bss, vram: 0x800CD5BC, name: game/Text/TextBoxCreate/textboxcreate}
+      - {start: 0x228B10, type: .bss, vram: 0x800CD600, name: game/Particle/StyleParticle/styleparticle}
+      - {start: 0x228B10, type: .bss, vram: 0x800CD610, name: game/Player/PlayerWarp/playerwarp}
+      - {start: 0x228B10, type: .bss, vram: 0x800CD630, name: game/Flare/ScreenFlash/screenflash}
+      - {start: 0x228B10, type: .bss, vram: 0x800CD640, name: game/Env/Fog/fog}
+      - {start: 0x228B10, type: .bss, vram: 0x800CD660, name: game/Flare/VisProbe/visprobe}
+      - {start: 0x228B10, type: .bss, vram: 0x800CD760, name: game/Effects/LevelUpdate/levelupdate}
+      - {start: 0x228B10, type: .bss, vram: 0x800CD770, name: game/Prop/WaveDeformer/wavedeformer}
+      - {start: 0x228B10, type: .bss, vram: 0x800CD780, name: game/Swarm/SwarmCentre/swarmcentre}
+      - {start: 0x228B10, type: .bss, vram: 0x800CD790, name: game/Effects/Rain/rain}
+      - {start: 0x228B10, type: .bss, vram: 0x800CD7B0, name: game/Particle/SpinDebris/spindebris}
+      - {start: 0x228B10, type: .bss, vram: 0x800CD7C0, name: game/Anim/VertexMorph/vertexmorph}
+      - {start: 0x228B10, type: .bss, vram: 0x800CD7D0, name: game/Sprite/LevelSprites/levelsprites}
+      - {start: 0x228B10, type: .bss, vram: 0x800CE0C0, name: game/Flare/LensFlare/lensflare}
+      - {start: 0x228B10, type: .bss, vram: 0x800CE0D0, name: game/Screen/ViewEffects/vieweffects}
+      - {start: 0x228B10, type: .bss, vram: 0x800CE1B0, name: game/Prop/WaveChain/wavechain}
+      - {start: 0x228B10, type: .bss, vram: 0x800CE1E0, name: game/Swarm/ModelSlots/modelslots}
+      - {start: 0x228B10, type: .bss, vram: 0x800CE310, name: game/Shadow/RealTimeShadow/realtimeshadow}
+      - {start: 0x228B10, type: .bss, vram: 0x800CFA60, name: game/Effects/ColorAnim/coloranim}
+      - {start: 0x228B10, type: .bss, vram: 0x800CFB20, name: game/Effects/Trail/Afterimage/afterimage}
+      - {start: 0x228B10, type: .bss, vram: 0x800CFB30, name: game/Attach/AttachModel/attachmodel}
+      - {start: 0x228B10, type: .bss, vram: 0x800D0A10, name: game/Effects/CharacterFlameThrower/characterflamethrower}
+      - {start: 0x228B10, type: .bss, vram: 0x800D0A50, name: game/Effects/Trail/MatrixTrail/matrixtrail}
+      - {start: 0x228B10, type: .bss, vram: 0x800D0A60, name: game/Weapon/Bullet/bullet}
+      - {start: 0x228B10, type: .bss, vram: 0x800D0A70, name: game/Weapon/Projectile/projectile}
+      - {start: 0x228B10, type: .bss, vram: 0x800D0A80, name: game/Effects/BoneFollower/bonefollower}
+      - {start: 0x228B10, type: .bss, vram: 0x800D0B00, name: game/Save/EepromTimedWrite/eepromtimedwrite}
+      # bss_800E09E0: no bss in this version (0x20 bytes in US)
+      - {start: 0x228B10, type: .bss, vram: 0x800D0B10, name: game/Os/EepromWrite/eepromwrite}
+      - {start: 0x228B10, type: .bss, vram: 0x800D0B30, name: game/Cont/Rumble/rumble}
+      - {start: 0x228B10, type: .bss, vram: 0x800D0B40, name: game/Particle/Steam/steam}
+      - {start: 0x228B10, type: .bss, vram: 0x800D0B60, name: game/Save/FrontEnd/frontend}
+      - {start: 0x228B10, type: .bss, vram: 0x800D0D10, name: game/Hud/HudOverlay/hudoverlay}
+      - {start: 0x228B10, type: .bss, vram: 0x800D0D70, name: game/Os/ContInit/continit}
+      - {start: 0x228B10, type: bss, vram: 0x800D0E00, name: bss_800D0E00}
+      - {start: 0x228B10, type: bss, vram: 0x800D1050, name: bss_800D1050}
+      - {start: 0x228B10, type: .bss, vram: 0x800D10E0, name: libultra/io/pfsisplug}
+      - {start: 0x228B10, type: .bss, vram: 0x800D10F0, name: game/Audio/Mp3Player/mp3player}
+      - {start: 0x228B10, type: .bss, vram: 0x800D1120, name: libultra/io/siacs}
+      - {start: 0x228B10, type: .bss, vram: 0x800D1140, name: libultra/io/leointerrupt}
+      - {start: 0x228B10, type: .bss, vram: 0x800D1260, name: libultra/audio/osc}
+      - {start: 0x228B10, type: .bss, vram: 0x800D1270, name: libultra/audio/n_csplayer}
+      # libultra/audio/n_sndplayer: no bss in this version (0x70 bytes in US)
+      - {start: 0x228B10, type: .bss, vram: 0x800D12B0, name: init/Audio/OutputMode/outputmode}
+      # libultra/audio/n_synthesizer: no bss in this version (0x10 bytes in US)
+      - {start: 0x228B10, type: .bss, vram: 0x800D12C0, name: game/Audio/Mp3Decoder/mp3decoder}
+      - {start: 0x228B10, type: .bss, vram: 0x800D1D10, name: game/Audio/Mp3Frame/mp3frame}
+  - name:  debugger
+    type:  code
+    start: 0x00228B10
     vram:  0x16000000
+    align: 8
+    subalign: 4
     subsegments:
-    - [0x224500, asm]
-    - [0x226DB0, asm]
-    - [0x228CA0, asm]
-  - name: debugger_data
-    type: code
-    start: 0x22B270
-    vram:  0x16007610
-    subsegments:
-    - [0x22B270, bin]
-  - [0x22d8c0]
+      - [0x228B10, c, debugger/Debugger/CrashScreen/crashscreen]
+      - [0x22B050, c, debugger/Debugger/DebuggerCont/debuggercont]
+      - [0x22B3C0, asm, ects_160028B0]  # only ECTS has this code
+      - [0x22CF20, c, debugger/Debugger/DebuggerStub/debuggerstub]
+      - [0x22D2B0, asm, ects_160047A0]  # only ECTS has this code
+      - [0x22DD00, c, debugger/Debugger/DebuggerPrintf/debuggerprintf]
+      - {start: 0x22F880, type: .data, name: debugger/Debugger/CrashScreen/crashscreen, linker_section_order: .rodata}
+      - {start: 0x22FDB0, type: .data, name: debugger/Debugger/DebuggerPrintf/debuggerprintf, linker_section_order: .rodata}
+      - [0x22FE20, rodata]
+      - [0x230120, .rodata, debugger/Debugger/CrashScreen/crashscreen]
+      - [0x231980, .rodata, debugger/Debugger/DebuggerPrintf/debuggerprintf]
+      - [0x231AE0, rodata]  # also holds: debugger/Level/BaseSpawns/basespawns
+
+  - [0x231ED0] # end of file
