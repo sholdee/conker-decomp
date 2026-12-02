@@ -350,7 +350,7 @@ segments:
       - [0x4BFF0, c, game/Zone/ZoneTree/zonetree]
       - [0x4C1E0, c, game/Debug/TaskMenu/taskmenu]
       - [0x4CFD0, c, debug_1503FD20]  # only DEBUG has this code
-      - [0x4D000, asm, debug_1503FD50]  # only DEBUG has this code
+      - [0x4D000, c, debug_1503FD50]  # only DEBUG has this code
       - [0x4D5B0, c, game/Debug/DlCheck/dlcheck]
       - [0x4DEC0, c, game/Debug/PixelMarker/pixelmarker]
       - [0x4E3F0, c, debug_15041140]  # only DEBUG has this code
@@ -981,7 +981,7 @@ segments:
       - [0x21AA90, .data, game/Model/ModelLoad/modelload]
       - [0x21AAB0, .data, game/Model/ObjParts/objparts]
       - [0x21AB00, .data, game/Debug/TaskMenu/taskmenu]
-      - [0x21AB30, data]  # 0x10 bytes that no US object has
+      - [0x21AB30, .data, debug_1503FD50]
       - [0x21AB40, .data, game/Debug/DlCheck/dlcheck]
       - [0x21AF50, .data, game/Debug/PixelMarker/pixelmarker]
       - [0x21AF60, .data, game/Text/FixedFont/fixedfont]
@@ -1228,7 +1228,8 @@ segments:
       - [0x22F9C0, .rodata, game/Model/ModelLoad/modelload]
       - [0x22F9F0, .rodata, game/Model/ObjParts/objparts]
       - [0x22FA90, .rodata, game/Debug/TaskMenu/taskmenu]
-      - [0x22FBE0, .rodata, game/Debug/DlCheck/dlcheck]
+      - [0x22FB10, .rodata, debug_1503FD50]
+      - [0x22FB20, .rodata, game/Debug/DlCheck/dlcheck]
       - [0x22FBF0, .rodata, debug_15041140]
       - [0x22FD30, .rodata, game/Text/FontDraw/fontdraw]
       - [0x22FE10, .rodata, game/Text/TextQueue/textqueue]
@@ -1650,6 +1651,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800A0780, name: game/Model/ObjParts/objparts}
       - {start: 0x248510, type: .bss, vram: 0x800A0910, name: game/Zone/ZoneTree/zonetree}
       - {start: 0x248510, type: .bss, vram: 0x800A0920, name: game/Debug/TaskMenu/taskmenu}
+      - {start: 0x248510, type: .bss, vram: 0x800A0980, name: debug_1503FD50}
       - {start: 0x248510, type: .bss, vram: 0x800A09A0, name: game/Debug/DlCheck/dlcheck}
       - {start: 0x248510, type: .bss, vram: 0x800A09F0, name: debug_15041140}
       - {start: 0x248510, type: .bss, vram: 0x800A0A10, name: game/Text/FontDraw/fontdraw}
@@ -1806,15 +1808,18 @@ segments:
     subsegments:
       - [0x248510, c, debugger/Debugger/CrashScreen/crashscreen]
       - [0x24B7C4, c, debugger/Debugger/DebuggerCont/debuggercont]
+      - [0x250720, c, debug_16008210]  # only DEBUG has this code: the heap screen (16 bytes padding before it)
       - [0x2510D0, c, debug_16008BC0]  # only DEBUG has this code
       - [0x251170, c, debugger/Debugger/DebuggerPrintf/debuggerprintf]
       - [0x252CF0, hasm, debugger/Debugger/TlbSnapshot/tlbsnapshot_debug]
       - {start: 0x252D80, type: .data, name: debugger/Debugger/CrashScreen/crashscreen, linker_section_order: .rodata}
+      - {start: 0x253890, type: .data, name: debug_16008210, linker_section_order: .rodata}
       - {start: 0x2538E0, type: .data, name: debugger/Debugger/DebuggerPrintf/debuggerprintf, linker_section_order: .rodata}
       - [0x253950, rodata]
       - [0x253C50, .rodata, debugger/Debugger/CrashScreen/crashscreen]
+      - [0x2582F0, .rodata, debug_16008210]
       - [0x258320, .rodata, debugger/Debugger/DebuggerPrintf/debuggerprintf]
-      - {start: 0x258480, type: .bss, vram: 0x1600FF70, name: debugger/Debugger/DebuggerCont/debuggercont}
+      - {start: 0x258480, type: .bss, vram: 0x1600FF70, name: debug_16008210}
 
   # The base spawn tables: ROM-only data after the debugger image, which level_loadSpawnTable reads from the ROM
   # (D_1A33F0, D_1A34E0). Nothing uses their link address, which lies past the debugger's memory (image, .bss,

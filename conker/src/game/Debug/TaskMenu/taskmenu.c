@@ -7,18 +7,12 @@
  * block before this file's .bss, also without a reference. */
 static u8 D_800C6800[0x50];
 static f32 gTaskMenuScrollOffset; // the scroll animation offset of debug_drawTaskMenu, +-11 at the end of a step
-#if VERSION == VERSION_DEBUG
-/* func_debug_1503F888's timings in milliseconds, which func_debug_1503FE0C draws */
-f32 D_debug_800A0980;
-f32 D_debug_800A0984;
-f32 D_debug_800A0988;
-f32 D_debug_800A098C;
-f32 D_debug_800A0990;
-#endif
 
 #include <math.h>
 #include "conker/cont.h"
 #include "conker/debug.h"
+#include "conker/heap.h"
+#include "conker/libc.h"
 #include "conker/game.h"
 #include "conker/sched.h"
 #include "conker/script.h"
@@ -321,5 +315,60 @@ AllocatorBlock *func_debug_1503F9E8(AllocatorBlock *block, s32 *freeTotal, s32 *
     }
     *total += size;
     return next;
+}
+
+/* Debug: walks every heap block with func_debug_1503F9E8 and checks the links of the block list and the free list;
+ * then prints the free and largest free sizes, the frame rate and the share of the heap in use. */
+void func_debug_1503FA64(void) {
+    AllocatorBlock *block;
+    AllocatorFreeBlock *freeBlock;
+    u32 mask;
+    char buf[88];
+    s32 freeTotal;
+    s32 total;
+    s32 largestFree;
+
+    mask = osSetIntMask(1);
+    freeTotal = 0;
+    largestFree = 0;
+    block = gHeapFirstBlock;
+    freeBlock = gHeapFreeHead;
+    total = 0;
+    do {
+        func_debug_1503F9E8(block, &freeTotal, &total, &largestFree);
+        if (block->next != NULL && block->next->prev != block) {
+            osSetIntMask(mask);
+        }
+        if ((block->taggedSize >> 24) == 0) {
+            if (&freeBlock->header != block) {
+                osSetIntMask(mask);
+            }
+            freeBlock = ((AllocatorFreeBlock *)block)->nextFree;
+            if (((AllocatorFreeBlock *)block)->nextFree != NULL
+                && ((AllocatorFreeBlock *)block)->nextFree->prevFree != (AllocatorFreeBlock *)block) {
+                osSetIntMask(mask);
+            }
+            if ((((AllocatorFreeBlock *)block)->nextFree == NULL && gHeapFreeTail != (AllocatorFreeBlock *)block)
+                || (((AllocatorFreeBlock *)block)->nextFree == NULL && gHeapFreeTail != (AllocatorFreeBlock *)block)) {
+                osSetIntMask(mask);
+            }
+        }
+        if (block->next != NULL && (block->taggedSize & 0xFFFFFF) + sizeof(AllocatorBlock) != (u8 *)block->next - (u8 *)block) {
+            osSetIntMask(mask);
+        } else if (gHeapEnd < (u32)block + (block->taggedSize & 0xFFFFFF) + sizeof(AllocatorBlock)) {
+            osSetIntMask(mask);
+        }
+        block = block->next;
+    } while (block != NULL);
+    osSetIntMask(mask);
+    text_setColor(150, 150, 150, 255);
+    func_151EFF94((u8 *)buf, (u8 *)"free  %d", freeTotal);
+    text_printAt(5, 5, 0, buf);
+    func_151EFF94((u8 *)buf, (u8 *)"largest free  %d", gHeapLargestFreeSize);
+    text_printAt(5, 15, 0, buf);
+    func_151EFF94((u8 *)buf, (u8 *)"frame rate %d", 60 / gFrameTicks);
+    text_printAt(5, 25, 0, buf);
+    func_151EFF94((u8 *)buf, (u8 *)"%s%spercent used %.1f", "", "", (f32)(total - freeTotal) / total * 100.0f);
+    text_printAt(5, 35, 0, buf);
 }
 #endif

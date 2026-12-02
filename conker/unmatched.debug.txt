@@ -3,7 +3,6 @@
 # byte-identically for this version too.
 #
 # Whole objects (yaml names): their code and data are the ROM's asm.
-debug_1503FD50
 
 # Functions (object:function): the build swaps each one for its asm (asm/debug/matchings/) in a
 # copy of the object's C file. A US function that DEBUG does not have is left out of that copy; a
@@ -11,10 +10,6 @@ debug_1503FD50
 debugger/Debugger/CrashScreen/crashscreen:debugger_drawMainMenu
 debugger/Debugger/CrashScreen/crashscreen:debugger_drawRegisters
 debugger/Debugger/CrashScreen/crashscreen:func_debug_16000DB0
-debugger/Debugger/DebuggerCont/debuggercont:func_debug_16007B0C
-debugger/Debugger/DebuggerCont/debuggercont:func_debug_16007E04
-debugger/Debugger/DebuggerCont/debuggercont:func_debug_16008210
-debugger/Debugger/DebuggerCont/debuggercont:func_debug_160086C4
 game/Actor/ActorActions/actoractions:actor_updateContextB
 game/Actor/KillRespawn/killrespawn:actor_updatePlayerStates
 game/Actor/Movement/movement:actor_updatePlayer
@@ -30,7 +25,6 @@ game/Collision/Floor/floor:collision_findFloorCore
 game/Collision/MapSettings/mapsettings:collision_loadMapSettings
 game/Collision/Spawn/spawn:collision_spawnObject
 game/Debug/DlCheck/dlcheck:debug_dumpDlRange
-game/Debug/TaskMenu/taskmenu:func_debug_1503FA64
 game/Effects/ActorAttachments/actorattachments:effect_spawnAttachments
 game/Effects/Blood/blood:blood_spawnDefaultGore
 game/Effects/Blood/blood:blood_spawnFatalHit
@@ -105,7 +99,6 @@ game/Cont/PadRead/padread:.data
 game/Cont/Rumble/rumble:.data
 game/Cutscene/Sequence/sequence:.data
 game/Debug/DlCheck/dlcheck:.data
-game/Debug/TaskMenu/taskmenu:.data
 game/Effects/ActorAttachments/actorattachments:.data
 game/Effects/Blood/blood:.data
 game/Effects/CharacterFlameThrower/characterflamethrower:.data
