@@ -421,7 +421,24 @@ void func_1600030C(void) {
 }
 #endif
 
-/* SCREEN_REGISTERS: page 0 shows the CPU registers, pages 1 and 2 the FPU registers. */
+#if VERSION == VERSION_DEBUG
+/* The histories that debug's registers screen shows. The page-fault handler (init/Boot/Paging/pagesetup_debug.s)
+ * keeps two rings of 16 words with a cursor each: the pages it loaded and the pc of each fault (bit 0: the page was
+ * loaded). The exception handler (init/Boot/Exception/exceptasm_debug.s) keeps a ring of 16 interrupt records. */
+extern u32 D_debug_8001A3C8[16]; /* loaded pages */
+extern u32 D_debug_8001A408[16]; /* faulted pcs */
+extern u32 *D_debug_8001A448;    /* cursor of the loaded pages */
+extern u32 *D_debug_8001A44C;    /* cursor of the faulted pcs */
+typedef struct {
+    u32 cause;
+    u32 epc;
+} InterruptRecord;
+extern InterruptRecord D_debug_8000BFB0[16];
+extern InterruptRecord *D_debug_8000C030; /* cursor */
+#endif
+
+/* SCREEN_REGISTERS: page 0 shows the CPU registers, pages 1 and 2 the FPU registers. Debug has three more pages:
+ * the page-fault history, 16 TLB entries and the interrupt history. */
 void debugger_drawRegisters(void) {
     switch (gDebuggerRegPage) {
         case 0:
@@ -432,6 +449,93 @@ void debugger_drawRegisters(void) {
         case 2:
             debugger_drawFpuRegisters(gDebuggerThread);
             break;
+#if VERSION == VERSION_DEBUG
+        case 3: {
+            u32 *loaded = D_debug_8001A448;
+            u32 *faulted = D_debug_8001A44C;
+            u32 addr;
+            s32 i;
+
+            debugger_setTextColor(0, 255, 0);
+            debugger_printText(2, "VIRTUAL MEMORY INFO");
+            debugger_setTextColor(255, 255, 255);
+            debugger_printText(68, "faulted pc");
+            debugger_printText(85, "page loaded");
+            for (i = 0; i < 16; i++) {
+                faulted--;
+                if ((u32)faulted < (u32)D_debug_8001A408) {
+                    faulted = &D_debug_8001A408[15];
+                }
+                addr = *faulted;
+                if (addr & 1) {
+                    addr &= ~1;
+                    debugger_printText(140 + i * 32, " L");
+                } else {
+                    debugger_printText(140 + i * 32, "  ");
+                }
+                debugger_printValue(132 + i * 32, PRINT_HEX, addr);
+            }
+            for (i = 0; i < 16; i++) {
+                loaded--;
+                if ((u32)loaded < (u32)D_debug_8001A3C8) {
+                    loaded = &D_debug_8001A3C8[15];
+                }
+                debugger_printValue(149 + i * 32, PRINT_HEX, *loaded);
+            }
+            break;
+        }
+        case 4: {
+            s32 i;
+            u32 lo;
+
+            debugger_setTextColor(0, 255, 0);
+            debugger_printText(34, "TLB INFO");
+            debugger_setTextColor(255, 255, 255);
+            for (i = 0; i < 16; i++) {
+                debugger_printText(224 + i * 32, "   ");
+                debugger_printValue(224 + i * 32, PRINT_DEC, D_debug_1600AC70 + i);
+                debugger_printValue(228 + i * 32, PRINT_HEX, gTlbEntryHi[D_debug_1600AC70 + i] & 0xFFFFF000);
+                lo = gTlbEntryLo0[D_debug_1600AC70 + i];
+                debugger_printValue(237 + i * 32, PRINT_HEX, ((lo << 6) & 0xFFFFF000) | 0x80000000 | (lo & 0x3F));
+                lo = gTlbEntryLo1[D_debug_1600AC70 + i];
+                debugger_printValue(246 + i * 32, PRINT_HEX, ((lo << 6) & 0xFFFFF000) | 0x80000000 | (lo & 0x3F));
+            }
+            break;
+        }
+        case 5: {
+            InterruptRecord *entry = D_debug_8000C030;
+            s32 i;
+            u32 cause;
+            u32 exception;
+            char *name;
+
+            debugger_setTextColor(0, 255, 0);
+            debugger_printText(34, "INTERUPT HISTORY");
+            debugger_setTextColor(255, 255, 255);
+            debugger_printText(73, "cause");
+            debugger_printText(64, "epc");
+            for (i = 0; i < 16; i++) {
+                entry--;
+                if ((u32)entry < (u32)D_debug_8000BFB0) {
+                    entry = &D_debug_8000BFB0[15];
+                }
+                debugger_printValue(128 + i * 32, PRINT_HEX, entry->epc);
+                debugger_printValue(137 + i * 32, PRINT_HEX, entry->cause);
+                cause = entry->cause;
+                exception = (cause >> 2) & 0xF;
+                name = gDebuggerExceptionNames[exception];
+                debugger_printText(146 + i * 32, name);
+                if (exception == 11) {
+                    debugger_printValue(150 + i * 32, PRINT_DEC, (cause >> 28) & 3);
+                }
+                // matching: an empty test with three reads of entry (compiled-out code, most likely) makes entry the
+                // first saved register of the loop
+                if ((entry->epc == 0) && (entry->cause == 0) && (entry == D_debug_8000C030)) {
+                }
+            }
+            break;
+        }
+#endif
     }
 }
 
