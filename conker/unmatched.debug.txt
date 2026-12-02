@@ -78,7 +78,6 @@ debugger/Debugger/DebuggerCont/debuggercont:.data
 game/Actor/ActorActions/actoractions:.data
 game/Actor/Movement/movement:.data
 game/Actor/ObjectSize/objectsize:.data
-game/Attach/Attachment/attachment:.data
 game/Beam/BoltChain/boltchain:.data
 game/Camera/AimCamera/aimcamera:.data
 game/Camera/CameraCommands/cameracommands:.data
