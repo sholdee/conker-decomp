@@ -1620,35 +1620,42 @@ s32 func_1000E134(s32 id) {
 
 void func_1000E17C(void) {
     s32 i;
-    MusicTrack *track;
 
+#if VERSION == VERSION_DEBUG /* the US build stops these tracks last (below) */
     for (i = 0; i < 12; i++) {
-        track = &tuneArray[i];
-        if (track->seq_number > 0) {
-            if ((1 == MUSIC_KIND(track) || 3 == MUSIC_KIND(track)) && track->player == -1) {
-                track->seq_number = -1;
+        if (tuneArray[i].seq_number > 0) {
+            if ((1 == MUSIC_KIND(&tuneArray[i]) || 3 == MUSIC_KIND(&tuneArray[i])) && tuneArray[i].player != -1) {
+                music_stopTune(tuneArray[i].seq_number, 4);
+            }
+        }
+    }
+#endif
+    for (i = 0; i < 12; i++) {
+        if (tuneArray[i].seq_number > 0) {
+            if ((1 == MUSIC_KIND(&tuneArray[i]) || 3 == MUSIC_KIND(&tuneArray[i])) && tuneArray[i].player == -1) {
+                tuneArray[i].seq_number = -1;
             }
         }
     }
     for (i = 0; i < 12; i++) {
-        track = &tuneArray[i];
-        if (track->seq_number > 0) {
-            if (track->waitingTune != NULL && track->waitingTune->seq_number == -1) {
-                track->waitingTune = NULL;
+        if (tuneArray[i].seq_number > 0) {
+            if (tuneArray[i].waitingTune != NULL && tuneArray[i].waitingTune->seq_number == -1) {
+                tuneArray[i].waitingTune = NULL;
             }
-            if (track->syncTune != NULL && track->syncTune->seq_number == -1) {
-                track->syncTune = NULL;
+            if (tuneArray[i].syncTune != NULL && tuneArray[i].syncTune->seq_number == -1) {
+                tuneArray[i].syncTune = NULL;
             }
         }
     }
+#if VERSION != VERSION_DEBUG /* debug stops these tracks first (above) */
     for (i = 0; i < 12; i++) {
-        track = &tuneArray[i];
-        if (track->seq_number > 0) {
-            if ((1 == MUSIC_KIND(track) || 3 == MUSIC_KIND(track)) && track->player != -1) {
-                music_stopTune(track->seq_number, 4);
+        if (tuneArray[i].seq_number > 0) {
+            if ((1 == MUSIC_KIND(&tuneArray[i]) || 3 == MUSIC_KIND(&tuneArray[i])) && tuneArray[i].player != -1) {
+                music_stopTune(tuneArray[i].seq_number, 4);
             }
         }
     }
+#endif
 }
 
 /* Pauses (pause != 0) or resumes every playing channel; sequences with flag 0x10 are only muted. */
