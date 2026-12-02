@@ -885,7 +885,11 @@ void prop_animateWaveMesh(WorldObject *obj) {
     } else if (level == LEVEL_W2_HARBOUR) {
         mode = 1;
         if (obj->unique_id == 0xFE) {
+#if VERSION >= VERSION_US
             uvRate = 0.4530000091f;
+#else
+            uvRate = 0.04399999976f;
+#endif
             uvArg4 = 32;
             uvArg5 = 32;
         }
