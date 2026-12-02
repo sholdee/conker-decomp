@@ -30,7 +30,6 @@ game/Beam/BoltChain/boltchain:beam_drawBolt
 game/Camera/AimCamera/aimcamera:camera_updateAim
 game/Camera/CameraOcclusion/cameraocclusion:camera_collide
 game/Camera/CameraOcclusion/cameraocclusion:camera_updateFloorHeights
-game/Camera/CameraViews/cameraviews:camera_resetView
 game/Camera/ViewMatrix/viewmatrix:camera_buildViewMatrix
 game/Camera/camera_camera:camera_stepDistancePreset
 game/Collision/Floor/floor:collision_findFloorCore
@@ -137,7 +136,6 @@ game/Beam/CastBeam/castbeam:.data
 game/Camera/AimCamera/aimcamera:.data
 game/Camera/CameraCommands/cameracommands:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
-game/Camera/CameraViews/cameraviews:.data
 game/Camera/ViewMatrix/viewmatrix:.data
 game/Camera/camera_camera:.data
 game/Collision/Floor/floor:.data
