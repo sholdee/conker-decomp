@@ -25,7 +25,6 @@ debugger/Debugger/DebuggerCont/debuggercont:func_debug_1600898C
 game/Actor/ActorActions/actoractions:actor_updateContextB
 game/Actor/ActorMotion/actormotion:actor_remove
 game/Actor/KillRespawn/killrespawn:actor_updatePlayerStates
-game/Actor/Movement/movement:actor_updateAll
 game/Actor/Movement/movement:actor_updatePlayer
 game/Actor/ObjectSize/objectsize:actor_computeSize
 game/Anim/VertexMorph/vertexmorph:anim_morphVertices
@@ -101,7 +100,6 @@ game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
 game/Particle/ModelParticle/modelparticle:particle_newModelParticleWithFloor
 game/Particle/SprayObjects/sprayobjects:particle_updateBomb
 game/Particle/TwoSidedEmitter/twosidedemitter:particle_spawnSideEffect
-game/Player/FlyControl/flycontrol:player_updateFlying
 game/Prop/Scenery/scenery:prop_scatterPieces
 game/Prop/Scenery/scenery:prop_updateSinkingPlatform
 game/Rope/SwingRope/swingrope:rope_placeRider
