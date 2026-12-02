@@ -2225,6 +2225,10 @@ s32 flamethrower_emitFlame(CharacterFlamethrowerActor *actor) {
     } else {
         flame->flags &= ~0x10;
     }
+#else
+    // matching: an empty statement. It has no code, but uopt carries state from it into flamethrower_drawFlame,
+    // whose first vertex then reloads vtx as in the ROM
+    ;
 #endif
     if (obj->ob_matrix_ptr != NULL) {
         const Vec3f *inputs[4];
@@ -2830,9 +2834,11 @@ Gfx *flamethrower_drawFlame(CharacterFlamethrowerActor *actor, Gfx *gfx, s16 vie
     }
     state = actor->head.userData;
     points = actor->head.items;
+#if VERSION >= VERSION_US
     if ((state->flags & 0x20) && (gIsMultiplayer == 0) && (state->flags & 0x10)) {
         return gfx;
     }
+#endif
     if (state->flags & 1) {
         s32 tail;
         FlamePoint *first;

@@ -14,7 +14,6 @@ game/Camera/CameraOcclusion/cameraocclusion:camera_updateFloorHeights
 game/Collision/Floor/floor:collision_findFloorCore
 game/Debug/DlCheck/dlcheck:debug_dumpDlRange
 game/Effects/Blood/blood:blood_spawnFatalHit
-game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_drawFlame
 game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Save/FrontEnd/frontend:save_updateMenuPages
@@ -30,7 +29,6 @@ game/Camera/CameraOcclusion/cameraocclusion:.data
 game/Collision/Floor/floor:.data
 game/Debug/DlCheck/dlcheck:.data
 game/Effects/Blood/blood:.data
-game/Effects/CharacterFlameThrower/characterflamethrower:.data
 game/Effects/Trail/LevelStream/levelstream:.data
 game/Hud/PlayerOverlay/playeroverlay:.data
 game/Save/FrontEnd/frontend:.data
