@@ -1,1 +1,2 @@
 version	rom_start	rom_end	from	to	reason
+debug	0x252D70	0x252D80	debugger/Debugger/TlbSnapshot/tlbsnapshot_debug	debugger/Debugger/CrashScreen/crashscreen:.data	gDebuggerPads[0..2] (0x1600A860, as in US the first .data of crashscreen.c): the code reads gDebuggerPads[0].stick_y at 0x1600A863; not code after debugger_readTlb
