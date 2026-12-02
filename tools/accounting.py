@@ -159,6 +159,15 @@ def entry_points(pieces, insns):
     return entries
 
 
+def split_holds(func, holder, us_funcs, base_whole, base_listed, head_whole):
+    """Whether the asm of the listed object `holder` may hold `func`, which the base manifest `us_funcs` gives to
+    another object: only after a split or a merge of an object `w` that the base lists whole (so `func` was this
+    ROM's asm already), when the holder is new to the list (not in the base list at all: a split) or `w` has
+    left the list's whole objects `head_whole` (a merge). A boundary moved between two objects that stay listed
+    gives neither, and is refused: the manifest would file the function under the wrong object."""
+    return any(func in us_funcs.get(w, ()) and (holder not in base_listed or w not in head_whole) for w in base_whole)
+
+
 def computed_rules(start, ins):
     r, ops, end = set(), [i[1] for i in ins], start + 4 * len(ins)
     if set(ops) & HARD or any(re.search(r"\$?\bk[01]\b", a) for _, _, a in ins):
@@ -615,10 +624,11 @@ def main():
                     us_funcs[new] = us_funcs[old]
         # the objects that the base list names whole: all their code was this ROM's asm in the base, so a split of
         # one may give its functions to a new listed object (tools/listcheck.py allows only such a new line)
-        base_whole = set()
+        base_whole, base_listed = set(), set()
         if a.base and (Path(a.base) / f"unmatched.{VERSION}.txt").exists():
             try:
-                base_whole = set(um.parse(listcheck.read(Path(a.base) / f"unmatched.{VERSION}.txt"), "base list")[0])
+                b_whole, b_funcs, b_data = um.parse(listcheck.read(Path(a.base) / f"unmatched.{VERSION}.txt"), "base list")
+                base_whole, base_listed = set(b_whole), set(b_whole) | set(b_funcs) | set(b_data)
             except um.ListError:
                 pass   # reported with the base list's other checks below
         # the names of the base branch's symbol_addrs, by address: a rename in the change cannot make a
@@ -786,7 +796,8 @@ def main():
                                 f"{name} in {o}")
             elif not (base_names.get(start, name) in us_funcs.get(o[len(f"{build_dir()}/asm/{VERSION}/"):-len(".s.o")], ())
                       or base_names.get(start, name).startswith(f"func_{VERSION}_")
-                      or any(base_names.get(start, name) in us_funcs.get(w, ()) for w in base_whole)):
+                      or split_holds(base_names.get(start, name), o[len(f"{build_dir()}/asm/{VERSION}/"):-len(".s.o")],
+                                     us_funcs, base_whole, base_listed, unmatched)):
                 # a listed object's asm holds its own functions (their US names) and this version's own
                 # code (func_<v>_<addr>), never another object's: its yaml entry must not reach into one. A
                 # function of an object that the base lists whole was the ROM's asm already (a split of that

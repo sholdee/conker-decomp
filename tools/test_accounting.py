@@ -258,6 +258,31 @@ glabel D_debug_tbl
         linked = {f"build/{f[len('conker/'):-2]}.s.o": f[len("conker/"):] for f in files}
         self.assertEqual(accounting.asm_source_problems(linked), [])
 
+class SplitHolds(unittest.TestCase):
+    """accounting.split_holds: which foreign functions a listed object's asm may hold after a split or a merge."""
+    US = {"game/R/r": {"r_one", "r_two"}, "game/U/u": {"u_one"}, "game/I/i": {"i_one"}, "game/C/c": {"c_one"}}
+    WHOLE = {"game/R/r", "game/U/u", "game/I/i"}   # the base lists these whole; game/C/c is shared
+
+    def holds(self, func, holder, head_whole, base_listed=None):
+        return accounting.split_holds(func, holder, self.US, self.WHOLE,
+                                      self.WHOLE if base_listed is None else base_listed, head_whole)
+
+    def test_split_off_a_new_object(self):   # levelsetupreset -> levelsetuptraining (#254)
+        self.assertTrue(self.holds("r_two", "game/T/t", self.WHOLE | {"game/T/t"}))
+
+    def test_merge_into_an_object_the_base_lists(self):   # textureuse merged into textureload
+        self.assertTrue(self.holds("u_one", "game/R/r", {"game/R/r", "game/I/i"}))
+
+    def test_boundary_moved_between_two_listed_objects(self):   # levelinit takes a levelsetupreset function
+        self.assertFalse(self.holds("r_one", "game/I/i", self.WHOLE))
+
+    def test_function_of_a_shared_object(self):
+        self.assertFalse(self.holds("c_one", "game/T/t", self.WHOLE | {"game/T/t"}))
+
+    def test_holder_listed_by_function_in_the_base(self):
+        self.assertFalse(self.holds("r_one", "game/F/f", self.WHOLE, base_listed=self.WHOLE | {"game/F/f"}))
+
+
 
 if __name__ == "__main__":
     unittest.main()
