@@ -9,7 +9,11 @@
 
 #define QUIT_MSG 10
 
+#if VERSION == VERSION_DEBUG
+#define NUM_DMA_BUFFERS   49
+#else
 #define NUM_DMA_BUFFERS   52
+#endif
 #define DMA_BUFFER_LENGTH 0x800
 #define MAX_SAMPLE_DMAS   32 /* sample DMAs per frame */
 
@@ -107,6 +111,44 @@ typedef struct {
  * above are defined before it on purpose: IDO rotates the .bss order by the number of types and externs
  * declared before the definitions, and with fewer of them gAudioGlobalsPtr is no longer first.
  */
+#if VERSION == VERSION_DEBUG
+/* Debug has another .bss order, no gReleaseBanks, debug's audio-frame counters and 49 DMA buffers. */
+static OSIoMesg gSampleDmaMsgs[MAX_SAMPLE_DMAS];
+static OSMesgQueue gSampleDmaQueue;      /* sample DMA completions */
+static OSMesg gSampleDmaMesgBuf[MAX_SAMPLE_DMAS];
+static OSIoMesg gBankDmaMsgs[MAX_BANK_DMAS];
+static OSMesgQueue gBankDmaQueue;      /* bank DMA completions */
+static OSMesg gBankDmaMesgBuf[MAX_BANK_DMAS];
+static u8 gBankListsReady;          /* the lists are set up */
+static struct BankRecord *gLoadedBanks; /* loaded */
+static struct BankRecord *gFreeBanks; /* free */
+static struct BankRecord *gDmaBanks; /* DMA in flight */
+#define BANK_STATE (*(BankState *)&gBankListsReady)
+
+static struct BankRecord gBankRecords[NUM_BANK_RECORDS];
+s32 messageNotServicedCount;
+s32 starvationCount;
+s32 interfaceBusyCount;
+static void *gAudioGlobalsPtr;          /* the synthesis driver's globals */
+s32 gReleaseRawBanksPending;
+static AudioMgr gAudioMgr;
+static OSThread gAudioThread;       /* audio thread */
+static u8 D_8003E550[0x80];       /* not referenced */
+static OSMesgQueue gAudioMsgQueue;    /* retrace and pre-NMI messages from the scheduler */
+static OSMesg gAudioMesgBuf[8];
+static OSMesgQueue gAudioDoneQueue;    /* audio task done messages */
+static OSMesg gAudioDoneMesgBuf[8];
+static u8 gAudioGlobals[0x60];       /* N_ALGlobals of the synthesis driver (n_alInit) */
+static u64 gAudioThreadStack[AUDIO_STACK_SIZE / sizeof(u64)]; /* audio thread stack */
+static DMABuffer gAudioDmaBuffers[NUM_DMA_BUFFERS];
+static u8 D_debug_800B9554[4]; /* not referenced */
+static DMAState gAudioDmaState;
+static u8 gShortFrameCountdown;               /* frames left before the next short frame */
+static u32 gShortFrameSamples;              /* short audio frame, in samples */
+static u32 gFrameSamples;              /* audio frame, in samples */
+static u32 gMaxFrameSamples;              /* longest audio frame, in samples */
+static u32 gMaxAcmdSize;              /* command list length */
+#else
 static void *gAudioGlobalsPtr;          /* the synthesis driver's globals */
 s32 gReleaseRawBanksPending;
 static AudioMgr gAudioMgr;
@@ -147,6 +189,7 @@ static OSMesg gSampleDmaMesgBuf[MAX_SAMPLE_DMAS];
 static OSIoMesg gBankDmaMsgs[MAX_BANK_DMAS];
 static OSMesgQueue gBankDmaQueue;      /* bank DMA completions */
 static OSMesg gBankDmaMesgBuf[MAX_BANK_DMAS];
+#endif
 
 #include "conker/audio.h"
 #include "conker/boot.h"
@@ -206,7 +249,11 @@ static FxParams gAudioFxParams = { {
           3696, 5280, 8192, -8192, 0, 0, 0, 0,
           5280, 5944, 8192, -8192, 0, 0, 0, 0,
           0, 6512, 13000, -13000, 0, 380, 10, 17664 },
+#if VERSION == VERSION_DEBUG
+        { 1, 2640,
+#else
         { 1, 1760,
+#endif
           0, 1536, 13108, 0, 29493, 0, 0, 0,
           0, 0, 0, 0, 0, 0, 0, 0,
           0, 0, 0, 0, 0, 0, 0, 0,

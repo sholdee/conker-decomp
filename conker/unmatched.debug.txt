@@ -151,7 +151,6 @@ game/Texture/TextureLoad/textureload:.data
 game/View/Views/views:.data
 game/Zone/ZoneState/zonestate:.data
 game_data_800D9920:.data
-init/Audio/AudioMgr/audiomgr:.data
 init/Boot/BootMain/bootmain:.data
 init/Cont/Motor/motor:.data
 init/Os/DevMgr/devmgr:.data

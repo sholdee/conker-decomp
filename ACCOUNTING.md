@@ -422,7 +422,7 @@ same object.)
 | Data of the 135 `OBJECT:.data` lines and the 2 listed objects with data | - | 388,048 |
 | Assets and padding (not counted) | 17,968 | 17,924 |
 | Data that no object owns (the six pieces of section "EU") | 1,168 | 1,168 |
-| Unnamed data slices that no object has yet (below) | 0 | 3,600 |
+| Unnamed data slices that no object has yet (below) | 0 | 576 |
 | Shift test (`--levels`: attract mode and levels 4 and 28; init and game code moved, in debug the debugger code too) | PASS | PASS |
 
 `tools/progress.py` on master does not set the debug assets and padding aside yet. It counts them as asm, so its
@@ -483,7 +483,6 @@ object, or the same evidence as the six pieces above:
 |---|---:|---|---|
 | `.data` 0x21AB30 | 0x10 | taskmenu | dlcheck |
 | `.rodata` 0x21F1F0 | 0x10 | flaglights | bonebeamparticle |
-| `.rodata` 0x21F2C0 | 0xBD0 | segmentemitter | mixselector (the audiomgr code reads it) |
 | `.rodata` 0x228AB0 | 0xA0 | n_env | n_drvrNew |
 | `.rodata` 0x234D50 | 0x30 | rotatearoundy | playeroverlay |
 | `.rodata` 0x236750 | 0x10 | quadinview | mtxrotaterpy |

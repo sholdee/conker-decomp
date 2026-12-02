@@ -12,6 +12,9 @@
  * The menu camera's wobble D_debug_800612C0 (save_updateMenuCamera starts and stops it).
  */
 
+/* This file's .data. */
+CamWobble *D_debug_800612C0 = NULL;
+
 /* Destroys the menu camera's wobble, if one runs. */
 void func_debug_151074B0(void) {
     if (D_debug_800612C0 != NULL) {
