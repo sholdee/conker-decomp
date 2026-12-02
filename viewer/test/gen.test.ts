@@ -134,8 +134,12 @@ describe('scripts/gen.ts', () => {
     const fn = (ts: string, name: string) => new RegExp(`^function ${name}\\([\\s\\S]*?\\n\\}\\n`, 'm').exec(ts)?.[0];
     const uses = (ts: string) => Object.fromEntries([...ts.matchAll(/^ {2}(us|eu|debug|ects): (\w+),$/gm)].map((m) => [m[1], m[2]]));
 
-    /** attach_hookHeldProp with its US-only case 0x358 shared by every version (no conditional in the switch). */
-    const shared = (s: string) => s.replace(/^#if VERSION >= VERSION_US\n( +case 0x358:\n)#endif\n/m, '$1');
+    /** attach_hookHeldProp with its US-only case 0x358 and its US case value 0x220 shared by every version (no
+     * conditional in the switch). */
+    const shared = (s: string) =>
+      s
+        .replace(/^#if VERSION >= VERSION_US\n( +case 0x358:\n)#endif\n/m, '$1')
+        .replace(/^#if VERSION >= VERSION_US\n( +case 0x220:\n)#else\n +case 0x21F:[^\n]*\n#endif\n/m, '$1');
     const sharedTs = held(shared);
 
     it('writes one function for every version when the switch is the same', () => {
