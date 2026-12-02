@@ -268,8 +268,8 @@ def split_moves(base, head, ver):
     """{base address: change address} of the function starts that a version's own hand-written split moves
     (owner rule, 2026-12-02). The change's yaml has a new hasm entry `<path>_<ver>` (own_file) at the start of a
     C object o of the base, and o starts again where that entry ends (address E). The base's symbol_addrs has
-    one function f at o's start and no other function start up to E, the base's o runs on after E, and the
-    change's symbol_addrs puts f at E. Then f starts at E in the change: the split took the code in front of it
+    one function f at o's start and no other function start up to E, the base's list has the line o:f (the
+    ROM's asm in the base), the base's o runs on after E, and the change's symbol_addrs puts f at E. Then f starts at E in the change: the split took the code in front of it
     (the debug entry stub: entrypoint_debug.s takes 0x10001000..0x10001050 of bootmain, whose boot_entry starts
     at 0x10001050). The checks that read function starts from the base's symbol_addrs read f at E."""
     bp, hp = base / f"conker.{ver}.yaml", head / f"conker.{ver}.yaml"
@@ -282,6 +282,11 @@ def split_moves(base, head, ver):
         for i, (v, typ, n) in enumerate(ents):
             b_ents[v] = (typ, n, ents[i + 1][0] if i + 1 < len(ents) else hi)
     b_f, h_f = func_addrs(base, ver), func_addrs(head, ver)
+    bl = base / f"unmatched.{ver}.txt"
+    try:
+        b_listed = unmatched.parse(read(bl), f"base {bl.name}")[1] if bl.exists() else {}
+    except unmatched.ListError:
+        return {}   # the base list's own checks report it
     out = {}
     for _, _, hi, ents in code_layout(head, ver):
         for i, (v, typ, n) in enumerate(ents):
@@ -289,10 +294,11 @@ def split_moves(base, head, ver):
                 continue
             e, typ2, o = ents[i + 1]
             b_typ, b_o, b_end = b_ents.get(v, (None, None, None))
-            if typ2 != "c" or not o or b_typ != "c" or b_o != o or not e < b_end:
+            if typ2 != "c" or not o or b_typ != "c" or b_o != o or e >= b_end:
                 continue
             at_v = [f for f, a in b_f.items() if a == v]
-            if len(at_v) != 1 or any(v < a <= e for a in b_f.values()) or h_f.get(at_v[0]) != e:
+            if len(at_v) != 1 or any(v < a <= e for a in b_f.values()) or h_f.get(at_v[0]) != e \
+                    or at_v[0] not in b_listed.get(o, ()):
                 continue
             out[v] = e
     return out

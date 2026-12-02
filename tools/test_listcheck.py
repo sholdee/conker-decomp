@@ -297,6 +297,15 @@ class Splits(unittest.TestCase):
         self.assertEqual(listcheck.split_moves(base, head, "eu"), {})
         self.assertEqual(listcheck.split_moves(base, base, "debug"), {})
 
+    def test_split_moves_needs_a_listed_function(self):
+        # the same split over shared C (g_one not listed in the base, like xldtob): nothing moves
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        base, head = Path(tmp.name) / "base", Path(tmp.name) / "head"
+        Tree(base)
+        Tree(head, debug_objs=self.G_STUB, debug_syms=[("g_stub", 0x700), ("g_one", 0x740)])
+        self.assertEqual(listcheck.split_moves(base, head, "debug"), {})
+
     def test_another_versions_file(self):
         dbg = BASE + [("game/G/g_eu", 0x780, "hasm")]
         self.assertFails("debug: ROM 0x2780-0x2800 of game/G/g is c code in the base", debug_objs=dbg,
