@@ -6,7 +6,8 @@
  * the part that boot_runFaultDebugger loads (which ends at D_16004960), from the next 16-byte ROM position
  * (D_1A33F0) up to the compressed assets. level_loadSpawnTable (game/Level/SpawnTable/spawntable.c) reads
  * one of them from the ROM into the start of gSpawnRecords, before the level's own records. This project
- * links them at the end of the debugger segment; nothing uses their addresses there.
+ * links them at the end of the debugger segment (debug: a segment of their own after the debugger's .bss and
+ * stack, conker.debug.yaml); nothing uses their addresses there.
  *
  * Each record: { flags, removed, interaction_state, type, unk5, x, y, z, angle, unkD, unkE, turnRate, drawFlags,
  * unk11, unk12, unk13, unk14, pad, objFlags, unk1C, unk1D, pad, xz_scale, y_scale, unique_id, partSet, unk2A, unk2C,

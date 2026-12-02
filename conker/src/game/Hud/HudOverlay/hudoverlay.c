@@ -412,7 +412,9 @@ Gfx *hud_drawScorePips(Gfx *gfx, s32 y, s32 extraPipTeam, s8 loadTexture, u8 ref
         if (image == TEXTURE_NOT_LOADED) {
             return gfx;
         }
+#if VERSION >= VERSION_US
         gDPPipeSync(gfx++);
+#endif
         gDPSetCombine(gfx++, 0x12FE25, 0xFFFFF3F9);
         gDPSetTextureImage(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 1, image);
         gDPSetTile(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 0, 0, G_TX_LOADTILE, 0, G_TX_CLAMP, 5, 0, G_TX_CLAMP, 5, 0);
@@ -469,7 +471,9 @@ Gfx *hud_drawScorePips(Gfx *gfx, s32 y, s32 extraPipTeam, s8 loadTexture, u8 ref
         if (image == TEXTURE_NOT_LOADED) {
             return gfx;
         }
+#if VERSION >= VERSION_US
         gDPPipeSync(gfx++);
+#endif
         gDPSetTextureImage(gfx++, G_IM_FMT_CI, G_IM_SIZ_16b, 1, image);
         gDPSetTile(gfx++, G_IM_FMT_CI, G_IM_SIZ_16b, 0, 0, G_TX_LOADTILE, 0, G_TX_CLAMP, 6, 0, G_TX_CLAMP, 6, 0);
         gDPLoadSync(gfx++);
@@ -494,7 +498,9 @@ Gfx *hud_drawScorePips(Gfx *gfx, s32 y, s32 extraPipTeam, s8 loadTexture, u8 ref
             x += spacing;
         }
     }
+#if VERSION >= VERSION_US
     gDPPipeSync(gfx++);
+#endif
     return gfx;
 }
 
@@ -612,9 +618,11 @@ Gfx *hud_drawResultsTable(Gfx *gfx, s32 topY, s32 alpha, s32 live) {
         if (live != 0) {
             return gfx;
         }
+#if VERSION >= VERSION_US
         gDPPipeSync(gfx++);
         gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, alpha);
         gDPSetCombine(gfx++, 0x12D225, 0xFFA7FFFF);
+#endif
         image = texture_getAddress((s32)AssetSym_0843, 0, 3, 0);
         if (image == TEXTURE_NOT_LOADED) {
             return gfx;
@@ -627,12 +635,21 @@ Gfx *hud_drawResultsTable(Gfx *gfx, s32 topY, s32 alpha, s32 live) {
         gDPSetTile(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 8, 0, G_TX_RENDERTILE, 0, G_TX_CLAMP, 5, 0, G_TX_CLAMP, 5, 0);
         gDPSetTileSize(gfx++, G_TX_RENDERTILE, 0, 0, 0x7C, 0x7C);
         gDPSetOtherMode(gfx++, 0x002C3F, 0x504244);
+#if VERSION >= VERSION_US
         y = 0x48;
+#else
+        y = 0x40;
+#endif
         for (i = 0; i < 4; i++) {
             if (gRoster[i] >= 0) {
                 icon = gRoster[i] & 3;
+#if VERSION >= VERSION_US
                 gfx = hud_texRectScaled(gfx, 0x120, (y - 2) << 2, 0x160, (y + 0xE) << 2, 0,
                                     (icon & 1) << 9, (icon >> 1) << 9, 0x400, 0x400);
+#else
+                gfx = hud_texRectScaled(gfx, 0x190, (y - 2) << 2, 0x1D0, (y + 0xE) << 2, 0,
+                                    (icon & 1) << 9, (icon >> 1) << 9, 0x400, 0x400);
+#endif
                 y += 0x12;
             }
         }
@@ -774,11 +791,19 @@ Gfx *hud_drawResultsTable(Gfx *gfx, s32 topY, s32 alpha, s32 live) {
             text_printAt(x, y, 0x81, "%d", gMenuState->score[i]);
             x += 0x1E;
             if (gMenuState->selection != 1) {
+#if VERSION >= VERSION_US
                 if ((gDefaultCharacters[i] == 9) || ((i == 0) && (D_8008FD7C == 9))) {
                     text_printAt(x, y, 0x81, "X");
                 } else {
                     text_printAt(x, y, 0x81, "%d", gMenuState->stats[i].unk4);
                 }
+#else
+                if (gDefaultCharacters[i] != 9) {
+                    text_printAt(x, y, 0x81, "%d", gMenuState->stats[i].unk4);
+                } else {
+                    text_printAt(x, y, 0x81, "X");
+                }
+#endif
                 x += 0x1E;
             }
             text_printAt(x, y, 0x81, "%d", gPlayerDeaths[i]);
@@ -1131,6 +1156,7 @@ Gfx *hud_drawFadingMessage(Gfx *gfx) {
 
 /* Draws a timed full-screen sequence over black: a growing title, a page of text lines, then an image.
  * EU's times are 5/6 of US's, presumably for PAL's 50 Hz. */
+#if VERSION >= VERSION_US
 Gfx *hud_drawStartupScene(Gfx *gfx) {
     s32 alpha;
     f32 scale;
@@ -1274,6 +1300,66 @@ Gfx *hud_drawStartupScene(Gfx *gfx) {
     }
     return gfx;
 }
+#else
+/* The legal lines of the startup screen: extracted .rodata (game text). */
+extern char D_debug_80084C88[], D_debug_80084CA4[], D_debug_80084CC4[], D_debug_80084CE8[], D_debug_80084D0C[];
+extern char D_debug_80084D30[], D_debug_80084D58[], D_debug_80084D80[], D_debug_80084DA0[], D_debug_80084DC0[];
+extern char D_debug_80084DE8[];
+
+Gfx *hud_drawStartupScene(Gfx *gfx) {
+    s32 alpha;
+    s32 red;
+
+    alpha = 0xFF - ((gFrontEndTimer - 0xF0) << 3);
+    if (alpha < 0) {
+        alpha = 0;
+    }
+    if (alpha >= 0x100) {
+        alpha = 0xFF;
+    }
+
+    gDPPipeSync(gfx++);
+    gDPSetOtherMode(gfx++, 0x082C3F, 0x504340);
+    gDPSetCombine(gfx++, 0xFFFFFF, 0xFFFEFB7D);
+    gDPSetEnvColor(gfx++, 0, 0, 0, 0xFF);
+    gfx = view_fillRect(gfx, 0, 0, gScreenWidth, gScreenHeight);
+    gSPDisplayList(gfx++, gHudSpriteDl);
+    gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, alpha >> 2);
+    gfx = hud_drawSprite(gfx, &D_800917F8, 0x92, 0x67, 5, 6, 1.0f, 0);
+    gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, alpha);
+    gfx = hud_drawSprite(gfx, &D_800917EC, 0x92, 0x1C, 2, 1, 1.0f, 0);
+    red = gFrontEndTimer & 0x3F;
+    if (red > 0x20) {
+        red = 0x3F - red;
+    }
+    red = 0xFF - (red << 1);
+    text_setColor(red, 0, 0, alpha);
+    text_printAt(0x94, 3, 1, D_debug_80084C88);
+    text_setColor(0xFF, 0xFF, 0xFF, alpha);
+    text_printAt(0x94, 0x9D, 1, (char *)gTextStrings[0x81]);
+    text_printAt(0x94, 0xAA, 1, (char *)gTextStrings[0x82]);
+    text_printAt(0x94, 0xBC, 1, (char *)gTextStrings[0x83]);
+    text_printAt(0x94, 0x2D, 1, D_debug_80084CA4);
+    text_printAt(0x94, 0x37, 1, D_debug_80084CC4);
+    text_printAt(0x94, 0x41, 1, D_debug_80084CE8);
+    text_printAt(0x94, 0x4B, 1, D_debug_80084D0C);
+    text_printAt(0x94, 0x55, 1, D_debug_80084D30);
+    text_printAt(0x94, 0x5F, 1, D_debug_80084D58);
+    text_printAt(0x94, 0x69, 1, D_debug_80084D80);
+    text_printAt(0x94, 0x73, 1, D_debug_80084DA0);
+    text_printAt(0x94, 0x7D, 1, D_debug_80084DC0);
+    text_printAt(0x94, 0x87, 1, D_debug_80084DE8);
+    gDPPipeSync(gfx++);
+    gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, alpha);
+    gHudSprite.texId = AssetSym_089C;
+    gHudSprite.width = 0x10;
+    gHudSprite.height = 0x10;
+    gfx = hud_drawSprite(gfx, &gHudSprite, 0xC7, 0xB0, 1, 1, 1.0f, 0);
+    gHudSprite.width = 0x20;
+    gHudSprite.height = 0x20;
+    return gfx;
+}
+#endif
 
 
 /* Fades in a text line once the timer passes 0x5DC. */

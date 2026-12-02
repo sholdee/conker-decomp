@@ -1445,9 +1445,11 @@ Gfx *hud_drawClock(Gfx *gfx) {
     segment = 4;
     do {
         tex = texture_getAddress((s32)AssetSym_11AD + (value % 10), 0, 3, 0);
+#if VERSION >= VERSION_US
         if (tex == 0x80000000) {
             return gfx;
         }
+#endif
         gSPSegment(gfx++, segment, tex);
         if (segment == 3) {
 #if VERSION == VERSION_EU

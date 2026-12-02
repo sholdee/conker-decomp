@@ -1009,6 +1009,7 @@ segments:
       - {start: 0x21D920, type: .data, name: game/Mp/Race/race, linker_section_order: .rodata}
       - {start: 0x21D930, type: .data, name: game/Mp/MpGame/mpgame, linker_section_order: .rodata}
       - {start: 0x21D9D0, type: .data, name: game/Math/RotateAroundY/rotatearoundy, linker_section_order: .rodata}
+      - {start: 0x21DA40, type: .data, name: init/Sched/Scheduler/scheduler, linker_section_order: .rodata}
       - {start: 0x21DA60, type: .data, name: game/Hud/PlayerOverlay/playeroverlay, linker_section_order: .rodata}
       - {start: 0x21DAA0, type: .data, name: game/Sprite/SpriteDraw/spritedraw, linker_section_order: .rodata}
       - {start: 0x21DAE0, type: .data, name: game/Script/TaskSet/taskset, linker_section_order: .rodata}  # also holds: game/Script/CmdTables/cmdtables
@@ -1243,7 +1244,7 @@ segments:
       - [0x230CE0, .rodata, game/Event/TimedEvent/timedevent]
       - [0x2313C0, .rodata, game/Script/ObjScript/objscript]
       - [0x2314B0, .rodata, game_22B560]
-      - [0x23256C, .rodata, game/Actor/ObjectSize/objectsize]
+      - [0x232640, .rodata, game/Actor/ObjectSize/objectsize]
       - [0x232760, .rodata, game/Actor/KillRespawn/killrespawn]
       - [0x232970, .rodata, game/Face/Expression/expression]
       - [0x232980, .rodata, game/Anim/IdleAnim/idleanim]
@@ -1257,6 +1258,7 @@ segments:
       - [0x234A80, .rodata, game/Path/PathGraph/pathgraph]
       - [0x234AA0, .rodata, game/Mp/Race/race]
       - [0x234AE0, .rodata, game/Mp/MpGame/mpgame]
+      - [0x234D30, .rodata, debug_1508DC90]
       - [0x234D40, .rodata, game/Math/RotateAroundY/rotatearoundy]
       - [0x234D50, rodata]  # 0x30 bytes that no US object has
       - [0x234D80, .rodata, game/Hud/PlayerOverlay/playeroverlay]
@@ -1651,6 +1653,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800AC440, name: game/Path/PathGraph/pathgraph}
       - {start: 0x248510, type: .bss, vram: 0x800AC480, name: game/Mp/Race/race}
       - {start: 0x248510, type: .bss, vram: 0x800AC4A0, name: game/Mp/MpGame/mpgame}
+      - {start: 0x248510, type: .bss, vram: 0x800AC4B0, name: debug_1508DC90}
       - {start: 0x248510, type: .bss, vram: 0x800AC4C0, name: game/Math/RotateAroundY/rotatearoundy}
       - {start: 0x248510, type: .bss, vram: 0x800AC4E0, name: init/Sched/Scheduler/scheduler}
       - {start: 0x248510, type: .bss, vram: 0x800AD128, name: init/Sched/SchedInit/schedinit}
@@ -1778,6 +1781,9 @@ segments:
     vram:  0x16000000
     align: 8
     subalign: 4
+    # boot_runFaultDebugger loads the image up to 0x1600FF70 (D_debug_001997B0 - D_debug_00189840 bytes): the
+    # .bss after it (the heap screen's counters) and the stack up to D_debug_16010F68 are never loaded
+    bss_size: 0x10
     subsegments:
       - [0x248510, c, debugger/Debugger/CrashScreen/crashscreen]
       - [0x24B7C4, c, debugger/Debugger/DebuggerCont/debuggercont]
@@ -1789,6 +1795,18 @@ segments:
       - [0x253950, rodata]
       - [0x253C50, .rodata, debugger/Debugger/CrashScreen/crashscreen]
       - [0x258320, .rodata, debugger/Debugger/DebuggerPrintf/debuggerprintf]
+      - {start: 0x258480, type: .bss, vram: 0x1600FF70, name: debugger/Debugger/DebuggerCont/debuggercont}
+
+  # The base spawn tables: ROM-only data after the debugger image, which level_loadSpawnTable reads from the ROM
+  # (D_1A33F0, D_1A34E0). Nothing uses their link address, which lies past the debugger's memory (image, .bss,
+  # stack up to D_debug_16010F68), so that no debugger address takes their names.
+  - name:  basespawns
+    type:  code
+    start: 0x00258480
+    vram:  0x16010F70
+    align: 8
+    subalign: 4
+    subsegments:
       - [0x258480, .rodata, debugger/Level/BaseSpawns/basespawns]
 
   - [0x258870] # end of file
