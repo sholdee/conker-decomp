@@ -1,6 +1,7 @@
 #include <ultra64.h>
 #include <n_libaudio.h>
 #include "n_abi.h"
+#include "version.h"
 #include "structs.h"
 #include "conker/audio.h"
 #include "conker/mp3.h"

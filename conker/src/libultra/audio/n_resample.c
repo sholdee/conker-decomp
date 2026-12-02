@@ -9,6 +9,7 @@
  * downstream of here slides and the ROM breaks.
  */
 #include "n_synthInternals.h"
+#include "version.h"
 #if VERSION == VERSION_DEBUG
 #include "conker/mp3.h"
 #endif
