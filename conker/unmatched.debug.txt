@@ -8,7 +8,6 @@
 # copy of the object's C file. A US function that DEBUG does not have is left out of that copy; a
 # function that only DEBUG has (func_debug_<address>) is added there.
 game/Actor/KillRespawn/killrespawn:actor_updatePlayerStates
-game/Actor/ObjectSize/objectsize:actor_computeSize
 game/Beam/BoltChain/boltchain:beam_drawBolt
 game/Camera/CameraOcclusion/cameraocclusion:camera_updateFloorHeights
 game/Collision/Floor/floor:collision_findFloorCore
@@ -28,7 +27,6 @@ init/Sched/Scheduler/scheduler:sched_threadMain
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
 debugger/Debugger/CrashScreen/crashscreen:.data
-game/Actor/ObjectSize/objectsize:.data
 game/Beam/BoltChain/boltchain:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
 game/Collision/Floor/floor:.data
