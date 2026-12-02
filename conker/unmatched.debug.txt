@@ -126,7 +126,6 @@ game/Game/LevelChange/levelchange:.data
 game/Game/MainLoop/mainloop:.data
 game/Hud/HudOverlay/hudoverlay:.data
 game/Hud/PlayerOverlay/playeroverlay:.data
-game/Level/ObjectTables/objecttables:.data
 game/Level/SpawnTable/spawntable:.data
 game/Lighting/PlayerLight/playerlight:.data
 game/Math/MathUtil/mathutil:.data
