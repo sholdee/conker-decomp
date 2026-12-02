@@ -61,7 +61,6 @@ game/Lighting/PointLight/pointlight:light_pickLights
 game/Mp/MpGame/mpgame:mp_update
 game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
 game/Particle/ModelParticle/modelparticle:particle_newModelParticleWithFloor
-game/Particle/TwoSidedEmitter/twosidedemitter:particle_spawnSideEffect
 game/Rope/SwingRope/swingrope:rope_placeRider
 game/Rope/SwingRope/swingrope:rope_riderMessage
 game/Rope/SwingRope/swingrope:rope_update
@@ -143,7 +142,6 @@ game/Particle/BoneBurst/boneburst:.data
 game/Particle/ModelParticle/modelparticle:.data
 game/Particle/QuadParticle/quadparticle:.data
 game/Particle/SpriteParticle/spriteparticle:.data
-game/Particle/TwoSidedEmitter/twosidedemitter:.data
 game/Player/FlyControl/flycontrol:.data
 game/Rope/SwingRope/swingrope:.data
 game/Save/FrontEnd/frontend:.data
