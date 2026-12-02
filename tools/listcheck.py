@@ -40,8 +40,10 @@ and has no #else, which only hides US code or names that v's headers lack (`#if 
 EU-only #if); a branch that v and US both read (the #else of `#if VERSION == VERSION_EU`, US code that the
 EU build checks); and a conditional around the definition's head (a declaration, not the body). But v's own
 code under such a head conditional fails too, line by line: a whole second definition for v, or statements
-before the head conditional's #endif. The function's
-v form goes into C when its line is removed. BODY_VERSIONS names the lists that are read (debug).
+before the head conditional's #endif (the brace line's text after the brace too). A conditional in the body
+tests only VERSION, VERSION_<V> names and integers (no #ifdef, no other macro: a name could hide a version
+test), and no directive in the file has a comment that runs past its line (a directive is read by its lines).
+The function's v form goes into C when its line is removed. BODY_VERSIONS names the lists that are read (debug).
 
 Plain Python with no third-party module: CI runs it from the base branch, outside the toolchain image.
 """
@@ -397,11 +399,24 @@ def body_version_ifs(text, ver, values, where=""):
     both = (values[f"VERSION_{ver.upper()}"], values["VERSION_US"])
     plain = unmatched.blank_comments(text)
     lines = plain.split("\n")
+    out = []
+    # A comment that runs past the end of a directive's line hides the rest of the directive from a reader
+    # that, like this one and devicecheck.py, reads a directive by its lines: `#if VERSION /*` newline
+    # `*/ < VERSION_US` would read as `#if VERSION`. Anywhere in the file (it can also be a head's).
+    raw = text.split("\n")
+    for m in unmatched._TOKENS.finditer(text):
+        if not m.group(0).startswith("/*") or "\n" not in m.group(0):
+            continue
+        k = text.count("\n", 0, m.start())   # 0-based line of the comment's start; back over continuations
+        while k > 0 and raw[k - 1].rstrip().endswith("\\"):
+            k -= 1
+        if raw[k].lstrip().startswith("#"):
+            out.append((None, k + 1, raw[k].strip()[:60] + " (a comment runs past the directive's line)"))
     defs = {}
     for version in both:
         for name, _st, en, _act, brace in unmatched.functions_in(text, version, values):
             defs[brace] = (name, en)
-    out, spans = [], []   # spans: the lines of the conditionals reported
+    spans = []   # the lines of the conditionals reported
     for brace, (name, en) in sorted(defs.items()):
         first, last = plain.count("\n", 0, brace), plain.count("\n", 0, en)   # 0-based lines of { and }
         # per conditional opened in the body: None (not a version test), or [its line, its directive, the
@@ -418,6 +433,13 @@ def body_version_ifs(text, ver, values, where=""):
                 continue
             word, rest = m.group(1), m.group(2)
             versioned = word in ("if", "elif") and devicecheck.VERSION_TEST.match(word + rest)
+            # a test of anything but VERSION, VERSION_<V> and integers (a macro, #ifdef) could hide a version
+            # test behind a name: in a listed body it fails
+            if word in ("ifdef", "ifndef") or (word in ("if", "elif") and any(
+                    not re.fullmatch(r"VERSION(?:_\w+)?", ident) for ident in re.findall(r"[A-Za-z_]\w*", rest))):
+                item = (name, at, f"#{word}{rest}".strip() + " (tests something other than VERSION)")
+                if item not in out:
+                    out.append(item)
             if word in ("if", "ifdef", "ifndef"):
                 if not versioned:
                     stack.append(None)
@@ -445,9 +467,12 @@ def body_version_ifs(text, ver, values, where=""):
     _, unread_v, _ = devicecheck.preprocess(plain, both[0], values, where)
     _, unread_us, _ = devicecheck.preprocess(plain, both[1], values, where)
     for name, _st, en, _act, brace in unmatched.functions_in(text, both[0], values):
-        first, last = plain.count("\n", 0, brace) + 2, plain.count("\n", 0, en) + 1   # 1-based
+        first, last = plain.count("\n", 0, brace) + 1, plain.count("\n", 0, en) + 1   # 1-based
         for k in range(first, last + 1):
-            line = lines[k - 1].strip()
+            line = lines[k - 1]
+            if k == first:   # the brace line: only what follows the opening brace is the body
+                line = line[brace - (plain.rfind("\n", 0, brace) + 1) + 1:]
+            line = line.strip()
             if (k in unread_us and k not in unread_v and line and not line.startswith("#")
                     and not any(a <= k <= b for a, b in spans)):
                 out.append((name, k, f"{line[:60]} (read by {ver} only, under no #if in the body)"))
@@ -486,7 +511,9 @@ def listed_bodies(code_dir, values=None):
                 bad.append(f"{ver}: src/{obj}.c: {e}")
                 continue
             for name, line, directive in hits:
-                if name in fs:
+                if name is None:   # the whole file's
+                    bad.append(f"{ver}: {obj}: src/{obj}.c:{line}: {directive}")
+                elif name in fs:
                     bad.append(f"{ver}: {obj}:{name}: src/{obj}.c:{line}: {directive}")
     return bad
 

@@ -277,6 +277,8 @@ class Bodies(unittest.TestCase):
 
     # forbidden: code that debug reads and US does not
     def test_else_of_a_us_guard(self):
+        # also `#if VERSION == VERSION_US ... #else`: debug reads the #else. Write a US/EU difference as
+        # `#if VERSION == VERSION_EU <EU> #else <US> #endif` (coordinator's ruling)
         bad = self.assertBad("#if VERSION >= VERSION_US\n    x += 1;\n#else\n    x -= 1;\n#endif")
         self.assertIn("debug: game/X/x:f_listed: src/game/X/x.c:9: #if VERSION >= VERSION_US", bad[0])
         self.assertBad("#if VERSION == VERSION_US\n    x += 1;\n#else\n    x -= 1;\n#endif")
@@ -291,8 +293,42 @@ class Bodies(unittest.TestCase):
         self.assertBad("#if VERSION == VERSION_EU\n    x = 2;\n#elif VERSION == VERSION_DEBUG\n    x = 1;\n#endif")
 
     def test_nested_in_other_conditionals(self):
-        self.assertBad("#ifdef SOMETHING\n#if VERSION < VERSION_US\n    x = 1;\n#endif\n#endif\n"
-                       "#if 0\n    x = 5;\n#endif")
+        # the #ifdef fails too (a test of something other than VERSION); #if 0 passes
+        bad = self.assertBad("#ifdef SOMETHING\n#if VERSION < VERSION_US\n    x = 1;\n#endif\n#endif\n"
+                             "#if 0\n    x = 5;\n#endif", n=2)
+        self.assertIn("#ifdef SOMETHING (tests something other than VERSION)", bad[0])
+        self.assertEqual(self.bodies("#if 0\n    x = 5;\n#endif"), [])
+
+    def test_tests_of_other_names_fail(self):
+        # a macro can hide a version test: #define DBG (VERSION < VERSION_US), then #if DBG
+        for cond in ("#if DBG", "#ifdef DBG", "#ifndef DBG", "#if defined(DBG)"):
+            bad = self.assertBad(f"{cond}\n    x = 0;\n#endif")
+            self.assertIn("tests something other than VERSION", bad[0])
+        # a version test mixed with another name: devicecheck.py's reader cannot read it, and fails
+        with self.assertRaises(SystemExit):
+            self.bodies("#if VERSION < VERSION_US || DBG\n    x = 0;\n#endif")
+        self.assertBad("#if VERSION == VERSION_EU\n    x = 2;\n#elif DBG\n    x = 0;\n#endif")
+
+    def test_comment_inside_a_directive(self):
+        # read by lines, `#if VERSION /*` newline `*/ < VERSION_US` would be `#if VERSION`: it fails anywhere
+        bad = self.assertBad("#if VERSION /*\n */ < VERSION_US\n    x = 0;\n#endif")
+        self.assertIn("a comment runs past the directive's line", bad[0])
+        self.assertIn("src/game/X/x.c:9:", bad[0])
+        # a one-line comment in a directive, and a block comment after code, are fine
+        self.assertEqual(self.bodies("#if VERSION == VERSION_EU /* PAL */\n    x = 2;\n#endif\n/*\n note\n */"), [])
+
+    def test_second_definition_on_its_brace_line(self):
+        # the debug definition's body is on its brace line: `int f(int x) { return x - 1; }`
+        bad = self.with_extra("#if VERSION >= VERSION_US\nint f_two(int x) { return x; }\n#else\n"
+                              "int f_two(int x) { return x - 1; }\n#endif\n", "game/X/x:f_two")
+        self.assertEqual(len(bad), 1, bad)
+        self.assertIn("return x - 1; }", bad[0])
+
+    def test_debug_head_with_code_after_its_brace(self):
+        bad = self.with_extra("#if VERSION >= VERSION_US\nint f_two(int x) {\n#else\nint f_two(int x) { x -= 1;\n"
+                              "#endif\n    return x;\n}\n", "game/X/x:f_two")
+        self.assertEqual(len(bad), 1, bad)
+        self.assertIn("x -= 1;", bad[0])
 
     def test_body_of_a_head_split(self):
         self.assertBad("x;", listed=("game/X/x:f_split_head",), body2="#if VERSION <= VERSION_DEBUG\n    x = 0;\n#endif")
@@ -336,6 +372,17 @@ class Bodies(unittest.TestCase):
 
     def test_listed_object_without_c_file(self):
         self.assertBad("x;", listed=("game/X/x:f_listed", "game/Y/y:f_y"))
+
+
+class ListLines(unittest.TestCase):
+    """A list line names an object by its path under src/: relative, with no empty or `..` part."""
+
+    def test_paths(self):
+        import unmatched
+        self.assertEqual(unmatched.parse("game/X/x:f\ngame/Y/y\n")[0], ["game/Y/y"])
+        for line in ("/game/X/x:f", "game//X/x", "game/X/:f", "game/../X/x", "../x", "/etc/passwd"):
+            with self.assertRaises(unmatched.ListError, msg=line):
+                unmatched.parse(line + "\n")
 
 
 class BodiesInTheComparison(unittest.TestCase):

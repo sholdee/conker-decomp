@@ -275,6 +275,9 @@ builds byte-identically from the first day:
   `== VERSION_DEBUG`). No build would compile or check that code. A `#if VERSION >= VERSION_US` (or
   EU-only) guard with no `#else`, which only hides US code or names that debug's headers lack, is fine,
   and so is a version `#if` on the definition's head (but not a second, debug-only definition under it).
+  A conditional in such a body tests only `VERSION` and `VERSION_<V>` (no `#ifdef`, no other macro), and
+  a US/EU difference there is written `#if VERSION == VERSION_EU <EU> #else <US> #endif`, not
+  `#if VERSION == VERSION_US ... #else`, whose `#else` debug would read.
   `tools/listcheck.py` checks this (`--bodies conker`
   runs it alone). To match an object or a function for a version, make its source build both versions' bytes,
   then remove its line. A hand-written file whose code differs in a version has that version's own file,
