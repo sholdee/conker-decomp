@@ -340,8 +340,8 @@ static const s32 gStreamTextures[3];
 /* Draws a stream as a camera-facing ribbon: one quad per pair of neighbouring particles, newest to oldest. */
 Gfx *trail_drawStream(LevelStream *emitter, Gfx *gfx, s16 view) {
     Vtx *vtx;
-    StreamParticle *particles;
     StreamData *data;
+    StreamParticle *particles;
     u8 update;
     s32 next;
     s32 cur;
@@ -359,7 +359,15 @@ Gfx *trail_drawStream(LevelStream *emitter, Gfx *gfx, s16 view) {
             gfx = math_gfxLoadTextureFrame(gfx, &gEffectTextures[gStreamTextures[data->textureIndex]], 0, 0, 0, 0, gStreamTextures[data->textureIndex], 0,
                                 0, &update, 3);
             gfx = particle_setCombineMode(gfx, 0x4E, &update);
+#if VERSION >= VERSION_US
             gfx = math_gfxUpdateGeometryMode(gfx, 0x200005, 0x1F0600);
+#else
+            // matching: G_CULL_BOTH as unsigned (u32); with the plain int constant IDO holds 0x80000 in a saved register
+            gfx = math_gfxUpdateGeometryMode(gfx,
+                                G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | (emitter->head.model.handles[0] != NULL ? G_LIGHTING : 0),
+                                (emitter->head.model.handles[0] != NULL ? 0 : G_LIGHTING) | (u32)G_CULL_BOTH | G_FOG | G_TEXTURE_GEN |
+                                    G_TEXTURE_GEN_LINEAR | G_LOD);
+#endif
             gfx = math_gfxSetOtherMode(gfx,
                                 gSpriteTlutMode | G_TP_PERSP | G_TF_BILERP | G_TC_FILT | G_CK_NONE | G_CD_NOISE | G_AD_NOISE,
                                 gEffectRenderModes[3].cycle1 | gEffectRenderModes[3].cycle2, &update);
