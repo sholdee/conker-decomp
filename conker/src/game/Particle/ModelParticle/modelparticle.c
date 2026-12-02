@@ -312,12 +312,17 @@ void *particle_newModelParticleWithFloor(ParticleSpawn *spawn, s32 maxLights, s3
     if (gModelParticleCount > 300) {
         return NULL;
     }
-    particle = effect_newObject((spawn->flags & 0x4000) ? 0x48 : 0x19, list, extraSize + 0x170, 1, owner,
+#if VERSION >= VERSION_US
+    particle = effect_newObject((spawn->flags & 0x4000) ? OBJ_TYPE_48 : OBJ_TYPE_19, list, extraSize + sizeof(ModelParticle), 1, owner,
                              (spawn->flags & 0x400000) ? 2 : 1);
+#else
+    particle = effect_newObject((spawn->flags & 0x4000) ? OBJ_TYPE_48 : OBJ_TYPE_19, list, extraSize + sizeof(ModelParticle), 1, owner);
+#endif
     if (particle == NULL) {
         return NULL;
     }
     if (gParticleModelUseCounts[spawn->model] == 0) {
+#if VERSION >= VERSION_US
         node = allocate_memory(sizeof(ParticleNode), 1, 2, (spawn->flags & 0x400000) ? 2 : 1);
         if (node == NULL) {
             effect_unlinkObject(&particle->header);
@@ -350,11 +355,30 @@ void *particle_newModelParticleWithFloor(ParticleSpawn *spawn, s32 maxLights, s3
             heap_free(node);
             return NULL;
         }
+#else
+        node = allocate_memory(sizeof(ParticleNode), 1, 2, 1);
+        if (node == NULL) {
+            effect_defaultFree(&particle->header);
+            return NULL;
+        }
+        particle_loadModel(spawn->model, node, particle);
+        node->next = gParticleModelsHead;
+        if (node->next != NULL) {
+            node->next->prev = node;
+        } else {
+            gParticleModelsTail = node;
+        }
+        gParticleModelsHead = node;
+        node->prev = NULL;
+        node->model = spawn->model;
+#endif
     } else {
         s32 tries;
 
         node = gParticleModelsHead;
         tries = 100;
+        if (!spawn) { // matching: an empty if (spawn is never NULL here) makes IDO load &gParticleModelsHead early, in v1
+        }
         while (node->model != spawn->model) {
             tries--;
             node = node->next;
@@ -363,18 +387,27 @@ void *particle_newModelParticleWithFloor(ParticleSpawn *spawn, s32 maxLights, s3
             }
         }
         if (tries <= 0) {
+#if VERSION >= VERSION_US
             effect_unlinkObject(&particle->header);
             heap_free(particle);
+#else
+            effect_defaultFree(&particle->header);
+#endif
             return NULL;
         }
     }
     gParticleModelUseCounts[spawn->model]++;
     particle->node = node;
+#if VERSION < VERSION_US
+    spawn->unk71 = 0;
+#endif
     memcpy(&particle->radius, spawn, sizeof(ParticleSpawn));
     particle->squashPhase = 0;
+#if VERSION >= VERSION_US
     particle->squashOrigin.x = 0.0f;
     particle->squashOrigin.y = 0.0f;
     particle->squashOrigin.z = 0.0f;
+#endif
     particle->speed = sqrtf(spawn->vel.x * spawn->vel.x + spawn->vel.y * spawn->vel.y +
                             spawn->vel.z * spawn->vel.z);
     particle->hitFlags = 0;
@@ -392,6 +425,7 @@ void *particle_newModelParticleWithFloor(ParticleSpawn *spawn, s32 maxLights, s3
     particle->link.lightCount = 0;
     particle->link.maxLights = maxLights;
     particle->link.lightMask = lightMask;
+#if VERSION >= VERSION_US
     for (i = 0; i < ARRAY_COUNT(particle->link.handles); i++) {
         particle->link.handles[i] = NULL;
     }
@@ -403,6 +437,15 @@ void *particle_newModelParticleWithFloor(ParticleSpawn *spawn, s32 maxLights, s3
         particle->link.sharedHandle = light_allocAmbients();
     }
     particle->flags &= ~0x200000;
+#else
+    if (maxLights != 0) {
+        particle->link.handles[0] = light_allocGfxLights(maxLights);
+        particle->link.sharedHandle = light_allocAmbients();
+    } else {
+        particle->link.handles[0] = NULL;
+        particle->link.sharedHandle = NULL;
+    }
+#endif
     return particle;
 }
 
