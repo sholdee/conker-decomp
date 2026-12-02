@@ -3,7 +3,6 @@
 # byte-identically for this version too.
 #
 # Whole objects (yaml names): their code and data are the ROM's asm.
-debug_15016E40
 debug_1503FD50
 debug_15041140
 debug_1508DC90
@@ -91,10 +90,7 @@ game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Level/LevelSetupReset/levelsetupreset:level_setEffectDetail
 game/Lighting/PointLight/pointlight:light_pickLights
 game/Model/Reflection/reflection:model_drawAttachmentReflections
-game/Mp/MpGame/mpgame:mp_checkLineOfSight
-game/Mp/MpGame/mpgame:mp_takeOverPlayer
 game/Mp/MpGame/mpgame:mp_update
-game/Mp/MpGame/mpgame:mp_updatePickups
 game/Particle/HitImpact/hitimpact:particle_getGunAxes
 game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
 game/Particle/ModelParticle/modelparticle:particle_newModelParticleWithFloor
