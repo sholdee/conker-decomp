@@ -261,6 +261,9 @@ Gfx *view_buildWorldDisplayList(Gfx *gfx, s16 view) {
     if (gLightingEnabled == 0) {
         gDma2p(gfx++, G_MOVEMEM, &gViewAmbients[view][gDrawBufferIndex], 48, G_MV_LIGHT, G_MVO_L2);
     }
+#if VERSION == VERSION_DEBUG
+    light_clearPlayerMasks();
+#endif
     gfx = light_pickLights(gfx, view, camera_global_Cameras[view].eye.x, camera_global_Cameras[view].eye.y, camera_global_Cameras[view].eye.z, 0,
                         gViewGfxLights[view], gViewGfxLightMax, &gViewAmbients[view][gDrawBufferIndex], &gViewGfxLightCount, 1, 0, 0x25,
                         gPickedLights);
@@ -283,11 +286,22 @@ Gfx *view_buildWorldDisplayList(Gfx *gfx, s16 view) {
                         }
                         gSPDisplayList(gfx++, gLevelDisplayLists[1]);
                     }
+#if VERSION == VERSION_DEBUG
+                    gSPLoadUcode(gfx++, gUcodeText, gUcodeData);
+                    gSPClearGeometryMode(gfx++, G_ZBUFFER | G_SHADE | G_CULL_BOTH | G_FOG | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD | G_SHADING_SMOOTH);
+                    gSPSetGeometryMode(gfx++, G_ZBUFFER | G_SHADE | G_LIGHTING | G_SHADING_SMOOTH);
+                    gSPMatrix(gfx++, &gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+                    gSPLookAtX(gfx++, &gLookAts[gDrawBufferIndex].l[0]);
+                    gSPLight(gfx++, &gLookAts[gDrawBufferIndex].l[1], 1);
+#endif
                     gStartWithMainUcode = 0;
                     if (camera->HitsZBufferReadFlag && (camera->AvailableModes & 8)) {
                         gfx = camera_copyZRow(gfx, camera);
                         gDPPipeSync(gfx++);
                     }
+#if VERSION == VERSION_DEBUG
+                    gfx = gfx_drawObjectList(gfx, 1, view);
+#endif
                 } else {
                     gSPDisplayList(gfx++, gLevelDisplayLists[0]);
                 }

@@ -133,7 +133,6 @@ game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
 game/Text/FontDraw/fontdraw:text_drawString
 game/Text/TextQueue/textqueue:text_drawQueue
 game/Texture/TextureUse/textureuse:texture_emitBindings
-game/View/Projection/projection:view_buildWorldDisplayList
 game/Zone/ZoneState/zonestate:zone_updateActor
 init/Audio/Tune/tune:music_updateChannel
 init/Boot/BootMain/bootmain:boot_entry
