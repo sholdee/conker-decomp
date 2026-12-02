@@ -9,7 +9,8 @@
 //      particle_spawnEmitterFollowingPos; 0x0A, 0x0B: particle_newFallingEmitter),
 //      cutscene_dispatchEvent (pos), cutscene_handleEvent3 (0x2D: trail_startActorAfterimage), cutscene_handleEvent1
 //      (0x1A: beam_spawnTracer), cutscene_handleEvent2 (0x02, 0x27: particle_spawnModelDroplets, particle_spawnDroplets;
-//      0x48: blood_spawnSplat)
+//      0x48: blood_spawnSplat; 0x52: blood_scatterDecals; 0x65 sub-command 13: cutscene_spawnTrackEffect),
+//      cutscene_handleEvent1 (0x21: blood_startShortTrail)
 // src: src/game/Game/MainLoop/mainloop.c (trail_updateBoneTrails(0) after the events; bone_collapseAllMaskedBones,
 //      actor_flushBoneMatrices and trail_limitHistorySpacing(0) after the display list, before cutscene_sendGfxTask)
 // src: src/game/Actor/ObjectUpdate/objectupdate.c (ob_matrix_ptr in gBonePools[gDrawBufferIndex])
@@ -21,7 +22,7 @@ import type { ParticleHost, PointRef } from '../../runtime/particles/objects.ts'
 import { startObjDustEmitter } from '../../runtime/particles/dust.ts';
 import { throwSplashes } from '../../runtime/particles/splash.ts';
 import { sprayFromBone } from '../../runtime/particles/blood.ts';
-import { cutsceneDebrisBurst } from '../../runtime/particles/model.ts';
+import { cutsceneDebrisBurst, cutsceneTrackEffect } from '../../runtime/particles/model.ts';
 import { spawnBlast } from '../../runtime/particles/blast.ts';
 import { cutsceneBloodDebris } from '../../runtime/particles/blooddebris.ts';
 import { spawnEmitterFollowingPos } from '../../runtime/particles/style.ts';
@@ -29,6 +30,7 @@ import { cutsceneFallingEmitter } from '../../runtime/particles/billboard.ts';
 import { cutsceneTracer } from '../../runtime/particles/tracer.ts';
 import { cutsceneDroplets } from '../../runtime/particles/droplets.ts';
 import { cutsceneBloodSplat } from '../../runtime/particles/screensprite.ts';
+import { scatterDecals, startShortTrail } from '../../runtime/particles/blood.ts';
 import { limitHistorySpacing, removeActorAfterimages, startActorAfterimage, updateBoneTrails } from '../../runtime/particles/afterimage.ts';
 import type { Vec3 } from '../../runtime/particles/objects.ts';
 import { sampleFrame } from './playback.ts';
@@ -52,6 +54,9 @@ export const PORTED_SPAWNS = new Set([
   'particle_spawnModelDroplets',
   'particle_spawnDroplets',
   'blood_spawnSplat',
+  'blood_startShortTrail',
+  'blood_scatterDecals',
+  'cutscene_spawnTrackEffect',
 ]);
 
 /** The scene the particles see at one tick: the actor bones and the floor of that game frame. */
@@ -127,6 +132,7 @@ export class CutsceneParticles {
       actorBones: (id) => h.actorBones(id),
       floorUnder: (p) => h.floorUnder(p),
       // A followed pointer is read in effect_updateObjects, after cutscene_applyTracks: this frame's position.
+      trackState: (t) => evalTrack(this.v.file, this.v.paths, t, tick),
       point: (r) => {
         if ('track' in r) return this.trackPos(r.track, tick);
         const i = this.v.stage.actors.findIndex((a) => a.id === r.actor);
@@ -248,6 +254,29 @@ export class CutsceneParticles {
         const pos = this.eventPos(e, tick);
         if (!pos) return;
         cutsceneDroplets(w, e.command, [Math.fround(pos[0]), Math.fround(pos[1]), Math.fround(pos[2])], e.a4, e.a5, e.a6, SCENE_TAG);
+        return;
+      }
+      case 'blood_startShortTrail': {
+        // 0x21 unk4 0: blood_startShortTrail(pos, pos + 1, pos + 2, span, sceneTag, 0). The trail keeps the pointer `pos`;
+        // it starts from the value the pointer has now (the actor's xpos of the frame before, cutscene_applyTracks runs
+        // after the events).
+        const now = this.eventPos(e, tick);
+        if (!now) return;
+        startShortTrail(w, CutsceneParticles.pointOf(e), [Math.fround(now[0]), Math.fround(now[1]), Math.fround(now[2])], (e.end ?? this.v.timeline.endTime) - e.time, SCENE_TAG, 0);
+        return;
+      }
+      case 'cutscene_spawnTrackEffect': {
+        // 0x65 sub-command 13: cutscene_spawnTrackEffect(&gSeqTrackStates[scene][track], unk6 (0 from 0xE9 on), span,
+        // sceneTag, 1), the state as cutscene_evalTracks left it before the events.
+        const id = (e.a6 & 0xffff) >= 0xe9 ? 0 : e.a6 & 0xffff;
+        cutsceneTrackEffect(w, e.track, evalTrack(this.v.file, this.v.paths, e.track, tick), id, (e.end ?? this.v.timeline.endTime) - e.time, SCENE_TAG, 1);
+        return;
+      }
+      case 'blood_scatterDecals': {
+        // 0x52 on an object track: blood_scatterDecals(obj, 90, sceneTag, 1) around the actor's xpos (the frame before's).
+        const at = this.eventPos(e, tick);
+        if (!at || e.actor === undefined) return;
+        scatterDecals(w, [Math.fround(at[0]), Math.fround(at[1]), Math.fround(at[2])], 90, SCENE_TAG, 1);
         return;
       }
       case 'blood_spawnSplat': {

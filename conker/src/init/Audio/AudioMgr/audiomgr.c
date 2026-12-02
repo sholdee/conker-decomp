@@ -363,15 +363,32 @@ s32 audio_handleFrame(AudioInfo *info, AudioInfo *lastInfo) {
     s32 cmdLen;
     s32 samplesLeft;
     OSScTask *t;
+#if VERSION >= VERSION_US
     u32 end;
+#else
+    s32 ret = 0;
+#endif
 
     outBuffer = (s16 *)osVirtualToPhysical(info->data);
     audio_clearDma();
     audio_updateBanks();
     samplesLeft = IO_READ(AI_LEN_REG) >> 2;
+#if VERSION >= VERSION_US
     if (lastInfo != NULL) {
         osAiSetNextBuffer(lastInfo->alignedData, lastInfo->frameSamples << 2);
     }
+#else
+    if (lastInfo != NULL) {
+        if (osAiGetLength() == 0) {
+            starvationCount++;
+        }
+        ret = osAiSetNextBuffer(lastInfo->data, lastInfo->frameSamples << 2);
+    }
+    if (ret == -1) {
+        interfaceBusyCount++;
+        starvationCount--;
+    }
+#endif
     if (samplesLeft >= 249 && gShortFrameCountdown == 0) {
         /* the AI is running ahead: make a short frame */
         info->frameSamples = gShortFrameSamples;
@@ -382,6 +399,7 @@ s32 audio_handleFrame(AudioInfo *info, AudioInfo *lastInfo) {
             gShortFrameCountdown--;
         }
     }
+#if VERSION >= VERSION_US
     end = (u32)outBuffer + (info->frameSamples << 2);
     if ((end & 0x1FFF) == 0) {
         outBuffer += 8;
@@ -389,6 +407,7 @@ s32 audio_handleFrame(AudioInfo *info, AudioInfo *lastInfo) {
     } else {
         info->alignedData = info->data;
     }
+#endif
     cmdp = n_alAudioFrame(gAudioMgr.ACMDList[gAcmdListIndex], &cmdLen, outBuffer, info->frameSamples);
     if (cmdLen == 0) {
         return 0;
@@ -411,7 +430,14 @@ s32 audio_handleFrame(AudioInfo *info, AudioInfo *lastInfo) {
     t->list.t.yield_data_ptr = NULL;
     t->list.t.yield_data_size = OS_YIELD_AUDIO_SIZE;
     osWritebackDCacheAll();
+#if VERSION >= VERSION_US
     osSendMesg(&gSchedAudioTaskQueue, t, OS_MESG_BLOCK);
+#else
+    if (osSendMesg(&gSchedAudioTaskQueue, t, OS_MESG_NOBLOCK) == -1) {
+        messageNotServicedCount++;
+        osSendMesg(&gSchedAudioTaskQueue, t, OS_MESG_BLOCK);
+    }
+#endif
     gAcmdListIndex ^= 1;
     return 1;
 }
