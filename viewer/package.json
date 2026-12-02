@@ -5,11 +5,16 @@
   "type": "module",
   "description": "Conker Explorer: in-browser asset viewer and extractor for Conker's Bad Fur Day (bring your own ROM)",
   "scripts": {
+    "predev": "node scripts/gen.ts --uncommitted",
     "dev": "vite",
+    "prebuild": "node scripts/gen.ts --uncommitted",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "pretypecheck": "node scripts/gen.ts --uncommitted",
     "typecheck": "tsc --noEmit",
+    "pretest": "node scripts/gen.ts --uncommitted",
     "test": "vitest run",
+    "precoverage": "node scripts/gen.ts --uncommitted",
     "coverage": "node scripts/coverage.ts",
     "gen": "node scripts/gen.ts",
     "build:wasm": "bash scripts/build-wasm.sh"

@@ -1222,13 +1222,7 @@ void particle_spawnKindPlainSprite(Vec3f *pos, f32 size, u8 alpha, s16 lifetime,
 #endif
 
 /* Throws a splash burst plus a burst of wobbling drops of effect kind `kind` from `pos`. */
-void particle_spawnSplashAndDrops(pos, ground, kind, owner, list)
-    Vec3f *pos;
-    CollisionHit *ground;
-    u8 kind;
-    u8 owner;
-    s32 list;
-{
+void particle_spawnSplashAndDrops(Vec3f *pos, CollisionHit *ground, u8 kind, u8 owner, s32 list) {
     SplashSpraySpec splash;
 
     splash.spray.pos = *pos;
@@ -1287,13 +1281,7 @@ void particle_spawnSplashAndDrops(pos, ground, kind, owner, list)
 }
 
 /* Smaller variant of particle_spawnSplashAndDrops: splash burst plus wobbling drops of effect kind `kind`. */
-void particle_spawnSmallSplashAndDrops(pos, ground, kind, owner, list)
-    Vec3f *pos;
-    CollisionHit *ground;
-    u8 kind;
-    u8 owner;
-    s32 list;
-{
+void particle_spawnSmallSplashAndDrops(Vec3f *pos, CollisionHit *ground, u8 kind, u8 owner, s32 list) {
     SplashSpraySpec splash;
 
     splash.spray.pos = *pos;

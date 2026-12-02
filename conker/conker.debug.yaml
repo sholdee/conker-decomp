@@ -48,7 +48,8 @@ segments:
     vram:  0x10001000
     subalign: 4
     subsegments:
-      - [0x1000, c, init/Boot/BootMain/bootmain]
+      - [0x1000, hasm, init/Boot/EntryPoint/entrypoint_debug]
+      - [0x1050, c, init/Boot/BootMain/bootmain]
       - [0x1460, c, init/Libc/Xldtob/xldtob]
       - [0x1F80, c, init/Libc/Xprintf/xprintf]
       - [0x2CC0, c, libultra/io/aisetnextbuf]
@@ -59,6 +60,7 @@ segments:
       - [0x3700, c, libultra/os/createthread]
       - [0x37D0, c, init/Boot/ArgStub/argstub]
       - [0x37F0, c, init/Boot/HardwareCheck/hardwarecheck]
+      - [0x381C, hasm, init/Boot/HardwareCheck/hardwarecheck_debug]  # binary-patched copy of func_1000390C
       - [0x38F0, c, init/Heap/ExpansionPak/expansionpak]
       - [0x3940, c, init/Heap/MemoryLayout/memorylayout]
       - [0x39C0, c, init/Heap/Allocator/allocator]
@@ -148,11 +150,10 @@ segments:
       - [0xBF50, .data, libultra/io/pimgr]
       - [0xBF70, .data, libultra/io/vimgr]
       - [0xBF90, .data, init/Heap/Allocator/allocator]
-      - [0xBFB0, data]  # 0x84 bytes that no US object has
-      - [0xC034, .data, init/Boot/Exception/exceptasm]
+      - [0xBFB0, .data, init/Boot/Exception/exceptasm_debug]  # from 0xBFB0: the debug exception ring (0x84 bytes) before __osHwIntTable
       - [0xC048, data]
-      - [0xC1B0, .data, init/Boot/FaultDebugger/faultdebugger]
-      - [0xC204, .data, init/Audio/AudioMgr/audiomgr]  # also holds: libultra/os/initialize
+      - [0xC1B0, .data, init/Boot/FaultDebugger/faultdebugger_debug]
+      - [0xC200, .data, libultra/os/initialize]
       - [0xC220, .data, libultra/libc/xlitob]
       - [0xC250, .data, libultra/os/piacs]
       - [0xC260, .data, libultra/os/timerintr]
@@ -163,28 +164,27 @@ segments:
       - [0xC3A0, .data, libultra/io/vimodentsclan1]
       - [0xC3F0, .rodata, init/Libc/Xldtob/xldtob]
       - [0xC450, .rodata, init/Libc/Xprintf/xprintf]
-      - [0xC550, .rodata, init/Sched/Scheduler/scheduler]
-      - [0xC570, .rodata, init/Boot/Inflate/inflateblock]
-      - [0xC660, .rodata, init/Boot/Exception/exceptasm]
+      - [0xC550, .rodata, init/Os/DevMgr/devmgr]  # __osDevMgrMain's jump table (the debug scheduler has no .rodata)
+      - [0xC570, .rodata, init/Boot/Inflate/inflateblock_debug]
+      - [0xC660, .rodata, init/Boot/Exception/exceptasm_debug]
       - [0xC6B0, .rodata, libultra/os/setintmask]
       - [0xC730, .rodata, init/View/SetupDl/setupdl]
       - [0xC760, rodata]
-      - {start: 0xD2B0, type: bss, vram: 0x8000D2B0, name: bss_8000D2B0}
-      - {start: 0xD2B0, type: .bss, vram: 0x8000D310, name: init/Boot/BootMain/bootmain}
+      - {start: 0xD2B0, type: .bss, vram: 0x8000D2B0, name: init/Boot/BootMain/bootmain}
       - {start: 0xD2B0, type: .bss, vram: 0x80015360, name: init/Libc/Xprintf/xprintf}
       - {start: 0xD2B0, type: bss, vram: 0x80015370, name: bss_80015370}
       - {start: 0xD2B0, type: .bss, vram: 0x80015770, name: libultra/io/pimgr}
       - {start: 0xD2B0, type: .bss, vram: 0x800169C0, name: libultra/io/sptask}
       - {start: 0xD2B0, type: .bss, vram: 0x80016A00, name: libultra/io/vimgr}
-      - {start: 0xD2B0, type: .bss, vram: 0x80017CA0, name: init/Boot/Exception/exceptasm}
+      - {start: 0xD2B0, type: .bss, vram: 0x80017CA0, name: init/Boot/Exception/exceptasm_debug}
       - {start: 0xD2B0, type: .bss, vram: 0x80017ED0, name: init/Boot/HardwareCheck/hardwarecheck}
       - {start: 0xD2B0, type: .bss, vram: 0x80017EE0, name: init/Heap/ExpansionPak/expansionpak}
       - {start: 0xD2B0, type: .bss, vram: 0x80017EF0, name: init/Heap/MemoryLayout/memorylayout}
       - {start: 0xD2B0, type: .bss, vram: 0x80017F00, name: init/Heap/Allocator/allocator}
       - {start: 0xD2B0, type: .bss, vram: 0x80017F20, name: init/Rom/RomDma/romdma}
-      - {start: 0xD2B0, type: .bss, vram: 0x8001A3C0, name: init/Boot/Paging/pagesetup}
+      - {start: 0xD2B0, type: .bss, vram: 0x8001A3C0, name: init/Boot/Paging/pagesetup_debug}
       - {start: 0xD2B0, type: .bss, vram: 0x8001A470, name: init/Boot/Inflate/inflatefixed}
-      - {start: 0xD2B0, type: .bss, vram: 0x8001AEC0, name: init/Boot/FaultDebugger/faultdebugger}
+      - {start: 0xD2B0, type: .bss, vram: 0x8001AEC0, name: init/Boot/FaultDebugger/faultdebugger_debug}
       - {start: 0xD2B0, type: .bss, vram: 0x8001AEE0, name: libultra/os/initialize}
       - {start: 0xD2B0, type: .bss, vram: 0x8001AEF0, name: libultra/os/piacs}
       - {start: 0xD2B0, type: .bss, vram: 0x8001AF10, name: libultra/os/seteventmesg}
@@ -351,7 +351,7 @@ segments:
       - [0x4BFF0, c, game/Zone/ZoneTree/zonetree]
       - [0x4C1E0, c, game/Debug/TaskMenu/taskmenu]
       - [0x4CFD0, c, debug_1503FD20]  # only DEBUG has this code
-      - [0x4D000, asm, debug_1503FD50]  # only DEBUG has this code
+      - [0x4D000, c, debug_1503FD50]  # only DEBUG has this code
       - [0x4D5B0, c, game/Debug/DlCheck/dlcheck]
       - [0x4DEC0, c, game/Debug/PixelMarker/pixelmarker]
       - [0x4E3F0, c, debug_15041140]  # only DEBUG has this code
@@ -645,7 +645,6 @@ segments:
       - [0x112C90, c, game/Particle/SegmentEmitter/segmentemitter]
       - [0x1141B0, c, game/Sprite/FadeSprite/fadesprite]
       - [0x1142A0, c, game/Prop/Clock/clock]
-      - [0x114760, c, debug_151074B0]  # only DEBUG has this code
       - [0x114840, c, init/Audio/SeqPlayer/seqplayer]
       - [0x115680, c, init/Audio/AudioMgr/audiomgr]
       - [0x1169C0, c, init/Audio/SoundPan/soundpan]
@@ -972,7 +971,10 @@ segments:
       - [0x219400, .data, game/Level/ZoneSpawn/zonespawn]
       - [0x219550, .data, game/Text/FontLoad/fontload]
       - [0x219560, .data, game/Game/MainLoop/mainloop]
-      - [0x219570, .data, game/View/Views/views]  # also holds: game/Model/VertexColour/vertexcolour, game/Cont/PadRead/padread
+      - [0x219570, .data, game/View/Views/views]
+      - [0x21A680, .data, game/Model/VertexColour/vertexcolour]
+      - [0x21A6A0, .data, game/Cont/PadRead/padread]
+      - [0x21A6B0, .data, debug_1501C2D0]
       - [0x21A700, .data, game/Cutscene/Sequence/sequence]
       - [0x21A7A0, .data, game/Cutscene/SeqEvents/seqevents]
       - [0x21A7F0, .data, game/Actor/ObjectUpdate/objectupdate]
@@ -983,7 +985,7 @@ segments:
       - [0x21AA90, .data, game/Model/ModelLoad/modelload]
       - [0x21AAB0, .data, game/Model/ObjParts/objparts]
       - [0x21AB00, .data, game/Debug/TaskMenu/taskmenu]
-      - [0x21AB30, data]  # 0x10 bytes that no US object has
+      - [0x21AB30, .data, debug_1503FD50]
       - [0x21AB40, .data, game/Debug/DlCheck/dlcheck]
       - [0x21AF50, .data, game/Debug/PixelMarker/pixelmarker]
       - [0x21AF60, .data, game/Text/FixedFont/fixedfont]
@@ -1065,12 +1067,14 @@ segments:
       - {start: 0x21F1C0, type: .data, name: game/Weapon/ForwardShot/forwardshot, linker_section_order: .rodata}
       - {start: 0x21F1D0, type: .data, name: game/Weapon/GunShot/gunshot, linker_section_order: .rodata}
       - {start: 0x21F1E0, type: .data, name: game/Effects/FlagLights/flaglights, linker_section_order: .rodata}
-      - [0x21F1F0, rodata]  # 0x10 bytes that no US object has
+      - {start: 0x21F1F0, type: .data, name: game/Particle/RayBeam/raybeam, linker_section_order: .rodata}  # debug only: particle_stopObjEffect's types[2]
       - {start: 0x21F200, type: .data, name: game/Effects/BoneBeamParticle/bonebeamparticle, linker_section_order: .rodata}
       - {start: 0x21F210, type: .data, name: game/Beam/BoltChain/boltchain, linker_section_order: .rodata}
       - {start: 0x21F280, type: .data, name: game/Effects/SwingingLamp/swinginglamp, linker_section_order: .rodata}
       - {start: 0x21F290, type: .data, name: game/Particle/SegmentEmitter/segmentemitter, linker_section_order: .rodata}
-      - [0x21F2C0, rodata]  # 0xBD0 bytes that no US object has here (init/Audio/AudioMgr's code reads them)
+      - {start: 0x21F2C0, type: .data, name: game/Prop/Clock/clock, linker_section_order: .rodata}  # debug only: D_debug_800612C0
+      - {start: 0x21F2D0, type: .data, name: init/Audio/AudioMgr/audiomgr, linker_section_order: .rodata}
+      - {start: 0x21F4F0, type: .data, name: init/Audio/Tune/tune, linker_section_order: .rodata}
       - {start: 0x21FE90, type: .data, name: init/Audio/MixSelector/mixselector, linker_section_order: .rodata}
       - {start: 0x21FEA0, type: .data, name: game/Level/ObjectTables/objecttables, linker_section_order: .rodata}
       - {start: 0x2202C0, type: .data, name: game/Shadow/BlobShadow/blobshadow, linker_section_order: .rodata}
@@ -1216,6 +1220,7 @@ segments:
       - [0x22DB90, .rodata, game/Lighting/PlayerLight/playerlight]
       - [0x22DBA0, .rodata, game/Model/VertexColour/vertexcolour]
       - [0x22DBE0, .rodata, game/Cont/PadRead/padread]
+      - [0x22DC00, .rodata, game/Game/LevelChange/levelchange]
       - [0x22DC20, .rodata, game/Cutscene/Sequence/sequence]
       - [0x22DC80, .rodata, game/Cutscene/SeqEvents/seqevents]
       - [0x22DF80, .rodata, game/Actor/ObjectUpdate/objectupdate]
@@ -1230,7 +1235,8 @@ segments:
       - [0x22F9C0, .rodata, game/Model/ModelLoad/modelload]
       - [0x22F9F0, .rodata, game/Model/ObjParts/objparts]
       - [0x22FA90, .rodata, game/Debug/TaskMenu/taskmenu]
-      - [0x22FBE0, .rodata, game/Debug/DlCheck/dlcheck]
+      - [0x22FB10, .rodata, debug_1503FD50]
+      - [0x22FB20, .rodata, game/Debug/DlCheck/dlcheck]
       - [0x22FBF0, .rodata, debug_15041140]
       - [0x22FD30, .rodata, game/Text/FontDraw/fontdraw]
       - [0x22FE10, .rodata, game/Text/TextQueue/textqueue]
@@ -1426,7 +1432,6 @@ segments:
       - [0x2394C0, .rodata, game/Particle/SegmentEmitter/segmentemitter]
       - [0x2396B0, .rodata, game/Sprite/FadeSprite/fadesprite]
       - [0x2396C0, .rodata, game/Prop/Clock/clock]
-      - [0x2396CC, rodata]  # 0x14 bytes after clock's .rodata: clock's tail or a debug-only block
       - [0x2396E0, .rodata, init/Audio/SoundPan/soundpan]
       - [0x239700, .rodata, init/Audio/Tune/tune]
       - [0x239720, .rodata, init/Audio/DynamicSound/dynamicsound]
@@ -1582,7 +1587,7 @@ segments:
       - [0x241DF0, .rodata, game/Effects/Sight/SightBeam/sightbeam]
       - [0x241E40, .rodata, game/Effects/Sight/effects_sight]
       - [0x2420A0, .rodata, game/Effects/Trail/LevelStream/levelstream]
-      - [0x242268, .rodata, game/Effects/Trail/TrackerTrail/trackertrail]
+      - [0x242260, .rodata, game/Effects/Trail/TrackerTrail/trackertrail]  # starts with 21.85f: levelstream's debug .rodata is 0x1C0
       - [0x242270, .rodata, game/Effects/ActorSoundBurst/actorsoundburst]
       - [0x242300, .rodata, game/Effects/BoneFollower/bonefollower]
       - [0x242330, .rodata, game/Particle/HitImpact/hitimpact]
@@ -1630,13 +1635,12 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800984C0, name: game/Zone/CodeTree/codetree_debug}
       - {start: 0x248510, type: .bss, vram: 0x800984D0, name: game/Game/MainLoop/mainloop}
       - {start: 0x248510, type: .bss, vram: 0x80098510, name: game/View/Views/views}
-      - {start: 0x248510, type: bss, vram: 0x800985B0, name: bss_800985B0}
       - {start: 0x248510, type: .bss, vram: 0x80098600, name: game/Lighting/PlayerLight/playerlight}
       - {start: 0x248510, type: .bss, vram: 0x80098620, name: game/Cont/PadRead/padread}
       - {start: 0x248510, type: .bss, vram: 0x800988B0, name: init/Cont/Motor/motor}
       - {start: 0x248510, type: .bss, vram: 0x80098AB0, name: init/Cont/MotorInit/motorinit}
       # init/Boot/ScreenInit/screeninit: no bss in this version (0x10 bytes in US)
-      - {start: 0x248510, type: bss, vram: 0x80098AF0, name: bss_80098AF0}  # gScreenScaleX/Y (screeninit's .bss in US) and the screen mode bytes; debug_1501C2D0 (debug's screen setup) sets them
+      - {start: 0x248510, type: .bss, vram: 0x80098AF0, name: debug_1501C2D0}
       - {start: 0x248510, type: .bss, vram: 0x80098B00, name: game/Game/LevelChange/levelchange}
       - {start: 0x248510, type: .bss, vram: 0x80098C40, name: game/Cutscene/GfxTask/gfxtask}
       - {start: 0x248510, type: .bss, vram: 0x8009D680, name: game/Cutscene/Sequence/sequence}
@@ -1653,6 +1657,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800A0780, name: game/Model/ObjParts/objparts}
       - {start: 0x248510, type: .bss, vram: 0x800A0910, name: game/Zone/ZoneTree/zonetree}
       - {start: 0x248510, type: .bss, vram: 0x800A0920, name: game/Debug/TaskMenu/taskmenu}
+      - {start: 0x248510, type: .bss, vram: 0x800A0980, name: debug_1503FD50}
       - {start: 0x248510, type: .bss, vram: 0x800A09A0, name: game/Debug/DlCheck/dlcheck}
       - {start: 0x248510, type: .bss, vram: 0x800A09F0, name: debug_15041140}
       - {start: 0x248510, type: .bss, vram: 0x800A0A10, name: game/Text/FontDraw/fontdraw}
@@ -1719,7 +1724,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800B46F0, name: game/Audio/ObjectSound/objectsound}
       - {start: 0x248510, type: .bss, vram: 0x800B4700, name: init/Audio/SeqPlayer/seqplayer}
       - {start: 0x248510, type: .bss, vram: 0x800B6180, name: init/Audio/AudioMgr/audiomgr}
-      - {start: 0x248510, type: .bss, vram: 0x800B95B0, name: init/Audio/Tune/tune}
+      - {start: 0x248510, type: .bss, vram: 0x800B9580, name: init/Audio/Tune/tune}
       - {start: 0x248510, type: .bss, vram: 0x800B9CF0, name: init/Audio/DynamicSound/dynamicsound}
       - {start: 0x248510, type: .bss, vram: 0x800BA4D0, name: init/Audio/MixSelector/mixselector}
       - {start: 0x248510, type: .bss, vram: 0x800BA500, name: init/Audio/Mp3Stream/mp3stream}
@@ -1737,7 +1742,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800BCA50, name: game/Camera/CameraMessages/cameramessages}
       - {start: 0x248510, type: .bss, vram: 0x800BCA60, name: game/Camera/CameraPoses/cameraposes}
       - {start: 0x248510, type: .bss, vram: 0x800BCB00, name: game/Camera/CameraOcclusion/cameraocclusion}
-      - {start: 0x248510, type: .bss, vram: 0x800BCCA0, name: game/Camera/ViewMatrix/viewmatrix}
+      - {start: 0x248510, type: .bss, vram: 0x800BCCC0, name: game/Camera/ViewMatrix/viewmatrix}
       - {start: 0x248510, type: .bss, vram: 0x800BCCF0, name: game/Camera/MessageQueue/messagequeue}
       - {start: 0x248510, type: .bss, vram: 0x800BCD00, name: game/Camera/ViewEnvelope/viewenvelope}
       - {start: 0x248510, type: .bss, vram: 0x800BCEA0, name: game/Particle/ModelParticle/modelparticle}
@@ -1808,15 +1813,18 @@ segments:
     subsegments:
       - [0x248510, c, debugger/Debugger/CrashScreen/crashscreen]
       - [0x24B7C4, c, debugger/Debugger/DebuggerCont/debuggercont]
+      - [0x250720, c, debug_16008210]  # only DEBUG has this code: the heap screen (16 bytes padding before it)
       - [0x2510D0, c, debug_16008BC0]  # only DEBUG has this code
       - [0x251170, c, debugger/Debugger/DebuggerPrintf/debuggerprintf]
       - [0x252CF0, hasm, debugger/Debugger/TlbSnapshot/tlbsnapshot_debug]
       - {start: 0x252D80, type: .data, name: debugger/Debugger/CrashScreen/crashscreen, linker_section_order: .rodata}
+      - {start: 0x253890, type: .data, name: debug_16008210, linker_section_order: .rodata}
       - {start: 0x2538E0, type: .data, name: debugger/Debugger/DebuggerPrintf/debuggerprintf, linker_section_order: .rodata}
       - [0x253950, rodata]
       - [0x253C50, .rodata, debugger/Debugger/CrashScreen/crashscreen]
+      - [0x2582F0, .rodata, debug_16008210]
       - [0x258320, .rodata, debugger/Debugger/DebuggerPrintf/debuggerprintf]
-      - {start: 0x258480, type: .bss, vram: 0x1600FF70, name: debugger/Debugger/DebuggerCont/debuggercont}
+      - {start: 0x258480, type: .bss, vram: 0x1600FF70, name: debug_16008210}
 
   # The base spawn tables: ROM-only data after the debugger image, which level_loadSpawnTable reads from the ROM
   # (D_1A33F0, D_1A34E0). Nothing uses their link address, which lies past the debugger's memory (image, .bss,

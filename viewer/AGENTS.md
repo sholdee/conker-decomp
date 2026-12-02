@@ -95,7 +95,10 @@ directly.
   one that changes a value of a table written once for every version stops it, and so does a conditional that it
   cannot evaluate in (or around) a part that it reads. `node scripts/gen.ts --check` writes nothing and fails
   when a committed file differs from what the C gives. CI runs it without a linker map, so it checks every file except `symbols.us.ts`, `map.us.ts` and
-  `levelscroll.ts`. `tools/rename.py`, `mvfile.py`, `cw.py land` and `mw.py land` regenerate `src/gen` and
+  `levelscroll.ts`. Two files are not like the others. `syms.other.ts` is not committed (`.gitignore`): every run writes
+  it, and so do the npm scripts (`dev`, `build`, `typecheck`, `test`, `coverage`, through `gen.ts --uncommitted`) and
+  CI. `map.us.ts` is committed, but only `gen.ts --map-refresh` writes it, from a build of master, in a pull request of
+  its own; no other pull request commits it (CONTRIBUTING.md, "Pull requests"). `tools/rename.py`, `mvfile.py`, `cw.py land` and `mw.py land` regenerate `src/gen` and
   commit it with their change; after a hand edit of the C or `symbol_addrs.*.txt`, run `npm run gen` with a US build.
 - `docs/formats/<id>.md` (repo root) is the format spec that you write with each decoder: struct
   layouts, field meanings with their C sources, differences between versions and open questions.

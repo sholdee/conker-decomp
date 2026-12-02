@@ -5,7 +5,11 @@
 /* This file's .bss, defined in address order before the headers that declare the globals: IDO
  * lays out .bss in the order it first sees each name, and that order also depends on how many types and
  * variables are declared before it (see init/Sched/SchedInit/schedinit.c). */
+#if VERSION == VERSION_DEBUG /* debug starts the next read at once: no timer; gSiMesg comes first */
+OSMesg gSiMesg;              // the message received from gSiMesgQueue
+#else
 OSTimer gContReadTimer;             // the timer that starts the next controller read
+#endif
 u16 gButtonsHeld[4];              // per player: the buttons held at the last read
 u16 gMenuButtonsHeld[4];              // per player: the buttons held at the last read, for gMenuButtonsPressed
 u16 gButtonsPressed[4];              // per player: the newly pressed buttons
@@ -20,7 +24,9 @@ OSPfs gRumblePaks[MAXCONTROLLERS]; // the rumble pak of each channel
 OSMesgQueue gSiMesgQueue;         // the SI message queue
 OSContPad gMenuPads[4];        // the per-player pads with the stick dead zone (menu reads)
 u16 gMenuButtonsPressed[4];              // per player: the newly pressed buttons (menu reads)
+#if VERSION >= VERSION_US
 u8 gRumbleRedetect;                  // look for rumble paks at the next update
+#endif
 u8 gRumbleOn[MAXCONTROLLERS];  // per channel: the rumble is on
 u8 gRumbleWasOn[MAXCONTROLLERS];  // per channel: the rumble was on at the last update
 u8 gRumblePakPresent[MAXCONTROLLERS];  // per channel: a rumble pak is present
@@ -29,7 +35,9 @@ f32 gRumbleTime[MAXCONTROLLERS]; // per channel: the time in the rumble cycle
 f32 gRumbleOnTime[MAXCONTROLLERS]; // per channel: the on time of the rumble cycle
 f32 gRumbleOffTime[MAXCONTROLLERS]; // per channel: the off time of the rumble cycle
 f32 gRumblePeriod[MAXCONTROLLERS]; // per channel: the length of the rumble cycle
+#if VERSION != VERSION_DEBUG
 OSMesg gSiMesg;              // the message received from gSiMesgQueue
+#endif
 
 #include "conker/cont.h"
 #include "conker/game.h"
@@ -42,7 +50,9 @@ u8 gPlayerChannels[4] = { 0, 1, 2, 3 }; // the controller channel of each player
 #if VERSION < VERSION_EU /* EU defines it in init/Boot/BootMain/bootmain.c */
 u8 gContReadDone = 1;                 // a controller read has finished: cont_startReadTimer arms the timer for the next
 #endif
+#if VERSION >= VERSION_US
 static u8 gEepromProbeResult = 3;          // the EEPROM probe result (2: a 16K EEPROM); 3 until the first probe
+#endif
 
 /* After each controller read (cont_readPads sets gContReadDone), arms a one-shot timer of
    25 * osClockRate / 1000000 ticks that posts message 6 to gSchedInterruptQueue. */

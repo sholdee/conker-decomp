@@ -124,6 +124,7 @@ from `tools/hasm_proofs.tsv`.
 | i*   | 6 or more `mul.s`, every one followed by a `nop` (compiled C reaches at most 67%) | 2 |
 | k*   | Same object as a proven function, which it meets at a non-16-aligned address (IDO pads every C object's `.text` to 16 bytes at both ends: all 758 C objects with code) | 7 |
 | s    | Search tier (below) | 8 |
+| p    | Code patched after the compiler (debug only, `tools/hasm_proofs.tsv`): a `nop` right after a `lui`, or a constant load (`addiu r, $zero, n`) that is written again before any read in straight-line code. Neither occurs in the C that IDO 5.3 compiles in this game (5,761 US and EU, 5,655 debug and 2,394 ECTS functions) | 1 (debug) |
 
 **Rule b and `-mips3`.** The 64-bit part of rule b is proof only for `-mips2` objects. With `-mips3`,
 IDO 5.3 emits `ld`, `sd` and `d*` instructions for `long long` code (`libultra/ll.c` is built that way).
@@ -161,6 +162,12 @@ assembles to `addu rd,rs,zero`, which appears 9 times in all compiled C and neve
   second pass converted 17 more functions by them, and `func_150ADAF0`.
 - 2026-11-25: a third pass added the rules that are now part of b (`syscall`), f, g, h, i and k, each
   found 0 times in compiled C.
+- 2026-12-01: rule p for the debug ROM's `func_1000390C` (`src/init/Boot/HardwareCheck/hardwarecheck_debug.s`),
+  whose compiled code was patched after the compiler: the census ran on `objdump -z` output (two adjacent `nop`s are
+  no proof: IDO emits them 155 times, before `mult`/`div` after `mflo`). The census was run again on 2026-12-02 on
+  the C functions of all four builds, with 0 occurrences of either pattern. The ECTS ROM has an earlier state of the
+  same patch (`func_ects_1000361C`: both loads of the first id test are still there, and constant loads stand where
+  its two branches were), so the patch was made again for each build and is not a damaged ROM.
 - Rule a includes `bzero` and `__osSetFpcCsr`: their ultralib source, assembled by the full IDO 5.3
   toolchain in the image (`/opt/ido/5.3/cc -O1`, with `as0`), gives the same bytes.
 
@@ -424,8 +431,11 @@ same object.)
 | Assets and padding (not counted) | 17,968 | 17,924 |
 | Data that no object owns (the six pieces of section "EU") | 1,168 | 1,168 |
 | Debug-only data that no object owns (the three pieces below) | - | 48 |
-| Unnamed data slices that no object has yet (below) | 0 | 16,504 |
+| Unnamed data slices that no object has yet (below) | 0 | 13,184 |
 | Shift test (`--levels`: attract mode and levels 4 and 28; init and game code moved, in debug the debugger code too) | PASS | PASS |
+
+`tools/accounting.py --version debug` checks the last two totals: each must be the sum of the Size column of its
+table below.
 
 `tools/progress.py` on master does not set the debug assets and padding aside yet. It counts them as asm, so its
 debug data figure is 25.49%. Draft pull request #240 adds the debug rows; the figure is then 26.35%.
@@ -498,18 +508,11 @@ code reaches each one; each becomes a slice of that object:
 
 | Slice | Size | Before | After | Owner (by its references) |
 |---|---:|---|---|---|
-| `.data` 0xBFB0 | 0x84 | allocator | exceptasm | exceptasm's `.data` (`__osException`'s ring, read by `debugger_drawRegisters`) |
-| `.data` 0x21AB30 | 0x10 | taskmenu | dlcheck | debug_1503FD50 (`func_debug_1503FD50`, `func_debug_1503FE0C`) |
 | `.rodata` 0x21DB00 | 0x10C0 | taskset | timercmd | cmdtables: its C does not build debug's data yet (`gTaskManifest` is longer in US) |
-| `.rodata` 0x21F1F0 | 0x10 | flaglights | bonebeamparticle | raybeam: `particle_stopObjEffect` copies it as a local's initial value |
-| `.rodata` 0x21F2C0 | 0xBD0 | segmentemitter | mixselector | 0x10 debug_151074B0 `.data`, 0x220 audiomgr `.data` (`audio_*`), 0x9A0 tune `.data` (`music_*`) |
 | `.rodata` 0x227140 | 0x1820 | hudoverlay | random | texturetables: its C does not build debug's asset ids yet |
 | `.rodata` 0x234D50 | 0x30 | debug_1508DC90 | playeroverlay | scheduler: `sched_threadMain` (`"CPU LOCKUP"` and its jump table) |
-| `.rodata` 0x2396CC | 0x14 | clock | soundpan | debug_151074B0: `func_debug_151074E8` reads its floats |
 | `.rodata` 0x23AA70 | 0x3B0 | modelparticle | blood | particlemodelids: debug's model ids differ |
-| `.bss` 0x8000D2B0 | 0x60 | leodiskinit | bootmain | bootmain (with the split of the debug entry stub) |
 | `.bss` 0x80097E50 | 0x670 | spawntable | codetree_debug | schedinit's thread half (its queue half is at 0x800AD128) |
-| `.bss` 0x80098AF0 | 0x10 | motorinit | levelchange (`gScreenScaleX`/`Y`, screeninit's `.bss` in US, and the screen mode bytes; debug_1501C2D0, debug's screen setup, sets them) |
 | `.bss` 0x800985B0 | 0x50 | views | playerlight | views: `view_initLayouts`, `view_setupView` |
 
 The shift test on `b5836db87` (`--version debug --levels`, variants base, init, game and debugger, emulator modes 0
