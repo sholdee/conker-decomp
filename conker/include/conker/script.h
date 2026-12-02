@@ -1109,9 +1109,11 @@ enum MiscCmd {
     MISC_CMD_MP_BIND_RACER = 21,            // mp_bindRacer(a[0], a[1])
     MISC_CMD_MP_CROSS_FINISH_LINE = 22,     // mp_crossFinishLine(a[0], a[1])
     MISC_CMD_MP_CLEAR_TEAM_KILLS = 23,      // mp_clearTeamKills(a[0])
-    MISC_CMD_REMOVE_OBJECT = 24,            // actor_remove of object a[0]
-    MISC_CMD_SPRING_TO = 25,                // math_springTo of gScriptSpringValues[a[0]] toward a[1]; returns the value (all 16.16)
-    MISC_CMD_SPRING_ANGLE_TO = 26           // as 25, with math_springAngleTo
+#if VERSION >= VERSION_US
+    MISC_CMD_REMOVE_OBJECT = 24,            // actor_remove of object a[0] (debug does not have it)
+#endif
+    MISC_CMD_SPRING_TO,                     // 25 (debug 24): math_springTo of gScriptSpringValues[a[0]] toward a[1]; returns the value (all 16.16)
+    MISC_CMD_SPRING_ANGLE_TO                // 26: as 25, with math_springAngleTo
 };
 
 /* The opcodes of the script queries of class 15 (script_miscQuery). These stay numbers: 8 (returns 0), 15 (an
