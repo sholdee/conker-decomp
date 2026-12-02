@@ -317,6 +317,25 @@ class Bodies(unittest.TestCase):
         # a one-line comment in a directive, and a block comment after code, are fine
         self.assertEqual(self.bodies("#if VERSION == VERSION_EU /* PAL */\n    x = 2;\n#endif\n/*\n note\n */"), [])
 
+    def test_comment_before_the_hash(self):
+        bad = self.assertBad("/**/ #if VERSION /*\n */ < VERSION_US\n    x = 0;\n#endif")
+        self.assertIn("a comment runs past the directive's line", bad[0])
+
+    def test_unknown_version_name(self):
+        # VERSION_DBG is no name of version.h (a macro, say #define VERSION_DBG VERSION_DEBUG): it reads as 0
+        bad = self.assertBad("#if VERSION == VERSION_DBG\n    x = 0;\n#endif")
+        self.assertIn("tests something other than VERSION", bad[0])
+
+    def test_continuation_in_a_directive(self):
+        # the preprocessor splices `#i\` newline `f` to `#if`
+        bad = self.bodies("#i\\\nf VERSION < VERSION_US\n    x = 0;\n#endif")
+        self.assertTrue(any("a continuation splits the directive's word" in b for b in bad), bad)
+        self.assertTrue(any("#if VERSION < VERSION_US" in b for b in bad), bad)
+        # a continuation inside a name: devicecheck.py's reader (a space for the splice) cannot read it, and fails
+        with self.assertRaises(SystemExit):
+            self.bodies("#if VERSION < VERSION_\\\nUS\n    x = 0;\n#endif")
+        self.assertEqual(self.bodies("#if VERSION >= \\\n    VERSION_US\n    x = 0;\n#endif"), [])
+
     def test_second_definition_on_its_brace_line(self):
         # the debug definition's body is on its brace line: `int f(int x) { return x - 1; }`
         bad = self.with_extra("#if VERSION >= VERSION_US\nint f_two(int x) { return x; }\n#else\n"

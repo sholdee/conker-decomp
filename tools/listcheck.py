@@ -41,8 +41,9 @@ EU-only #if); a branch that v and US both read (the #else of `#if VERSION == VER
 EU build checks); and a conditional around the definition's head (a declaration, not the body). But v's own
 code under such a head conditional fails too, line by line: a whole second definition for v, or statements
 before the head conditional's #endif (the brace line's text after the brace too). A conditional in the body
-tests only VERSION, VERSION_<V> names and integers (no #ifdef, no other macro: a name could hide a version
-test), and no directive in the file has a comment that runs past its line (a directive is read by its lines).
+tests only VERSION, the VERSION_<V> names of include/version.h and integers (no #ifdef, no other macro: a
+name could hide a version test), and no directive in the file has a comment that runs past its line or a
+continuation inside its word (a directive is read by its lines).
 The function's v form goes into C when its line is removed. BODY_VERSIONS names the lists that are read (debug).
 
 Plain Python with no third-party module: CI runs it from the base branch, outside the toolchain image.
@@ -403,15 +404,20 @@ def body_version_ifs(text, ver, values, where=""):
     # A comment that runs past the end of a directive's line hides the rest of the directive from a reader
     # that, like this one and devicecheck.py, reads a directive by its lines: `#if VERSION /*` newline
     # `*/ < VERSION_US` would read as `#if VERSION`. Anywhere in the file (it can also be a head's).
-    raw = text.split("\n")
+    # (On the comment-blanked text: a comment before the # does not hide the directive.)
     for m in unmatched._TOKENS.finditer(text):
         if not m.group(0).startswith("/*") or "\n" not in m.group(0):
             continue
         k = text.count("\n", 0, m.start())   # 0-based line of the comment's start; back over continuations
-        while k > 0 and raw[k - 1].rstrip().endswith("\\"):
+        while k > 0 and lines[k - 1].rstrip().endswith("\\"):
             k -= 1
-        if raw[k].lstrip().startswith("#"):
-            out.append((None, k + 1, raw[k].strip()[:60] + " (a comment runs past the directive's line)"))
+        if lines[k].lstrip().startswith("#"):
+            out.append((None, k + 1, lines[k].strip()[:60] + " (a comment runs past the directive's line)"))
+    # A continuation inside a directive's word (`#i\` newline `f`): the C preprocessor splices it to `#if`, but
+    # devicecheck.py's reader (which the head and line checks use) joins lines with a space.
+    for k, line in enumerate(lines):
+        if re.match(r"\s*#\s*\w*\\\s*$", line):
+            out.append((None, k + 1, line.strip()[:60] + " (a continuation splits the directive's word)"))
     defs = {}
     for version in both:
         for name, _st, en, _act, brace in unmatched.functions_in(text, version, values):
@@ -427,16 +433,17 @@ def body_version_ifs(text, ver, values, where=""):
             j = k
             while lines[j].rstrip().endswith("\\") and j < last:
                 j += 1
-            m = DIRECTIVE.match(" ".join(l.rstrip().rstrip("\\") for l in lines[k:j + 1]))
+            # spliced as the C preprocessor splices them: the backslash and newline go, nothing comes between
+            m = DIRECTIVE.match("".join(l.rstrip()[:-1] if i < j - k else l for i, l in enumerate(lines[k:j + 1])))
             k, at = j + 1, k + 1
             if not m:
                 continue
             word, rest = m.group(1), m.group(2)
             versioned = word in ("if", "elif") and devicecheck.VERSION_TEST.match(word + rest)
-            # a test of anything but VERSION, VERSION_<V> and integers (a macro, #ifdef) could hide a version
-            # test behind a name: in a listed body it fails
+            # a test of anything but VERSION, the VERSION_<V> names of version.h and integers (a macro, #ifdef,
+            # an unknown VERSION_DBG, which reads as 0) could hide a version test behind a name: in a body it fails
             if word in ("ifdef", "ifndef") or (word in ("if", "elif") and any(
-                    not re.fullmatch(r"VERSION(?:_\w+)?", ident) for ident in re.findall(r"[A-Za-z_]\w*", rest))):
+                    ident != "VERSION" and ident not in values for ident in re.findall(r"[A-Za-z_]\w*", rest))):
                 item = (name, at, f"#{word}{rest}".strip() + " (tests something other than VERSION)")
                 if item not in out:
                     out.append(item)
