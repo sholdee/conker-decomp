@@ -3,7 +3,9 @@
 #include "conker/blood.h"
 #include "conker/collision.h"
 #include "conker/effect.h"
+#include "conker/game.h"
 #include "conker/particle.h"
+#include "version.h"
 
 /* matching: no header declares particle_spawnSteamParticle (steam.c): modelbeam.c and blood.c were compiled with other views */
 SteamParticle *particle_spawnSteamParticle(Vec3f *pos, const Vec3f *vel, u8 kind, f32 gravity, s16 lifetime, u8 alpha, f32 size, s32 hitsFloor,
@@ -146,12 +148,14 @@ void blood_spawnGroundBurst(Actor *obj, u8 owner, s32 list) {
     f32 pos[3];    // matching: pos and center stay f32[3] (a Vec3f changes IDO's schedule); passed as Vec3f below
     f32 center[3];
     Vec3f centerProbe;
+#if VERSION >= VERSION_US
     f32 unused[15]; // matching: unused, pads the frame to the original 0x160 bytes
     u32 randA;
     u32 randB;
     f32 randF1;
     f32 randF2;
     volatile u32 angle; // matching: volatile forces the spill to sp+0x6C between the two calls
+#endif
 
     if (obj == NULL) {
         return;
@@ -191,8 +195,12 @@ lbA:
     count = (math_random() % 6) + 7;
     probe.y = obj->ypos + 100.0f;
     while (count != 0) {
+#if VERSION >= VERSION_US
         angle = math_random();
         math_dirFromBinAngleXZ((u8)angle, (math_randomFloat() * 59.0f) + 90.0f, &pos[0], &pos[2]);
+#else
+        math_dirFromBinAngleXZ((u8)math_random(), (math_randomFloat() * 59.0f) + 90.0f, &pos[0], &pos[2]);
+#endif
 lbC:
         pos[0] += obj->xpos;
         pos[2] += obj->zpos;
@@ -213,6 +221,10 @@ lbC:
         count--;
     }
 lbB:
+#if VERSION < VERSION_US
+    /* Debug: the growing pool only on an energetic object or in multiplayer; otherwise a decal and two pulses. */
+    if (obj->energy != 0 || gIsMultiplayer) {
+#endif
     center[0] = obj->xpos;
     center[1] = obj->ypos;
     center[2] = obj->zpos;
@@ -224,6 +236,7 @@ lbB:
     }
     center[1] = ground.height;
     center[1] += 10.0f;
+#if VERSION >= VERSION_US
     randF1 = math_randomFloat();
     randF2 = math_randomFloat();
     randA = math_random();
@@ -232,6 +245,63 @@ lbB:
                   ((randF2 * 103.0f) + 103.0f) * 9.999999747e-06f,
                   (randA % 101) + 155, (randB % 101) + 100,
                   (math_random() % 56) + 70, &ground.tri, (Vec3f *)center, 0, 1, owner, list);
+#else
+    blood_spawnGrowingParticle(((math_randomFloat() * 30.0f) + 90.0f) * 0.001000000047f,
+                  ((math_randomFloat() * 103.0f) + 103.0f) * 9.999999747e-06f,
+                  (math_random() % 101) + 155, (math_random() % 101) + 100,
+                  (math_random() % 56) + 70, &ground.tri, (Vec3f *)center, 0, 1, owner, list);
+#endif
+#if VERSION < VERSION_US
+    } else {
+        f32 decalPos[3];
+        Vec3f decalProbe;
+        Vec3f pulsePos;
+        Vec3f pulseVel;
+        Vec3f pulseRot;
+        Vec3f pulseRotVel;
+
+        math_dirFromBinAngleXZ(obj->langle >> 8, -60.0f, &decalPos[0], &decalPos[2]);
+        decalPos[0] += obj->xpos;
+        decalPos[1] = obj->ypos;
+        decalPos[2] += obj->zpos;
+        decalProbe.x = decalPos[0];
+        decalProbe.y = decalPos[1] + 100.0f;
+        decalProbe.z = decalPos[2];
+        if (collision_probeFloorSurfABSet0Cached(&decalProbe, 0, decalPos[1] - 500.0f, &ground) == 0 || ground.source == 3) {
+            return;
+        }
+        decalPos[1] = ground.height;
+        decalPos[1] += 10.0f;
+        blood_spawnSurfaceDecal(((math_randomFloat() * 100.0f) + 500.0f) * 0.1f, (math_random() % 101) + 155,
+                      (math_random() % 101) + 100, -1, 0x40 - (obj->langle >> 8), &ground.tri, decalPos, owner, list);
+        pulsePos.x = obj->xpos;
+        pulsePos.y = obj->floorY + 50.0f;
+        pulsePos.z = obj->zpos;
+        math_dirFromBinAngles((u8)math_random(), (math_random() % 54) - 63, ((math_randomFloat() * 1519.0f) + 512.0f) * 0.01f,
+                      &pulseVel);
+        pulseRot.x = math_randomFloat() * 360.0f;
+        pulseRot.y = math_randomFloat() * 360.0f;
+        pulseRot.z = math_randomFloat() * 360.0f;
+        pulseRotVel.x = ((math_randomFloat() * 200.0f) + -100.0f) * 0.1f;
+        pulseRotVel.y = 0.0f;
+        pulseRotVel.z = ((math_randomFloat() * 200.0f) + -100.0f) * 0.1f;
+        particle_spawnPulse(&pulsePos, &pulseVel, ((math_randomFloat() * 295.0f) + 404.0f) * 0.001f, &pulseRot, &pulseRotVel,
+                      ((math_randomFloat() * 742.0f) + -1449.0f) * 0.001f, 300, 0xFF, 0xFF,
+                      ((math_randomFloat() * 301.0f) + 324.0f) * 0.001f, 3, 1, owner, list);
+        math_dirFromBinAngles((u8)math_random(), (math_random() % 54) - 63, ((math_randomFloat() * 1519.0f) + 512.0f) * 0.01f,
+                      &pulseVel);
+        pulseRot.x = math_randomFloat() * 360.0f;
+        pulseRot.y = math_randomFloat() * 360.0f;
+        pulseRot.z = math_randomFloat() * 360.0f;
+        pulseRotVel.x = ((math_randomFloat() * 200.0f) + -100.0f) * 0.1f;
+        pulseRotVel.y = 0.0f;
+        pulseRotVel.z = ((math_randomFloat() * 200.0f) + -100.0f) * 0.1f;
+        particle_spawnSoundPulse(&pulsePos, &pulseVel, ((math_randomFloat() * 295.0f) + 404.0f) * 0.001f, &pulseRot,
+                      &pulseRotVel, ((math_randomFloat() * 742.0f) + -1449.0f) * 0.001f, 300, 0xFF, 0xFF,
+                      ((math_randomFloat() * 301.0f) + 324.0f) * 0.001f, 3, 1, owner, list);
+        obj->noshove |= 0x1000000;
+    }
+#endif
 lbl:;
 }
 

@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "conker/swarm.h"
+#include "version.h"
 
 /* Texture of each particle resource: flags, frame count, frame size, x and y scale, width, unk9. */
 const ParticleTexInfo gParticleTexInfos[69] = {
@@ -81,12 +82,18 @@ void swarm_resetModelSlots(void) {
         gSwarmGroupsInUse[i] = gSwarmGroupSoundTimers[i] = 0;
     }
     for (i = 0; i < 11; i++) {
+#if VERSION >= VERSION_US
         gEffectModelSlotStates[i] = -2;
+#else
+        gEffectModelSlotStates[i] = 0;
+#endif
     }
 
     bzero(gEffectModelSlots, 220); // bzero 220 bytes
 
+#if VERSION >= VERSION_US
     for (i = 0; i < 11; i++) {
         gEffectModelSecondDls[i] = NULL;
     }
+#endif
 }

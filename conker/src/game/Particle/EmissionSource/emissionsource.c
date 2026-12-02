@@ -745,7 +745,7 @@ void particle_updateShakeTimer(ShakeTimerEffect *effect) {
 /* Fires a pair of effect objects through effect_sendEventToTypes plus an event, effects 0x33 and 0x36 when the
  * gDustRegions region list exists, and two sounds. */
 void particle_fireShake() {
-    s32 ids[2] = { 0x19, 0x48 };
+    s32 ids[2] = { OBJ_TYPE_19, OBJ_TYPE_48 };
     RumbleParams event;
 
     effect_sendEventToTypes(ids, 2, 0, MSG_1B);

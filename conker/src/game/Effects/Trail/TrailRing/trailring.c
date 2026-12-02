@@ -33,7 +33,11 @@ s32 trail_spawnKind2Trail(s32 shape, s16 index, f32 x, f32 y, f32 z, f32 originX
     f32 angleSin;
     f32 angleCos;
 
+#if VERSION >= VERSION_US
     count = 1; // matching: a do/while spawn loop; the for form schedules differently
+#else
+    count = math_random() % 3U;
+#endif
     render.otherModeH = 0;
     render.setGeometryMode = 1;
     render.clearGeometryMode = 0x160600;
@@ -53,7 +57,11 @@ s32 trail_spawnKind2Trail(s32 shape, s16 index, f32 x, f32 y, f32 z, f32 originX
     spawn.pos.y = y;
     spawn.pos.z = z;
 
+#if VERSION >= VERSION_US
     do {
+#else
+    while (count != 0) {
+#endif
         pitch = (math_random() % 13U) - 63;
         pitchSin = math_cosBinAngleMasked(pitch);
         pitchCos = math_cosBinAngleMasked(pitch - 64);
@@ -67,9 +75,15 @@ s32 trail_spawnKind2Trail(s32 shape, s16 index, f32 x, f32 y, f32 z, f32 originX
         motion.velocity.x = speed * pitchSin * angleCos;
         motion.velocity.y = -speed * pitchCos;
         motion.velocity.z = speed * pitchSin * angleSin;
+#if VERSION >= VERSION_US
         trail_createMotionTrail(&spawn, &motion, 0, 1, 5, 0, 0, 0, 0, 0, 0, &render, 0, owner, 0);
         count--;
     } while (count != 0);
+#else
+        trail_createMotionTrail(&spawn, &motion, 1, 5, 0, 0, 0, 0, 0, 0, &render, 0, 0, owner, 0);
+        count--;
+    }
+#endif
     return 1;
 }
 
