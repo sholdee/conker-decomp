@@ -1018,7 +1018,7 @@ segments:
       - {start: 0x21DA60, type: .data, name: game/Hud/PlayerOverlay/playeroverlay, linker_section_order: .rodata}
       - {start: 0x21DAA0, type: .data, name: game/Sprite/SpriteDraw/spritedraw, linker_section_order: .rodata}
       - {start: 0x21DAE0, type: .data, name: game/Script/TaskSet/taskset, linker_section_order: .rodata}
-      - [0x21DB00, rodata]  # cmdtables' debug data: its C does not build for debug yet (gTaskManifest is longer in US)
+      - {start: 0x21DB00, type: .data, name: game/Script/CmdTables/cmdtables, linker_section_order: .rodata}
       - {start: 0x21EBC0, type: .data, name: game/Script/TimerCmd/timercmd, linker_section_order: .rodata}
       - [0x21EBE0, rodata]
       - {start: 0x21EBF0, type: .data, name: game/Anim/BoneMtxState/bonemtxstate, linker_section_order: .rodata}

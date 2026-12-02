@@ -1,5 +1,6 @@
 #include <ultra64.h>
 #include "conker/script.h"
+#include "version.h"
 
 /*
  * A data-only unit: the resource (task) manifest and the handler tables of the script commands.
@@ -24,6 +25,59 @@
  * game/Script/ZoneCmd/zonecmd) and have different parameter types, so the tables are declared without a
  * prototype.
  */
+
+#if VERSION == VERSION_DEBUG
+/* Debug's dependency lists and names (extracted .rodata). */
+extern const u16 D_debug_80077540[], D_debug_80077544[], D_debug_80077548[], D_debug_8007754C[], D_debug_80077550[], D_debug_80077554[];
+extern const u16 D_debug_80077558[], D_debug_8007755C[], D_debug_80077560[], D_debug_80077568[], D_debug_8007756C[], D_debug_80077578[];
+extern const u16 D_debug_8007757C[], D_debug_80077584[], D_debug_8007758C[], D_debug_80077594[], D_debug_8007759C[], D_debug_800775A0[];
+extern const u16 D_debug_800775A4[], D_debug_800775A8[], D_debug_800775B0[], D_debug_800775B8[], D_debug_800775BC[], D_debug_800775C4[];
+extern const u16 D_debug_800775C8[], D_debug_800775CC[], D_debug_800775D0[], D_debug_800775D8[], D_debug_800775E4[], D_debug_800775E8[];
+extern const u16 D_debug_800775EC[], D_debug_800775F0[], D_debug_800775FC[], D_debug_80077600[], D_debug_80077610[], D_debug_80077614[];
+extern const u16 D_debug_80077618[], D_debug_80077620[], D_debug_80077624[], D_debug_8007762C[], D_debug_80077630[], D_debug_80077634[];
+extern const u16 D_debug_80077638[], D_debug_8007763C[], D_debug_80077648[], D_debug_80077654[], D_debug_80077660[], D_debug_80077664[];
+extern const u16 D_debug_80077668[], D_debug_80077670[], D_debug_80077674[], D_debug_8007767C[], D_debug_80077680[], D_debug_80077684[];
+extern const u16 D_debug_80077688[], D_debug_8007768C[], D_debug_80077694[], D_debug_8007769C[], D_debug_800776A4[], D_debug_800776A8[];
+extern const u16 D_debug_800776B0[], D_debug_800776B8[], D_debug_800776BC[], D_debug_800776C8[], D_debug_800776CC[], D_debug_800776D0[];
+extern const u16 D_debug_800776D4[], D_debug_800776D8[], D_debug_800776DC[], D_debug_800776E0[], D_debug_800776E4[], D_debug_800776E8[];
+extern const u16 D_debug_800776EC[], D_debug_800776F0[], D_debug_800776F8[], D_debug_80077700[], D_debug_80077708[], D_debug_80077710[];
+extern const u16 D_debug_80077714[], D_debug_80077720[], D_debug_80077728[], D_debug_80077730[], D_debug_80077734[], D_debug_80077738[];
+extern const u16 D_debug_8007773C[], D_debug_80077740[], D_debug_80077744[], D_debug_80077748[], D_debug_80077750[], D_debug_80077754[];
+extern const u16 D_debug_80077758[], D_debug_8007775C[], D_debug_80077764[], D_debug_80077768[], D_debug_8007776C[], D_debug_80077770[];
+extern const u16 D_debug_80077774[], D_debug_80077778[], D_debug_8007777C[], D_debug_80077780[], D_debug_80077784[], D_debug_80077788[];
+extern const u16 D_debug_8007778C[], D_debug_80077794[], D_debug_80077798[], D_debug_8007779C[], D_debug_800777A0[], D_debug_800777A8[];
+extern const u16 D_debug_800777AC[], D_debug_800777B0[], D_debug_800777B4[], D_debug_800777B8[], D_debug_800777BC[], D_debug_800777C8[];
+extern const u16 D_debug_800777CC[], D_debug_800777D0[], D_debug_800777D8[], D_debug_800777DC[], D_debug_800777E0[], D_debug_800777E4[];
+extern const u16 D_debug_800777E8[], D_debug_800777EC[], D_debug_800777F0[], D_debug_800777F8[], D_debug_800777FC[], D_debug_80077800[];
+extern const u16 D_debug_80077804[], D_debug_80077808[], D_debug_8007780C[], D_debug_80077810[], D_debug_80077814[], D_debug_80077818[];
+extern const u16 D_debug_8007781C[], D_debug_80077820[], D_debug_80077824[], D_debug_80077828[], D_debug_8007782C[], D_debug_80077830[];
+extern const u16 D_debug_80077834[], D_debug_80077838[], D_debug_8007783C[], D_debug_80077840[], D_debug_80077844[], D_debug_80077848[];
+extern const u16 D_debug_8007784C[], D_debug_80077850[], D_debug_80077854[], D_debug_80077858[], D_debug_8007785C[], D_debug_80077860[];
+extern const u16 D_debug_80077864[], D_debug_80077868[], D_debug_8007786C[], D_debug_80077870[], D_debug_80077878[], D_debug_8007787C[];
+extern const u16 D_debug_80077880[], D_debug_80077884[], D_debug_80077888[], D_debug_8007788C[], D_debug_80077890[], D_debug_80077894[];
+extern const u16 D_debug_80077898[], D_debug_8007789C[], D_debug_800778A0[], D_debug_800778A4[], D_debug_800778AC[], D_debug_800778B4[];
+extern const u16 D_debug_800778BC[], D_debug_800778C0[], D_debug_800778C8[], D_debug_800778CC[];
+extern const char D_debug_800778D0[], D_debug_800778E8[], D_debug_800778FC[], D_debug_80077914[], D_debug_8007792C[], D_debug_80077948[];
+extern const char D_debug_80077964[], D_debug_80077988[], D_debug_8007799C[], D_debug_800779AC[], D_debug_800779C4[], D_debug_800779D8[];
+extern const char D_debug_800779EC[], D_debug_800779FC[], D_debug_80077A10[], D_debug_80077A28[], D_debug_80077A48[], D_debug_80077A54[];
+extern const char D_debug_80077A64[], D_debug_80077A74[], D_debug_80077A90[], D_debug_80077AA0[], D_debug_80077ABC[], D_debug_80077ACC[];
+extern const char D_debug_80077AE0[], D_debug_80077AF0[], D_debug_80077B04[], D_debug_80077B18[], D_debug_80077B2C[], D_debug_80077B44[];
+extern const char D_debug_80077B54[], D_debug_80077B6C[], D_debug_80077B88[], D_debug_80077BA0[], D_debug_80077BB8[], D_debug_80077BC8[];
+extern const char D_debug_80077BDC[], D_debug_80077BF8[], D_debug_80077C0C[], D_debug_80077C20[], D_debug_80077C38[], D_debug_80077C4C[];
+extern const char D_debug_80077C60[], D_debug_80077C74[], D_debug_80077C80[], D_debug_80077C94[], D_debug_80077CA4[], D_debug_80077CBC[];
+extern const char D_debug_80077CCC[], D_debug_80077CE0[], D_debug_80077CEC[], D_debug_80077D04[], D_debug_80077D14[], D_debug_80077D28[];
+extern const char D_debug_80077D34[], D_debug_80077D44[], D_debug_80077D58[], D_debug_80077D68[], D_debug_80077D78[], D_debug_80077D8C[];
+extern const char D_debug_80077DA0[], D_debug_80077DB4[], D_debug_80077DC4[], D_debug_80077DDC[], D_debug_80077DEC[], D_debug_80077DFC[];
+extern const char D_debug_80077E0C[], D_debug_80077E24[], D_debug_80077E38[], D_debug_80077E50[], D_debug_80077E60[], D_debug_80077E6C[];
+extern const char D_debug_80077E7C[], D_debug_80077E90[], D_debug_80077EA0[], D_debug_80077EB8[], D_debug_80077ED0[], D_debug_80077EE0[];
+extern const char D_debug_80077EF4[], D_debug_80077F0C[], D_debug_80077F1C[], D_debug_80077F30[], D_debug_80077F40[], D_debug_80077F54[];
+extern const char D_debug_80077F64[], D_debug_80077F70[], D_debug_80077F84[], D_debug_80077F94[], D_debug_80077FA4[], D_debug_80077FB8[];
+extern const char D_debug_80077FC8[], D_debug_80077FD4[], D_debug_80077FE8[], D_debug_80077FF8[], D_debug_80078008[], D_debug_80078014[];
+extern const char D_debug_80078024[], D_debug_80078030[], D_debug_8007804C[], D_debug_8007805C[], D_debug_80078068[], D_debug_80078078[];
+extern const char D_debug_80078084[], D_debug_8007808C[], D_debug_8007809C[], D_debug_800780A8[], D_debug_800780B4[], D_debug_800780C0[];
+extern const char D_debug_800780D0[], D_debug_800780E4[], D_debug_800780F4[], D_debug_80078104[], D_debug_80078118[], D_debug_8007812C[];
+extern const char D_debug_80078150[], D_debug_8007815C[], D_debug_80078168[];
+#else
 
 /* The dependency lists of the manifest (resource indices, RESOURCE_LIST_END-terminated): extracted .rodata. */
 extern const u16 D_8009E470[], D_8009E474[], D_8009E478[], D_8009E47C[], D_8009E480[], D_8009E484[];
@@ -79,6 +133,217 @@ extern const char D_8009EFD4[], D_8009EFE4[], D_8009EFF0[], D_8009EFFC[], D_8009
 extern const char D_8009F02C[], D_8009F03C[], D_8009F04C[], D_8009F060[], D_8009F074[], D_8009F098[];
 extern const char D_8009F0A4[], D_8009F0B0[];
 
+#endif
+
+#if VERSION == VERSION_DEBUG
+/* The manifest: { name, packed id, level, packed spawn point, dependencies, related dependencies }. Debug's has
+   202 tasks (no TASK_16 and TASK_47), other packed ids and its own lists and names. */
+ResourceDescriptor gTaskManifest[RESOURCE_COUNT] = {
+    /*   0 */ { D_debug_800778D0, 0xA0000002, 0x29, 0xD000, D_debug_80077544, D_debug_80077540 },
+    /*   1 */ { NULL, 0x60000000, 0x29, 0xD000, D_debug_80077550, D_debug_80077540 },
+    /*   2 */ { NULL, 0x60000000, 0x29, 0xD000, D_debug_80077554, D_debug_80077540 },
+    /*   3 */ { NULL, 0x60000000, 0x29, 0xD000, D_debug_80077558, D_debug_80077540 },
+    /*   4 */ { D_debug_800778E8, 0x20000003, 0x29, 0xD000, D_debug_80077548, D_debug_8007754C },
+    /*   5 */ { D_debug_800778FC, 0x20000004, 0x29, 0xD000, D_debug_8007755C, D_debug_80077560 },
+    /*   6 */ { D_debug_80077914, 0x20000005, 0x29, 0xD006, D_debug_80077568, D_debug_8007756C },
+    /*   7 */ { NULL, 0x60000000, 0x29, 0xD006, D_debug_80077578, D_debug_80077540 },
+    /*   8 */ { NULL, 0x60000000, 0x29, 0xD000, D_debug_80077540, D_debug_80077540 },
+    /*   9 */ { D_debug_8007792C, 0x20000006, 0x29, 0xD000, D_debug_80077540, D_debug_80077540 },
+    /*  10 */ { D_debug_80077948, 0xA0000007, 0x06, 0xD000, D_debug_8007757C, D_debug_80077540 },
+    /*  11 */ { D_debug_80077964, 0x20000008, 0x06, 0xD000, D_debug_80077584, D_debug_80077540 },
+    /*  12 */ { NULL, 0x60000000, 0x06, 0xD000, D_debug_8007759C, D_debug_80077540 },
+    /*  13 */ { NULL, 0x60000000, 0x06, 0xD000, D_debug_8007758C, D_debug_80077540 },
+    /*  14 */ { NULL, 0x60000000, 0x06, 0xD000, D_debug_80077594, D_debug_80077540 },
+    /*  15 */ { NULL, 0x60000000, 0x06, 0xD000, D_debug_800775A0, D_debug_80077540 },
+    /*  16 */ { NULL, 0x60000000, 0x06, 0xD000, D_debug_800775A4, D_debug_80077540 },
+    /*  17 */ { NULL, 0x60000000, 0x06, 0xD000, D_debug_80077540, D_debug_80077540 },
+    /*  18 */ { NULL, 0x60000000, 0x06, 0xD000, D_debug_800775A8, D_debug_80077540 },
+    /*  19 */ { NULL, 0x60000000, 0x06, 0xD000, D_debug_80077540, D_debug_80077540 },
+    /*  20 */ { D_debug_80077988, 0xA0000009, 0x06, 0xD00B, D_debug_80077540, D_debug_800775B0 },
+    /*  21 */ { NULL, 0x60000000, 0x06, 0xD000, D_debug_800775B8, D_debug_80077540 },
+    /*  22 */ { NULL, 0x60000000, 0x06, 0xD006, D_debug_800775BC, D_debug_80077540 },
+    /*  23 */ { NULL, 0x60000000, 0x06, 0xD000, D_debug_800775C4, D_debug_80077540 },
+    /*  24 */ { D_debug_8007799C, 0x0000000A, 0x06, 0xD000, D_debug_80077540, D_debug_80077540 },
+    /*  25 */ { NULL, 0x60000000, 0x06, 0xD000, D_debug_800775C8, D_debug_80077540 },
+    /*  26 */ { NULL, 0x60000000, 0x06, 0xD000, D_debug_800775CC, D_debug_80077540 },
+    /*  27 */ { D_debug_800779AC, 0x20000010, 0x06, 0xD006, D_debug_800775D0, D_debug_800775D8 },
+    /*  28 */ { NULL, 0x60000000, 0x06, 0xD006, D_debug_800775E4, NULL },
+    /*  29 */ { NULL, 0x60000000, 0x06, 0xD000, D_debug_800775E8, D_debug_80077540 },
+    /*  30 */ { NULL, 0x60000000, 0x06, 0xD000, D_debug_80077620, D_debug_80077540 },
+    /*  31 */ { NULL, 0x60000000, 0x06, 0xD000, D_debug_80077620, D_debug_80077540 },
+    /*  32 */ { NULL, 0x60000000, 0x06, 0xD000, D_debug_80077624, D_debug_80077540 },
+    /*  33 */ { D_debug_800779C4, 0xA0000030, 0x19, 0x0000, D_debug_8007762C, D_debug_80077540 },
+    /*  34 */ { D_debug_800779D8, 0xA000000B, 0x06, 0xD000, D_debug_80077540, D_debug_80077654 },
+    /*  35 */ { NULL, 0x60000000, 0x06, 0xD000, D_debug_80077630, D_debug_80077540 },
+    /*  36 */ { NULL, 0x60000000, 0x06, 0xD000, D_debug_80077634, D_debug_80077540 },
+    /*  37 */ { NULL, 0x60000000, 0x06, 0xD000, D_debug_80077638, D_debug_80077540 },
+    /*  38 */ { D_debug_800779EC, 0x2000000C, 0x06, 0xD000, D_debug_8007763C, D_debug_80077648 },
+    /*  39 */ { NULL, 0x60000000, 0x06, 0xD000, D_debug_80077540, D_debug_80077540 },
+    /*  40 */ { NULL, 0x60000000, 0x06, 0xD000, D_debug_80077540, D_debug_80077540 },
+    /*  41 */ { D_debug_800779FC, 0x2000005E, 0x3B, 0xD002, D_debug_800775EC, D_debug_80077540 },
+    /*  42 */ { D_debug_80077A10, 0xA0000044, 0x27, 0x0000, D_debug_800775F0, D_debug_80077540 },
+    /*  43 */ { D_debug_80077A28, 0x20000045, 0x27, 0x0000, D_debug_800775FC, D_debug_80077540 },
+    /*  44 */ { D_debug_80077A48, 0xA0000015, 0x0C, 0xD000, D_debug_80077694, D_debug_80077540 },
+    /*  45 */ { NULL, 0x60000000, 0x0C, 0xD000, D_debug_80077660, D_debug_80077540 },
+    /*  46 */ { NULL, 0x60000000, 0x0C, 0xD000, D_debug_80077540, D_debug_80077540 },
+    /*  47 */ { NULL, 0x60000000, 0x0C, 0xD000, D_debug_80077664, D_debug_80077540 },
+    /*  48 */ { NULL, 0x60000000, 0x0C, 0xD000, D_debug_80077540, D_debug_80077540 },
+    /*  49 */ { NULL, 0x60000000, 0x0C, 0xD000, D_debug_80077540, D_debug_80077540 },
+    /*  50 */ { NULL, 0x60000000, 0x0C, 0xD000, D_debug_80077668, D_debug_80077540 },
+    /*  51 */ { NULL, 0x60000000, 0x0C, 0xD000, D_debug_80077540, D_debug_80077540 },
+    /*  52 */ { NULL, 0x60000000, 0x0C, 0xD000, D_debug_80077670, D_debug_80077540 },
+    /*  53 */ { D_debug_80077A54, 0x20000017, 0x0C, 0xD000, D_debug_80077674, D_debug_80077540 },
+    /*  54 */ { D_debug_80077A64, 0x20000018, 0x0C, 0xD000, D_debug_8007767C, D_debug_80077680 },
+    /*  55 */ { D_debug_80077A74, 0x20000019, 0x0C, 0xD000, D_debug_80077684, D_debug_80077540 },
+    /*  56 */ { NULL, 0x60000000, 0x0C, 0xD000, D_debug_80077540, D_debug_80077540 },
+    /*  57 */ { NULL, 0x60000000, 0x0C, 0xD005, D_debug_80077688, D_debug_80077540 },
+    /*  58 */ { D_debug_80077A90, 0xA0000016, 0x0C, 0xD005, D_debug_8007768C, D_debug_80077540 },
+    /*  59 */ { D_debug_80077AA0, 0xA000001A, 0x01, 0xD000, D_debug_8007769C, D_debug_80077540 },
+    /*  60 */ { D_debug_80077ABC, 0x2000001B, 0x01, 0xD001, D_debug_800776A8, D_debug_80077540 },
+    /*  61 */ { NULL, 0x60000000, 0x01, 0xD001, D_debug_800776B0, D_debug_80077540 },
+    /*  62 */ { D_debug_80077ACC, 0x2000001C, 0x01, 0xD001, D_debug_800776B8, D_debug_80077540 },
+    /*  63 */ { NULL, 0x60000000, 0x01, 0xD000, D_debug_800776A4, D_debug_80077540 },
+    /*  64 */ { D_debug_80077AE0, 0x2000001D, 0x01, 0xD000, D_debug_800776BC, D_debug_80077540 },
+    /*  65 */ { D_debug_80077AF0, 0x20000020, 0x01, 0xD002, D_debug_800776D0, D_debug_80077540 },
+    /*  66 */ { D_debug_80077B04, 0x2000001E, 0x10, 0xD000, D_debug_800776C8, D_debug_80077540 },
+    /*  67 */ { D_debug_80077B18, 0x2000001F, 0x10, 0xD000, D_debug_800776CC, D_debug_80077540 },
+    /*  68 */ { D_debug_80077B2C, 0xA0000021, 0x07, 0xD000, D_debug_80077714, D_debug_80077540 },
+    /*  69 */ { D_debug_80077B44, 0x20000025, 0x07, 0xD001, D_debug_80077708, D_debug_80077710 },
+    /*  70 */ { D_debug_80077B54, 0x2000002E, 0x07, 0xD002, D_debug_80077720, D_debug_80077728 },
+    /*  71 */ { D_debug_80077B6C, 0x2000002F, 0x07, 0xD002, D_debug_80077730, D_debug_80077734 },
+    /*  72 */ { NULL, 0x60000000, 0x07, 0xD000, D_debug_80077540, D_debug_80077540 },
+    /*  73 */ { D_debug_80077B88, 0x20000026, 0x12, 0xD000, D_debug_800776D4, D_debug_80077540 },
+    /*  74 */ { D_debug_80077BA0, 0x20000027, 0x12, 0xD000, D_debug_800776D8, D_debug_80077540 },
+    /*  75 */ { D_debug_80077BB8, 0x20000028, 0x12, 0xD000, D_debug_800776DC, D_debug_80077540 },
+    /*  76 */ { NULL, 0x60000000, 0x12, 0xD000, D_debug_800776E0, D_debug_80077540 },
+    /*  77 */ { D_debug_80077BC8, 0x2000002D, 0x12, 0xD002, D_debug_800776E8, D_debug_80077540 },
+    /*  78 */ { D_debug_80077BDC, 0x20000029, 0x17, 0xD000, D_debug_800776E4, D_debug_80077540 },
+    /*  79 */ { D_debug_80077BF8, 0x20000023, 0x0B, 0xD000, D_debug_800776F0, D_debug_80077540 },
+    /*  80 */ { NULL, 0x60000000, 0x0B, 0xD000, D_debug_80077700, D_debug_80077540 },
+    /*  81 */ { D_debug_80077C0C, 0x20000024, 0x0B, 0xD000, D_debug_80077540, D_debug_800776F8 },
+    /*  82 */ { NULL, 0x60000000, 0x0B, 0xD000, D_debug_80077540, D_debug_80077540 },
+    /*  83 */ { D_debug_80077C20, 0x20000022, 0x0B, 0xD000, D_debug_800776EC, D_debug_80077540 },
+    /*  84 */ { NULL, 0x60000000, 0x0B, 0xD000, D_debug_80077540, D_debug_80077540 },
+    /*  85 */ { D_debug_80077C38, 0x20000031, 0x02, 0xD000, D_debug_80077738, D_debug_80077540 },
+    /*  86 */ { NULL, 0x60000000, 0x02, 0xD000, D_debug_8007773C, D_debug_80077540 },
+    /*  87 */ { D_debug_80077C4C, 0x20000034, 0x02, 0xD005, D_debug_80077740, D_debug_80077540 },
+    /*  88 */ { NULL, 0x60000000, 0x02, 0xD005, D_debug_80077740, D_debug_80077540 },
+    /*  89 */ { NULL, 0x60000000, 0x02, 0xD000, D_debug_80077754, D_debug_80077540 },
+    /*  90 */ { NULL, 0x60000000, 0x02, 0xD000, D_debug_80077758, D_debug_80077540 },
+    /*  91 */ { NULL, 0x60000000, 0x02, 0xD000, D_debug_80077744, D_debug_80077540 },
+    /*  92 */ { D_debug_80077C60, 0x20000035, 0x02, 0xD007, D_debug_80077748, D_debug_80077540 },
+    /*  93 */ { NULL, 0x60000000, 0x02, 0xD000, D_debug_80077748, D_debug_80077540 },
+    /*  94 */ { D_debug_80077C74, 0x20000037, 0x02, 0xD002, D_debug_80077750, D_debug_80077540 },
+    /*  95 */ { NULL, 0x60000000, 0x02, 0xD003, D_debug_80077770, D_debug_80077540 },
+    /*  96 */ { D_debug_80077C80, 0x2000003D, 0x02, 0xD006, D_debug_80077774, D_debug_80077540 },
+    /*  97 */ { NULL, 0x60000000, 0x02, 0xD004, D_debug_80077540, D_debug_80077540 },
+    /*  98 */ { NULL, 0x60000000, 0x02, 0xD004, D_debug_80077778, D_debug_80077540 },
+    /*  99 */ { NULL, 0x60000000, 0x42, 0x0000, D_debug_80077540, D_debug_80077540 },
+    /* 100 */ { D_debug_80077C94, 0x20000032, 0x43, 0xD001, D_debug_80077794, D_debug_80077540 },
+    /* 101 */ { D_debug_80077CA4, 0x20000033, 0x43, 0xD001, D_debug_80077798, D_debug_80077540 },
+    /* 102 */ { D_debug_80077CBC, 0x20000036, 0x43, 0xD000, D_debug_8007779C, D_debug_80077540 },
+    /* 103 */ { D_debug_80077CCC, 0x2000003E, 0x43, 0xD000, D_debug_800777A0, D_debug_80077540 },
+    /* 104 */ { NULL, 0x60000000, 0x44, 0x0000, D_debug_80077540, D_debug_80077540 },
+    /* 105 */ { D_debug_80077CE0, 0x20000039, 0x31, 0xD000, D_debug_8007775C, D_debug_80077540 },
+    /* 106 */ { D_debug_80077CEC, 0x20000038, 0x31, 0xD000, D_debug_8007775C, D_debug_80077540 },
+    /* 107 */ { NULL, 0x60000000, 0x31, 0xD000, D_debug_80077540, D_debug_80077540 },
+    /* 108 */ { D_debug_80077D04, 0x2000003A, 0x31, 0xD000, D_debug_80077764, D_debug_80077540 },
+    /* 109 */ { NULL, 0x60000000, 0x31, 0xD000, D_debug_80077768, D_debug_80077540 },
+    /* 110 */ { D_debug_80077D14, 0x2000003B, 0x31, 0xD000, D_debug_8007776C, D_debug_80077540 },
+    /* 111 */ { D_debug_80077D28, 0xA0000041, 0x14, 0xD000, D_debug_800777B0, D_debug_80077540 },
+    /* 112 */ { D_debug_80077D34, 0x20000042, 0x14, 0xD000, D_debug_800777B4, D_debug_80077540 },
+    /* 113 */ { D_debug_80077D44, 0x20000043, 0x14, 0xD000, D_debug_800777B8, D_debug_80077540 },
+    /* 114 */ { NULL, 0x60000000, 0x37, 0xD002, D_debug_800777B8, D_debug_80077540 },
+    /* 115 */ { D_debug_80077D58, 0x8000000D, 0x2C, 0xD000, D_debug_800777BC, D_debug_800777C8 },
+    /* 116 */ { NULL, 0x40000000, 0x2C, 0xD000, D_debug_800777CC, D_debug_80077540 },
+    /* 117 */ { NULL, 0x60000000, 0x2C, 0xD001, D_debug_80077540, D_debug_80077540 },
+    /* 118 */ { D_debug_80077D68, 0x2000000F, 0x2C, 0xD001, D_debug_800777D0, D_debug_80077540 },
+    /* 119 */ { NULL, 0x60000000, 0x2C, 0xD001, D_debug_80077540, D_debug_80077540 },
+    /* 120 */ { D_debug_80077D78, 0xA0000011, 0x35, 0xD000, D_debug_80077600, D_debug_80077540 },
+    /* 121 */ { D_debug_80077D8C, 0x20000012, 0x35, 0xD000, D_debug_80077610, D_debug_80077540 },
+    /* 122 */ { D_debug_80077DA0, 0x20000013, 0x35, 0xD000, D_debug_80077614, D_debug_80077540 },
+    /* 123 */ { NULL, 0x60000000, 0x35, 0xD000, D_debug_80077540, D_debug_80077540 },
+    /* 124 */ { D_debug_80077DB4, 0xA0000014, 0x37, 0xD004, D_debug_80077618, D_debug_80077540 },
+    /* 125 */ { NULL, 0x60000000, 0x19, 0x0000, D_debug_80077540, D_debug_80077540 },
+    /* 126 */ { NULL, 0x60000000, 0x19, 0x0000, D_debug_80077540, D_debug_80077540 },
+    /* 127 */ { NULL, 0x60000000, 0x19, 0x0000, D_debug_80077540, D_debug_80077540 },
+    /* 128 */ { D_debug_80077DC4, 0xA000003F, 0x32, 0x0000, D_debug_800777A8, D_debug_80077540 },
+    /* 129 */ { D_debug_80077DDC, 0x20000040, 0x32, 0x0000, D_debug_800777AC, D_debug_80077540 },
+    /* 130 */ { D_debug_80077DEC, 0x0000000E, 0x00, 0xD000, D_debug_800777D8, D_debug_80077540 },
+    /* 131 */ { NULL, 0x40000000, 0x00, 0xD000, D_debug_800777D8, D_debug_800777DC },
+    /* 132 */ { D_debug_80077DFC, 0x2000002A, 0x0A, 0xD000, D_debug_800777E0, D_debug_80077540 },
+    /* 133 */ { D_debug_80077E0C, 0x2000002B, 0x0A, 0xD000, D_debug_800777E4, D_debug_80077540 },
+    /* 134 */ { D_debug_80077E24, 0x2000002C, 0x0A, 0xD004, D_debug_800777E8, D_debug_80077540 },
+    /* 135 */ { NULL, 0x60000000, 0x0A, 0xD004, D_debug_800777EC, D_debug_80077540 },
+    /* 136 */ { D_debug_80077E38, 0x2000004D, 0x04, 0xD000, D_debug_800777F0, D_debug_80077540 },
+    /* 137 */ { NULL, 0x60000000, 0x04, 0xD001, D_debug_800777F8, D_debug_80077540 },
+    /* 138 */ { NULL, 0x60000000, 0x23, 0xD002, D_debug_800777FC, D_debug_80077540 },
+    /* 139 */ { D_debug_80077E50, 0x2000005D, 0x04, 0x0000, D_debug_80077800, D_debug_80077540 },
+    /* 140 */ { D_debug_80077E60, 0x2000004E, 0x1B, 0xD000, D_debug_80077804, D_debug_80077540 },
+    /* 141 */ { NULL, 0x60000000, 0x1B, 0xD004, D_debug_80077808, D_debug_80077540 },
+    /* 142 */ { D_debug_80077E6C, 0x2000004F, 0x1E, 0xD000, D_debug_8007780C, D_debug_80077540 },
+    /* 143 */ { D_debug_80077E7C, 0x20000051, 0x26, 0xD000, D_debug_80077810, D_debug_80077540 },
+    /* 144 */ { D_debug_80077E90, 0x20000052, 0x26, 0xD000, D_debug_80077814, D_debug_80077540 },
+    /* 145 */ { D_debug_80077EA0, 0x20000053, 0x1C, 0xD000, D_debug_80077834, D_debug_80077540 },
+    /* 146 */ { D_debug_80077EB8, 0x20000054, 0x1C, 0xD000, D_debug_80077838, D_debug_80077540 },
+    /* 147 */ { NULL, 0x60000000, 0x1C, 0xD000, D_debug_8007783C, D_debug_80077540 },
+    /* 148 */ { D_debug_80077ED0, 0x20000055, 0x1C, 0xD002, D_debug_80077840, D_debug_80077844 },
+    /* 149 */ { D_debug_80077EE0, 0x20000056, 0x1C, 0xD002, D_debug_80077848, D_debug_8007784C },
+    /* 150 */ { NULL, 0x60000000, 0x0E, 0xD000, D_debug_80077850, D_debug_80077540 },
+    /* 151 */ { NULL, 0x60000000, 0x0E, 0xD000, D_debug_80077854, D_debug_80077540 },
+    /* 152 */ { D_debug_80077EF4, 0x20000057, 0x0E, 0xD000, D_debug_80077858, D_debug_80077540 },
+    /* 153 */ { D_debug_80077F0C, 0x20000059, 0x0E, 0xD000, D_debug_8007785C, D_debug_80077540 },
+    /* 154 */ { D_debug_80077F1C, 0x20000058, 0x28, 0x0000, D_debug_80077860, D_debug_80077540 },
+    /* 155 */ { NULL, 0x60000000, 0x28, 0x0000, D_debug_80077864, D_debug_80077540 },
+    /* 156 */ { D_debug_80077F30, 0xA000004B, 0x13, 0x0000, D_debug_80077818, D_debug_8007781C },
+    /* 157 */ { D_debug_80077F40, 0x2000004C, 0x13, 0x0000, D_debug_80077818, D_debug_80077820 },
+    /* 158 */ { NULL, 0x60000000, 0x13, 0x0000, D_debug_80077824, NULL },
+    /* 159 */ { D_debug_80077F54, 0x2000005A, 0x23, 0x0000, D_debug_80077828, D_debug_80077540 },
+    /* 160 */ { D_debug_80077F64, 0x2000005B, 0x23, 0x0000, D_debug_8007782C, D_debug_80077540 },
+    /* 161 */ { D_debug_80077F70, 0x2000005C, 0x23, 0xD002, D_debug_80077830, D_debug_80077540 },
+    /* 162 */ { D_debug_80077F84, 0x20000050, 0x2F, 0xD000, D_debug_80077868, D_debug_80077540 },
+    /* 163 */ { NULL, 0x60000000, 0x2F, 0xD000, D_debug_8007786C, D_debug_80077540 },
+    /* 164 */ { D_debug_80077F94, 0xA0000046, 0x41, 0x0000, D_debug_80077870, D_debug_80077540 },
+    /* 165 */ { D_debug_80077FA4, 0x20000047, 0x41, 0xD004, D_debug_80077878, D_debug_80077540 },
+    /* 166 */ { NULL, 0x60000000, 0x3D, 0x0000, D_debug_8007787C, D_debug_80077540 },
+    /* 167 */ { D_debug_80077FB8, 0x20000048, 0x3C, 0xD005, D_debug_8007787C, D_debug_80077540 },
+    /* 168 */ { NULL, 0x60000000, 0x3C, 0xD005, D_debug_80077880, D_debug_80077540 },
+    /* 169 */ { D_debug_80077FC8, 0x20000049, 0x3C, 0x0000, D_debug_80077884, D_debug_80077540 },
+    /* 170 */ { NULL, 0x60000000, 0x3C, 0x0000, D_debug_80077884, D_debug_80077540 },
+    /* 171 */ { D_debug_80077FD4, 0x2000004A, 0x3C, 0x0000, D_debug_80077888, D_debug_80077540 },
+    /* 172 */ { NULL, 0x60000000, 0x41, 0x0000, D_debug_8007788C, D_debug_80077540 },
+    /* 173 */ { D_debug_80077FE8, 0xA000005F, 0x39, 0xD001, D_debug_80077890, D_debug_80077540 },
+    /* 174 */ { NULL, 0x60000000, 0x39, 0xD001, D_debug_80077894, D_debug_80077540 },
+    /* 175 */ { D_debug_80077FF8, 0x20000060, 0x36, 0x0000, D_debug_80077898, D_debug_80077540 },
+    /* 176 */ { D_debug_80078008, 0x20000061, 0x3A, 0x0000, D_debug_8007789C, D_debug_80077540 },
+    /* 177 */ { D_debug_80078014, 0x2000003C, 0x38, 0x0000, D_debug_8007777C, D_debug_80077540 },
+    /* 178 */ { D_debug_80078024, 0x20000062, 0x40, 0x0000, D_debug_80077780, D_debug_80077540 },
+    /* 179 */ { D_debug_80078030, 0x20000063, 0x40, 0xD003, D_debug_80077784, D_debug_80077540 },
+    /* 180 */ { D_debug_8007804C, 0x20000064, 0x40, 0xD001, D_debug_80077788, D_debug_80077540 },
+    /* 181 */ { D_debug_8007805C, 0xA0000066, 0x1A, 0x0000, D_debug_80077540, D_debug_80077540 },
+    /* 182 */ { D_debug_80078068, 0x20000067, 0x24, 0x0000, D_debug_80077540, D_debug_80077540 },
+    /* 183 */ { D_debug_80078078, 0x20000068, 0x2B, 0x0000, D_debug_80077540, D_debug_80077540 },
+    /* 184 */ { D_debug_80078084, 0x20000069, 0x2D, 0x0000, D_debug_80077540, D_debug_80077540 },
+    /* 185 */ { D_debug_8007808C, 0x2000006A, 0x30, 0x0000, D_debug_80077540, D_debug_80077540 },
+    /* 186 */ { D_debug_8007809C, 0x2000006B, 0x33, 0x0000, D_debug_80077540, D_debug_80077540 },
+    /* 187 */ { D_debug_800780A8, 0x2000006C, 0x34, 0x0000, D_debug_80077540, D_debug_80077540 },
+    /* 188 */ { D_debug_800780B4, 0x2000006D, 0x3F, 0x0000, D_debug_80077540, D_debug_80077540 },
+    /* 189 */ { D_debug_800780C0, 0x20000001, 0x18, 0x0000, D_debug_80077540, D_debug_80077540 },
+    /* 190 */ { D_debug_800780D0, 0x2000006F, 0x29, 0x0009, D_debug_800778A4, D_debug_80077540 },
+    /* 191 */ { D_debug_800780E4, 0x20000070, 0x06, 0xD000, D_debug_800778AC, D_debug_80077540 },
+    /* 192 */ { D_debug_800780F4, 0x20000071, 0x06, 0xD000, D_debug_800778B4, D_debug_80077540 },
+    /* 193 */ { D_debug_80078104, 0xA000006E, 0x39, 0x0000, D_debug_800778A0, D_debug_80077540 },
+    /* 194 */ { D_debug_80078118, 0x20000072, 0x35, 0x0000, D_debug_800778BC, D_debug_80077540 },
+    /* 195 */ { NULL, 0x60000000, 0x06, 0xD01A, D_debug_800778C0, D_debug_80077540 },
+    /* 196 */ { NULL, 0x60000000, 0x39, 0xD001, D_debug_800778C8, D_debug_80077540 },
+    /* 197 */ { D_debug_8007812C, 0x20000065, 0x40, 0x0000, D_debug_8007778C, D_debug_80077540 },
+    /* 198 */ { NULL, 0x60000000, 0x1D, 0x0000, D_debug_80077540, D_debug_80077540 },
+    /* 199 */ { D_debug_80078150, 0xA0000000, 0x21, 0x0000, D_debug_80077540, D_debug_80077540 },
+    /* 200 */ { D_debug_8007815C, 0x20000073, 0x22, 0x0000, D_debug_80077540, D_debug_80077540 },
+    /* 201 */ { D_debug_80078168, 0x20000074, 0x18, 0x0000, D_debug_800778CC, D_debug_80077540 },
+};
+s32 D_debug_80060AC8[2] = { 0, 0 }; /* not referenced */
+#else
 /* The manifest: { name, packed id, level, packed spawn point, dependencies, related dependencies }. */
 ResourceDescriptor gTaskManifest[RESOURCE_COUNT] = {
     /*   0 */ { D_8009E834, 0xA0000002, 0x29, 0xD000, D_8009E474, D_8009E470 },
@@ -286,6 +551,7 @@ ResourceDescriptor gTaskManifest[RESOURCE_COUNT] = {
     /* 202 */ { D_8009F0A4, 0x20000072, 0x22, 0x0000, D_8009E470, D_8009E470 },
     /* 203 */ { D_8009F0B0, 0x20000073, 0x18, 0x0000, D_8009E830, D_8009E470 },
 };
+#endif
 
 /* Start handlers, by class: (id, record). */
 s32 (*gScriptStartHandlers[15])() = {
