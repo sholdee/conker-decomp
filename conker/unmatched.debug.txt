@@ -5,7 +5,6 @@
 # Whole objects (yaml names): their code and data are the ROM's asm.
 debug_1503FD50
 debug_15041140
-debug_1508DC90
 debug_1520BDD0
 debug_16008BC0
 game/Audio/Mp3Voice/mp3voice

@@ -402,7 +402,7 @@ segments:
       - [0x92530, c, game/Path/PathGraph/pathgraph]
       - [0x93580, c, game/Mp/Race/race]
       - [0x96390, c, game/Mp/MpGame/mpgame]
-      - [0x9AF40, asm, debug_1508DC90]  # only DEBUG has this code
+      - [0x9AF40, c, debug_1508DC90]  # only DEBUG has this code
       - [0x9B130, c, game/Mp/LinkGroupOps/linkgroupops]
       - [0x9B3F0, c, game/Math/RotateAroundY/rotatearoundy]
       - [0x9B4D0, c, init/Sched/Scheduler/scheduler]
