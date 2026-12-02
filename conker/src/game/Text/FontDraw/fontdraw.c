@@ -130,20 +130,14 @@ Gfx *text_drawString(Gfx *gfx, f32 x, f32 y, u8 *str, u8 r, u8 g, u8 b, u8 a, f3
     s32 h;
     s32 prevW;
     s32 prevH;
-#if VERSION >= VERSION_US
-    f32 ty; // matching: unused, holds a stack slot
-#endif
     s32 ix;
     s32 iy;
 #if VERSION >= VERSION_US
     s32 dsdx;
+    s32 dtdy;
 #endif
     s32 i;
-#if VERSION >= VERSION_US
-    s32 dtdy;
-#else
-    f32 ty; // matching: unused, holds a stack slot (debug has it here, after i; permuter-results/game/Text/FontDraw/fontdraw/text_drawString)
-#endif
+    f32 ty; // matching: unused, holds a stack slot
     s32 full;
     s32 pad15C; // matching: stack-slot pads (frame layout of the IDO original)
     s32 pad158;
