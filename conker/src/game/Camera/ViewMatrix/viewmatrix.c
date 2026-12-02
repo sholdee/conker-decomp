@@ -1,7 +1,13 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
-/* This file's .bss. */
+/* This file's .bss, defined before the headers declare the globals: IDO lays out .bss in the order
+ * it first sees each name (see init/Sched/SchedInit/schedinit.c). */
+#if VERSION <= VERSION_DEBUG
+/* debug and ECTS have gViewMtxBuffers first: their file saw its declaration before these definitions */
+#include "conker/camera.h"
+#endif
 CamOffset *gCameraShakeTables[4]; // camera shake tables: one CamOffset delta per frame
 s32 gCameraShakeLengths[4];        // their lengths in frames
 Mtx *gViewMtxBuffers[2];       // per framebuffer: one view matrix per view
@@ -14,7 +20,6 @@ Mtx *gViewMtxBuffers[2];       // per framebuffer: one view matrix per view
 #include "conker/rom.h"
 #include "conker/view.h"
 #include "rombank.h"
-#include "version.h"
 
 #define VIEW_MTX(player) (&gViewMtxBuffers[gDrawBufferIndex][player])
 

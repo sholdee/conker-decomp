@@ -95,7 +95,6 @@ game/Beam/BoltChain/boltchain:.data
 game/Beam/CastBeam/castbeam:.data
 game/Camera/CameraCommands/cameracommands:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
-game/Camera/ViewMatrix/viewmatrix:.data
 game/Camera/camera_camera:.data
 game/Collision/Floor/floor:.data
 game/Collision/Probe/probe:.data

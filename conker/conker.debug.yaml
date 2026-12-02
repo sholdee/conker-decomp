@@ -1735,7 +1735,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800BCA50, name: game/Camera/CameraMessages/cameramessages}
       - {start: 0x248510, type: .bss, vram: 0x800BCA60, name: game/Camera/CameraPoses/cameraposes}
       - {start: 0x248510, type: .bss, vram: 0x800BCB00, name: game/Camera/CameraOcclusion/cameraocclusion}
-      - {start: 0x248510, type: .bss, vram: 0x800BCCA0, name: game/Camera/ViewMatrix/viewmatrix}
+      - {start: 0x248510, type: .bss, vram: 0x800BCCC0, name: game/Camera/ViewMatrix/viewmatrix}
       - {start: 0x248510, type: .bss, vram: 0x800BCCF0, name: game/Camera/MessageQueue/messagequeue}
       - {start: 0x248510, type: .bss, vram: 0x800BCD00, name: game/Camera/ViewEnvelope/viewenvelope}
       - {start: 0x248510, type: .bss, vram: 0x800BCEA0, name: game/Particle/ModelParticle/modelparticle}
