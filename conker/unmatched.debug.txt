@@ -36,11 +36,9 @@ game/Actor/Movement/movement:actor_updatePlayer
 game/Actor/ObjectSize/objectsize:actor_computeSize
 game/Anim/VertexMorph/vertexmorph:anim_morphVertices
 game/Beam/BoltChain/boltchain:beam_drawBolt
-game/Camera/AimCamera/aimcamera:camera_enterAim
 game/Camera/AimCamera/aimcamera:camera_updateAim
 game/Camera/CameraOcclusion/cameraocclusion:camera_checkOcclusion
 game/Camera/CameraOcclusion/cameraocclusion:camera_collide
-game/Camera/CameraOcclusion/cameraocclusion:camera_getOcclusionOffset
 game/Camera/CameraOcclusion/cameraocclusion:camera_keepOutsideCircle
 game/Camera/CameraOcclusion/cameraocclusion:camera_updateFloorHeights
 game/Camera/CameraViews/cameraviews:camera_resetView
