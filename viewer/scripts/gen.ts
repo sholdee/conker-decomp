@@ -1036,25 +1036,45 @@ function genLevelScene(): string {
   const types = new Map(enumSameInEveryVersion('include/structs.h', 'CharacterType').map(([v, n]) => [n, v]));
   const ids = (init: string) => strip(init).split(',').map((x) => x.trim()).filter(Boolean).map((x) => (/^(0x[0-9A-Fa-f]+|\d+)$/.test(x) ? Number(x) : types.get(x)));
   {
-    // Only the tables are read (player_getBaseCharacterType differs in debug): the pointer table, the lengths and each row.
+    // Only the tables are read (player_getBaseCharacterType differs in debug): the pointer table, the lengths and each
+    // row, in each version. Debug (and so ECTS's text) has an 8th row, so the tables are written by version; the
+    // retail table (US and EU, which must agree) is also written alone.
     const file = locateDef('gCharacterTypeGroups');
-    // Each is compared version by version: the pointer table, the lengths and each row.
-    const ptrs = same(`${file} (gCharacterTypeGroups)`, (v) => {
-      const m = part(file, v, /gCharacterTypeGroups\[(\d+)\] = \{([^}]*)\}/, 'gCharacterTypeGroups');
-      const names = m[2].split(',').map((x) => x.trim()).filter(Boolean);
-      if (names.length !== Number(m[1])) throw new Error(`gCharacterTypeGroups: ${names.length} rows, expected ${m[1]} (${v})`);
-      return names;
+    // US and EU must agree (the retail table); debug and ECTS may differ. Each part is compared before the next one
+    // reads it: the pointer table, then the lengths, then each row.
+    const retailSame = <T>(what: string, make: (v: VersionId) => T): Record<VersionId, T> => {
+      const vals = Object.fromEntries(VERSION_IDS.map((v) => [v, make(v)])) as Record<VersionId, T>;
+      if (JSON.stringify(vals.eu) !== JSON.stringify(vals.us)) throw differIn(`${file} (${what})`, ['eu']);
+      return vals;
+    };
+    const names = retailSame('gCharacterTypeGroups', (v) => {
+      const m = part(file, v, /gCharacterTypeGroups\[(\d*)\] = \{([^}]*)\}/, 'gCharacterTypeGroups');
+      const n = m[2].split(',').map((x) => x.trim()).filter(Boolean);
+      if (m[1] !== '' && n.length !== Number(m[1])) throw new Error(`gCharacterTypeGroups: ${n.length} rows, expected ${m[1]} (${v})`);
+      return n;
     });
-    const lengths = same(`${file} (gCharacterTypeGroupLengths)`, (v) =>
-      part(file, v, /gCharacterTypeGroupLengths\[\d+\] = \{([^}]*)\}/, 'gCharacterTypeGroupLengths')[1].split(',').map((x) => Number(x.trim())),
+    const lengths = retailSame('gCharacterTypeGroupLengths', (v) =>
+      part(file, v, /gCharacterTypeGroupLengths\[\d*\] = \{([^}]*)\}/, 'gCharacterTypeGroupLengths')[1].split(',').map((x) => Number(x.trim())),
     );
-    const rows = ptrs.map((name, i) => {
-      const row = same(`${file} (${name})`, (v) => ids(part(file, v, new RegExp(`const u8 ${name}\\[\\] = \\{([^}]*)\\}`), name)[1]));
-      if (row.some((x) => x === undefined) || row.length !== lengths[i]) throw new Error(`${name}: cannot resolve its ${lengths[i]} ids`);
-      return row as number[];
-    });
+    const byVersion = Object.fromEntries(VERSION_IDS.map((v) => [v, [] as number[][]])) as Record<VersionId, number[][]>;
+    for (const name of new Set(VERSION_IDS.flatMap((v) => names[v]))) {
+      const row = retailSame(name, (v) => (names[v].includes(name) ? ids(part(file, v, new RegExp(`const u8 ${name}\\[\\] = \\{([^}]*)\\}`), name)[1]) : null));
+      for (const v of VERSION_IDS) {
+        const i = names[v].indexOf(name);
+        if (i < 0) continue;
+        const r = row[v]!;
+        if (r.some((x) => x === undefined) || r.length !== lengths[v][i]) throw new Error(`${name}: cannot resolve its ${lengths[v][i]} ids (${v})`);
+        byVersion[v][i] = r as number[];
+      }
+    }
+    const retail = byVersion.us;
+    const table = (rows: number[][], ind: string) => rows.map((r) => `${ind}[${r.map((x) => `0x${x.toString(16).toUpperCase()}`).join(', ')}],`).join('\n');
     s += `/** gCharacterTypeGroups (${file}): player_getBaseCharacterType maps a model to the first id of its row (the bank 02 clip owner). */\n`;
-    s += `export const CHARACTER_TYPE_GROUPS: readonly (readonly number[])[] = [\n${rows.map((r) => `  [${r.map((x) => `0x${x.toString(16).toUpperCase()}`).join(', ')}],`).join('\n')}\n];\n`;
+    s += `export const CHARACTER_TYPE_GROUPS: readonly (readonly number[])[] = [\n${table(retail, '  ')}\n];\n`;
+    s += `/** The same rows in each version (debug has an 8th row, {MODEL_BUGA_THE_KNUT, 0x68}, after the Tediz row). */\n`;
+    s += `export const CHARACTER_TYPE_GROUPS_BY_VERSION: Readonly<Record<'us' | 'eu' | 'debug' | 'ects', readonly (readonly number[])[]>> = {\n`;
+    for (const v of VERSION_IDS) s += `  ${v}: [\n${table(byVersion[v], '    ')}\n  ],\n`;
+    s += '};\n';
   }
   {
     // gSubModelLists: per ModelDef.subModelList, the model's ids (subModelCount LODs, then extraModelCount models).

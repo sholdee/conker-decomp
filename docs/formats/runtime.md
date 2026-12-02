@@ -1043,8 +1043,10 @@ u16, 0 from 0xE9 on, on the event's track for the span, list 1; the stage loads 
 while the scene is skipped, so the trail ends by its timer). The colour emitter (command 0x1B with `unk4` 0: `unk6` 3 calls
 `particle_startColorEmitter(pos, (s16)span, 1, 1, sceneTag, 0)`, with the flash burst and the random colours; `unk6` 4
 calls it with 0, 0) takes a copy of the dispatcher's `pos`. The US census has 8 events, all `unk6` 3, in 5 scenes. The
-playback runs the US and EU form in every version: the debug ROM's function has no `burst` and `randomColors` (it always
-bursts and always picks a random pair). The streams (command 0x6C case 6: `trail_startStream(unk5)`; case 18: `trail_stopStream(unk5)`;
+debug ROM's function has no `burst` and `randomColors` (it always bursts and always picks a random pair), and its
+`cutscene_handleEvent2` has only `unk6` 3, called with (pos, span, sceneTag, 0): the same emitter as the US call with 1,
+1. So the one debug difference is that `unk6` 4 does nothing there; the playback skips it on the debug ROM (the ECTS
+prototype is not checked). The streams (command 0x6C case 6: `trail_startStream(unk5)`; case 18: `trail_stopStream(unk5)`;
 5 US scenes each start and stop one: W1 Bull Paddock / 2 and W3 Haunted House / 9 to 12) start from the tasks of the
 level's stream zones. The playback starts each scene with no stream running: in the game a stream that gameplay or an
 earlier scene started may still run (a START then makes no second one). The drip emitters (command 0x65 sub-command 9 on an object track, 5 US scenes: The
@@ -1204,8 +1206,13 @@ trails (`trail_drawMotionTrail`).
   `gCameraAngleCosines` (`effect_preDrawObjects`: the camera's `TrueCameraAngleRad`). In the cutscene mode (0x40000,
   not one of `camera_runSpecialModes`' modes) `camera_update` still runs `camera_updateAngles`: the angle is the heading
   of target - eye (`math_vec3Heading`: a view direction of (-sin, -cos) in x and z) minus `YawAngle`, which the cutscene
-  camera messages set to 0. The playback takes the heading of the shot's view of the frame it draws; where
-  `camera_update` runs against the cutscene's camera tracks in the frame was not traced (the angle may be a frame old).
+  camera messages set to 0. It is this frame's: `game_updateFrame` runs `cutscene_applyTracks` (which queues message 7
+  with this frame's `gCamShot`) before `camera_updateAll`, and the draw's `effect_preDrawObjects` comes after. In
+  `camera_update` the eye and target restored from `savedEye` and `savedTarget` (the frame before's, set by
+  `camera_buildViewMatrix`) are overwritten by `camera_processMessages` (message 7: the shot's eye, and its focus or aim
+  target), and `camera_updateAngles` then takes the heading. The playback takes the heading of the shot's view of the
+  frame it draws. (The steps between them in `camera_update`, the focus move, occlusion and collision, are taken not to
+  move the cutscene camera.)
 - A drop (`particle_buildDripQuad`, vertex function 13) is a quad hanging from its position across the view
   (`gCameraAngleCosines`, `gCameraAngleSines`, as for the stream): half width `size.width` to each side, `size.height`
   down, tilted by `sqrt(sideways speed) * stretch` (at most pi / 2), the speed on the screen of the move from `rot` to

@@ -191,7 +191,11 @@ void actor_rotateModelTexCoords(s32 type, s32 firstVtx, s32 count, s32 firstCoor
     s32 w;
     s32 h;
     Vtx *vtx;
+#if VERSION < VERSION_US
+    s32 buf;
+#endif
 
+#if VERSION >= VERSION_US
     if (gModelSavedTexCoords[type] != 0) {
         for (i = 0; i < 25; i++) {
             if (movement_obj[i].type == ACTOR_TYPE_NONE) continue;
@@ -210,6 +214,25 @@ void actor_rotateModelTexCoords(s32 type, s32 firstVtx, s32 count, s32 firstCoor
             }
         }
     }
+#else
+    for (i = 0; i < 25; i++) {
+        if (type != movement_obj[i].character_type) continue;
+        if (movement_obj[i].activeFlags == 0) continue;
+        w = gModelTextures[type][set].width;
+        h = gModelTextures[type][set].height;
+        if (doubleSize != 0) {
+            w *= 2;
+            h *= 2;
+        }
+        for (buf = 0; buf < 2; buf++) {
+            vtx = ((Vtx **)movement_obj[i].modelData)[buf];
+            if (vtx != NULL) {
+                vtx += firstVtx;
+                sprite_rotateTexcoords(vtx, (s16 (*)[2])gModelSavedTexCoords[type] + firstCoord, count, angle, h, w);
+            }
+        }
+    }
+#endif
 }
 
 /*

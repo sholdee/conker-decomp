@@ -255,6 +255,8 @@ export class CutsceneParticles {
       case 'particle_startColorEmitter': {
         // 0x1B unk6 3: particle_startColorEmitter(pos, (s16)span, 1, 1, sceneTag, 0); unk6 4: (..., 0, 0, ...). The emitter
         // keeps a copy of the dispatcher's pos.
+        // The debug ROM's cutscene_handleEvent2 has only unk6 3, which calls (pos, span, sceneTag, 0): the same emitter.
+        if (e.a6 === 4 && this.v.version === 'debug') return;
         const pos = this.eventPos(e, tick);
         if (!pos) return;
         const flags = e.a6 === 3 ? 1 : 0;

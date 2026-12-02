@@ -1051,8 +1051,6 @@ export function activePartSets(p: StageActor['partSets'], t: number, start: numb
   return { sets: [...created.keys()], created, seg6, seg7 };
 }
 
-/** The bank 09 asset of each particle model the effects spawn (particle_loadModel: gParticleModelIds, US ids, through
- *  this ROM's bank 09 numbering). Undefined when the scene spawns none. */
 /**
  * The stream zones of the level (bank 0x0C entry 5, TriggerZone records): type 12 (ZONE_TYPE_EFFECT) with subTypeData
  * 10 (gEffectZoneSpawnHandlers[10], level_spawnStreamZone), in table order. data1 is the id (s32), data2's low byte the
@@ -1073,6 +1071,8 @@ function levelStreams(ex: Explorer, level: number): StreamSource[] {
   });
 }
 
+/** The bank 09 asset of each particle model the effects spawn (particle_loadModel: gParticleModelIds, US ids, through
+ *  this ROM's bank 09 numbering). Undefined when the scene spawns none. */
 function particleModelAssets(ex: Explorer, effects: StageEffect[]): Record<number, string> | undefined {
   const out: Record<number, string> = {};
   for (const e of effects)

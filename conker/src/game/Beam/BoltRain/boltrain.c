@@ -385,12 +385,25 @@ BoltArcObj *beam_findBoltArcEffect(TriggerZone *zone) {
 
     for (i = 0; i < 2; i++) {
         for (list = 0; list < 2; list++) {
+#if VERSION >= VERSION_US
             for (obj = (BoltArcObj *)gObjectLists[list][gTimedEffectTypes[i]]; obj != NULL;
                  obj = (BoltArcObj *)obj->base.header.next) {
                 if (obj->base.callbackSet == 0x2E && zone == obj->state.region) {
                     return obj;
                 }
             }
+#else
+            /* debug reads the next object before the tests */
+            obj = (BoltArcObj *)gObjectLists[list][gTimedEffectTypes[i]];
+            while (obj != NULL) {
+                BoltArcObj *next = (BoltArcObj *)obj->base.header.next;
+
+                if (obj->base.callbackSet == 0x2E && zone == obj->state.region) {
+                    return obj;
+                }
+                obj = next;
+            }
+#endif
         // matching: the label starts a new basic block, which keeps IDO from hoisting list++
         next_list:;
         }

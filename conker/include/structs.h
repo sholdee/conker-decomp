@@ -695,7 +695,7 @@ typedef struct {
     /* 0x057 */ u8  unk57;
     /* 0x058 */ IdleState idle;
     /* 0x068 */ u16 unk68;
-    /* 0x06A */ u8  pad6A;
+    /* 0x06A */ u8  unk6A;          // read by debug only: actor_updateSlopeTilt returns at once while set
     /* 0x06B */ u8  grabState;      // stage of being held by a grabbing prop (prop_grabAndSwingCharacter, prop_grabAndLowerCharacter); 0 = not held
     /* 0x06C */ s16 holdX;      // held position (s16 world units)
     /* 0x06E */ s16 holdY;
@@ -3683,7 +3683,11 @@ typedef struct PathNode {
 /* Entries of the per-model texture tables gModelTextures[id] (gModelTextureCounts[id] entries each). */
 typedef struct ObjTexture {
     /* 0x0 */ u32 addr;   // loaded address (>= 0x10000000 once loaded), or 0x80000000 if the load failed
+#if VERSION >= VERSION_US
     /* 0x4 */ s32 id;     // texture id passed to texture_getAddress
+#else
+    /* 0x4 */ u32 id;     // texture id; unsigned in debug (model_freeTextures)
+#endif
     /* 0x8 */ u16 width;
     /* 0xA */ u16 height;
 } ObjTexture; /* size 0xC */

@@ -489,9 +489,9 @@ export class ParticleLayer {
    * trail_drawStream (draw kind 9): with 2 particles or more, a ribbon from the newest particle back to the oldest, one
    * quad (triangles 0 1 2 and 1 3 2) for each neighbouring pair. Each particle gives two Vtx (s16 positions) at pos
    * +- (cos * width, 0, -sin * width), where sin and cos are gCameraAngleSines and gCameraAngleCosines of the view
-   * (effect_preDrawObjects: the camera's TrueCameraAngleRad, which camera_updateAngles keeps at the heading of target -
-   * eye in the cutscene mode too; the playback takes the heading of the shot's view, (-sin, -cos) in x and z, see
-   * math_vec3Heading), s 0 and 0x7FF, t the particle's tc (s16), the vertex colour (255, 255, 255,
+   * (effect_preDrawObjects: the camera's TrueCameraAngleRad, which camera_updateAngles sets in camera_updateAll to the
+   * heading of target - eye after the cutscene's camera message 7 of this frame; the playback takes the heading of the
+   * shot's view, (-sin, -cos) in x and z, see math_vec3Heading), s 0 and 0x7FF, t the particle's tc (s16), the vertex colour (255, 255, 255,
    * alpha). Where t wraps between the pair (the newer t is below the older), the older pair's t is 0x4000 lower in that
    * quad. Frame 0 of gEffectTextures[gStreamTextures[textureIndex]] repeated (cm 0), the effect objects' texture scale
    * 0.5, combiner 0x4E (TEXEL0 times SHADE), gEffectRenderModes[3] in one cycle with bilerp. While EMITTING (no ported
