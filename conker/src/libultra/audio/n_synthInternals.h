@@ -60,7 +60,7 @@ typedef struct {
 
 /* Debug: one record of the list that N_PVoice.unk94 points to. func_debug_1520BDD0 steps it as the voice plays:
  * when dc_sample reaches `sample`, a kind 'B' record sets N_PVoice.unk98 to `value`; sample 0xFFFF ends the list. */
-typedef struct {
+typedef struct N_PVoiceMarker_s {
     /* 0x0 */ u16 sample;
     /* 0x2 */ u8  kind;
     /* 0x3 */ u8  pad3;
