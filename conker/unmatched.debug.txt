@@ -34,6 +34,7 @@ debugger/Debugger/DebuggerCont/debuggercont:func_debug_160086C4
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_1600898C
 game/Actor/ActorActions/actoractions:actor_updateContextB
 game/Actor/ActorMotion/actormotion:actor_applyHit
+game/Actor/ActorMotion/actormotion:actor_checkGrab
 game/Actor/ActorMotion/actormotion:actor_remove
 game/Actor/KillRespawn/killrespawn:actor_updatePlayerStates
 game/Actor/Movement/movement:actor_updateAll
