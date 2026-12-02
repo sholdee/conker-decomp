@@ -48,7 +48,8 @@ segments:
     vram:  0x10001000
     subalign: 4
     subsegments:
-      - [0x1000, c, init/Boot/BootMain/bootmain]
+      - [0x1000, hasm, init/Boot/EntryPoint/entrypoint_debug]
+      - [0x1050, c, init/Boot/BootMain/bootmain]
       - [0x1460, c, init/Libc/Xldtob/xldtob]
       - [0x1F80, c, init/Libc/Xprintf/xprintf]
       - [0x2CC0, c, libultra/io/aisetnextbuf]
@@ -169,8 +170,7 @@ segments:
       - [0xC6B0, .rodata, libultra/os/setintmask]
       - [0xC730, .rodata, init/View/SetupDl/setupdl]
       - [0xC760, rodata]
-      - {start: 0xD2B0, type: bss, vram: 0x8000D2B0, name: bss_8000D2B0}
-      - {start: 0xD2B0, type: .bss, vram: 0x8000D310, name: init/Boot/BootMain/bootmain}
+      - {start: 0xD2B0, type: .bss, vram: 0x8000D2B0, name: init/Boot/BootMain/bootmain}
       - {start: 0xD2B0, type: .bss, vram: 0x80015360, name: init/Libc/Xprintf/xprintf}
       - {start: 0xD2B0, type: bss, vram: 0x80015370, name: bss_80015370}
       - {start: 0xD2B0, type: .bss, vram: 0x80015770, name: libultra/io/pimgr}
