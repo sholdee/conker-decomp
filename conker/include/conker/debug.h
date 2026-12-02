@@ -20,6 +20,11 @@ s32 debug_drawTaskMenu(Gfx **gfxp, u16 backButtons, u16 selectButtons);
 #if VERSION == VERSION_DEBUG
 Gfx *func_debug_1503F888(Gfx *gfx);
 void func_debug_1503FA64(void);
+extern f32 D_debug_800A0980;
+extern f32 D_debug_800A0984;
+extern f32 D_debug_800A0988;
+extern f32 D_debug_800A098C;
+extern f32 D_debug_800A0990;
 #endif
 extern s16 D_80084480;
 
@@ -95,5 +100,12 @@ void func_15040D90(s32 arg0);
 void debug_drawFilledMarker(s32 arg0);
 void debug_drawHollowMarker(s32 arg0);
 void debug_busyWait(void);
+
+#if VERSION == VERSION_DEBUG
+/* debug only: the debug-only object debug_1503FD50 */
+Gfx *func_debug_1503FE0C(Gfx *gfx);
+/* debug only: the CPU counts of the last frame (game_processMessage writes it; unnamed .bss) */
+extern u32 D_debug_80098C1C;
+#endif
 
 #endif
