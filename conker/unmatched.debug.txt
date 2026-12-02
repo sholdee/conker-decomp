@@ -159,6 +159,7 @@ game/Particle/HitImpact/hitimpact:particle_getGunAxes
 game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
 game/Particle/ModelParticle/modelparticle:particle_newModelParticleWithFloor
 game/Particle/SprayObjects/sprayobjects:particle_updateBomb
+game/Particle/TwoSidedEmitter/twosidedemitter:particle_spawnSideEffect
 game/Player/FlyControl/flycontrol:player_updateFlying
 game/Player/SpawnPoint/spawnpoint:player_moveToSpawn
 game/Prop/PropUpdates/propupdates:prop_pulseUntilTouched
@@ -327,6 +328,7 @@ game/Particle/HitImpact/hitimpact:.data
 game/Particle/ModelParticle/modelparticle:.data
 game/Particle/QuadParticle/quadparticle:.data
 game/Particle/SpriteParticle/spriteparticle:.data
+game/Particle/TwoSidedEmitter/twosidedemitter:.data
 game/Player/FlyControl/flycontrol:.data
 game/Player/SpawnPoint/spawnpoint:.data
 game/Prop/PropUpdates/propupdates:.data

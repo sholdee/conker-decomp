@@ -46,6 +46,7 @@ void particle_spawnSideEffect(Actor *obj, u8 side, f32 timeOffset, u8 skipTarget
     const Vec3f *srcPoints[3];
     Vec3f *dstPoints[3];
     void *matrix;
+    Vec3f localPoint;
 
     // matching: the always-false side < 0 test is needed
     if (obj == NULL || side < 0 || side >= 2) {
@@ -81,8 +82,6 @@ void particle_spawnSideEffect(Actor *obj, u8 side, f32 timeOffset, u8 skipTarget
         srcPoints[2] = &gSideEffectEdgeBPointsType23[side];
         matrix = &obj->ob_matrix_ptr[gSideEffectBonesType23[side]];
     } else {
-        Vec3f localPoint;
-
         localPoint.x = (13.0f - (1.0f + math_randomFloat() * 6.0f)) * (side ? -1 : 1);
         localPoint.y = gSideEffectDirPoints[side].y;
         localPoint.z = gSideEffectDirPoints[side].z;
@@ -107,11 +106,7 @@ void particle_spawnSideEffect(Actor *obj, u8 side, f32 timeOffset, u8 skipTarget
         f32 dz;
         Vec3f *linePoint;
 
-#if VERSION >= VERSION_US
         linePoint = &target->mv->aimEye;
-#else
-        linePoint = func_debug_151D7C30(target);
-#endif
         edgeA.x -= origin.x;
         edgeA.y -= origin.y;
         edgeA.z -= origin.z;
@@ -149,19 +144,11 @@ void particle_spawnSideEffect(Actor *obj, u8 side, f32 timeOffset, u8 skipTarget
         } else {
             variant = 4;
         }
-#if VERSION >= VERSION_US
         weapon_spawnProjectile(&origin, useTarget ? NULL : &dir, useTarget ? &hitPoint : NULL, useTarget ? &lineDir : NULL, useTarget ? 1 : 0, 0,
                       252.0f, 0.003968254197f, (math_randomFloat() * 20.0f) + 75.0f, (math_randomFloat() * 250.0f) + 502.0f, 50.0f,
                       (math_random() % 31U) + 225, target != NULL ? target : obj, 1, 1, gIsMultiplayer != 0 ? 0 : 1, 50, 0, 1, variant, 44, timeOffset,
                       cameraMask, 0, 0, owner, list);
-#else
-        weapon_spawnProjectile(&origin, useTarget ? NULL : &dir, useTarget ? &hitPoint : NULL, useTarget ? &lineDir : NULL, 0,
-                      252.0f, 0.003968254197f, (math_randomFloat() * 20.0f) + 75.0f, (math_randomFloat() * 250.0f) + 502.0f, 50.0f,
-                      (math_random() % 31U) + 225, target != NULL ? target : obj, 1, 1, gIsMultiplayer != 0 ? 0 : 1, 50, 0, 1, variant, 43, timeOffset,
-                      cameraMask, 0, 0, owner, list);
-#endif
     }
-#if VERSION >= VERSION_US
     if ((obj->cullMask & 0xF) != 0xF) {
         if (!(math_random() & 7)) {
             LightEffectHeader spark;
@@ -193,37 +180,6 @@ void particle_spawnSideEffect(Actor *obj, u8 side, f32 timeOffset, u8 skipTarget
                           trailCameraMask, 0, -1, owner, list);
         }
     }
-#else
-    {
-        LightEffectHeader spark;
-        Vec3i sparkPos;
-
-        spark.flags = LIGHT_EFFECT_TIMED | LIGHT_EFFECT_OWNS_LIGHT;
-        spark.update = -1;
-        spark.lifetime = (math_random() % 5U) + 4;
-        spark.lightType = 0;
-        sparkPos.x = origin.x;
-        sparkPos.y = origin.y;
-        sparkPos.z = origin.z;
-        light_createWithEffect(&spark, &sparkPos, (math_random() % 31U) + 70, 0xFF, 0xFF, 0xFF, 0xFF, 0, 0, owner, list);
-    }
-    {
-        ParticleSize trailParams;
-        u8 trailCameraMask;
-
-        trailParams.height = (math_randomFloat() * 2.435000181f) + 3.534000158f;
-        trailParams.width = (math_randomFloat() * 43.40000153f) + 48.40000153f;
-        if (!useTarget || target->CameraPtr == NULL) {
-            trailCameraMask = 0xFF;
-        } else {
-            trailCameraMask = ~(1 << target->CameraPtr->CNumber) & 0xFF;
-        }
-        effect_spawnBoneBeamParticle(obj, (obj->character_type == MODEL_BEEHIVE_TURRET) ? gSideEffectBonesType23[side] : gSideEffectBones[side], (obj->character_type == MODEL_BEEHIVE_TURRET) ? &gSideEffectOriginsType23[side] : &gSideEffectOrigins[side],
-                      (obj->character_type == MODEL_BEEHIVE_TURRET) ? &gSideEffectDirPointsType23[side] : &gSideEffectDirPoints[side], NULL, &trailParams,
-                      (math_random() % 3U) + 4, (math_random() % 101U) + 155, (math_randomFloat() * 1012.0f) + 1497.0f, &origin,
-                      trailCameraMask, 0, owner, list);
-    }
-#endif
     if (useTarget && target->CameraPtr != NULL) {
         ScreenSpriteInfo effect;
         SightPanelMsg cameraArg;
