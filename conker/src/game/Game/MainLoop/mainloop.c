@@ -161,70 +161,72 @@ s32 game_processMessage(void) {
 #endif
                 game_beginFrame();
                 if (gPaused != 0 || game_updateFrame() != 0) {
+                    {
 #if VERSION == VERSION_DEBUG
-                    // Debug's block of savedHead starts here; US starts it after the microcode reload below.
-                    {
-                        Gfx *savedHead;
+                        Gfx *savedHead; // debug: one block for the whole draw (US declares it below the microcode reload)
 
 #endif
-                    gDisplayListHead = view_setColorImage(gDisplayListHead);
+                        gDisplayListHead = view_setColorImage(gDisplayListHead);
 #if VERSION >= VERSION_US
-                    light_clearPlayerMasks();
-                    effect_preDrawObjects();
+                        light_clearPlayerMasks();
+                        effect_preDrawObjects();
 #endif
-                    for (i = 0; i <= gScreenLayout; i++) {
-                        gCurrentView = gViewPlayers[i];
-                        game_prepareView(gCurrentView);
-                        gDisplayListHead = game_drawWorldPass(gDisplayListHead, gCurrentView);
-                    }
+                        for (i = 0; i <= gScreenLayout; i++) {
+                            gCurrentView = gViewPlayers[i];
+                            game_prepareView(gCurrentView);
+                            gDisplayListHead = game_drawWorldPass(gDisplayListHead, gCurrentView);
+                        }
 #if VERSION >= VERSION_US
-                    if (gStartWithMainUcode == 0) {
-                        DL_LOAD_UCODE(gUcodeText, gUcodeData);
-                        DL_APPEND(0xD9C2F9FA, 0);        // gSPClearGeometryMode(0x3D0605)
-                        DL_APPEND(0xD9FFFFFF, 0x220005); // gSPSetGeometryMode(G_ZBUFFER | G_SHADE | G_LIGHTING | G_SHADING_SMOOTH)
-                        DL_APPEND(0xDA380003, &gIdentityMtx); // gSPMatrix(G_MTX_LOAD)
-                        DL_APPEND(0xDC08000A, &gLookAts[gDrawBufferIndex].l[0]); // gSPLookAtX
-                        DL_APPEND(0xDC08060A, &gLookAts[gDrawBufferIndex].l[1]); // gSPLight(1)
-                    }
-                    {
-                        Gfx *savedHead;
+                        if (gStartWithMainUcode == 0) {
+                            DL_LOAD_UCODE(gUcodeText, gUcodeData);
+                            DL_APPEND(0xD9C2F9FA, 0);        // gSPClearGeometryMode(0x3D0605)
+                            DL_APPEND(0xD9FFFFFF, 0x220005); // gSPSetGeometryMode(G_ZBUFFER | G_SHADE | G_LIGHTING | G_SHADING_SMOOTH)
+                            DL_APPEND(0xDA380003, &gIdentityMtx); // gSPMatrix(G_MTX_LOAD)
+                            DL_APPEND(0xDC08000A, &gLookAts[gDrawBufferIndex].l[0]); // gSPLookAtX
+                            DL_APPEND(0xDC08060A, &gLookAts[gDrawBufferIndex].l[1]); // gSPLight(1)
+                        }
+#endif
+                        {
+#if VERSION >= VERSION_US
+                            Gfx *savedHead;
 
 #endif
-                        for (i = 0; i <= gScreenLayout; i++) {
-                            savedHead = gDisplayListHead;
-                            gCurrentView = gViewPlayers[i];
+                            for (i = 0; i <= gScreenLayout; i++) {
+                                savedHead = gDisplayListHead;
+                                gCurrentView = gViewPlayers[i];
 #if VERSION >= VERSION_US
-                            gDisplayListHead = light_beginView(gDisplayListHead, gCurrentView);
+                                gDisplayListHead = light_beginView(gDisplayListHead, gCurrentView);
 #endif
-                            gDisplayListHead = game_drawMainPass(gDisplayListHead, gCurrentView);
-                            // Out of display-list space: drop this player's commands.
-                            // matching: the ?: materialises the flag (move v1,zero / li v1,1)
-                            if ((gDisplayListHead - gDisplayListBuffers[gDrawBufferIndex] > gDisplayListLimit) ? 1 : 0) {
-                                gDisplayListHead = savedHead;
+                                gDisplayListHead = game_drawMainPass(gDisplayListHead, gCurrentView);
+                                // Out of display-list space: drop this player's commands.
+                                // matching: the ?: materialises the flag (move v1,zero / li v1,1)
+                                if ((gDisplayListHead - gDisplayListBuffers[gDrawBufferIndex] > gDisplayListLimit) ? 1 : 0) {
+                                    gDisplayListHead = savedHead;
+                                }
                             }
-                        }
-                        gCurrentView = 0;
-                        game_updateAfterMainPass();
-                        gDisplayListHead = game_drawScreenPass(gDisplayListHead);
-                        for (i = 0; i <= gScreenLayout; i++) {
-                            gCurrentView = gViewPlayers[i];
-#if VERSION >= VERSION_US
-                            gDisplayListHead = light_beginView(gDisplayListHead, gCurrentView);
-#endif
-                            gDisplayListHead = game_drawObjectGroup5Pass(gDisplayListHead, gCurrentView);
-                            if (gPaused == 0 && gScreenLayout > 0) {
-                                gDisplayListHead = game_drawViewOverlays(gDisplayListHead, gCurrentView);
-                            }
-                        }
-                        gDisplayListHead = game_drawModeOverlayPass(gDisplayListHead);
-                        if (gPaused == 0 && gScreenLayout == 0) {
+                            gCurrentView = 0;
+                            game_updateAfterMainPass();
+                            gDisplayListHead = game_drawScreenPass(gDisplayListHead);
                             for (i = 0; i <= gScreenLayout; i++) {
                                 gCurrentView = gViewPlayers[i];
-                                gDisplayListHead = game_drawViewOverlays(gDisplayListHead, gCurrentView);
+#if VERSION >= VERSION_US
+                                gDisplayListHead = light_beginView(gDisplayListHead, gCurrentView);
+#endif
+                                gDisplayListHead = game_drawObjectGroup5Pass(gDisplayListHead, gCurrentView);
+                                if (gPaused == 0 && gScreenLayout > 0) {
+                                    gDisplayListHead = game_drawViewOverlays(gDisplayListHead, gCurrentView);
+                                }
                             }
+                            gDisplayListHead = game_drawModeOverlayPass(gDisplayListHead);
+                            if (gPaused == 0 && gScreenLayout == 0) {
+                                for (i = 0; i <= gScreenLayout; i++) {
+                                    gCurrentView = gViewPlayers[i];
+                                    gDisplayListHead = game_drawViewOverlays(gDisplayListHead, gCurrentView);
+                                }
+                            }
+                            gDisplayListHead = hud_drawMain(gDisplayListHead);
+                            gDisplayListHead = text_drawQueue(gDisplayListHead);
                         }
-                        gDisplayListHead = hud_drawMain(gDisplayListHead);
-                        gDisplayListHead = text_drawQueue(gDisplayListHead);
                     }
                     bone_collapseAllMaskedBones();
                     actor_flushBoneMatrices();
