@@ -39,10 +39,8 @@ game/Effects/Blood/blood:blood_spawnZombieGore
 game/Effects/Blood/blood:blood_startBleeding
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_drawFlame
 game/Effects/ColourFrameBuffer/colourframebuffer:colourfb_drawScreenEffects
-game/Effects/ContactEffects/contacteffects:effect_hitReactBloodSpray
 game/Effects/ContactEffects/contacteffects:effect_spawnHitSplash
 game/Effects/FollowEffects/followeffects:effect_drawRibbonTrail
-game/Effects/FollowEffects/followeffects:effect_updateTankSound
 game/Effects/Sight/effects_sight:sight_spawnBasicSight
 game/Effects/Sight/effects_sight:sight_spawnZoomSight
 game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
@@ -123,7 +121,6 @@ game/Hud/PlayerOverlay/playeroverlay:.data
 game/Level/ObjectTables/objecttables:.data
 game/Level/SpawnTable/spawntable:.data
 game/Lighting/PlayerLight/playerlight:.data
-game/Math/MathUtil/mathutil:.data
 game/Math/RotateAroundY/rotatearoundy:.data
 game/Model/VertexColour/vertexcolour:.data
 game/Mp/MpGame/mpgame:.data
