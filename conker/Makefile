@@ -408,7 +408,6 @@ SHELL = /bin/bash -e -o pipefail
 # anything whenever these inputs are newer than stamps.mk (and reads the makefiles again), so that an
 # incremental build after a change to the yaml, the list or symbol_addrs equals a clean build.
 ifeq ($(filter clean really-clean extract check,$(MAKECMDGOALS)),)
-ifneq ($(VERSION),ects)
 # split.stamp (another version): every extract writes it, and splat's function files that rodata_extern reads
 # (asm/<v>/matchings/) may have changed with it, also after a change to reloc_addrs.<v>.txt
 STAMP_INPUTS := $(SPLIT_YAML) symbol_addrs.$(VERSION).txt $(wildcard $(LD_SCRIPT) $(BUILD_DIR)/gen.mk $(BUILD_DIR)/split.stamp) \
@@ -419,5 +418,4 @@ $(BUILD_DIR)/stamps.mk: $(STAMP_INPUTS)
 	$(PYTHON) ../tools/unmatched.py stamps $(VERSION)
 # a stamp that is gone (deleted by hand): its object is made again
 $(BUILD_DIR)/stamps/%.stamp: ;
-endif
 endif
