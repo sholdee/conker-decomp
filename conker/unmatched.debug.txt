@@ -16,9 +16,7 @@ game/Debug/DlCheck/dlcheck:debug_dumpDlRange
 game/Effects/Blood/blood:blood_spawnFatalHit
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_drawFlame
 game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
-game/Effects/Trail/TrackerTrail/trackertrail:trail_sampleTrackerTrail
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
-game/Rope/SwingRope/swingrope:rope_update
 game/Save/FrontEnd/frontend:save_updateMenuPages
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_project
@@ -34,9 +32,7 @@ game/Debug/DlCheck/dlcheck:.data
 game/Effects/Blood/blood:.data
 game/Effects/CharacterFlameThrower/characterflamethrower:.data
 game/Effects/Trail/LevelStream/levelstream:.data
-game/Effects/Trail/TrackerTrail/trackertrail:.data
 game/Hud/PlayerOverlay/playeroverlay:.data
-game/Rope/SwingRope/swingrope:.data
 game/Save/FrontEnd/frontend:.data
 game/Sprite/SpriteDraw/spritedraw:.data
 game/Swarm/SwarmCentre/swarmcentre:.data
