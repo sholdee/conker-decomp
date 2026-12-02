@@ -3246,12 +3246,15 @@ void save_updateResultsScreen(void) {
     s8 n;
     s8 cur;
     s8 unused2;
+#if VERSION >= VERSION_US
     s32 j;
+#endif
 
     if (D_8008FD80 == 1) {
         idx = gModeEntries[gMenuState->selection].resultCue;
         param = gModeResultCues[idx].cutscene;
         if (gMenuState->selection == 0) {
+#if VERSION >= VERSION_US
             count = 1;
             for (i = 0; i < D_8008FD88; i++) {
                 if (gRoster[i] >= 0 && gPlayerRanks[gRosterTeams[i]] == 1) {
@@ -3261,6 +3264,11 @@ void save_updateResultsScreen(void) {
             if (count) {
                 param = gModeResultCues[idx].altCutscene;
             }
+#else
+            if (gPlayerRanks[gRosterTeams[0]] != 1) {
+                param = gModeResultCues[idx].altCutscene;
+            }
+#endif
         } else if (gPlayerRanks[0] != 1) {
             param = gModeResultCues[idx].altCutscene;
         }
@@ -3286,15 +3294,27 @@ void save_updateResultsScreen(void) {
             }
             if (gModeEntries[gMenuState->selection].teamSetup < 0) {
                 if (gMenuState->selection == 11 || gMenuState->selection == 12) {
+#if VERSION >= VERSION_US
                     y = 0x48;
+#else
+                    y = 0x40;
+#endif
                     for (i = 0; i < D_8008FD88; i++) {
                         if (gRoster[i] >= 0) {
                             count = gPlayerRanks[i];
+#if VERSION >= VERSION_US
                             text_printAt(88, y, 0x81, "       : %s", gTextStrings[count + 0x5D]);
                             hud_printRaceTime(0x8A, y, gRaceTotalTimes[i], 0x80);
                             hud_printRaceTime(0xBC, y, gBestLapTimes[i], 0x80);
                             text_printAt(168, y, 0x80, "(");
                             text_printAt(214, y, 0x80, ")");
+#else
+                            text_printAt(116, y, 0x81, "       : %s", gTextStrings[count + 0x5D]);
+                            hud_printRaceTime(0xA6, y, gRaceTotalTimes[i], 0x80);
+                            hud_printRaceTime(0xD8, y, gBestLapTimes[i], 0x80);
+                            text_printAt(196, y, 0x80, "(");
+                            text_printAt(242, y, 0x80, ")");
+#endif
                             y += 0x12;
                         }
                     }
@@ -3332,7 +3352,9 @@ void save_updateResultsScreen(void) {
             cur = gMenuPads[0].stick_x;
             if ((D_8008FF3C >= -30 && cur < -30) || (D_8008FF3C < 31 && cur >= 31)) {
                 gPauseCursor = 1 - gPauseCursor;
+#if VERSION >= VERSION_US
                 sound_play(0x62D, 0x4650, 0x40, 0, 0);
+#endif
             }
             D_8008FF3C = cur;
             text_printAt(83, 180, 1, "#", (gPauseCursor == 0) + 0x21);
@@ -3359,6 +3381,7 @@ void save_updateResultsScreen(void) {
                 }
                 gFrontEndState = 7;
                 if (gPauseCursor == 0) {
+#if VERSION >= VERSION_US
                     if (D_8008FD70 != 0) {
                         for (j = D_8008FD70; j < 0x10 - D_8008FD70; j++) {
                             i = j + D_8008FD70;
@@ -3367,6 +3390,7 @@ void save_updateResultsScreen(void) {
                         }
                         D_8008FD70 = 0;
                     }
+#endif
                     gPendingTransition = save_setupMatch;
                 } else {
                     gMenuState->page = 4;
