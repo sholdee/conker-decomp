@@ -552,6 +552,76 @@ s32 camera_getOcclusionOffset(Camera *camera, f32 *offset, f32 *unused) {
 
 /* Picks the camera collision radii for the current mode, then moves a temporary probe object (type 0x2D)
  * from the camera position through the world and applies the corrected position. */
+#if VERSION == VERSION_DEBUG
+void camera_collide(Camera *camera) {
+    if ((camera->DoingAim != 0) ||
+        (!(camera->AvailableModes & 0x40000) && (camera->Mode != 0x40) && !(camera->AvailableModes & 0x80) && !(camera->AvailableModes & 0x200))) {
+        Actor probe;
+        s32 hit;
+        s32 saved2;
+        s32 saved1;
+
+        saved2 = gFloorProbeTypeEnabled[2];
+        saved1 = gFloorProbeTypeEnabled[1];
+        /* debug sizes the wall probe by its type: types 46 to 48 are larger probes than ACTOR_TYPE_CAMERA_PROBE */
+        if (camera->SpecialFlags & 0x800) {
+            probe.type = ACTOR_TYPE_CAMERA_PROBE + 3;
+        } else if (camera->SpecialFlags & 0x10) {
+            probe.type = ACTOR_TYPE_CAMERA_PROBE + 2;
+        } else if (camera->IdealTripodMagnitude > 580.0f) {
+            probe.type = ACTOR_TYPE_CAMERA_PROBE + 1;
+        } else if (((camera->DoingAim != 0) && (camera->blocked != 0) && (camera->DoingAim != 1)) || (camera->CharPtr->unk102 != 0) ||
+                   (camera->mv->AimState != 0) || (camera->mv->unk1B3 != 0)) {
+            probe.type = ACTOR_TYPE_CAMERA_PROBE + 2;
+        } else {
+            probe.type = ACTOR_TYPE_CAMERA_PROBE;
+        }
+        probe.xpos = camera->eye.x;
+        if (camera->SpecialFlags & 0x800) {
+            probe.ypos = camera->eye.y + camera->YOffset;
+        } else {
+            probe.ypos = camera->eye.y;
+        }
+        probe.zpos = camera->eye.z;
+        probe.floorTriVerts = camera->TrianglePtr;
+        probe.shad = probe.ypos - camera->baseY;
+        probe.floorY = camera->baseY;
+        probe.yspd = 0.0f;
+        probe.theta = camera->CameraAngle;
+        if ((camera->AvailableModes & 0x80000000) || (level == LEVEL_W1_U_BEND) || (level == LEVEL_W2_LIFTTUNNEL) || (level == LEVEL_W2_FLAMETUNNEL)) {
+            gFloorProbeTypeEnabled[2] = 0;
+        }
+        if (camera->AvailableModes & 0x10000) {
+            gFloorProbeTypeEnabled[1] = 0;
+        }
+        gWallProbeIsCamera = 1;
+        if (camera->Snap) {
+            camera->prevEye = camera->eye;
+        }
+        hit = collision_resolveActorWalls(camera->prevEye.x, camera->prevEye.y, camera->prevEye.z, &probe, 0, 0);
+        gWallProbeIsCamera = 0;
+        gFloorProbeTypeEnabled[2] = saved2;
+        gFloorProbeTypeEnabled[1] = saved1;
+        if (hit != 0) {
+            camera->TonyHitsClear = 0;
+            camera->SlackenK = 0.004999999888f;
+        } else {
+            camera->TonyHitsClear = 1;
+            camera->SlackenK += (1.0f - camera->SlackenK) * 0.1000000015f;
+        }
+        camera->eye.x = probe.xpos;
+        if (camera->SpecialFlags & 0x800) {
+            camera->eye.y = probe.ypos - camera->YOffset;
+        } else {
+            camera->eye.y = probe.ypos;
+        }
+        camera->eye.z = probe.zpos;
+    } else {
+        camera->TonyHitsClear = 1;
+    }
+    camera_updateStatus(camera);
+}
+#else
 void camera_collide(Camera *camera) {
     s32 savedDD3;
     s32 flag;
@@ -675,6 +745,7 @@ void camera_collide(Camera *camera) {
     }
     camera_updateStatus(camera);
 }
+#endif
 
 /* Measures the horizontal distance to the target; when too close, swings the yaw by 90 degrees. */
 void camera_swingIfTooClose(Camera *camera) {
