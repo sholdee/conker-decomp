@@ -179,7 +179,7 @@ void _n_handleEvent(SndEvent *event) {
     SndState     *state = NULL;      /* 0x4C */
     SndState     *next = NULL;       /* 0x48 */
     s32           looping;           /* 0x44 */
-#if VERSION == VERSION_DEBUG
+#if VERSION <= VERSION_DEBUG
     SndState     *victim;
     SndEvent      stopEvt;
 #endif
@@ -272,7 +272,7 @@ void _n_handleEvent(SndEvent *event) {
                             state->state = 4;
                             state->retries--;
                             n_alEvtqPostEvent(&gSndPlayer->evtq, (N_ALEvent *)event, 0x8235, 2);
-#if VERSION == VERSION_DEBUG
+#if VERSION <= VERSION_DEBUG
                         } else if (noRoom) {
                             /* debug: no voice is free. Walking back from the list's tail, release the first sound
                              * that has a voice, is not flagged 2 or 0x10 and is not being released (3); then post

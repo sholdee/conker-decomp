@@ -782,7 +782,7 @@ void audio_updateBanks(void) {
     message = NULL;
     for (i = 0; i < gBankDmaCount; i++) {
         if (osRecvMesg(&gBankDmaQueue, (OSMesg *)&message, OS_MESG_NOBLOCK) != -1) {
-#if VERSION == VERSION_DEBUG /* only this loop uses it in debug */
+#if VERSION <= VERSION_DEBUG /* only this loop uses it in debug */
             BankRecord *record;
 #endif
 

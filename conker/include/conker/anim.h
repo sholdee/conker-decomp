@@ -28,7 +28,7 @@ void anim_freeInstance(AnimInstance *model);
 extern const f32 gCosTable[65];
 extern const u8 gHitRuleCounts[56];
 extern const HitReaction gKnockbackReactions[20];
-extern const HitReaction gDefaultHitReactions[68];
+extern const HitReaction gDefaultHitReactions[];
 extern const HitRule *gHitRoutes[56];
 
 /* game/Anim/AnimPlayback/animplayback.c */
