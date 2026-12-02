@@ -167,8 +167,8 @@ build/debug/asm/debug/data/game_22B560.rodata.s.o	.rodata	0xC	0x8000C001	byte ta
 build/debug/asm/debug/data/game/Particle/QuadParticle/quadparticle.data.s.o	.data	0x25C	0x80008000	render flag constant
 build/debug/asm/debug/data/game/Save/FrontEnd/frontend.data.s.o	.data	0x198	0x80009883	byte table or packed constant
 build/debug/asm/debug/data/game/Save/FrontEnd/frontend.data.s.o	.data	0x210	0x15161718	byte table or packed constant
-build/debug/asm/debug/data/game/Save/FrontEnd/frontend.data.s.o	.data	0x39C	0x80008000	render flag constant
-build/debug/asm/debug/data/game/Save/FrontEnd/frontend.data.s.o	.data	0x124C	0x16000020	byte table / constant (high byte 0x15/0x16 is data)
+build/debug/asm/debug/data/game/Hud/HudOverlay/hudoverlay.data.s.o	.data	0x15C	0x80008000	render flag constant
+build/debug/asm/debug/data/227140.rodata.s.o	.rodata	0xE7C	0x16000020	byte table / constant (high byte 0x15/0x16 is data)
 build/debug/asm/debug/data/init/Boot/Inflate/inflateblock.rodata.s.o	.rodata	0x90	0x10011801	byte table or packed constant
 build/debug/asm/debug/header.s.o	.data	0x8	0x80001000	ROM header: the boot entry point (init is always at ROM 0x1000)
 build/debug/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x20C	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
