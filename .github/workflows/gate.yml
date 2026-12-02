@@ -86,17 +86,12 @@ jobs:
           - {version: debug, label: debug, inner_bin: conker/build/debug/conker.debug.bin,
              inner: 3902ce173a62b73d855cf6819e67d615d97728f5, outer: 3b99222ee76f6277a963142cd807b3df25d5174f,
              us_outer: 4cbadd3c4e0729dec46af64ad018050eada4f47a}
-          # inner_alt: a second accepted inner sha1, while a change to the version's code bin is merged: ECTS's
-          # game segment starts at ROM 0x21A30, not 0x26040 (the code bin gains its first 0x4610 bytes; the ROM
-          # is unchanged). The old sha1 goes once that change is on master.
           - {version: ects, label: ECTS, inner_bin: conker/conker.ects.bin,
-             inner: fbddfe3744540836bfeb5b9692056be27270542f, outer: 06597dc935651f8995bfacc30fde6e621d44c3e1,
-             inner_alt: 7adf6d939e572ac59a363678a6a83c06be3fbccd}
+             inner: 7adf6d939e572ac59a363678a6a83c06be3fbccd, outer: 06597dc935651f8995bfacc30fde6e621d44c3e1}
     env:
       VERSION: ${{ matrix.version }}
       INNER_BIN: ${{ matrix.inner_bin }}
       INNER_SHA1: ${{ matrix.inner }}
-      INNER_SHA1_ALT: ${{ matrix.inner_alt }}
       OUTER_SHA1: ${{ matrix.outer }}
       US_OUTER_SHA1: ${{ matrix.us_outer }}
       IMAGE: conker-toolchain
@@ -288,11 +283,7 @@ jobs:
 
       - name: Check the ROM sha1s
         run: |
-          if [ -n "$INNER_SHA1_ALT" ] && echo "${INNER_SHA1_ALT}  test/${INNER_BIN}" | sha1sum --check --status; then
-            echo "test/${INNER_BIN}: OK (the second accepted sha1, ${INNER_SHA1_ALT})"
-          else
-            echo "${INNER_SHA1}  test/${INNER_BIN}" | sha1sum --check
-          fi
+          echo "${INNER_SHA1}  test/${INNER_BIN}" | sha1sum --check
           echo "${OUTER_SHA1}  test/build/conker.${VERSION}.z64" | sha1sum --check
 
       - name: Generate and check the objdiff progress report
