@@ -15,7 +15,7 @@ OSThread gMainThread;                  // main thread
 static u8 gPageFaultStack[0xE88];          // not referenced in C: init/Boot/Paging/pagefault.s runs on the stack below gPageFaultStackTop
 u32 gPageFaultStackTop[6];                    // [0]: the stack pointer that init/Boot/Paging/pagefault.s saves before it switches stacks
 #if VERSION == VERSION_DEBUG
-static u8 gChunk0OffsetsBuf[0x860];          // debug's game code has more 4 KB blocks (0x20C, US 0x1FB)
+static u8 gChunk0OffsetsBuf[0x860];          // size from debug's .bss layout: gPageDmaBufferStorage starts 0x860 after it (the ROM builds byte-identical)
 #else
 static u8 gChunk0OffsetsBuf[0x800];          // chunk0 offset table (16-byte aligned through gChunk0Offsets)
 #endif
