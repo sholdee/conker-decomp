@@ -32,7 +32,11 @@ ROM's asm inside a shared C object) may become a hasm entry of the version's own
 for a code entry <path> of the US yaml, not itself in the US yaml, with a regular src/<path>_<v>.s that has no
 symlink on its path (own_file), since listed asm turned proven hasm is progress. Only the
 bytes of the base's listed functions, by the base's function starts, may go that way: shared C (not listed
-in the base), another version's file, or a range listed only in another version's list stays a loss. The yamls are read line by line in the strict forms that they use: any other
+in the base), another version's file, or a range listed only in another version's list stays a loss. When such
+a file takes the head of a C object whose first function the base lists, that function starts at the file's
+end in the change: the base's function start moves there, for the checks that read function starts from the base
+(split_moves: one base function in front of the file's end, which the change's symbol_addrs gives that address;
+the debug entry stub entrypoint_debug.s, 0x10001000..0x10001050 of bootmain, moves boot_entry to 0x10001050). The yamls are read line by line in the strict forms that they use: any other
 line in a segment list fails (it could mean something else to splat's YAML loader). There is no limit to raise: shared code that has to go
 back to asm needs the maintainer (CONTRIBUTING.md, "Versions").
 
