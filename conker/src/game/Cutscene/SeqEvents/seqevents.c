@@ -2587,11 +2587,12 @@ s32 cutscene_handleEvent3(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
             }
 #if VERSION >= VERSION_US
         } else if (event->value == 0x57) {
-            s32 duration; // matching: unused, but its stack slot is needed
+            s32 duration;
             SeqEvent *found;
 
             if (event->u.cmd.unk4 == 0) {
-                effect_showPlayerMarker(0, cutscene_findEvent(event, event->type, track, &found, 1, event->value, 0, 0, 0, 0, scene) - eventTime, 0.0f);
+                duration = cutscene_findEvent(event, event->type, track, &found, 1, event->value, 0, 0, 0, 0, scene) - eventTime;
+                effect_showPlayerMarker(0, duration, 0.0f);
             } else if (skipping != 0) {
                 dc_glbl_CharNum = 0;
                 effect_keepPlayerMarkerShown();
