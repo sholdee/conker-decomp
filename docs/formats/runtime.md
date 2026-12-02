@@ -992,8 +992,10 @@ u16, 0 from 0xE9 on, on the event's track for the span, list 1; the stage loads 
 while the scene is skipped, so the trail ends by its timer). The colour emitter (command 0x1B with `unk4` 0: `unk6` 3 calls
 `particle_startColorEmitter(pos, (s16)span, 1, 1, sceneTag, 0)`, with the flash burst and the random colours; `unk6` 4
 calls it with 0, 0) takes a copy of the dispatcher's `pos`. The US census has 8 events, all `unk6` 3, in 5 scenes. The
-playback runs the US and EU form in every version: the debug ROM's function has no `burst` and `randomColors` (it always
-bursts and always picks a random pair). The playback runs the trail update after the events, with
+debug ROM's function has no `burst` and `randomColors` (it always bursts and always picks a random pair), and its
+`cutscene_handleEvent2` has only `unk6` 3, called with (pos, span, sceneTag, 0): the same emitter as the US call with 1,
+1. So the one debug difference is that `unk6` 4 does nothing there; the playback skips it on the debug ROM (the ECTS
+prototype is not checked). The playback runs the trail update after the events, with
 the actor's matrices of the frame before (collapsed by that frame's hidden bones), and the spacing limit at the end of
 the frame with its own matrices, so that the world after a frame holds the history as that frame draws it. The
 stage lists the bank 09 asset of each particle model that its effects spawn
