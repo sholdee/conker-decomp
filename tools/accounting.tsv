@@ -774,9 +774,9 @@ game_initLevelSubsystems	0x1500E470	336	game	c		build/src/game/Game/LevelInit/le
 level_resetSetupState	0x1500E5C0	332	game	c		build/src/game/Level/LevelSetupReset/levelsetupreset.c.o
 func_1500E70C	0x1500E70C	44	game	c		build/src/game/Level/LevelSetupReset/levelsetupreset.c.o
 level_setEffectDetail	0x1500E738	344	game	c		build/src/game/Level/LevelSetupReset/levelsetupreset.c.o
-level_setupTraining	0x1500E890	48	game	c		build/src/game/Level/LevelSetupReset/levelsetupreset.c.o
-level_setup01	0x1500E8C0	480	game	c		build/src/game/Level/LevelSetupReset/levelsetupreset.c.o
-level_setupBeeCavern	0x1500EAA0	128	game	c		build/src/game/Level/LevelSetupReset/levelsetupreset.c.o
+level_setupTraining	0x1500E890	48	game	c		build/src/game/Level/LevelSetupTraining/levelsetuptraining.c.o
+level_setup01	0x1500E8C0	480	game	c		build/src/game/Level/LevelSetupTraining/levelsetuptraining.c.o
+level_setupBeeCavern	0x1500EAA0	128	game	c		build/src/game/Level/LevelSetupTraining/levelsetuptraining.c.o
 level_emptySetupBarnInside	0x1500EB20	16	game	c		build/src/game/Level/LevelSetupBarnInside/levelsetupbarninside.c.o
 level_queueObjectDropBarnOutside	0x1500EB30	148	game	c		build/src/game/Level/LevelSetupBarnOutside/levelsetupbarnoutside.c.o
 level_setupBarnOutside	0x1500EBC4	444	game	c		build/src/game/Level/LevelSetupBarnOutside/levelsetupbarnoutside.c.o
