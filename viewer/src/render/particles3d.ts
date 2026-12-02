@@ -27,8 +27,10 @@ import { decodeCombine, decodeOtherModeH } from '../n64/gbi.ts';
 import type { DlMaterial } from '../n64/dl.ts';
 import type { EffectTextureEntry } from '../formats/effecttextures/index.ts';
 import type { ParticleWorld } from '../runtime/particles/world.ts';
-import type { Billboard, EffectObject, FallingTrail, MotionTrail, QuadParticle, QuadSprite, ScreenSprite, SpriteParticle, StyleParticle, Tracer, Vec3 } from '../runtime/particles/objects.ts';
+import type { Billboard, EffectObject, FallingTrail, FlashData, LevelStream, StreamParticle, MotionTrail, QuadParticle, QuadSprite, ScreenSprite, SpriteParticle, StyleParticle, TimedEffect, Tracer, Vec3 } from '../runtime/particles/objects.ts';
 import { SCREEN_SPRITE } from '../runtime/particles/screensprite.ts';
+import { isScreenFlash } from '../runtime/particles/coloremitter.ts';
+import { STREAM_FLAG, STREAM_TEXTURES } from '../runtime/particles/stream.ts';
 import { tracerQuad } from '../runtime/particles/tracer.ts';
 import { BILLBOARD } from '../runtime/particles/billboard.ts';
 import { TRAIL_BURST } from '../runtime/particles/fallingtrail.ts';
@@ -108,7 +110,7 @@ const GROUPS: Record<number, [number, number]> = { 0: [0x01, 0x41], 1: [0x42, 0x
 /** game_drawMainPass without Camera.SpecialFlags bit 0: group 1, then group 0, then (after the second actor pass) group 2. */
 const GROUP_ORDER = [1, 0, 2];
 
-type Drawn = SpriteParticle | QuadSprite | MotionTrail | QuadParticle | FallingTrail | StyleParticle | Billboard | Tracer;
+type Drawn = SpriteParticle | QuadSprite | MotionTrail | QuadParticle | FallingTrail | StyleParticle | Billboard | Tracer | TimedEffect | LevelStream;
 
 /** The camera of a draw: its eye, its right, up and back axes, and the near plane. */
 interface Cam {
@@ -127,8 +129,9 @@ const FALLING_TRAIL_TEXTURE = 66;
  *  trails, the sprite emitters and the falling emitters draw nothing.) */
 export function drawOrder(w: ParticleWorld): Drawn[] {
   const out: Drawn[] = [];
+  // A timed effect draws through gTimedEffectDrawFuncs; the playback ports draw 3 (screen_drawFlash) of view 0.
   const drawn = (o: EffectObject): o is Drawn =>
-    o.kind !== 'timed' && o.kind !== 'model' && o.kind !== 'light' && o.kind !== 'bloodTrail' && o.kind !== 'spriteEmitter' && o.kind !== 'fallingEmitter' && o.kind !== 'screenSprite';
+    (o.kind !== 'timed' || isScreenFlash(o)) && o.kind !== 'model' && o.kind !== 'light' && o.kind !== 'bloodTrail' && o.kind !== 'spriteEmitter' && o.kind !== 'fallingEmitter' && o.kind !== 'screenSprite';
   for (const g of GROUP_ORDER) {
     const [first, last] = GROUPS[g];
     for (let list = 0; list < 2; list++) for (let type = first; type < last; type++) for (const o of w.lists[list][type] ?? []) if (!o.dead && drawn(o)) out.push(o);
@@ -231,6 +234,13 @@ export function screenDrawOrder(w: ParticleWorld): ScreenSprite[] {
   for (const type of [0x57, 0x5d]) for (let list = 0; list < 2; list++) for (const o of w.lists[list][type] ?? []) if (!o.dead && o.kind === 'screenSprite') out.push(o);
   return out;
 }
+
+/** screen_fillView's combiner, G_CC_PRIMITIVE in both cycles (gCombineModes order), and its other modes. */
+const FILL_COMBINE = packCombine([15, 15, 31, 3, 7, 7, 7, 3, 15, 15, 31, 3, 7, 7, 7, 3]);
+const FILL_OTHER_H = 0x002cff;
+const FILL_OTHER_L = 0x504344;
+/** A texture for the untextured fill (its combiner does not read it). */
+const WHITE: Image = { w: 1, h: 1, rgba: new Uint8Array([255, 255, 255, 255]) };
 
 /** One-player view, half the viewport's vscale: clip x 1 is (292 + 10) / 2 pixels right of the centre, y 1 (216 + 10) / 2 up. */
 const SCREEN_CLIP_X = 1 / (SCREEN_WIDTH / 2 + 5);
@@ -346,7 +356,8 @@ export class ParticleLayer {
     t = new THREE.DataTexture(img.rgba, img.w, img.h, THREE.RGBAFormat);
     t.magFilter = THREE.LinearFilter;
     t.minFilter = THREE.LinearFilter;
-    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    // A key ending in '/wrap' repeats the texture (a tile loaded with G_TX_WRAP over its whole size).
+    t.wrapS = t.wrapT = key.endsWith('/wrap') ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
     t.colorSpace = THREE.NoColorSpace;
     t.needsUpdate = true;
     this.textures.set(key, t);
@@ -458,6 +469,8 @@ export class ParticleLayer {
       else if (o.kind === 'style') this.style(o, { eye, right, up, back, near }, use, vertex, index);
       else if (o.kind === 'billboard') this.billboard(o, { eye, right, up, back, near }, use, vertex, index);
       else if (o.kind === 'tracer') this.tracer(o, eye, use, vertex, index);
+      else if (o.kind === 'timed') this.screenFlash(o, camera, use, vertex, index);
+      else if (o.kind === 'stream') this.stream(o, back, use, vertex, index);
       else this.quadParticle(o, back, lit, use, vertex, index);
     }
     if (run) this.geometry.addGroup((run as Batch).start, index.length - (run as Batch).start, this.list.length - 1);
@@ -469,6 +482,101 @@ export class ParticleLayer {
     this.geometry.setIndex(index);
     this.mesh.visible = index.length > 0;
     this.updateScreen(w);
+  }
+
+  /**
+   * trail_drawStream (draw kind 9): with 2 particles or more, a ribbon from the newest particle back to the oldest, one
+   * quad (triangles 0 1 2 and 1 3 2) for each neighbouring pair. Each particle gives two Vtx (s16 positions) at pos
+   * +- (cos * width, 0, -sin * width), where sin and cos are gCameraAngleSines and gCameraAngleCosines of the view
+   * (effect_preDrawObjects: the camera's TrueCameraAngleRad, which camera_updateAngles sets in camera_updateAll to the
+   * heading of target - eye after the cutscene's camera message 7 of this frame; the playback takes the heading of the
+   * shot's view, (-sin, -cos) in x and z, see math_vec3Heading), s 0 and 0x7FF, t the particle's tc (s16), the vertex colour (255, 255, 255,
+   * alpha). Where t wraps between the pair (the newer t is below the older), the older pair's t is 0x4000 lower in that
+   * quad. Frame 0 of gEffectTextures[gStreamTextures[textureIndex]] repeated (cm 0), the effect objects' texture scale
+   * 0.5, combiner 0x4E (TEXEL0 times SHADE), gEffectRenderModes[3] in one cycle with bilerp. While EMITTING (no ported
+   * code sets it) the ribbon starts at the emitter.
+   */
+  private stream(o: LevelStream, back: THREE.Vector3, use: (m: THREE.ShaderMaterial) => void, vertex: VertexFn, index: number[]) {
+    if (o.count < 2) return;
+    const texture = STREAM_TEXTURES[o.data.textureIndex];
+    const img = texture === undefined ? undefined : this.tex.entries[texture]?.images[0];
+    if (!img) return;
+    const r = EFFECT_RENDER_MODES[3];
+    const m = this.material(`e${texture}/0/wrap`, img, 0x4e, TRACER_OTHER_MODE_H, (r[0] | r[1]) >>> 0);
+    if (!m) return;
+    const f = Math.fround;
+    const len = Math.hypot(back.x, back.z);
+    // the view direction is -back; its heading's sine and cosine are -dir.x and -dir.z
+    const sin = len ? f(back.x / len) : 0;
+    const cos = len ? f(back.z / len) : 1;
+    const n = o.itemCount;
+    const items = o.items;
+    const u = (sv: number) => ((sv / 32) * 0.5 + 0.5) / img.w;
+    const v = (tv: number) => ((tv / 32) * 0.5 + 0.5) / img.h;
+    const zero = [0, 0, 0, 0];
+    const pair = (p: Vec3, it: StreamParticle, t: number): [number, number] => {
+      const offZ = f(sin * it.width);
+      const offX = f(cos * it.width);
+      const shade = [1, 1, 1, (it.alpha & 0xff) / 255];
+      return [
+        vertex([s16(p[0] + offX), s16(p[1]), s16(p[2] - offZ)], u(0), v(t), zero, zero, shade),
+        vertex([s16(p[0] - offX), s16(p[1]), s16(p[2] + offZ)], u(0x7ff), v(t), zero, zero, shade),
+      ];
+    };
+    let cur: number;
+    let next: number;
+    let curPos: Vec3;
+    if (o.flags & STREAM_FLAG.EMITTING) {
+      next = o.end - 1;
+      if (next < 0) next = n - 1;
+      curPos = o.pos;
+      cur = next;
+    } else {
+      cur = o.end - 1;
+      if (cur < 0) cur = n - 1;
+      next = cur - 1;
+      if (next < 0) next = n - 1;
+      curPos = items[cur].pos;
+    }
+    use(m);
+    let a = pair(curPos, items[cur], s16(items[cur].tc));
+    do {
+      const t = s16(items[next].tc);
+      const wrapped = items[cur].tc < items[next].tc;
+      const b = pair(items[next].pos, items[next], wrapped ? s16(t - 0x4000) : t);
+      index.push(a[0], a[1], b[0], a[1], b[1], b[0]);
+      // The next quad starts from a copy of this pair with its own t.
+      a = wrapped ? pair(items[next].pos, items[next], t) : b;
+      cur = next;
+      next--;
+      if (next < 0) next = n - 1;
+    } while (cur !== o.start);
+  }
+
+  /**
+   * screen_drawFlash (timed effect draw 3): screen_fillView, a fill of the view's rectangle (halfWidth 146, halfHeight 108
+   * of the 292 x 216 screen) in the colour (r, g, b, alpha), G_CC_PRIMITIVE, other modes 0x002CFF / 0x504344 (blended, no
+   * z). A quad over that rectangle in front of the camera; it draws in the object order of the main pass (type 0x23 of
+   * group 0).
+   */
+  private screenFlash(o: TimedEffect, camera: THREE.Camera, use: (m: THREE.ShaderMaterial) => void, vertex: VertexFn, index: number[]) {
+    const d = o.data as FlashData;
+    const m = this.material('fill', WHITE, FILL_COMBINE, FILL_OTHER_H, FILL_OTHER_L);
+    if (!m) return;
+    use(m);
+    const x = (SCREEN_WIDTH / 2) * SCREEN_CLIP_X;
+    const y = (SCREEN_HEIGHT / 2) * SCREEN_CLIP_Y;
+    const pc = [d.r, d.g, d.b, d.alpha];
+    const k = [
+      [-x, y],
+      [x, y],
+      [x, -y],
+      [-x, -y],
+    ].map(([px, py]) => {
+      const p = new THREE.Vector3(px, py, 0).unproject(camera);
+      return vertex([p.x, p.y, p.z], 0, 0, pc, [0, 0, 0, 0], [1, 1, 1, 1]);
+    });
+    index.push(k[0], k[1], k[2], k[0], k[2], k[3]);
   }
 
   /**

@@ -40,7 +40,7 @@ export function dustPreset(characterType: number): number {
  * particle_startObjDustEmitter(obj, duration, owner, list): the preset of the actor's character type, for `duration`
  * ticks (-1: 300 ticks, untimed). Null without a preset.
  */
-export function startObjDustEmitter(w: ParticleWorld, actorId: number, characterType: number, duration: number, owner: number, list: number): TimedEffect | null {
+export function startObjDustEmitter(w: ParticleWorld, actorId: number, characterType: number, duration: number, owner: number, list: number): TimedEffect<DustEmitterData> | null {
   const k = dustPreset(characterType);
   if (k < 0) return null;
   const P = DUST_PRESETS;
@@ -70,12 +70,12 @@ export function startObjDustEmitter(w: ParticleWorld, actorId: number, character
 export function spawnDustEmitter(
   w: ParticleWorld,
   o: Omit<DustEmitterData, 'accum' | 'floor'> & { duration: number; owner: number; list: number },
-): TimedEffect {
+): TimedEffect<DustEmitterData> {
   const { duration, owner, list, ...rest } = o;
   // collision_initHitFromObject copies the owner's floor triangle (Actor.floorTri, flags 6). The stage has no actor
   // floors: the first probe searches.
   const data: DustEmitterData = { ...rest, accum: 0, floor: newFloorHit() };
-  return w.newTimedEffect(duration === -1 ? 300 : duration, TICK.DUST_EMITTER, duration === -1 ? 0 : 1, 0x1d, data, owner, list);
+  return w.newTimedEffect(duration === -1 ? 300 : duration, TICK.DUST_EMITTER, duration === -1 ? 0 : 1, 0x1d, data, owner, list) as TimedEffect<DustEmitterData>;
 }
 
 /** math_transformOffset: the offset through a row-major bone matrix (row vectors), or the bone's translation for a zero offset. */
@@ -101,7 +101,7 @@ export function inWorldBounds(p: Vec3): boolean {
  * bone. Without bone matrices it only drains the accumulator.
  */
 export function updateDustEmitter(w: ParticleWorld, e: TimedEffect): void {
-  const d = e.data;
+  const d = e.data as DustEmitterData;
   const bones = w.host.actorBones(d.ownerId);
   if (bones === undefined) {
     e.state = -1;

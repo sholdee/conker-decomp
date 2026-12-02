@@ -267,6 +267,12 @@ export function spawnTrailBurstAtSprite(w: ParticleWorld, p: SpriteParticle) {
 export function spawnLightFlash(w: ParticleWorld, pos: Vec3, owner: number, list: number): LightEffect {
   const lifetime = s16((w.random() % 11) + 20);
   const radius = (w.random() % 24) + 34;
+  return newLightEffect(w, pos, lifetime, radius, [255, 161, 162], owner, list);
+}
+
+/** light_createWithEffect with the header of the light flashes (flags 3, no update, light type 0): a light effect (type
+ *  0x35) of `lifetime` ticks with a point light of `radius` and `color` at `pos`, truncated to integers (Vec3i). */
+export function newLightEffect(w: ParticleWorld, pos: Vec3, lifetime: number, radius: number, color: [number, number, number], owner: number, list: number): LightEffect {
   return w.link<LightEffect>({
     kind: 'light',
     type: 0x35,
@@ -278,7 +284,7 @@ export function spawnLightFlash(w: ParticleWorld, pos: Vec3, owner: number, list
     lifetime,
     pos: [Math.trunc(pos[0]), Math.trunc(pos[1]), Math.trunc(pos[2])],
     radius,
-    color: [255, 161, 162],
+    color,
   });
 }
 
