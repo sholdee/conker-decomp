@@ -972,7 +972,8 @@ segments:
       - [0x219400, .data, game/Level/ZoneSpawn/zonespawn]
       - [0x219550, .data, game/Text/FontLoad/fontload]
       - [0x219560, .data, game/Game/MainLoop/mainloop]
-      - [0x219570, .data, game/View/Views/views]  # also holds: game/Model/VertexColour/vertexcolour
+      - [0x219570, .data, game/View/Views/views]
+      - [0x21A680, .data, game/Model/VertexColour/vertexcolour]
       - [0x21A6A0, .data, game/Cont/PadRead/padread]
       - [0x21A6B0, .data, debug_1501C2D0]
       - [0x21A700, .data, game/Cutscene/Sequence/sequence]
@@ -1636,7 +1637,6 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800984C0, name: game/Zone/CodeTree/codetree_debug}
       - {start: 0x248510, type: .bss, vram: 0x800984D0, name: game/Game/MainLoop/mainloop}
       - {start: 0x248510, type: .bss, vram: 0x80098510, name: game/View/Views/views}
-      - {start: 0x248510, type: bss, vram: 0x800985B0, name: bss_800985B0}
       - {start: 0x248510, type: .bss, vram: 0x80098600, name: game/Lighting/PlayerLight/playerlight}
       - {start: 0x248510, type: .bss, vram: 0x80098620, name: game/Cont/PadRead/padread}
       - {start: 0x248510, type: .bss, vram: 0x800988B0, name: init/Cont/Motor/motor}

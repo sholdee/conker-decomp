@@ -96,7 +96,6 @@ game/Shadow/RealTimeShadow/realtimeshadow:.data
 game/Sprite/SpriteDraw/spritedraw:.data
 game/Sprite/SpriteRoutines/spriteroutines:.data
 game/Swarm/SwarmCentre/swarmcentre:.data
-game/View/Views/views:.data
 game/Zone/ZoneState/zonestate:.data
 init/Boot/BootMain/bootmain:.data
 init/Sched/SchedInit/schedinit:.data
