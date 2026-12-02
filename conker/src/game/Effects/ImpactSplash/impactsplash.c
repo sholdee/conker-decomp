@@ -4,19 +4,26 @@
 #include "conker/collision.h"
 #include "conker/effect.h"
 #include "conker/particle.h"
+#include "conker/script.h"
 
 /* matching: no header declares particle_spawnImpactMark (emissionsource.c): followeffects.c and sightbeam.c were compiled with other views */
 void particle_spawnImpactMark(f32 size, u8 alpha, CollisionTri *surface, Vec3f *position, s16 duration, u8 lit, u8 arg6, u8 r, u8 g,
                    u8 b, u8 owner, s32 list);
 
 /* Spawns an impact burst at pos: a ground splash when there is floor just below, effects, an optional variant-specific effect pair and particles. */
+#if VERSION >= VERSION_US
 void effect_spawnImpactBlast(Actor *owner, Actor *obj, Vec3f *pos, u8 variant, s32 arg4, u8 fxOwner, s32 fxList) {
+#else
+void effect_spawnImpactBlast(Actor *owner, Actor *obj, Vec3f *pos, u8 variant, u8 fxOwner, s32 fxList) {
+#endif
     Vec3f impact;
     u8 hitGround;
     Vec3f top;
     CollisionHit hit;
+#if VERSION >= VERSION_US
     s32 effectA;
     s32 effectB;
+#endif
 
     if (owner == NULL) {
         return;
@@ -45,17 +52,18 @@ void effect_spawnImpactBlast(Actor *owner, Actor *obj, Vec3f *pos, u8 variant, s
     particle_spawnBlastSpray(pos, fxOwner, fxList);
 
     if (variant != 0) {
-        if (variant == 2) {
-            effectA = 0x42;
-            effectB = 0x41;
-        } else {
-            effectA = 0x2B;
-            effectB = 0x2A;
-        }
 #if VERSION >= VERSION_US
+        if (variant == 2) {
+            effectA = HIT_42;
+            effectB = HIT_41;
+        } else {
+            effectA = HIT_2B;
+            effectB = HIT_2A;
+        }
         particle_runAttackPairAt(pos, 0, owner, obj, 0, effectA, effectB, arg4);
 #else
-        particle_runAttackPairAt(pos, 0, owner, obj, 0, effectA, effectB);
+        /* debug has no variant 2 (HIT_41 and HIT_42 are not in debug) */
+        particle_runAttackPairAt(pos, 0, owner, obj, 0, HIT_2B, HIT_2A);
 #endif
     }
 

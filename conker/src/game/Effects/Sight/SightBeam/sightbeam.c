@@ -1,6 +1,7 @@
 #include <ultra64.h>
 #include "version.h"
 #include <math.h>
+#include <stddef.h>
 #include "conker/actor.h"
 #include "conker/blood.h"
 #include "conker/camera.h"
@@ -143,8 +144,13 @@ SightBeamObject *sight_spawnBeam(Vec3f *start, CollisionTri *startTri, Vec3f *en
         ndir.x = -spawn.scale.x;
         ndir.y = -spawn.scale.y;
         ndir.z = -spawn.scale.z;
+#if VERSION >= VERSION_US
         sight_spawnEmitter(state.emitter0, start, startTri, &ndir, state.zone0, red < blue, zoneMasked, owner, 0);
         sight_spawnEmitter(state.emitter1, end, endTri, &spawn.scale, state.zone1, red < blue, zoneMasked, owner, 0);
+#else
+        sight_spawnEmitter(state.emitter0, start, startTri, &ndir, state.zone0, red < blue, owner, 0);
+        sight_spawnEmitter(state.emitter1, end, endTri, &spawn.scale, state.zone1, red < blue, owner, 0);
+#endif
         if (state.emitter0[0] == NULL || state.emitter0[1] == NULL || state.emitter0[2] == NULL ||
             state.emitter1[0] == NULL || state.emitter1[1] == NULL || state.emitter1[2] == NULL) {
             if (state.emitter0[0] != NULL) {
@@ -199,7 +205,11 @@ SightBeamObject *sight_spawnBeam(Vec3f *start, CollisionTri *startTri, Vec3f *en
     spawn.size.height = 20.0f;
     spawn.pos = *start;
     spawn.rot = *end;
+#if VERSION >= VERSION_US
     spawn.flags = (level == LEVEL_W5_BANK ? 0 : 0x02000000) | 0x6C0000 | 0x40000000;
+#else
+    spawn.flags = 0x02000000 | 0x6C0000 | 0x40000000;
+#endif
     spawn.alpha = 0xFF;
     spawn.colorLevel = 0xFF;
     spawn.primMode = 0;
@@ -233,8 +243,13 @@ SightBeamObject *sight_spawnBeam(Vec3f *start, CollisionTri *startTri, Vec3f *en
                 q1.x = q0.x - dir.x * 500.0f;
                 q1.y = q0.y - dir.y * 500.0f;
                 q1.z = q0.z - dir.z * 500.0f;
+#if VERSION >= VERSION_US
                 objState->endEffect0 = sight_spawnExtension(obj, &p0, &p1, red, green, blue, state.zone0, zoneMasked, owner, list);
                 objState->endEffect1 = sight_spawnExtension(obj, &q0, &q1, red, green, blue, state.zone1, zoneMasked, owner, list);
+#else
+                objState->endEffect0 = sight_spawnExtension(obj, &p0, &p1, red, green, blue, state.zone0, owner, list);
+                objState->endEffect1 = sight_spawnExtension(obj, &q0, &q1, red, green, blue, state.zone1, owner, list);
+#endif
             } else {
                 objState->endEffect0 = NULL;
                 objState->endEffect1 = NULL;
@@ -617,7 +632,11 @@ void sight_breakBeam(Actor *actor, SightBeamObject *obj) {
 }
 
 /* Spawns a beam extension effect from `start` to `end`, owned by beam object `owner`. */
+#if VERSION >= VERSION_US
 SightExtension *sight_spawnExtension(SightBeamObject *owner, Vec3f *start, Vec3f *end, u8 red, u8 green, u8 blue, ZoneNode *zone, u8 zoneMasked, u8 fxOwner, s32 fxList) {
+#else
+SightExtension *sight_spawnExtension(SightBeamObject *owner, Vec3f *start, Vec3f *end, u8 red, u8 green, u8 blue, ZoneNode *zone, u8 fxOwner, s32 fxList) {
+#endif
     SightExtension *effect;
     GlowShape params;
     ParticleDef desc;
@@ -646,21 +665,27 @@ SightExtension *sight_spawnExtension(SightBeamObject *owner, Vec3f *start, Vec3f
     desc.scale.x = 1.0f;
     desc.scale.y = 1.0f;
     desc.scale.z = 1.0f;
+#if VERSION >= VERSION_US
     desc.flags = (zoneMasked ? 0x01000000 : 0) | 0x024D2006 | 0x40000000;
+#else
+    desc.flags = 0x01000000 | 0x024D2006 | 0x40000000;
+#endif
     desc.colorLevel = 0xFF;
     desc.alpha = 0xFF;
     desc.primMode = 0;
     desc.envMode = 6;
     desc.type = 3;
     params.visibility[0] = 0;
+#if VERSION >= VERSION_US
     params.visibility[1] = 0;
     params.visibility[2] = 0;
     params.visibility[3] = 0;
+#endif
     params.scale = 1.0f;
     params.type = 0;
     desc.zone = zone;
     params.fadeRate = 9.999999975e-07f;
-    effect = flare_spawnGlow(&params, 100, &desc, 0, 0, 0, 0, 1, fxOwner, fxList);
+    effect = flare_spawnGlow(&params, offsetof(GlowParams, anim) + sizeof(ownerCopy), &desc, 0, 0, 0, 0, 1, fxOwner, fxList);
     if (effect != NULL) {
         memcpy(&effect->owner, &ownerCopy, sizeof(ownerCopy));
     }
@@ -668,7 +693,11 @@ SightExtension *sight_spawnExtension(SightBeamObject *owner, Vec3f *start, Vec3f
 }
 
 /* Spawns the three parts of a beam emitter on the surface triangle at `pos`. */
+#if VERSION >= VERSION_US
 void sight_spawnEmitter(SightEmitter **emitters, Vec3f *pos, CollisionTri *triangle, Vec3f *dir, ZoneNode *zone, u8 altColors, u8 zoneMasked, u8 owner, s32 list) {
+#else
+void sight_spawnEmitter(SightEmitter **emitters, Vec3f *pos, CollisionTri *triangle, Vec3f *dir, ZoneNode *zone, u8 altColors, u8 owner, s32 list) {
+#endif
     Vec3f edge0;
     Vec3f edge1;
     Vec3f normal;
@@ -696,7 +725,11 @@ void sight_spawnEmitter(SightEmitter **emitters, Vec3f *pos, CollisionTri *trian
         desc.rotVel.y = 0.0f;
         desc.rotVel.z = 0.0f;
         desc.gravity = 0.0f;
+#if VERSION >= VERSION_US
         desc.flags = (zoneMasked ? 0x400 : 0) | 0x100 | 0x800 | 0x10000 | 0x4000 | 0x40000 | 0x80000;
+#else
+        desc.flags = 0x400 | 0x100 | 0x800 | 0x10000 | 0x4000 | 0x200;
+#endif
         desc.lifetime = 300;
         desc.model = 0x36;
         desc.variant = 0;
@@ -719,8 +752,15 @@ void sight_spawnEmitter(SightEmitter **emitters, Vec3f *pos, CollisionTri *trian
         emitters[0] = particle_newModelParticle(&desc, 3, 0xFF, 0, owner, list);
         if (emitters[0] != NULL) {
             for (i = 0; i < 2; i++) {
+#if VERSION >= VERSION_US
                 particle_buildUniformMatrix(&emitters[0]->head.mtx[i], &emitters[0]->head);
+#else
+                particle_buildUniformMatrix(&emitters[0]->head.mtx[i], &emitters[0]->head, 0);
+#endif
             }
+#if VERSION == VERSION_DEBUG
+            emitters[0]->head.holdMatrix = 1;
+#endif
         }
         desc.drawFn = 2;
         anim.count = 2;
@@ -736,16 +776,31 @@ void sight_spawnEmitter(SightEmitter **emitters, Vec3f *pos, CollisionTri *trian
             anim.texture1 = 0x8C;
         }
         desc.model = 0x37;
+#if VERSION >= VERSION_US
         desc.matrixFn = 0;
+#else
+        desc.matrixFn = 5;
+#endif
         emitters[1] = particle_newModelParticle(&desc, 3, 0xFF, 0x14, owner, list);
         if (emitters[1] != NULL) {
             for (i = 0; i < 2; i++) {
+#if VERSION >= VERSION_US
                 particle_buildUniformMatrix(&emitters[1]->head.mtx[i], &emitters[1]->head);
+#else
+                particle_buildUniformMatrix(&emitters[1]->head.mtx[i], &emitters[1]->head, 0);
+#endif
             }
+#if VERSION == VERSION_DEBUG
+            emitters[1]->head.holdMatrix = 1;
+#endif
             memcpy(&emitters[1]->anim, &anim, sizeof(SightEmitterAnim));
         }
         desc.model = 0x38;
+#if VERSION >= VERSION_US
         if (altColors) {
+#else
+        if (level == LEVEL_W5_BANK_END || level == LEVEL_W5_BANK) {
+#endif
             anim.texture0 = 0x89;
             anim.texture1 = 0x8A;
         } else {
@@ -755,8 +810,15 @@ void sight_spawnEmitter(SightEmitter **emitters, Vec3f *pos, CollisionTri *trian
         emitters[2] = particle_newModelParticle(&desc, 3, 0xFF, 0x14, owner, list);
         if (emitters[2] != NULL) {
             for (i = 0; i < 2; i++) {
+#if VERSION >= VERSION_US
                 particle_buildUniformMatrix(&emitters[2]->head.mtx[i], &emitters[2]->head);
+#else
+                particle_buildUniformMatrix(&emitters[2]->head.mtx[i], &emitters[2]->head, 0);
+#endif
             }
+#if VERSION == VERSION_DEBUG
+            emitters[2]->head.holdMatrix = 1;
+#endif
             memcpy(&emitters[2]->anim, &anim, sizeof(SightEmitterAnim));
         }
     }

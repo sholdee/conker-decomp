@@ -2,19 +2,27 @@
 #include "version.h"
 
 /*
- * Collision state, linked at 0x800B0DC0..0x800B0DF0 in this order. It is defined before the subsystem
- * headers: an earlier declaration changes IDO's .bss order.
+ * Collision state, linked at 0x800B0DC0..0x800B0DF0 in this order (debug: the last four come first). It is
+ * defined before the subsystem headers: an earlier declaration changes IDO's .bss order.
  */
+#if VERSION < VERSION_US
+static u16 gQuadMinSplitTris;  /* quadtree: fewest triangles in a node that is split */
+static u8 *gQuadBuffer;  /* quadtree buffer */
+static u8 *gQuadCursor;  /* quadtree buffer cursor */
+static s32 gAllMapsTriCount;  /* triangles added for all maps */
+#endif
 u8 *gTriArenaCursor;         /* triangle-data arena: cursor */
 static u8 *gTriArenaStart;  /* triangle-data arena: start */
 static u8 *gTriArenaEnd;  /* triangle-data arena: end */
 static s32 gQuadNodeCount;  /* quadtree node count */
 static s32 gQuadLeafCount;  /* quadtree leaf count */
 static s32 gQuadMinSplitSize;  /* quadtree: smallest node size that is split */
+#if VERSION >= VERSION_US
 static u16 gQuadMinSplitTris;  /* quadtree: fewest triangles in a node that is split */
 static u8 *gQuadBuffer;  /* quadtree buffer */
 static u8 *gQuadCursor;  /* quadtree buffer cursor */
 static s32 gAllMapsTriCount;  /* triangles added for all maps */
+#endif
 
 #include "conker/boot.h"
 #include "conker/collision.h"

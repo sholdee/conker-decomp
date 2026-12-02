@@ -157,7 +157,9 @@ void actor_kill(Actor *actor, s32 cause) {
     s32 mode;
     s32 slot;
     ActorRef msg;
+#if VERSION >= VERSION_US
     Actor *saved;
+#endif
     s32 again;
 
     if (actor->mv == NULL) {
@@ -183,6 +185,11 @@ void actor_kill(Actor *actor, s32 cause) {
         if ((gMatchFlags & 0x20) && actor->team == 0) { // byte at 0x128 (Actor has a u32 pad there)
             player_setStat(1, 10, 1);
         }
+#if VERSION < VERSION_US
+        if (gMatchFlags & 0x200) {
+            player_setStat(actor->team == 0, 10, 1);
+        }
+#endif
     }
     msg.actor = actor;
     msg.uniqueId = actor->unique_id;
@@ -230,8 +237,12 @@ void actor_kill(Actor *actor, s32 cause) {
             gLastDeathKind = 3;
             break;
         case 6:
+#if VERSION >= VERSION_US
             if (actor->type == ACTOR_TYPE_PLAYER || actor->type == ACTOR_TYPE_FLYING_PLAYER || actor->drawtype == 3 ||
                 actor->attach_char != 0) {
+#else
+            if (actor->type == ACTOR_TYPE_PLAYER || actor->type == ACTOR_TYPE_FLYING_PLAYER) {
+#endif
                 anim = 0x170;
             }
             mode = 1;
@@ -264,15 +275,19 @@ void actor_kill(Actor *actor, s32 cause) {
             anim = 0x2D8;
             mode = 1;
             break;
+#if VERSION >= VERSION_US
         case 16:
             anim = 0xF6;
             mode = 1;
             break;
+#endif
         }
         if (anim != -1) {
             actor_playAnim(actor, anim, 1.0f, 3.0f, 0.0f, 0.0f, flag);
         }
+#if VERSION >= VERSION_US
         actor->energy = 0;
+#endif
         actor->imune = 0xFF;
         actor->stunned = 0xFF;
         actor->norun = 0xFF;
@@ -282,10 +297,15 @@ void actor_kill(Actor *actor, s32 cause) {
         actor->speed = 0.0f;
         actor->mv->bitten = 0;
         if (actor->lifting != 0) {
+#if VERSION >= VERSION_US
             saved = gCurrentActor;
             gCurrentActor = actor;
             actor_dropLiftedObject(actor);
             gCurrentActor = saved;
+#else
+            gCurrentActor = actor;
+            event_dropHeldObject();
+#endif
         }
         if (mode == 0 || mode == 3) {
             actor->mv->death_State = 1;
