@@ -160,7 +160,6 @@ game/Sprite/LevelSprites/levelsprites:.data
 game/Sprite/SpriteDraw/spritedraw:.data
 game/Sprite/SpriteRoutines/spriteroutines:.data
 game/Swarm/SwarmCentre/swarmcentre:.data
-game/Text/TextQueue/textqueue:.data
 game/Texture/TextureLoad/textureload:.data
 game/View/Views/views:.data
 game/Zone/ZoneState/zonestate:.data
@@ -174,12 +173,9 @@ init/Boot/Exception/exceptasm:.data
 init/Boot/FaultDebugger/faultdebugger:.data
 init/Boot/Inflate/inflateblock:.data
 init/Boot/Paging/pagesetup:.data
-init/Cont/Motor/motor:.data
 init/Os/DevMgr/devmgr:.data
 init/Rom/RomDma/romdma:.data
 init/Sched/SchedInit/schedinit:.data
 init/Sched/Scheduler/scheduler:.data
 libultra/audio/n_sndplayer:.data
-libultra/io/leointerrupt:.data
 libultra/os/initialize:.data
-libultra/os/timerintr:.data
