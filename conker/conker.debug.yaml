@@ -182,6 +182,7 @@ segments:
       - {start: 0xD2B0, type: .bss, vram: 0x80017EF0, name: init/Heap/MemoryLayout/memorylayout}
       - {start: 0xD2B0, type: .bss, vram: 0x80017F00, name: init/Heap/Allocator/allocator}
       - {start: 0xD2B0, type: .bss, vram: 0x80017F20, name: init/Rom/RomDma/romdma}
+      - {start: 0xD2B0, type: .bss, vram: 0x8001A3C0, name: init/Boot/Paging/pagesetup}
       - {start: 0xD2B0, type: .bss, vram: 0x8001A470, name: init/Boot/Inflate/inflatefixed}
       - {start: 0xD2B0, type: .bss, vram: 0x8001AEC0, name: init/Boot/FaultDebugger/faultdebugger}
       - {start: 0xD2B0, type: .bss, vram: 0x8001AEE0, name: libultra/os/initialize}
@@ -353,7 +354,7 @@ segments:
       - [0x4D000, asm, debug_1503FD50]  # only DEBUG has this code
       - [0x4D5B0, c, game/Debug/DlCheck/dlcheck]
       - [0x4DEC0, c, game/Debug/PixelMarker/pixelmarker]
-      - [0x4E3F0, asm, debug_15041140]  # only DEBUG has this code
+      - [0x4E3F0, c, debug_15041140]  # only DEBUG has this code
       - [0x4ED60, c, game/Text/FixedFont/fixedfont]
       - [0x4F080, c, game/Text/FontDraw/fontdraw]
       - [0x50790, c, game/Text/TextQueue/textqueue]
@@ -362,6 +363,7 @@ segments:
       - [0x51C80, c, game/Math/MtxTranslate/mtxtranslate]
       - [0x51D30, c, game/Collision/ActorWalls/actorwalls]
       - [0x522C0, c, game/Collision/Probe/probe]
+      - [0x551E0, c, game/Math/LookAtMtx/lookatmtx]
       - [0x55A50, c, libultra/gu/cosf]
       - [0x55BB0, c, libultra/gu/sinf]
       - [0x55D50, c, libultra/gu/guPerspectiveF]
@@ -892,8 +894,7 @@ segments:
       - [0x201690, c, libultra/io/spgetstat]
       - [0x2016A0, c, game/Os/MtxCatF/mtxcatf]
       - [0x2018B0, c, init/Audio/OutputMode/outputmode]
-      - [0x201AC0, c, game/Audio/Mp3Voice/mp3voice]
-      - [0x201CE4, c, game/Audio/Mp3Player/mp3player]
+      - [0x201AC0, c, game/Audio/Mp3Player/mp3player]  # debug: mp3_initVoice (US game/Audio/Mp3Voice/mp3voice) is its first function
       - [0x202FD0, c, libultra/audio/n_sndplayer]
       - [0x2052E0, c, libultra/audio/heap]
       - [0x205390, c, libultra/audio/bnkf]
@@ -1174,7 +1175,7 @@ segments:
       - {start: 0x228980, type: .data, name: libultra/audio/n_sndplayer, linker_section_order: .rodata}
       - {start: 0x2289A0, type: .data, name: libultra/audio/n_sl, linker_section_order: .rodata}
       - {start: 0x2289B0, type: .data, name: libultra/audio/n_env, linker_section_order: .rodata}
-      - [0x228AB0, rodata]  # 0xA0 bytes that no US object has
+      - {start: 0x228AB0, type: .data, name: game/Audio/Mp3Decoder/mp3decoder, linker_section_order: .rodata}
       - {start: 0x228B50, type: .data, name: libultra/audio/n_drvrNew, linker_section_order: .rodata}
       - {start: 0x228B80, type: .data, name: init/Audio/SeqCtrl/seqctrl, linker_section_order: .rodata}
       - [0x228D10, .rodata, game/Audio/LevelMusic/levelmusic]
@@ -1235,6 +1236,7 @@ segments:
       - [0x22FE10, .rodata, game/Text/TextQueue/textqueue]
       - [0x22FEF0, .rodata, game/Collision/ActorWalls/actorwalls]
       - [0x22FFC0, .rodata, game/Collision/Probe/probe]
+      - [0x230020, .rodata, game/Math/LookAtMtx/lookatmtx]
       - [0x230030, .rodata, libultra/gu/cosf]
       - [0x230050, .rodata, libultra/gu/sinf]
       - [0x230070, .rodata, libultra/gu/guPerspectiveF]
@@ -1593,7 +1595,7 @@ segments:
       - [0x242710, .rodata, game/Save/FrontEnd/frontend]
       - [0x242C50, .rodata, game/Hud/HudOverlay/hudoverlay]
       - [0x242E50, .rodata, libultra/gu/libm_vals]
-      - [0x242E60, rodata]  # 0x10 bytes that no US object has
+      - [0x242E60, .rodata, game/Audio/Mp3Player/mp3player]
       - [0x242E70, .rodata, libultra/audio/n_sndplayer]
       - [0x242F10, .rodata, libultra/audio/osc]
       - [0x242F20, .rodata, libultra/audio/n_csplayer]
@@ -1634,7 +1636,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800988B0, name: init/Cont/Motor/motor}
       - {start: 0x248510, type: .bss, vram: 0x80098AB0, name: init/Cont/MotorInit/motorinit}
       # init/Boot/ScreenInit/screeninit: no bss in this version (0x10 bytes in US)
-      - {start: 0x248510, type: .bss, vram: 0x80098AF0, name: init/Boot/Paging/pagesetup}
+      - {start: 0x248510, type: bss, vram: 0x80098AF0, name: bss_80098AF0}  # gScreenScaleX/Y (screeninit's .bss in US) and the screen mode bytes; debug_1501C2D0 (debug's screen setup) sets them
       - {start: 0x248510, type: .bss, vram: 0x80098B00, name: game/Game/LevelChange/levelchange}
       - {start: 0x248510, type: .bss, vram: 0x80098C40, name: game/Cutscene/GfxTask/gfxtask}
       - {start: 0x248510, type: .bss, vram: 0x8009D680, name: game/Cutscene/Sequence/sequence}
@@ -1681,7 +1683,6 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800AD1D0, name: game/Hud/PlayerOverlay/playeroverlay}
       - {start: 0x248510, type: .bss, vram: 0x800ADA20, name: game/Sprite/PointGroup/pointgroup}
       - {start: 0x248510, type: .bss, vram: 0x800ADA70, name: game/Sprite/SpriteDraw/spritedraw}
-      - {start: 0x248510, type: bss, vram: 0x800ADB68, name: bss_800ADB68}
       - {start: 0x248510, type: .bss, vram: 0x800ADBB0, name: game/Script/CameraCmd/cameracmd}
       - {start: 0x248510, type: .bss, vram: 0x800ADC40, name: game/Script/TaskSet/taskset}
       - {start: 0x248510, type: .bss, vram: 0x800ADDA0, name: game/Script/TaskTable/tasktable}
@@ -1703,6 +1704,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800B4540, name: game/Screen/Strobe/strobe}
       - {start: 0x248510, type: .bss, vram: 0x800B4550, name: game/Effects/TintedObject/tintedobject}
       - {start: 0x248510, type: .bss, vram: 0x800B4560, name: game_data_800D9920}
+      - {start: 0x248510, type: bss, vram: 0x800B4590, name: bss_800B4590}  # debug only: 0x10 unreferenced bytes (ACCOUNTING.md, debug)
       - {start: 0x248510, type: .bss, vram: 0x800B45A0, name: game/Effects/MaterialScroll/materialscroll}
       - {start: 0x248510, type: .bss, vram: 0x800B45B0, name: game/Beam/Tracer/tracer}
       - {start: 0x248510, type: .bss, vram: 0x800B4620, name: game/Effects/HomingEffect/homingeffect}
@@ -1710,9 +1712,9 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800B4650, name: game/Effects/DistantBolts/distantbolts}
       - {start: 0x248510, type: .bss, vram: 0x800B4670, name: game/Particle/EmissionSource/emissionsource}
       - {start: 0x248510, type: bss, vram: 0x800B4680, name: bss_800B4680}
-      - {start: 0x248510, type: .bss, vram: 0x800B4690, name: game/Particle/BoneBurst/boneburst}
-      - {start: 0x248510, type: .bss, vram: 0x800B46A0, name: game/Beam/CastBeam/castbeam}
-      - {start: 0x248510, type: bss, vram: 0x800B46B0, name: bss_800B46B0}
+      # game/Particle/BoneBurst/boneburst: no bss in this version (0x10 bytes in US: gHauntedHouseHiddenZone, whose users are US-only)
+      - {start: 0x248510, type: .bss, vram: 0x800B4690, name: game/Beam/CastBeam/castbeam}
+      - {start: 0x248510, type: bss, vram: 0x800B46A0, name: bss_800B46A0}
       - {start: 0x248510, type: .bss, vram: 0x800B46E0, name: game/Effects/AreaSpray/areaspray}
       - {start: 0x248510, type: .bss, vram: 0x800B46F0, name: game/Audio/ObjectSound/objectsound}
       - {start: 0x248510, type: .bss, vram: 0x800B4700, name: init/Audio/SeqPlayer/seqplayer}
@@ -1725,7 +1727,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800BA8A0, name: game/Texture/UvWobble/uvwobble}
       - {start: 0x248510, type: .bss, vram: 0x800BA8B0, name: game/Texture/TextureTint/texturetint}
       - {start: 0x248510, type: .bss, vram: 0x800BA910, name: game/Texture/TextureLoad/textureload}
-      - {start: 0x248510, type: .bss, vram: 0x800BC800, name: game/Collision/Floor/floor}
+      - {start: 0x248510, type: .bss, vram: 0x800BC830, name: game/Collision/Floor/floor}
       - {start: 0x248510, type: .bss, vram: 0x800BC8D0, name: game/Env/Sky/sky}
       - {start: 0x248510, type: .bss, vram: 0x800BC910, name: game/Gfx/Turret/turret}
       - {start: 0x248510, type: .bss, vram: 0x800BC920, name: game/Gfx/WorldObject/worldobject}
@@ -1783,8 +1785,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800C1400, name: game/Os/EepromWrite/eepromwrite}
       - {start: 0x248510, type: .bss, vram: 0x800C1450, name: game/Save/FrontEnd/frontend}
       - {start: 0x248510, type: .bss, vram: 0x800C1600, name: game/Hud/HudOverlay/hudoverlay}
-      - {start: 0x248510, type: bss, vram: 0x800C1650, name: bss_800C1650}
-      - {start: 0x248510, type: .bss, vram: 0x800C1660, name: game/Os/ContInit/continit}
+      - {start: 0x248510, type: .bss, vram: 0x800C1650, name: game/Os/ContInit/continit}
       - {start: 0x248510, type: .bss, vram: 0x800C16E0, name: libultra/io/pfsisplug}
       - {start: 0x248510, type: .bss, vram: 0x800C1720, name: libultra/io/siacs}
       - {start: 0x248510, type: .bss, vram: 0x800C1740, name: init/Audio/OutputMode/outputmode}
@@ -1794,7 +1795,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800C1880, name: libultra/audio/n_csplayer}
       - {start: 0x248510, type: .bss, vram: 0x800C18C0, name: libultra/audio/n_synthesizer}
       - {start: 0x248510, type: .bss, vram: 0x800C18D0, name: game/Audio/Mp3Decoder/mp3decoder}
-      - {start: 0x248510, type: .bss, vram: 0x800C2250, name: game/Audio/Mp3Frame/mp3frame}
+      - {start: 0x248510, type: .bss, vram: 0x800C2320, name: game/Audio/Mp3Frame/mp3frame}
   - name:  debugger
     type:  code
     start: 0x00248510

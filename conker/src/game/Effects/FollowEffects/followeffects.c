@@ -468,16 +468,21 @@ s32 effect_updateTankSound(SoundRecord *chan, s32 *active, u32 *volume, s32 *pan
         chan->x = obj->xpos;
         chan->y = obj->ypos;
         chan->z = obj->zpos;
+#if VERSION >= VERSION_US
         if (((obj->speed > 1.0f) && (obj->stickspeed > 0.0f)) ||
             ((obj->speed < -1.0f) && (obj->stickspeed < 0.0f))) {
+#else
+        if ((obj->speed > 1.0f) && (obj->stickspeed > 0.0f)) {
+#endif
             state = 1;
         } else if (((obj->speed > 5.0f) && (obj->stickspeed <= 0.0f)) ||
                    ((obj->speed < -5.0f) && (obj->stickspeed >= 0.0f))) {
             state = 2;
         }
         // matching: emits no code; the extra reads of state raise its uopt register priority
-        // above sound's, which puts state in v1 and sound in t0
-        if (state + state + state + state) {}
+        // above sound's, which puts state in v1 and sound in t0. Debug needs five reads; US
+        // matches with four or five.
+        if (state + state + state + state + state) {}
         if ((state ^ prevState) & 0x7F) {
             if ((((state ^ prevState) & 0x7F) & 2) && (state & 2)) {
                 sound = 0x4A5;
@@ -500,8 +505,13 @@ s32 effect_updateTankSound(SoundRecord *chan, s32 *active, u32 *volume, s32 *pan
             param = 0x2000;
         }
         if (sound != 0) {
+#if VERSION >= VERSION_US
             sound_addDynamicSound(sound, obj->xpos, obj->ypos, obj->zpos, param, 0x320, 0xC8,
                           effect_updateTankSound, obj, state | 0x12CFF00, 8, 0);
+#else
+            sound_addDynamicSound(sound, obj->xpos, obj->ypos, obj->zpos, param, 0x320, 0xC8,
+                          effect_updateTankSound, obj, state | 0x12CFF00, 0, 0);
+#endif
             goto end; // matching: a plain return 1 here is scheduled differently
         }
         if (*soundId != 0x4A7) {
@@ -525,23 +535,38 @@ s32 effect_updateTankSound(SoundRecord *chan, s32 *active, u32 *volume, s32 *pan
                 if (timer <= 0) {
                     timer = 0;
                     if (*soundId == 0x4A8) {
+#if VERSION >= VERSION_US
                         sound_addDynamicSound(0x4A9, obj->xpos, obj->ypos, obj->zpos, 0x2EE0, 0x320,
                                       0xC8, effect_updateTankSound, obj, state | 0x880, 8, 0);
+#else
+                        sound_addDynamicSound(0x4A9, obj->xpos, obj->ypos, obj->zpos, 0x2EE0, 0x320,
+                                      0xC8, effect_updateTankSound, obj, state | 0x880, 0, 0);
+#endif
                         timer = (math_random() & 0x200) + 900;
                     }
                 }
             }
+#if VERSION >= VERSION_US
             *speedOut = fabsf(obj->speed) * obj->vtilt * 0.5f;
+#else
+            *speedOut = obj->speed * obj->vtilt * 0.5f;
+#endif
         }
         chan->callback_param2.bits = (fadingIn << 7) | state | (fade << 8) | (timer << 16);
+#if VERSION >= VERSION_US
         if ((*volume == 0) || (chan->flags & 0x80)) {
+#else
+        if (*volume == 0) {
+#endif
             if (chan->sound_id != 0) {
                 sound_stop(chan->sound_id);
                 chan->sound_id = 0;
             }
             *soundId = 0;
+#if VERSION >= VERSION_US
             chan->flags &= ~0x80;
             *volume = 0;
+#endif
         }
         return 0;
     }

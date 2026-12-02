@@ -3,6 +3,17 @@
 #include "version.h"
 /* This file's own header comes first and the other subsystem headers after the .bss: IDO orders the .bss by the
  * declarations before it, so the other headers would move it (see init/Sched/SchedInit/schedinit.c). */
+#if VERSION == VERSION_DEBUG
+/* Debug's .bss, linked at 0x800C18D0..0x800C2320: the same tables in declaration order, and the Huffman tree
+ * roots pointer (the later builds have it in game/Audio/Mp3Player/mp3player.c). It is defined before conker/mp3.h
+ * declares the two globals, or IDO puts them first. */
+static f32 gMp3ImdctWindows[4][36];
+f32 *gMp3Pow43Buffer; // pow43 table storage (0x8000 bytes), allocated by mp3_playStream
+static f32 *gMp3Pow43;          /* pow43: i^(4/3) */
+static f32 gMp3ScalefacPowers[256];      /* scalefactor gain powers */
+static f32 gMp3SubblockGainPowers[256];      /* 0.25^i: subblock gain powers */
+s32 *gMp3HuffTreeRoots;        /* Huffman table pointers, offsets from the table file's start until mp3_initTables */
+#endif
 #include "conker/mp3.h"
 
 /* Rare's MPEG audio layer III decoder (the streamed-audio codec): its tables, dequantisation,
@@ -12,12 +23,14 @@
 
 /* .bss, linked at 0x800E0E30..0x800E1880 in this order (gMp3Decoder follows, in game/Audio/Mp3Frame/mp3frame.c).
  * The tables mp3_initTables builds: */
+#if VERSION != VERSION_DEBUG
 f32 *gMp3Pow43Buffer; // pow43 table storage (0x8000 bytes), allocated by mp3_playStream
 /* IMDCT window per block type (0 normal, 1 start, 2 short, 3 stop) */
 static f32 gMp3ImdctWindows[4][36];
 static f32 *gMp3Pow43;          /* pow43: i^(4/3) */
 static f32 gMp3ScalefacPowers[256];      /* scalefactor gain powers */
 static f32 gMp3SubblockGainPowers[256];      /* 0.25^i: subblock gain powers */
+#endif
 
 /* The pretab (preemphasis) table; a struct so it can be copied by value. */
 typedef struct {
@@ -742,7 +755,9 @@ static const Mp3SfbCounts gMp3LsfSfbCounts = { {
 } };
 
 /* .data, linked at 0x80091980..0x80091A30 (not referenced) */
+#if VERSION != VERSION_DEBUG
 static s32 D_80091980[4] = { 0 };
+#endif
 /* the Huffman code tables above, by table number */
 static const Mp3HuffCode *gMp3HuffTables[34] = {
     NULL, gMp3HuffCodes1, gMp3HuffCodes2, gMp3HuffCodes3, gMp3HuffCodes5, gMp3HuffCodes5,
