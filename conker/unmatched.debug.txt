@@ -119,13 +119,11 @@ game/Hud/HudOverlay/hudoverlay:.data
 game/Hud/PlayerOverlay/playeroverlay:.data
 game/Level/ObjectTables/objecttables:.data
 game/Level/SpawnTable/spawntable:.data
-game/Lighting/PlayerLight/playerlight:.data
 game/Math/MathUtil/mathutil:.data
 game/Math/RotateAroundY/rotatearoundy:.data
 game/Model/VertexColour/vertexcolour:.data
 game/Mp/MpGame/mpgame:.data
 game/Os/ContInit/continit:.data
-game/Particle/BoneBurst/boneburst:.data
 game/Particle/ModelParticle/modelparticle:.data
 game/Particle/SpriteParticle/spriteparticle:.data
 game/Particle/TwoSidedEmitter/twosidedemitter:.data
