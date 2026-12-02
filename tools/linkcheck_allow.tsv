@@ -152,6 +152,7 @@ build/debug/asm/debug/data/A4E0.data.s.o	.data	0x768	0x1600FFFF	RSP microcode (e
 build/debug/asm/debug/data/A4E0.data.s.o	.data	0x16E0	0x15000003	RSP microcode (extracted ROM data), not CPU data
 build/debug/asm/debug/data/C760.rodata.s.o	.rodata	0x98	0xA000C000	RSP microcode (extracted ROM data), not CPU data
 build/debug/asm/debug/data/game/Actor/Movement/movement.rodata.s.o	.rodata	0xD4	0x8000A000	byte table or packed constant
+build/debug/src/game/Actor/Movement/movement.c.o	.rodata	0xD4	0x8000A000	byte table or packed constant
 build/debug/src/game/Audio/Mp3Decoder/mp3decoder.c.o	.rodata	0x2E60	0x151B2531	byte table or packed constant
 build/debug/src/game/Audio/Mp3Decoder/mp3decoder.c.o	.rodata	0x3038	0x1500060C	byte table or packed constant
 build/debug/asm/debug/data/game/Beam/BoltChain/boltchain.data.s.o	.data	0x14	0x80008000	render flag constant

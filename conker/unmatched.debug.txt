@@ -71,7 +71,6 @@ game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_project
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
 game/Zone/ZoneState/zonestate:zone_updateActor
-init/Audio/Tune/tune:music_updateChannel
 init/Boot/BootMain/bootmain:boot_entry
 init/Boot/HardwareCheck/hardwarecheck:func_1000390C
 init/Sched/Scheduler/scheduler:sched_threadMain
@@ -148,9 +147,6 @@ game/Text/TextQueue/textqueue:.data
 game/View/Views/views:.data
 game/Zone/ZoneState/zonestate:.data
 init/Audio/AudioMgr/audiomgr:.data
-init/Audio/DynamicSound/dynamicsound:.data
-init/Audio/MixSelector/mixselector:.data
-init/Audio/Tune/tune:.data
 init/Boot/BootMain/bootmain:.data
 init/Boot/Exception/exceptasm:.data
 init/Boot/FaultDebugger/faultdebugger:.data
