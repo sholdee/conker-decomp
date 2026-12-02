@@ -139,9 +139,9 @@ void camera_updateWobble(CamWobble *wobble) {
         wobble->def.amplitude[3] *= 0.3f;
         wobble->def.amplitude[4] *= 0.3f;
         wobble->def.amplitude[5] *= 0.3f;
-        if (fabsf(wobble->def.amplitude[0]) <= 0.009f && fabsf(wobble->def.amplitude[1]) <= 0.009f &&
-            fabsf(wobble->def.amplitude[2]) <= 0.009f && fabsf(wobble->def.amplitude[3]) <= 0.009f &&
-            fabsf(wobble->def.amplitude[4]) <= 0.009f && fabsf(wobble->def.amplitude[5]) <= 0.009f) {
+        if (fabsf(wobble->def.amplitude[0]) <= 0.009000000544f && fabsf(wobble->def.amplitude[1]) <= 0.009000000544f &&
+            fabsf(wobble->def.amplitude[2]) <= 0.009000000544f && fabsf(wobble->def.amplitude[3]) <= 0.009000000544f &&
+            fabsf(wobble->def.amplitude[4]) <= 0.009000000544f && fabsf(wobble->def.amplitude[5]) <= 0.009000000544f) {
             finished = 1;
         }
     } else {
