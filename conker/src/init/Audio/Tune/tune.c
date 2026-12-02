@@ -1103,14 +1103,21 @@ void music_readMarkers(s32 channel) {
    to the queued track, the sequence's update callback and the volume ramps. */
 void music_updateChannel(s32 index, f32 x, f32 y, f32 z) {
     s32 status;
+    s32 i;
+#if VERSION == VERSION_DEBUG
+    s32 interval;
+    s32 syncInterval;
+    s32 markerPos;
+    s32 syncMarkerPos;
+    s32 diff;
+#endif
     MusicTrack **slot;
-    MusicTrack *track;
     s32 channel;
     s32 offset;
+    MusicTrack *track;
     MusicTrack *next;
     MusicTrack *syncTo;
     MusicCallback callback;
-    s32 i;
 
     // matching: index and channel are read back from their stack slots on every use, which IDO
     // only does through these pointer views; offset is the byte offset of index in the tables
@@ -1193,7 +1200,9 @@ void music_updateChannel(s32 index, f32 x, f32 y, f32 z) {
                     }
                 }
             } else if (music_isSyncReached(next->startSync, next->syncTune)) {
+#if VERSION >= VERSION_US
                 (*slot)->internallyPaused = 0;
+#endif
                 audio_stopSeq(channel);
             }
             track = *slot;
@@ -1224,6 +1233,46 @@ void music_updateChannel(s32 index, f32 x, f32 y, f32 z) {
             }
             music_updateChannelVolume(((u32 *)&index)[0]);
             track = *slot;
+#if VERSION == VERSION_DEBUG
+            if (track->syncTogether != 0) {
+                if ((syncTo = track->syncTune) != NULL && syncTo != track && syncTo->seq_number > 0 &&
+                    track->seq_number > 0 && syncTo->player >= 0) {
+                    /* debug: nudge the tempo of the tune that this one follows towards its marker position */
+                    interval = *(s32 *)((u8 *)gMarkerInterval + offset);
+                    syncInterval = gMarkerInterval[syncTo->player];
+                    markerPos = *(s32 *)((u8 *)D_80041880 + offset);
+                    syncMarkerPos = D_80041880[syncTo->player];
+                    if (interval != 0 && syncInterval != 0 && markerPos != 0 && syncMarkerPos != 0) {
+                        diff = syncMarkerPos - markerPos;
+                        if (diff > (interval >> 1)) {
+                            diff -= interval;
+                        }
+                        if (diff < -(interval >> 1)) {
+                            diff += interval;
+                        }
+                        if (diff > 4000) {
+                            diff = 4000;
+                        } else if (diff < -4000) {
+                            diff = -4000;
+                        }
+                        // matching: the ROM has two physical copies of these statements, one in each arm.
+                        // What differed between the arms in the original source is not recoverable.
+                        if (diff != 0) {
+                            D_80041880[syncTo->player] = 0;
+                            *(s32 *)((u8 *)D_80041880 + offset) = D_80041880[track->syncTune->player];
+                        } else {
+                            D_80041880[syncTo->player] = 0;
+                            *(s32 *)((u8 *)D_80041880 + offset) = D_80041880[track->syncTune->player];
+                        }
+                        func_debug_15107F3C((*slot)->syncTune->player, func_10008B2C(channel) - diff * 16);
+                    }
+                } else {
+                    track->syncTogether = 0;
+                    track = *slot;
+                    track->syncTune = track;
+                }
+            }
+#else
             if (track->syncTogether != 0 &&
                 ((syncTo = track->syncTune) == NULL || syncTo == track || syncTo->seq_number <= 0 ||
                  track->seq_number <= 0 || syncTo->player < 0)) {
@@ -1231,6 +1280,7 @@ void music_updateChannel(s32 index, f32 x, f32 y, f32 z) {
                 track = *slot;
                 track->syncTune = track;
             }
+#endif
         }
     }
 }
