@@ -1817,10 +1817,12 @@ segments:
       - [0x251170, c, debugger/Debugger/DebuggerPrintf/debuggerprintf]
       - [0x252CF0, hasm, debugger/Debugger/TlbSnapshot/tlbsnapshot_debug]
       - {start: 0x252D80, type: .data, name: debugger/Debugger/CrashScreen/crashscreen, linker_section_order: .rodata}
+      - {start: 0x253310, type: .data, name: debugger/Debugger/DebuggerCont/debuggercont, linker_section_order: .rodata}
       - {start: 0x253890, type: .data, name: debug_16008210, linker_section_order: .rodata}
       - {start: 0x2538E0, type: .data, name: debugger/Debugger/DebuggerPrintf/debuggerprintf, linker_section_order: .rodata}
       - [0x253950, rodata]
       - [0x253C50, .rodata, debugger/Debugger/CrashScreen/crashscreen]
+      - [0x254720, .rodata, debugger/Debugger/DebuggerCont/debuggercont]
       - [0x2582F0, .rodata, debug_16008210]
       - [0x258320, .rodata, debugger/Debugger/DebuggerPrintf/debuggerprintf]
       - {start: 0x258480, type: .bss, vram: 0x1600FF70, name: debug_16008210}
