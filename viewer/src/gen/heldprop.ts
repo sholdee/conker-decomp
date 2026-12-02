@@ -1810,7 +1810,7 @@ function heldPropChoiceDebug(owner: HeldPropOwner, att: HeldPropAtt, state: numb
           case 0x232:
               animId = 0x61;
               break;
-          case 0x220:
+          case 0x21F:
               animId = 0x60;
               break;
           case 0x23A:

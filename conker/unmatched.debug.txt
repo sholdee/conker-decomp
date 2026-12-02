@@ -16,7 +16,6 @@ game/Collision/MapSettings/mapsettings:collision_loadMapSettings
 game/Debug/DlCheck/dlcheck:debug_dumpDlRange
 game/Effects/Blood/blood:blood_spawnFatalHit
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_drawFlame
-game/Effects/FollowEffects/followeffects:effect_drawRibbonTrail
 game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
 game/Effects/Trail/TrackerTrail/trackertrail:trail_sampleTrackerTrail
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
@@ -32,14 +31,12 @@ init/Sched/Scheduler/scheduler:sched_threadMain
 debugger/Debugger/CrashScreen/crashscreen:.data
 debugger/Debugger/DebuggerCont/debuggercont:.data
 game/Actor/ObjectSize/objectsize:.data
-game/Attach/Attachment/attachment:.data
 game/Beam/BoltChain/boltchain:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
 game/Collision/Floor/floor:.data
 game/Debug/DlCheck/dlcheck:.data
 game/Effects/Blood/blood:.data
 game/Effects/CharacterFlameThrower/characterflamethrower:.data
-game/Effects/FollowEffects/followeffects:.data
 game/Effects/ParticleCallbacks/particlecallbacks:.data
 game/Effects/Trail/LevelStream/levelstream:.data
 game/Effects/Trail/TrackerTrail/trackertrail:.data
