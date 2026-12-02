@@ -133,7 +133,6 @@ game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_project
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateMember
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
-game/Text/FontDraw/fontdraw:text_drawString
 game/Text/TextQueue/textqueue:text_drawQueue
 game/Texture/TextureUse/textureuse:texture_emitBindings
 game/View/Projection/projection:view_buildWorldDisplayList
@@ -250,7 +249,6 @@ game/Sprite/LevelSprites/levelsprites:.data
 game/Sprite/SpriteDraw/spritedraw:.data
 game/Sprite/SpriteRoutines/spriteroutines:.data
 game/Swarm/SwarmCentre/swarmcentre:.data
-game/Text/FontDraw/fontdraw:.data
 game/Text/TextQueue/textqueue:.data
 game/Texture/TextureUse/textureuse:.data
 game/View/Projection/projection:.data
