@@ -710,6 +710,7 @@ s32 shadow_gatherLevelFaces(s32 x, s32 z, s32 radius, ShadowVtx *out, f32 *mtx, 
     u8 *p;
     u32 maxFace;
     s32 c;
+    u32 lastWord;
 
     maxFace = 0;
     collision_selectMap(0);
@@ -720,10 +721,15 @@ s32 shadow_gatherLevelFaces(s32 x, s32 z, s32 radius, ShadowVtx *out, f32 *mtx, 
             face = 0;
             count--;
             p = (u8 *)(cells[count] + 1); // the leaf's delta-encoded face list follows its node
-            if (gShadowFlaggedFacesOnly != 0) {
+#if VERSION >= VERSION_US
+            if (gShadowFlaggedFacesOnly != 0)
+#endif
+            {
                 while (*p != 0) {
                     c = *p;
                     if (c & 0x80) {
+                        do { // matching: an empty do-while; without it IDO swaps the registers of c and *p
+                        } while (0);
                         face = *p++ << 8;
                         face |= *p++;
                         face &= 0x7FFF;
@@ -740,7 +746,9 @@ s32 shadow_gatherLevelFaces(s32 x, s32 z, s32 radius, ShadowVtx *out, f32 *mtx, 
                         }
                     }
                 }
-            } else {
+            }
+#if VERSION >= VERSION_US
+            else {
                 while (*p != 0) {
                     c = *p;
                     if (c & 0x80) {
@@ -759,9 +767,11 @@ s32 shadow_gatherLevelFaces(s32 x, s32 z, s32 radius, ShadowVtx *out, f32 *mtx, 
                     }
                 }
             }
+#endif
         }
         gShadowFaceTris = gCurMapTris;
-        gShadowFaceBitsEnd = &bits[(maxFace >> 5) + 1];
+        lastWord = maxFace >> 5;
+        gShadowFaceBitsEnd = &bits[lastWord + 1];
         gShadowAreaMinX = x - radius;
         gShadowAreaMaxX = x + radius;
         gShadowAreaMinZ = z - radius;

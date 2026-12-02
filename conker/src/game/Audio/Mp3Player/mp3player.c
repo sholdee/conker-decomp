@@ -3,13 +3,20 @@
 #include "structs.h"
 #include "version.h"
 
-/* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). */
+/* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c).
+ * Debug has only the voice and the test-tone table; its Huffman table pointer is with the decoder's .bss. */
+#if VERSION != VERSION_DEBUG
 u8 D_800E0D30[0x50]; /* not referenced */
+#endif
 StreamVoice gStreamVoice; /* the streaming music player's voice */
+#if VERSION == VERSION_DEBUG
+s16 *D_debug_800C17F0; /* 184 samples of a sine wave (mp3_initVoice) */
+#else
 s32 *gMp3HuffTreeRoots;        /* Huffman table pointers, relocated by gMp3HuffTrees */
 void *gMp3HuffLookup;
 void *gMp3HuffTrees;       /* the Huffman table data */
 u8 gMp3TablesLoaded;          /* nonzero: the decoder tables are loaded */
+#endif
 
 #include "conker/audio.h"
 #include "conker/game.h"
@@ -32,6 +39,39 @@ typedef struct {
 } StreamSynth;
 
 extern s16 _getVol(s16 ivol, s32 samples, s16 ratem, u16 ratel);
+
+#if VERSION == VERSION_DEBUG
+/* Clears the streaming voice and allocates its buffers. In the debug build this function is part of this file:
+ * its code ends at an address that is not 16-aligned and mp3_playStream follows with no padding, and its code
+ * needs gStreamVoice defined in the same file (the two pan stores share one lui). The later builds have it in
+ * game/Audio/Mp3Voice/mp3voice.c. Debug also fills a table with one sine wave. */
+void mp3_initVoice(ALHeap *heap) {
+    s32 i;
+
+    bzero(&gStreamVoice, 0xA0);
+    D_debug_800C17F0 = alHeapDBAlloc(NULL, 0, heap, 184, 2);
+    for (i = 0; i < 184; i++) {
+        D_debug_800C17F0[i] = sinf(i * 0.2731819749f) * 10000.0f;
+    }
+    gStreamVoice.em_state = alHeapDBAlloc(NULL, 0, heap, 1, 0x50);
+    gStreamVoice.unk74[0] = alHeapDBAlloc(NULL, 0, heap, 1, 0x440);
+    gStreamVoice.fstate = alHeapDBAlloc(NULL, 0, heap, 1, 8);
+    gStreamVoice.playState = 0;
+    gStreamVoice.targetVolume = 0x7FFF;
+    gStreamVoice.unk9A = 0;
+    gStreamVoice.pan = gStreamVoice.targetPan = 0x40;
+    gStreamVoice.fgain = 0;
+    gStreamVoice.fc = 0;
+    gStreamVoice.em_volume = 0x7FFF;
+    gStreamVoice.em_pan = 0x40;
+    gStreamVoice.em_cvolL = (n_eqpower[gStreamVoice.em_pan] * gStreamVoice.em_volume) >> 15;
+    gStreamVoice.em_cvolR = (n_eqpower[127 - gStreamVoice.em_pan] * gStreamVoice.em_volume) >> 15;
+    gStreamVoice.em_first = 1;
+    gStreamVoice.em_dryamt = 0x7FFC;
+    gStreamVoice.em_wetamt = 0;
+    mp3_setReadFn(mp3_readStream);
+}
+#endif
 
 /* Starts the stream of `size` bytes at ROM address `romAddr` (state 5). The first call loads the decoder's tables. */
 #if VERSION == VERSION_DEBUG

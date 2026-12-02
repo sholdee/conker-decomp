@@ -195,6 +195,7 @@ segments:
       - [0xCCE0, c, game/Level/LevelTints/leveltints]
       - [0xCE60, c, game/Collision/MapBackground/mapbackground]
       - [0xD910, c, game/Collision/QuadTree/quadtree]
+      - [0xF320, c, game/Collision/MapSettings/mapsettings]
       - [0xF430, c, game/Level/LevelModels/levelmodels]
       - [0xFC00, c, game/Level/MeshMaterials/meshmaterials]
       - [0xFC30, c, game/Level/LevelObjects/levelobjects]
@@ -345,6 +346,7 @@ segments:
       - [0x4CE10, c, game/Math/MtxTranslate/mtxtranslate]
       - [0x4CEC0, c, game/Collision/ActorWalls/actorwalls]
       - [0x4E4E0, c, game/Collision/Probe/probe]
+      - [0x50F00, c, game/Math/LookAtMtx/lookatmtx]
       - [0x51770, c, libultra/gu/cosf]
       - [0x518D0, c, libultra/gu/sinf]
       - [0x51A70, c, libultra/gu/guPerspectiveF]
@@ -1158,6 +1160,7 @@ segments:
       - [0x211E60, .rodata, game/Collision/ActorWalls/actorwalls]
       - [0x211F30, rodata]  # 0x10 bytes that no US object has
       - [0x211F40, .rodata, game/Collision/Probe/probe]
+      - [0x211F60, .rodata, game/Math/LookAtMtx/lookatmtx]
       - [0x211F70, .rodata, libultra/gu/cosf]
       - [0x211F90, .rodata, libultra/gu/sinf]
       - [0x211FB0, .rodata, libultra/gu/guPerspectiveF]

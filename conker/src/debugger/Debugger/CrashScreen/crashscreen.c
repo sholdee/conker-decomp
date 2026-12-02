@@ -1161,7 +1161,7 @@ void func_debug_16002554(void) {
     debugger_sprintf(buffer, "Soak Test Information");
     debugger_printText(7, buffer);
     debugger_setTextColor(0xFF, 0xFF, 0xFF);
-    func_debug_16003620(D_debug_800A09F0, 6, 65, FALSE);
+    func_debug_16003620(&D_debug_800A09F0, 6, 65, FALSE);
 }
 #endif
 

@@ -694,6 +694,7 @@ game/Collision/HitSphere/hitsphere:collision_findHitSphereTarget
 game/Collision/HitSphere/hitsphere:collision_rayHitSpheres
 game/Collision/HitSphere/hitsphere:collision_testPointHitSpheres
 game/Collision/MapBackground/mapbackground:collision_initMapBackground
+game/Collision/MapSettings/mapsettings:collision_loadMapSettings
 game/Collision/Probe/probe:collision_addTriggerNode
 game/Collision/Probe/probe:collision_checkPlayerInVolume
 game/Collision/Probe/probe:collision_initHitFromObject
@@ -708,7 +709,6 @@ game/Collision/QuadTree/quadtree:collision_buildQuadTree
 game/Collision/QuadTree/quadtree:collision_buildVertexRuns
 game/Collision/QuadTree/quadtree:collision_collectBoxTris
 game/Collision/QuadTree/quadtree:collision_initTriArena
-game/Collision/QuadTree/quadtree:collision_loadMapSettings
 game/Collision/QuadTree/quadtree:collision_loadQuadNodeBitmap
 game/Collision/QuadTree/quadtree:collision_writeLeafTris
 game/Collision/RayCast/raycast:collision_applyRayHit
@@ -1370,7 +1370,6 @@ game/Effects/Trail/CharacterTrail/charactertrail:trail_stopCharacterTrailFx
 game/Effects/Trail/CharacterTrail/charactertrail:trail_throwSparks
 game/Effects/Trail/CharacterTrail/charactertrail:trail_trimCharacterTrail
 game/Effects/Trail/CharacterTrail/charactertrail:trail_updateCharacterTrail
-game/Effects/Trail/CharacterTrail/charactertrail:trail_updateTrailGlow
 game/Effects/Trail/LevelStream/levelstream:func_ects_151B9700
 game/Effects/Trail/LevelStream/levelstream:func_ects_151B9818
 game/Effects/Trail/LevelStream/levelstream:func_ects_151B9884

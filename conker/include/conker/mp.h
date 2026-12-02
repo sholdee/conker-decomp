@@ -241,7 +241,7 @@ typedef struct Struct_debug_800AC4B4 {
 
 /* debug only: one entry per record group (one in the October 2000 build), 0x14 bytes */
 typedef struct Struct_debug_8005FA00 {
-    /* 0x00 */ TextureDesc *unk0; /* drawn by shadow_updateBlob */
+    /* 0x00 */ TextureDesc *unk0;
     /* 0x04 */ s32 unk4;
     /* 0x08 */ s16 pad8[5];
     /* 0x12 */ s16 count;      /* records of this group (func_debug_15016FBC) */

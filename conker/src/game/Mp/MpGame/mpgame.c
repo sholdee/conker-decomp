@@ -327,7 +327,6 @@ s32 mp_update(void) {
     u8 flag;
     s32 half;
     s32 j;
-    s32 pad2; // matching: unused stack slot in the original frame
     s32 flags;
     RenderView *vp;
 
@@ -405,7 +404,6 @@ s32 mp_update(void) {
             health[i] = player_getStat(i, 4);
 #endif
             if (health[i] == 0 || isNew || obj->snapTimer != 0) {
-            if (0) {} // matching: empty test; without it IDO allocates team and the loop registers differently (debug)
                 if (deathHandled[i] == 0) {
 #if VERSION >= VERSION_US
                     if (obj->pathNode != 0xFF) {
@@ -456,11 +454,15 @@ s32 mp_update(void) {
                         aimTimes[i] = 0;
                     }
                     if (type == 5) {
+                        f32 rnd;
+
                         aimTimes[i] = 30;
                         gMpGame->aimRate[i] = gBotAimRates[gBotDifficulty];
-                        gMpGame->aimX[i] = (math_randomFloat() * 50.0f) + obj->xpos;
+                        rnd = math_randomFloat();
+                        gMpGame->aimX[i] = (rnd * 50.0f) + obj->xpos;
                         gMpGame->aimY[i] = obj->ypos + 40.0f;
-                        gMpGame->aimZ[i] = (math_randomFloat() * 50.0f) + obj->zpos;
+                        rnd = math_randomFloat();
+                        gMpGame->aimZ[i] = (rnd * 50.0f) + obj->zpos;
                         if ((arr31C[i] - 2) >= 2) {
                             tgt = &movement_obj[arr31C[i] - 2];
                             gMpGame->aimX[i] += (tgt->xpos - obj->xpos) * 0.5f;

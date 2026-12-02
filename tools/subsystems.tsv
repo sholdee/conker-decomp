@@ -223,8 +223,10 @@ src/game/Collision/MapBackground/mapbackground.c	collision	map background setup 
 src/game/Collision/ObjectRay/objectray.c	collision	ray cast against the first 25 objects
 src/game/Collision/PartSets/partsets.c	collision	data-only unit: model part sets, sub-model lists, object filters
 src/game/Collision/ActorWalls/actorwalls.c	collision	actor wall resolution per collision set, probe heights
-src/game/Collision/Probe/probe.c	collision	trigger volumes and nodes, floor and ceiling probes, guLookAt
+src/game/Collision/Probe/probe.c	collision	trigger volumes and nodes, floor and ceiling probes
+src/game/Math/LookAtMtx/lookatmtx.c	collision	split from probe.c (debug .rodata boundary; US chosen): Rare's guLookAtF, guLookAt, guLookAtReflectF, guLookAtReflect
 src/game/Collision/QuadTree/quadtree.c	collision	split from game_2DF70.c (unit boundary in the ROM); collision-triangle code
+src/game/Collision/MapSettings/mapsettings.c	collision	the level settings resource, the floor reach per map and its ROM check
 src/game/Collision/RayCast/raycast.c	collision	ray casts against world and objects, cylinders
 src/game/Collision/Spawn/spawn.c	collision	split from game_AEB40.c; same subsystem
 src/game/Collision/WobbleQuad/wobblequad.c	collision	split from game_D0960.c; same subsystem
