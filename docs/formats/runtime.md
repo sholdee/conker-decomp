@@ -765,6 +765,11 @@ not list those.
   the alpha `alpha - alpha / duration^2 * elapsed^2`, and the particle ends once `elapsed` passes the duration. With no
   height it turns at random on all three axes and spins about x and z by up to 4.256 degrees a tick (five random
   floats). Else it turns about y only (two).
+  `cutscene_spawnTrackEffect` (`eventeffects.c`) makes particle model `id` placed by a cutscene track: lit with three
+  point lights (flags 0x980), the uniform matrix (2), for `duration` ticks, with the update function 0x15
+  (`cutscene_updateTrackEffect`), which copies the track's state every frame: size xz `unk18 * 0.1`, size y
+  `unk1C * 0.1`, the pitch, yaw and roll, and the position (`ParticleHost.trackState`). The C leaves the template's
+  `drawFn` unset (a stack byte), as the droplets do: the playback takes -1 (none).
 - `blooddebris.ts`: `blood_spawnDebris` (`blooddebris.c`, US flags 0x21E9): `count` pieces of particle model 0x1B, each
   at a random point within `radius` of the position along a random yaw and pitch. The velocity comes from the mode (0:
   a horizontal speed along the yaw and a separate `vel.y`, 1: a speed along the direction, 2: `dir`, 3: `dir` times a
@@ -961,7 +966,8 @@ of 4 to 6 ticks, for the span up to the end event with the same `unk5`, fading o
 short blood trails (command 0x21 with `unk4` 0: `blood_startShortTrail` on the dispatcher's `pos` for the span, list
 0: the trail starts from the pointer's value at the event, the actor's position of the frame before for an object
 track, and then reads it each frame), the blood marks (command 0x52 on an object track: `blood_scatterDecals(obj, 90)`,
-list 1), and the afterimages
+list 1), the track effects (command 0x65 sub-command 13: `cutscene_spawnTrackEffect` of particle model `unk6` as a
+u16, 0 from 0xE9 on, on the event's track for the span, list 1; the stage loads the model), and the afterimages
 (command 0x2D on an object track: `trail_startActorAfterimage(obj, span, unk5)`; its end event removes the trail only
 while the scene is skipped, so the trail ends by its timer). The playback runs the trail update after the events, with
 the actor's matrices of the frame before (collapsed by that frame's hidden bones), and the spacing limit at the end of
