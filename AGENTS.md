@@ -199,16 +199,17 @@ ECTS (the August 2000 show build) has the same files and rules as debug, with th
 - Its game segment is not compressed: `game.ects` in `../conker.ects.yaml` starts at ROM 0x21A30 (the init
   data's segment table at ROM 0xB7B0 holds 0x21A30 to 0x23DA50), and the build writes it back as it is.
 - `conker/conker.ects.yaml` comes from `tools/vermap.py ects`, as debug's. The US init segment's audio and
-  libultra code is in the ECTS game segment too. After the mapping, these were made by hand from the build:
-  the list lines that `tools/unmatched.py gen` asked for (a US function that ECTS's `#if` code already leaves
-  out has no line), whole objects for the C files that do not compile for ECTS (they name an asset id or a
-  variable that ECTS does not have) and for the files whose functions are in another order, a function line
-  for each function that calls a US function whose ECTS partner is ECTS-only code (vermap cut it off its
-  object), and a function line for each function that the build showed to differ (a struct offset or a jal
-  target that the masked compare cannot see). Edit the files by hand from now on.
-- The 36 hand-written files whose ECTS code differs are files of their own, `src/<path>_ects.s` (from the ECTS
-  ROM's asm; the computed rules prove all their functions). Two labels that another of them branches to are
-  `glabel`s.
+  libultra code is in the ECTS game segment too. Eight `ects_<address>` entries hold US functions that vermap
+  gave to no object (ECTS has them in another order or place: tune, movement, levelstream, …); their comments
+  name them. After the mapping, every line of `unmatched.ects.txt` was tested against the build: each listed
+  C file was compiled for ECTS and each function compared with the ROM (relocated fields masked); every line
+  whose code or data the shared source then built byte-identically was removed, and a whole object with such
+  functions became function lines, unless the build showed it must stay (it does not compile for ECTS, its
+  functions are in another order or have padding between them, a caller names a US function whose ECTS code
+  is in an `ects_` entry, or its data has other sizes or contents). Edit the files by hand from now on.
+- The 32 hand-written files whose ECTS code or data differs are files of their own, `src/<path>_ects.s` (from
+  the ECTS ROM's asm; the computed rules prove all their functions). Two labels that another of them branches
+  to are `glabel`s.
 - `undefined_syms.ects.txt`: the page slots are 0x1000 bytes and the audio heap 0x50000 (`game_data` starts at
   0x80068F90, where `boot_mainThread` reads the data); the ROM positions follow the uncompressed game segment.
 - Not yet: `tools/linkcheck.py --version ects` and the shift test (the ECTS build is not fully linked).
