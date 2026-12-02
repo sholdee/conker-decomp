@@ -96,7 +96,6 @@ game/Collision/Floor/floor:.data
 game/Collision/Probe/probe:.data
 game/Collision/Spawn/spawn:.data
 game/Cont/PadRead/padread:.data
-game/Cont/Rumble/rumble:.data
 game/Cutscene/Sequence/sequence:.data
 game/Debug/DlCheck/dlcheck:.data
 game/Debug/TaskMenu/taskmenu:.data
@@ -158,7 +157,6 @@ init/Audio/MixSelector/mixselector:.data
 init/Audio/Tune/tune:.data
 init/Boot/BootMain/bootmain:.data
 init/Cont/Motor/motor:.data
-init/Os/DevMgr/devmgr:.data
 init/Sched/SchedInit/schedinit:.data
 init/Sched/Scheduler/scheduler:.data
 libultra/io/leointerrupt:.data

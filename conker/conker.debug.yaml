@@ -162,7 +162,7 @@ segments:
       - [0xC3A0, .data, libultra/io/vimodentsclan1]
       - [0xC3F0, .rodata, init/Libc/Xldtob/xldtob]
       - [0xC450, .rodata, init/Libc/Xprintf/xprintf]
-      - [0xC550, .rodata, init/Sched/Scheduler/scheduler]
+      - [0xC550, .rodata, init/Os/DevMgr/devmgr]  # __osDevMgrMain's jump table (the debug scheduler has no .rodata)
       - [0xC570, .rodata, init/Boot/Inflate/inflateblock_debug]
       - [0xC660, .rodata, init/Boot/Exception/exceptasm_debug]
       - [0xC6B0, .rodata, libultra/os/setintmask]

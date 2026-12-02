@@ -337,8 +337,8 @@ glabel __osException
     /* 63D8 100063D8 2401EFFF */  addiu      $at, $zero, -0x1001
     /* 63DC 100063DC 0361D824 */  and        $k1, $k1, $at
     /* 63E0 100063E0 AF5B0118 */  sw         $k1, 0x118($k0) /* handwritten instruction */
-    /* 63E4 100063E4 3C098001 */  lui        $t1, %hi(D_debug_8000C208)
-    /* 63E8 100063E8 2529C208 */  addiu      $t1, $t1, %lo(D_debug_8000C208)
+    /* 63E4 100063E4 3C098001 */  lui        $t1, %hi(__osShutdown)
+    /* 63E8 100063E8 2529C208 */  addiu      $t1, $t1, %lo(__osShutdown)
     /* 63EC 100063EC 8D2A0000 */  lw         $t2, 0x0($t1)
     /* 63F0 100063F0 11400005 */  beqz       $t2, .Ldebug_10006408
     /* 63F4 100063F4 00000000 */   nop
