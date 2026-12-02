@@ -11,7 +11,7 @@
 #                             evidence: tools/RENAMING.md, "Asset ids")
 # KEY is the neutral part of a name: the US id in 4 digits ("0A48"), or "EU_08B2" for a version's own file.
 # A version other than US is described once it has a code split. Until it has a line here, include/assetids.h
-# stops its build with #error (debug and ECTS today).
+# stops its build with #error.
 
 empty us 06E7 06E8
 empty eu 06E7 06E8
@@ -88,6 +88,731 @@ changed debug 140F
 changed debug 141B
 changed debug 1427
 changed debug 1C64
+
+empty ects 06B6 06B7            # ECTS's own ids: size 0 in its gTextureRomSizes
+# ECTS (the August 2000 show build, 8427 files), aligned with the US list by the sizes of the files in the
+# same way as debug. Its pool differs much more: 5146 of the 7760 US files have a partner of the same sizes.
+drop ects 0009 26
+drop ects 0024 1
+drop ects 005C 1
+drop ects 0093 1
+drop ects 00B1 1
+insert ects 00C0 2
+drop ects 00C0 3
+drop ects 00CA 2
+drop ects 00CD 1
+drop ects 00DE 1
+drop ects 00F2 1
+drop ects 00FD 1
+drop ects 0109 1
+drop ects 010E 3
+drop ects 0114 3
+insert ects 011A 1
+drop ects 011A 2
+drop ects 012E 1
+drop ects 013B 1
+drop ects 0144 3
+insert ects 017F 1
+drop ects 017F 2
+drop ects 0197 1
+drop ects 01BF 1
+drop ects 01E7 1
+drop ects 01EC 1
+drop ects 01FE 2
+drop ects 020E 1
+drop ects 0230 1
+drop ects 0240 1
+insert ects 0245 2
+drop ects 0245 3
+drop ects 0251 1
+drop ects 025B 1
+drop ects 02D5 1
+drop ects 037E 2
+insert ects 03B9 3
+drop ects 03B9 1
+insert ects 03BB 6
+drop ects 03BB 3
+insert ects 03D1 1
+insert ects 03FE 16
+drop ects 0405 1
+drop ects 0412 1
+drop ects 0432 1
+drop ects 0440 1
+drop ects 0442 1
+drop ects 0445 1
+insert ects 0460 3
+drop ects 0460 7
+drop ects 0471 1
+insert ects 049F 1
+insert ects 04A0 1
+insert ects 04A1 1
+insert ects 04A2 1
+insert ects 04A3 2
+insert ects 04A5 1
+insert ects 04A6 1
+insert ects 04B6 1
+insert ects 04C5 1
+insert ects 04EE 1
+insert ects 04FC 4
+drop ects 04FC 2
+drop ects 0528 1
+insert ects 0542 2
+insert ects 0543 4
+insert ects 0544 2
+drop ects 0588 2
+drop ects 058D 2
+insert ects 05CA 1
+drop ects 0610 2
+insert ects 0624 2
+insert ects 0625 2
+drop ects 0651 3
+drop ects 0656 1
+drop ects 0678 1
+insert ects 067A 1
+drop ects 067A 4
+drop ects 0692 4
+drop ects 06C5 1
+drop ects 071C 2
+insert ects 0754 1
+drop ects 0781 1
+insert ects 078A 16
+insert ects 078B 23
+insert ects 07A4 4
+insert ects 07D7 2
+drop ects 0816 2
+drop ects 0822 3
+insert ects 0831 1
+drop ects 0831 68
+drop ects 087C 1
+drop ects 0887 5
+drop ects 089A 1
+insert ects 089C 1
+insert ects 089D 9
+drop ects 089D 4
+drop ects 08AA 1
+drop ects 08AE 1
+drop ects 08B0 2
+insert ects 08B9 11
+drop ects 08C9 1
+insert ects 0A34 7
+insert ects 0A3E 1
+insert ects 0A68 1
+drop ects 0A6F 1
+drop ects 0ACE 1
+drop ects 0AEF 5
+insert ects 0AFE 8
+drop ects 0B5E 4
+drop ects 0BA1 4
+insert ects 0BA8 2
+drop ects 0BC3 2
+drop ects 0BC7 2
+drop ects 0BCC 1
+drop ects 0BD0 2
+drop ects 0BD6 4
+drop ects 0BE0 1
+drop ects 0BE2 1
+insert ects 0BFD 1
+drop ects 0C1F 2
+insert ects 0C71 1
+drop ects 0C7E 2
+drop ects 0CAF 2
+drop ects 0CBF 2
+drop ects 0CD3 1
+insert ects 0CE9 2
+drop ects 0CED 1
+insert ects 0D08 1
+drop ects 0D12 2
+insert ects 0D31 1
+drop ects 0D70 1
+drop ects 0D88 1
+insert ects 0DC3 1
+insert ects 0DC5 2
+drop ects 0DD1 1
+insert ects 0E20 5
+drop ects 0E28 1
+insert ects 0E73 1
+drop ects 0E73 2
+drop ects 0EA4 1
+insert ects 0ED9 20
+drop ects 0ED9 10
+insert ects 0F05 2
+insert ects 0F1C 2
+insert ects 0F81 1
+drop ects 0F8E 1
+drop ects 0FF9 2
+insert ects 103C 1
+insert ects 1043 1
+insert ects 1054 1
+insert ects 105E 1
+insert ects 1060 1
+drop ects 10C7 1
+insert ects 10DB 2
+drop ects 10DF 1
+insert ects 1129 4
+drop ects 1129 1
+insert ects 112C 2
+drop ects 112C 3
+insert ects 125A 1
+insert ects 125C 1
+insert ects 125D 1
+insert ects 125E 1
+insert ects 125F 1
+insert ects 1263 1
+drop ects 126E 1
+insert ects 12A8 3
+drop ects 1313 360
+insert ects 162B 1049
+drop ects 162B 5
+drop ects 1631 156
+drop ects 16CE 754
+insert ects 19C2 88
+drop ects 19C2 4
+insert ects 19C7 60
+drop ects 19C7 10
+insert ects 19D2 166
+insert ects 19D3 17
+drop ects 19D3 24
+insert ects 19EC 3
+drop ects 19EC 76
+insert ects 1B84 78
+drop ects 1B84 77
+drop ects 1C0C 3
+insert ects 1C24 10
+insert ects 1C26 1
+insert ects 1C61 5
+drop ects 1C64 1
+insert ects 1C77 360
+drop ects 1C80 1
+insert ects 1C83 331
+drop ects 1C83 29
+insert ects 1CA1 11
+drop ects 1CA1 35
+insert ects 1CC5 93
+drop ects 1CC5 168
+insert ects 1D6E 282
+drop ects 1D6E 125
+
+# ECTS `changed` ids proven by code: shared C that builds ECTS's bytes loads the id at that slot (0D16:
+# hud_loadIconSheet, game/Hud/PlayerOverlay/playeroverlay.c).
+changed ects 0D16
+
+# ECTS `changed` ids by position only: an ECTS file of other sizes in the place of the US file, between files
+# that are equal. Nothing shows that it is the same file. The name ASSET_<US id> gives its ECTS value only so
+# that the enum keeps ECTS's order; a descriptive name (`name`) of one of these ids from US evidence alone would
+# name the ECTS file too, so check the ECTS file before naming it, or move the id out of this block.
+changed ects 0033
+changed ects 0073
+changed ects 00A2
+changed ects 00C6
+changed ects 00C7
+changed ects 00C8
+changed ects 00ED
+changed ects 0106
+changed ects 0107
+changed ects 0118
+changed ects 0126
+changed ects 012C
+changed ects 0139
+changed ects 015A
+changed ects 015B
+changed ects 015E
+changed ects 01A4
+changed ects 0217
+changed ects 0222
+changed ects 024A
+changed ects 024C
+changed ects 024D
+changed ects 024E
+changed ects 0257
+changed ects 025D
+changed ects 025E
+changed ects 025F
+changed ects 028A
+changed ects 028B
+changed ects 02CB
+changed ects 02CC
+changed ects 02CF
+changed ects 02DC
+changed ects 02F7
+changed ects 02F8
+changed ects 02FB
+changed ects 0326
+changed ects 0387
+changed ects 0389
+changed ects 038B
+changed ects 038C
+changed ects 038D
+changed ects 0392
+changed ects 0397
+changed ects 039E
+changed ects 03A4
+changed ects 03F1
+changed ects 0435
+changed ects 0436
+changed ects 0437
+changed ects 0449
+changed ects 044C
+changed ects 0469
+changed ects 046B
+changed ects 04B1
+changed ects 04CA
+changed ects 04F2
+changed ects 053D
+changed ects 053F
+changed ects 05FF
+changed ects 0649
+changed ects 064A
+changed ects 064B
+changed ects 064D
+changed ects 064E
+changed ects 064F
+changed ects 069E
+changed ects 069F
+changed ects 06A1
+changed ects 06A2
+changed ects 06A3
+changed ects 06A4
+changed ects 06A6
+changed ects 06A7
+changed ects 06A8
+changed ects 06AB
+changed ects 0715
+changed ects 0716
+changed ects 0717
+changed ects 0718
+changed ects 0719
+changed ects 071A
+changed ects 0743
+changed ects 074D
+changed ects 07AE
+changed ects 07C0
+changed ects 07C1
+changed ects 07C2
+changed ects 07C3
+changed ects 07FD
+changed ects 07FF
+changed ects 0878
+changed ects 0891
+changed ects 0892
+changed ects 0893
+changed ects 08F5
+changed ects 08F6
+changed ects 08F8
+changed ects 08F9
+changed ects 096C
+changed ects 096D
+changed ects 096E
+changed ects 096F
+changed ects 0970
+changed ects 0971
+changed ects 0972
+changed ects 0973
+changed ects 0974
+changed ects 0975
+changed ects 0976
+changed ects 0977
+changed ects 0978
+changed ects 0979
+changed ects 097A
+changed ects 097B
+changed ects 097C
+changed ects 097D
+changed ects 097E
+changed ects 097F
+changed ects 0980
+changed ects 0981
+changed ects 0982
+changed ects 0983
+changed ects 0984
+changed ects 0985
+changed ects 0986
+changed ects 0987
+changed ects 0988
+changed ects 0989
+changed ects 0A49
+changed ects 0A4A
+changed ects 0A58
+changed ects 0A59
+changed ects 0A5C
+changed ects 0A7A
+changed ects 0AAE
+changed ects 0B1F
+changed ects 0B7B
+changed ects 0B97
+changed ects 0B98
+changed ects 0B99
+changed ects 0B9A
+changed ects 0B9B
+changed ects 0BBC
+changed ects 0BD3
+changed ects 0BDC
+changed ects 0CE3
+changed ects 0D10
+changed ects 0D17
+changed ects 0D1E
+changed ects 0D2C
+changed ects 0D2D
+changed ects 0D2E
+changed ects 0D53
+changed ects 0D5E
+changed ects 0D60
+changed ects 0D6D
+changed ects 0E86
+changed ects 0E88
+changed ects 0E8A
+changed ects 0E8D
+changed ects 0E8F
+changed ects 0E91
+changed ects 0EB1
+changed ects 0ED1
+changed ects 0ED2
+changed ects 0ED3
+changed ects 0ED4
+changed ects 0EE7
+changed ects 0EE8
+changed ects 0EEB
+changed ects 0F46
+changed ects 0FE1
+changed ects 0FFC
+changed ects 0FFD
+changed ects 0FFF
+changed ects 1051
+changed ects 106B
+changed ects 1078
+changed ects 110E
+changed ects 1111
+changed ects 1112
+changed ects 1113
+changed ects 1117
+changed ects 1118
+changed ects 1130
+changed ects 1142
+changed ects 1148
+changed ects 11E7
+changed ects 11FF
+changed ects 1251
+changed ects 127E
+changed ects 1281
+changed ects 1282
+changed ects 12C7
+changed ects 12C8
+changed ects 12DE
+changed ects 12DF
+changed ects 12EA
+changed ects 12EB
+changed ects 12EC
+changed ects 12EF
+changed ects 12F6
+changed ects 12F7
+changed ects 12F8
+changed ects 12FB
+changed ects 12FC
+changed ects 1302
+changed ects 1303
+changed ects 1304
+changed ects 1305
+changed ects 1308
+changed ects 130E
+changed ects 130F
+changed ects 1310
+changed ects 1481
+changed ects 1482
+changed ects 1483
+changed ects 148D
+changed ects 148F
+changed ects 1490
+changed ects 1499
+changed ects 149B
+changed ects 149C
+changed ects 14A5
+changed ects 14A6
+changed ects 14A7
+changed ects 14B2
+changed ects 14B3
+changed ects 14B4
+changed ects 14BB
+changed ects 14BC
+changed ects 14BD
+changed ects 14BE
+changed ects 14BF
+changed ects 14C0
+changed ects 14C1
+changed ects 1512
+changed ects 151D
+changed ects 151E
+changed ects 1529
+changed ects 152A
+changed ects 1535
+changed ects 1536
+changed ects 1541
+changed ects 1542
+changed ects 1549
+changed ects 154D
+changed ects 154E
+changed ects 15A1
+changed ects 15A2
+changed ects 15A3
+changed ects 15A4
+changed ects 15A5
+changed ects 15AD
+changed ects 15AE
+changed ects 15AF
+changed ects 15B0
+changed ects 15B4
+changed ects 15B9
+changed ects 15BA
+changed ects 15BB
+changed ects 15BC
+changed ects 15BD
+changed ects 15BE
+changed ects 15C1
+changed ects 15C6
+changed ects 15C7
+changed ects 15C8
+changed ects 15C9
+changed ects 15CC
+changed ects 15CD
+changed ects 15D2
+changed ects 15D3
+changed ects 15D4
+changed ects 15DE
+changed ects 15DF
+changed ects 15E3
+changed ects 15E4
+changed ects 15E5
+changed ects 15E6
+changed ects 15EF
+changed ects 15F0
+changed ects 15F1
+changed ects 15F2
+changed ects 15F5
+changed ects 15F6
+changed ects 15F7
+changed ects 15F8
+changed ects 15FB
+changed ects 15FE
+changed ects 15FF
+changed ects 1600
+changed ects 1601
+changed ects 1602
+changed ects 1603
+changed ects 1604
+changed ects 1605
+changed ects 1607
+changed ects 1608
+changed ects 160E
+changed ects 160F
+changed ects 1610
+changed ects 1611
+changed ects 1613
+changed ects 1614
+changed ects 1615
+changed ects 161A
+changed ects 161B
+changed ects 161C
+changed ects 161F
+changed ects 1620
+changed ects 1621
+changed ects 1622
+changed ects 1623
+changed ects 1624
+changed ects 1625
+changed ects 1626
+changed ects 1627
+changed ects 1628
+changed ects 1A3F
+changed ects 1A40
+changed ects 1A41
+changed ects 1A48
+changed ects 1A49
+changed ects 1A4A
+changed ects 1A50
+changed ects 1A51
+changed ects 1A52
+changed ects 1A53
+changed ects 1A5D
+changed ects 1A5E
+changed ects 1A5F
+changed ects 1A60
+changed ects 1A61
+changed ects 1A62
+changed ects 1A63
+changed ects 1A64
+changed ects 1A65
+changed ects 1A66
+changed ects 1A67
+changed ects 1A68
+changed ects 1A70
+changed ects 1A71
+changed ects 1A72
+changed ects 1A73
+changed ects 1A74
+changed ects 1A75
+changed ects 1A7C
+changed ects 1A7D
+changed ects 1A7E
+changed ects 1A7F
+changed ects 1A80
+changed ects 1A81
+changed ects 1A83
+changed ects 1A88
+changed ects 1A89
+changed ects 1A8A
+changed ects 1A8B
+changed ects 1A8C
+changed ects 1A8D
+changed ects 1A95
+changed ects 1A96
+changed ects 1A97
+changed ects 1A98
+changed ects 1A99
+changed ects 1A9A
+changed ects 1AA1
+changed ects 1AA2
+changed ects 1AA3
+changed ects 1AA4
+changed ects 1AA5
+changed ects 1AA6
+changed ects 1AAC
+changed ects 1AAD
+changed ects 1AAE
+changed ects 1AAF
+changed ects 1AB0
+changed ects 1AB1
+changed ects 1AB2
+changed ects 1AB8
+changed ects 1AB9
+changed ects 1ABA
+changed ects 1ABB
+changed ects 1ABC
+changed ects 1ABD
+changed ects 1AC3
+changed ects 1AC4
+changed ects 1AC5
+changed ects 1AC6
+changed ects 1AC7
+changed ects 1AC8
+changed ects 1ACE
+changed ects 1ACF
+changed ects 1AD0
+changed ects 1AD1
+changed ects 1AD2
+changed ects 1AD3
+changed ects 1AD4
+changed ects 1AD5
+changed ects 1ADC
+changed ects 1ADD
+changed ects 1ADE
+changed ects 1ADF
+changed ects 1AE0
+changed ects 1AE1
+changed ects 1AE2
+changed ects 1AE8
+changed ects 1AE9
+changed ects 1AEA
+changed ects 1AEB
+changed ects 1AEC
+changed ects 1AED
+changed ects 1AEE
+changed ects 1AEF
+changed ects 1AF4
+changed ects 1AF5
+changed ects 1AF6
+changed ects 1AF7
+changed ects 1AF8
+changed ects 1AF9
+changed ects 1AFA
+changed ects 1AFF
+changed ects 1B00
+changed ects 1B01
+changed ects 1B02
+changed ects 1B03
+changed ects 1B04
+changed ects 1B05
+changed ects 1B06
+changed ects 1B0B
+changed ects 1B0C
+changed ects 1B0D
+changed ects 1B0E
+changed ects 1B0F
+changed ects 1B10
+changed ects 1B11
+changed ects 1B12
+changed ects 1B13
+changed ects 1B17
+changed ects 1B18
+changed ects 1B19
+changed ects 1B1A
+changed ects 1B1B
+changed ects 1B1C
+changed ects 1B1D
+changed ects 1B1E
+changed ects 1B23
+changed ects 1B24
+changed ects 1B25
+changed ects 1B26
+changed ects 1B27
+changed ects 1B28
+changed ects 1B29
+changed ects 1B2F
+changed ects 1B30
+changed ects 1B31
+changed ects 1B32
+changed ects 1B33
+changed ects 1B34
+changed ects 1B38
+changed ects 1B3B
+changed ects 1B3C
+changed ects 1B3D
+changed ects 1B3E
+changed ects 1B3F
+changed ects 1B40
+changed ects 1B41
+changed ects 1B42
+changed ects 1B48
+changed ects 1B49
+changed ects 1B4A
+changed ects 1B4B
+changed ects 1B4C
+changed ects 1B4D
+changed ects 1B4E
+changed ects 1B53
+changed ects 1B54
+changed ects 1B55
+changed ects 1B56
+changed ects 1B57
+changed ects 1B58
+changed ects 1B59
+changed ects 1B5D
+changed ects 1B60
+changed ects 1B61
+changed ects 1B62
+changed ects 1B63
+changed ects 1B64
+changed ects 1B65
+changed ects 1B66
+changed ects 1B6C
+changed ects 1B6D
+changed ects 1B6E
+changed ects 1B6F
+changed ects 1B70
+changed ects 1B71
+changed ects 1B72
+changed ects 1B78
+changed ects 1B79
+changed ects 1B7A
+changed ects 1B7B
+changed ects 1B7C
+changed ects 1B7D
+changed ects 1B7E
+changed ects 1B7F
+changed ects 1B80
+changed ects 1C04
+changed ects 1C05
+changed ects 1C06
+changed ects 1C1F
+changed ects 1C22
+changed ects 1C55
 
 symbol 01C0 02C1              # game/Prop/Pendulum/pendulum.c
 symbol 0507 0508 07D3 07D4 07F1 07F2 07F6 07FB 07FC 080E 082F 0830 0843 085D 087B 0887 0888 088C
