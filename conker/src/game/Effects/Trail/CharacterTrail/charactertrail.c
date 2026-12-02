@@ -23,8 +23,10 @@
  * ribbon, two particle emitters that follow the owner and three looping sounds driven by its state.
  */
 
+#if VERSION >= VERSION_US
 // matching: defined below trail_drawCharacterTrail; with the initializer in view, IDO compiles trail_drawCharacterTrail differently
 static const s32 gCharacterTrailTextures[4];
+#endif
 
 /* Spawns a trail on `owner` with its sounds and two particle emitters. */
 void trail_spawnCharacterTrail(Actor *owner, u8 fxOwner, s32 fxList) {
@@ -720,7 +722,9 @@ void trail_onCharacterTrailMessage(CharacterTrail *actor, ActorMsg *msg, u8 id) 
 }
 
 /* The four trail particle textures, one picked at random. */
+#if VERSION >= VERSION_US
 static const s32 gCharacterTrailTextures[4] = { 0x60, 0x61, 0x62, 0x63 };
+#endif
 
 /* The trail's start and end points in the attachment's model space. */
 static const Vec3f gCharacterTrailStart = { -151.7874f, -23.267801f, -20.8778f };
@@ -785,14 +789,22 @@ void trail_stopCharacterTrailFx(CharacterTrail *actor) {
 /* Update for the second emitter's particles: re-rolls the sprite every few frames and eases the scale. */
 s32 trail_updateTrailGlow(TrailGlow *particle) {
     GlowShape *sub = &particle->shape;
+#if VERSION < VERSION_US
+    const s32 textures[4] = { 0x60, 0x61, 0x62, 0x63 }; /* a local copy of gCharacterTrailTextures */
+#endif
+    TrailGlowData *tail = &particle->tail;
 
-    particle->tail.timer -= gFrameTicks;
-    if (particle->tail.timer < 0) {
+    tail->timer -= gFrameTicks;
+    if (tail->timer < 0) {
+#if VERSION < VERSION_US
+        particle->head.def.texture = textures[math_random() & 3];
+#else
         particle->head.def.texture = gCharacterTrailTextures[math_random() & 3];
-        particle->tail.timer = (math_random() & 7) + 3;
+#endif
+        tail->timer = (math_random() & 7) + 3;
     }
 
-    sub->scale += (particle->tail.targetScale - sub->scale) * 0.6500000358f;
+    sub->scale += (tail->targetScale - sub->scale) * 0.6500000358f;
     return 1;
 }
 
@@ -837,7 +849,7 @@ void trail_throwSparks(Vec3f *pos, const Vec3f *vel, f32 angle, u8 owner, s32 li
     spawn.scaleRate = 1.0f;
     do {
 #if VERSION < VERSION_US
-        s32 textures[4] = { 0x60, 0x61, 0x62, 0x63 };
+        const s32 textures[4] = { 0x60, 0x61, 0x62, 0x63 };
 #endif
         s32 r1;
         s32 r2;
