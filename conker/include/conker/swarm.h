@@ -2,6 +2,7 @@
 #define CONKER_SWARM_H
 
 #include <ultra64.h>
+#include "version.h"
 #include "structs.h"
 
 /*
@@ -123,7 +124,11 @@ void swarm_createSwarm(u8 memberCount, f32 *targetPos, u8 tag, s32 x, s32 y, s32
 void swarm_updateMember(SwarmMember *member);
 Gfx *swarm_drawMember(Gfx *gfx, SwarmMember *member, s16 view);
 void swarm_doNothing(void);
+#if VERSION >= VERSION_US
 void swarm_updateSwarm(Swarm *swarm, s32 x, s32 y, s32 z);
+#else
+void swarm_updateSwarm(Swarm *swarm);
+#endif
 Swarm *swarm_findByTag(u8 tag);
 void swarm_setTarget(u8 tag, f32 *targetPos, s16 yOffset);
 void swarm_setTargetPoint(u8 tag, s32 x, s32 y, s32 z, s16 yOffset);

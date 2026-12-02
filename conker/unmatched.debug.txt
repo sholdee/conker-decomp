@@ -7,30 +7,24 @@
 # Functions (object:function): the build swaps each one for its asm (asm/debug/matchings/) in a
 # copy of the object's C file. A US function that DEBUG does not have is left out of that copy; a
 # function that only DEBUG has (func_debug_<address>) is added there.
-game/Actor/ObjectSize/objectsize:actor_computeSize
 game/Beam/BoltChain/boltchain:beam_drawBolt
 game/Camera/CameraOcclusion/cameraocclusion:camera_updateFloorHeights
 game/Collision/Floor/floor:collision_findFloorCore
 game/Debug/DlCheck/dlcheck:debug_dumpDlRange
 game/Effects/Blood/blood:blood_spawnFatalHit
-game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Save/FrontEnd/frontend:save_updateMenuPages
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_project
-game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
 init/Sched/Scheduler/scheduler:sched_threadMain
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
-game/Actor/ObjectSize/objectsize:.data
 game/Beam/BoltChain/boltchain:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
 game/Collision/Floor/floor:.data
 game/Debug/DlCheck/dlcheck:.data
 game/Effects/Blood/blood:.data
-game/Effects/Trail/LevelStream/levelstream:.data
 game/Hud/PlayerOverlay/playeroverlay:.data
 game/Save/FrontEnd/frontend:.data
 game/Sprite/SpriteDraw/spritedraw:.data
-game/Swarm/SwarmCentre/swarmcentre:.data
 init/Sched/Scheduler/scheduler:.data
