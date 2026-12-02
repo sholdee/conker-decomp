@@ -7,6 +7,7 @@
 #include "conker/effect.h"
 #include "conker/game.h"
 #include "conker/math.h"
+#include "conker/mp.h"
 #include "conker/shadow.h"
 #include "conker/texture.h"
 
@@ -170,18 +171,18 @@ void shadow_updateBlob(Shadow *shadow) {
 
             rec = owner = shadow->owner; // matching: a chain assignment through a second local; without it IDO swaps the
                                          // registers of the scale byte and the width product
-            if (rec == NULL || rec->type == 0) {
+            if (rec == NULL || rec->group == 0) {
                 return;
             }
-            triPtrs = rec->triPtrs;
+            triPtrs = rec->floorTri;
             tri = NULL;
             floorY = rec->floorY;
             x = rec->x;
             ownerY = rec->y;
             z = rec->z;
-            width = D_debug_8005FA00[rec->type - 1].tex->width;
-            whole = rec->scale >> 5;
-            frac = rec->scale & 0x1F;
+            width = ((TextureDesc *)D_debug_8005FA00[rec->group - 1].unk0)->width;
+            whole = rec->unk16 >> 5;
+            frac = rec->unk16 & 0x1F;
             angle = 0;
             scale = width * 145 / 64 * whole + ((width * 145 / 64 * frac) >> 5);
             break;
