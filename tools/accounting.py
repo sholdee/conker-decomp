@@ -692,6 +692,13 @@ def main():
                 m = re.match(r"\s*(\w+)\s*=\s*0x([0-9A-Fa-f]+);", line)
                 if m:
                     base_names[int(m.group(2), 16)] = m.group(1)
+        # a function start that a version's own hand-written split moves (tools/listcheck.py split_moves): the
+        # base's function starts there at the split's end
+        split = listcheck.split_moves(Path(a.base), M, VERSION) if a.base else {}
+        base_funcs = sorted({split.get(x, x) for x in base_funcs})
+        for old, new in split.items():
+            if old in base_names:
+                base_names[new] = base_names.pop(old)
         for n in sorted(unmatched):
             shared = [o for o in (f"{build_dir()}/src/{n}.c.o", f"{build_dir()}/src/{n}.s.o") if o in linked]
             if shared:

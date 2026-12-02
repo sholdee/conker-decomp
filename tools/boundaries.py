@@ -90,6 +90,8 @@ SEG_OF_VRAM = {0x10: "init", 0x15: "game", 0x16: "debugger"}
 CHOSEN = {
     0x15002F40: "US address chosen, not proven: debug and ECTS pin the split, not its US address; "
                 "0x15002FA0 builds the same ROM (owner rule: the lower address)",
+    0x15047390: "US address chosen, not proven: the debug .rodata pins the split (a pad word after probe's literals, "
+                "then guLookAtF's 0.001f literals 16-aligned); the code is flush in all four builds",
 }
 DATA_KINDS = {".data": "data", "data": "data", ".rodata": "rodata", "rodata": "rodata",
               ".bss": "bss", "bss": "bss"}
