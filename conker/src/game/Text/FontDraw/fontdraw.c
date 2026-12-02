@@ -1,6 +1,6 @@
 #include <ultra64.h>
 #include "structs.h"
-
+#include "version.h"
 /*
  * This file's .bss, in the original order. IDO lays out .bss in an order that depends on the declarations
  * before it, so it is defined before the subsystem headers.
