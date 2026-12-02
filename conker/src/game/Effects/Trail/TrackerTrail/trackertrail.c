@@ -7,6 +7,7 @@
 #include "conker/texture.h"
 #include "conker/trail.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* One sample in the trail's ring buffer. */
 typedef struct TrackerTrailPoint {
@@ -71,12 +72,22 @@ s32 trail_sampleTrackerTrail(TrackerTrail *actor) {
                 actor->head.count--;
             }
             if (actor->head.count >= 3) {
+#if VERSION != VERSION_DEBUG
                 s16 unused; // matching: unused, but it reserves the target's stack slot
+#endif
                 s16 middleIndex;
                 s16 olderIndex;
 
                 middleIndex = actor->head.end - 1;
                 if (middleIndex < 0) {
+#if VERSION == VERSION_DEBUG
+                    // matching: the debug build needs the unused local in an inner block. It reserves the same
+                    // stack slot there. In the outer block, trail_drawTrackerTrail loses its vtx reloads: uopt
+                    // carries state from one function of the file to the next
+                    // (permuter-results/game/Effects/Trail/TrackerTrail/trackertrail/trail_sampleTrackerTrail)
+                    s16 unused;
+
+#endif
                     middleIndex = actor->head.tmpl.itemCount - 1;
                 }
                 middleIndex--;
@@ -111,7 +122,11 @@ s32 trail_sampleTrackerTrail(TrackerTrail *actor) {
                         normal.z = nextX;
                         normal.z -= prevDir.x;
                         lengthSq = normal.x * normal.x + normal.z * normal.z;
+#if VERSION == VERSION_DEBUG
+                        if (lengthSq) {
+#else
                         if (lengthSq > 9.999999747e-05f) {
+#endif
                             f32 invLength;
 
                             invLength = 1.0f / sqrtf(lengthSq);
