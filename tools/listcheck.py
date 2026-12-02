@@ -45,7 +45,8 @@ version, rom_start, rom_end, from, to, reason) lets a range of a base hasm entry
 change puts it in the named entry `OBJECT:.SECTION` of the version's yaml (a .data entry that now starts there)
 and no code entry of the change has it. The range then counts as data, not as lost code: the segment's code
 bytes, `from`'s bytes and the shared code bytes go down by its size. The build (its ROM checksum) proves the
-bytes. A row whose range is not so fails; a range without a row fails as before.
+bytes. A row whose bytes are that data in the base already (after its change landed) changes nothing. Any other
+row fails; a range without a row fails as before.
 
 Listed function bodies (also alone, on one tree: --bodies CODE_DIR, which reads CODE_DIR/include/version.h;
 the comparison reads the base's): a function that conker/unmatched.<v>.txt lists (OBJECT:FUNCTION) is that
@@ -246,13 +247,19 @@ def seg_entries(text, label):
 def reclassed(ver, rows, b_code, base_text, head_text, bad):
     """The merged ranges of the version's rows of listcheck_reclass.tsv that hold: in the base the bytes are hasm
     code of the row's `from` entry, in the change no code entry has them and the row's OBJECT:SECTION entry holds
-    them. A row that does not hold is a failure (and moves nothing)."""
+    them. A row whose bytes are that data (and no code) in the base and in the change already is a no-op: the row
+    stays after its change lands. Any other row is a failure (and moves nothing)."""
     out = []
     h_ents = seg_entries(head_text, "conker.yaml")
+    b_ents = seg_entries(base_text, "base conker.yaml")
+    holds = lambda ents: (not any(t in ("c", "hasm", "asm") and s < hi and lo < e for s, e, t, _ in ents)
+                          and any(t == sec and n == obj and s <= lo and hi <= e for s, e, t, n in ents))
     for v, lo, hi, frm, obj, sec, _ in rows:
         if v != ver:
             continue
         what = f"{ver}: listcheck_reclass.tsv 0x{lo:X}-0x{hi:X}"
+        if holds(b_ents) and holds(h_ents):
+            continue   # the base has the row's change already: data on both sides, nothing to count
         a, size, typ = b_code.get(frm, (0, 0, None))
         if typ != "hasm" or not (a <= lo and hi <= a + size):
             bad.append(f"{what}: not hasm code of {frm} in the base")

@@ -80,14 +80,14 @@ class Tree:
 
 class Splits(unittest.TestCase):
     def run_check(self, base_list=BASE_LIST, drop_src=(), link_src=None, link_dir=None, base_debug_objs=None,
-                  reclass=None, **head):
+                  base_debug_data_at=DATA_AT, reclass=None, **head):
         """listcheck's failures for the base tree (its debug list base_list) and a head tree made with Tree(**head)
         (without the source files drop_src, with the symlinks link_src {file: target}, and with the folder
         link_dir of src/ moved outside and linked)."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         base, change = Path(tmp.name) / "base", Path(tmp.name) / "head"
-        Tree(base, debug_list=base_list, debug_objs=base_debug_objs)
+        Tree(base, debug_list=base_list, debug_objs=base_debug_objs, debug_data_at=base_debug_data_at)
         Tree(change, **head)
         # the trusted listcheck_reclass.tsv: an empty one unless the test gives rows
         rc = Path(tmp.name) / "listcheck_reclass.tsv"
@@ -149,6 +149,16 @@ class Splits(unittest.TestCase):
         row = ("debug", "0x27F0", "0x2800", "game/H/h_debug", "game/B/b:.data", "wrong object")
         self.assertFails("not in the .data entry of game/B/b", base_debug_objs=self.RECLASS_BASE,
                          debug_objs=BASE, debug_data_at=0x7F0, reclass=[row])
+
+    def test_reclass_row_after_it_landed_passes(self):
+        # base == head, both with the bytes as A's .data: the row stays and changes nothing
+        self.assertPasses(base_debug_objs=BASE, base_debug_data_at=0x7F0, debug_objs=BASE, debug_data_at=0x7F0,
+                          reclass=[self.RECLASS_ROW])
+
+    def test_reclass_row_for_bytes_of_neither_fails(self):
+        # in the base the bytes are G's C code (neither H's hasm nor A's .data)
+        self.assertFails("not hasm code of game/H/h_debug in the base", debug_objs=BASE, debug_data_at=0x7F0,
+                         reclass=[self.RECLASS_ROW])
 
     def test_reclass_row_while_still_code_fails(self):
         # the change keeps H: the row does not hold and moves nothing
