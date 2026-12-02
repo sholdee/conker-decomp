@@ -330,6 +330,8 @@ export interface ModelParticle extends ObjectHeader {
   grow?: GrowFadeData;
   /** DebrisData after the particle (blood_spawnDebris). */
   debris?: DebrisData;
+  /** FloorParticle.floorY after the particle (the droplets of particle_spawnModelDroplets). */
+  floorY?: number;
 }
 
 /** DebrisData (include/conker/blood.h): a blood_spawnDebris piece's landing and its blood trail. */
@@ -603,6 +605,80 @@ export interface FallingEmitter extends ObjectHeader {
   timer: number;
 }
 
+/** A tracer (type 0x0B: beam_spawnTracer, Tracer of include/conker/beam.h): a textured quad from its position along its
+ *  direction. The playback ports mode 0 (no owner): it flies at `speed` a tick for `lifetime` ticks. */
+export interface Tracer extends ObjectHeader {
+  kind: 'tracer';
+  /** s16 ticks. */
+  lifetime: number;
+  x: number;
+  y: number;
+  z: number;
+  /** Radians (math_atan2). */
+  pitch: number;
+  yaw: number;
+  speed: number;
+  stopDist: number;
+  targetX: number;
+  targetY: number;
+  targetZ: number;
+  halfWidth: number;
+  length: number;
+  /** The direction of the last step (half of it before the first draw). */
+  dx: number;
+  dy: number;
+  dz: number;
+  mode: number;
+  /** s16: drawn while above 0. */
+  timer: number;
+  /** gEffectAnimTextures index. */
+  texture: number;
+  /** Set by its draw (beam_drawTracer); 0 before the first one. */
+  drawn: number;
+  impactEffect: number;
+  hitsObjects: number;
+}
+
+/** ScreenSpriteInfo (include/effects.h): a screen sprite's state, copied in by sprite_newScreenSprite. */
+export interface ScreenSpriteInfo {
+  /** The centre, in pixels from the view's centre (y down). */
+  pos: [number, number];
+  halfWidth: number;
+  halfHeight: number;
+  /** gEffectTextures index, 0xFF none. */
+  texture: number;
+  /** s16: counted down by gFrameTicks with flag 1. */
+  timer: number;
+  /** 1 timer, 2 and 4 flip s and t, 8 fade below fadeStart, 0x20 type 0x57, 0x80 scaled, 0x100 offset. */
+  flags: number;
+  fadeStart: number;
+  fadeRate: number;
+  /** The sprite kind (gScreenSpriteMsgHandlers index; sprite_overlapsScreenSprite matches it). */
+  kind: number;
+  /** r, g, b, a each (0-255). */
+  color1: [number, number, number, number];
+  color2: [number, number, number, number];
+  colorLevel: number;
+  /** TrailRender: gEffectRenderModes and gCombineModes indices, the colour modes and the dithers. */
+  renderMode: number;
+  combiner: number;
+  primMode: number;
+  envMode: number;
+  colorDither: number;
+  alphaDither: number;
+}
+
+/** A screen sprite (types 0x5D and 0x57: sprite_newScreenSprite): a texture rectangle on the screen, such as blood on the
+ *  camera (blood_spawnSplat). */
+export interface ScreenSprite extends ObjectHeader {
+  kind: 'screenSprite';
+  info: ScreenSpriteInfo;
+  /** gScreenSpriteUpdates index (low 4 bits; 0 none). */
+  updateFunc: number;
+  /** BloodSplatMotion after the sprite (blood_spawnSplat). */
+  splat?: { timer: number; growth: number; velocity: [number, number]; gravity: number; spread: number };
+}
+
 export type EffectObject =
   | TimedEffect
   | SpriteParticle
@@ -616,7 +692,9 @@ export type EffectObject =
   | SpriteEmitter
   | StyleParticle
   | Billboard
-  | FallingEmitter;
+  | FallingEmitter
+  | Tracer
+  | ScreenSprite;
 
 /** What the simulation needs of the scene. The cutscene playback answers from its actors and the level collision. */
 export interface ParticleHost {

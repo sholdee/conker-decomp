@@ -7,7 +7,9 @@
 //      (0x24, 0x3A: particle_throwSplashes; 0x10: blood_sprayFromBone), cutscene_handleEvent2 (0x5F cases 8 and 14:
 //      particle_spawnBlast, cutscene_spawnDebrisBurst; 0x4D, 0x4E: blood_spawnDebris; 0x1B case 0:
 //      particle_spawnEmitterFollowingPos; 0x0A, 0x0B: particle_newFallingEmitter),
-//      cutscene_dispatchEvent (pos), cutscene_handleEvent3 (0x2D: trail_startActorAfterimage)
+//      cutscene_dispatchEvent (pos), cutscene_handleEvent3 (0x2D: trail_startActorAfterimage), cutscene_handleEvent1
+//      (0x1A: beam_spawnTracer), cutscene_handleEvent2 (0x02, 0x27: particle_spawnModelDroplets, particle_spawnDroplets;
+//      0x48: blood_spawnSplat)
 // src: src/game/Game/MainLoop/mainloop.c (trail_updateBoneTrails(0) after the events; bone_collapseAllMaskedBones,
 //      actor_flushBoneMatrices and trail_limitHistorySpacing(0) after the display list, before cutscene_sendGfxTask)
 // src: src/game/Actor/ObjectUpdate/objectupdate.c (ob_matrix_ptr in gBonePools[gDrawBufferIndex])
@@ -24,6 +26,9 @@ import { spawnBlast } from '../../runtime/particles/blast.ts';
 import { cutsceneBloodDebris } from '../../runtime/particles/blooddebris.ts';
 import { spawnEmitterFollowingPos } from '../../runtime/particles/style.ts';
 import { cutsceneFallingEmitter } from '../../runtime/particles/billboard.ts';
+import { cutsceneTracer } from '../../runtime/particles/tracer.ts';
+import { cutsceneDroplets } from '../../runtime/particles/droplets.ts';
+import { cutsceneBloodSplat } from '../../runtime/particles/screensprite.ts';
 import { limitHistorySpacing, removeActorAfterimages, startActorAfterimage, updateBoneTrails } from '../../runtime/particles/afterimage.ts';
 import type { Vec3 } from '../../runtime/particles/objects.ts';
 import { sampleFrame } from './playback.ts';
@@ -43,6 +48,10 @@ export const PORTED_SPAWNS = new Set([
   'particle_spawnEmitterFollowingPos',
   'particle_newFallingEmitter',
   'trail_startActorAfterimage',
+  'beam_spawnTracer',
+  'particle_spawnModelDroplets',
+  'particle_spawnDroplets',
+  'blood_spawnSplat',
 ]);
 
 /** The scene the particles see at one tick: the actor bones and the floor of that game frame. */
@@ -222,6 +231,28 @@ export class CutsceneParticles {
         // 0x0A, 0x0B: particle_newFallingEmitter(..., span end - time, pos, sceneTag, 0); the emitter follows `pos`.
         if (!this.eventPos(e, tick)) return;
         cutsceneFallingEmitter(w, e.command, CutsceneParticles.pointOf(e), (e.end ?? this.v.timeline.endTime) - e.time, SCENE_TAG, 0);
+        return;
+      }
+      case 'beam_spawnTracer': {
+        // 0x1A, unk4 not 1: from the track's first path key (gSeqPathKeys[scene][track]) to its state (x, y + yOffset, z),
+        // which cutscene_evalTracks worked out before the events. A track without path keys is not followed.
+        const key = this.v.file.paths[e.track]?.[0];
+        if (!key) return;
+        const s = evalTrack(this.v.file, this.v.paths, e.track, tick);
+        cutsceneTracer(w, [key.x, key.y, key.z], [s.x, Math.fround(s.y + s.yOffset), s.z]);
+        return;
+      }
+      case 'particle_spawnModelDroplets':
+      case 'particle_spawnDroplets': {
+        // 0x02, 0x27: at the dispatcher's pos, owner sceneTag (the droplets are in list 0).
+        const pos = this.eventPos(e, tick);
+        if (!pos) return;
+        cutsceneDroplets(w, e.command, [Math.fround(pos[0]), Math.fround(pos[1]), Math.fround(pos[2])], e.a4, e.a5, e.a6, SCENE_TAG);
+        return;
+      }
+      case 'blood_spawnSplat': {
+        // 0x48 unk4 0: blood on the screen for the span up to the end event of the same unk5.
+        cutsceneBloodSplat(w, (e.end ?? this.v.timeline.endTime) - e.time, SCENE_TAG);
         return;
       }
       case 'trail_startActorAfterimage': {
