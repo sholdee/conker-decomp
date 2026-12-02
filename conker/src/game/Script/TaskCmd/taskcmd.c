@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 
 /* This file's .bss, before the headers: after them, the .bss order would change with the number of declarations in them. */
 /* osGetCount() samples that command 12 takes (start and lap). */
@@ -46,6 +47,7 @@ s32 script_taskCommand(s32 id, s32 opcode, ScriptCmd *cmd) {
         node2->TaskID |= TASK_FINISHED;
         return 1;
     case TASK_CMD_SET_DONE:
+#if VERSION >= VERSION_US
         if (D_80087410.unk1) {
             D_80087410.unk1 = 0;
             // matching: the block keeps IDO from hoisting 'move v0,zero' above the branch
@@ -54,6 +56,7 @@ s32 script_taskCommand(s32 id, s32 opcode, ScriptCmd *cmd) {
                 return 0;
             }
         }
+#endif
         ID_FLAG_BYTE(id) |= ID_FLAG_BIT(id);
         gLevelTasksDirty = 1;
         gAutoSavePending = 1;
@@ -87,12 +90,24 @@ s32 script_taskCommand(s32 id, s32 opcode, ScriptCmd *cmd) {
         script_getTask(id, 0);
         return 0;
     case TASK_CMD_CHANGE_LEVEL:
+#if VERSION == VERSION_DEBUG
+        if (D_debug_800A09F0.state != SOAK_NOT_STARTED) {
+            func_debug_15041A64();
+            return 1;
+        }
+#endif
         if (gScriptCmdWordCount == 4) {
             game_requestLevelChange(2, cmd->a[0].w, cmd->a[1].w, 0, 0);
             return 0;
         }
         break;
     case TASK_CMD_WARP_PLAYER:
+#if VERSION == VERSION_DEBUG
+        if (D_debug_800A09F0.state != SOAK_NOT_STARTED) {
+            func_debug_15041A64();
+            return 1;
+        }
+#endif
         if (gScriptCmdWordCount == 4) {
             player_startWarp(movement_obj, cmd->a[0].w & 0xFFF, cmd->a[1].w & 0xFFF);
             return 0;
@@ -167,6 +182,12 @@ s32 script_taskCommand(s32 id, s32 opcode, ScriptCmd *cmd) {
         gNextLevel = gCheckpointLevel;
         break;
     case TASK_CMD_START_CREDITS:
+#if VERSION == VERSION_DEBUG
+        if (D_debug_800A09F0.state != SOAK_NOT_STARTED) {
+            func_debug_15041A64();
+            return 0;
+        }
+#endif
         save_startCredits();
         return 0;
     case 21:
@@ -174,7 +195,8 @@ s32 script_taskCommand(s32 id, s32 opcode, ScriptCmd *cmd) {
         return 0;
     case TASK_CMD_PRINT_NUMBER:
         text_print("%d", cmd->a[0].w);
-        return 0;
+        break;
+#if VERSION >= VERSION_US
     case TASK_CMD_SET_AUTOSAVE_DISABLED:
         if (cmd->a[0].w) {
             gAutoSaveDisabled = 1;
@@ -182,6 +204,7 @@ s32 script_taskCommand(s32 id, s32 opcode, ScriptCmd *cmd) {
             gAutoSaveDisabled = 0;
         }
         break;
+#endif
     }
     return 0;
 }

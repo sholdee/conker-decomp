@@ -134,13 +134,13 @@ void func_debug_15111680(s32 arg0);
 extern s32 D_800427F0;
 extern u16 gMp3LastTrack; /* the track last started */
 
-/* game/Audio/Mp3Voice/mp3voice.c */
+/* game/Audio/Mp3Voice/mp3voice.c (debug: game/Audio/Mp3Player/mp3player.c) */
 void mp3_initVoice(ALHeap *heap);
 
 /* game/Audio/Mp3Player/mp3player.c: the streaming music player (StreamVoice gStreamVoice) */
 extern StreamVoice gStreamVoice; /* the streaming music player's voice */
 #if VERSION == VERSION_DEBUG
-extern s16 *D_debug_800C17F0; /* debug: samples (game/Audio/Mp3Voice) that mp3_pullFrame plays in place of the stream while unk9A is set */
+extern s16 *D_debug_800C17F0; /* debug: samples of a sine wave (mp3_initVoice) that mp3_pullFrame plays in place of the stream while unk9A is set */
 #endif
 extern s32 *gMp3HuffTreeRoots;        /* Huffman table pointers, relocated by gMp3HuffTrees */
 extern void *gMp3HuffTrees;       /* the Huffman table data */
@@ -156,6 +156,9 @@ void func_debug_151F4CE4(s32 arg0);
 #endif
 void mp3_setLowPass(s32 arg0, s32 arg1);
 s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList);
+#if VERSION == VERSION_DEBUG
+s32 func_debug_151116F0(s32 nSamples, Acmd **cmdList, s32 dmem); /* debug_151116F0.c: a pull stub that returns 0 (n_alMainBusPull calls it) */
+#endif
 void mp3_updateVolumeRamp(StreamVoice *v);
 void mp3_setTagCallback(void (*callback)(s32, void *, s32));
 /* (Mp3ReadFn read): sets the stream's read callback; declared without a prototype: mp3_initVoice (game/Audio/Mp3Voice/mp3voice.c)

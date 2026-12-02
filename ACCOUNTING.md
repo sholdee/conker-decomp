@@ -23,7 +23,8 @@ list also names single functions (`--version debug`): a listed function is debug
 C copy. A hand-written piece that a version shares is the same `.s` file with the same proof, its US one. A
 version's own hand-written file (`src/<path>_<v>.s`) needs its own proof: a computed rule, or a row
 `<v>:<function>` in `tools/hasm_proofs.tsv`. Only US has a committed manifest (CONTRIBUTING.md,
-"Versions"). Section "EU" has EU's figures, its data and the command for each check.
+"Versions"). Section "EU" has EU's figures, its data and the command for each check, and section "Debug"
+has debug's, with what remains on its list.
 
 ```
 python3 tools/accounting.py
@@ -230,6 +231,11 @@ change the layout. It writes two tables, which hold addresses, names and grades 
 - `docs/file-boundary-candidates.tsv`: places where the evidence says that one of our files was two
   files (split), or that two of our files were one file (merge), with the conditions that hold.
 
+Where an older build proves a split but no US evidence pins its US address, the owner's rule picks the
+address (the code between the candidates decides if it points one way, otherwise the lower address). The
+tool's `CHOSEN` table then adds "US address chosen, not proven" to that row's note (quadtree | mapsettings,
+0x15002F40).
+
 The tool uses these facts:
 
 - IDO pads the code of each C object to 16 bytes. It puts no padding between the functions of one
@@ -357,11 +363,13 @@ gap is not ruled out.
 | `.rodata` 0x22CFF0, `"%d\n"` | 0x10 | timercmd `gTimerUnitWraps[6]` | bonemtxstate `.data` | `[unit]`, not bounded in the code; indices 10 to 15 would reach the gap. The task scripts of all four ROMs use units 1 to 4 |
 | `.rodata` 0x22D630, zeros | 0x10 | delayedburst `gLineEmitterStarted` (u8) | launcher `gLauncherBone` (u8) | byte loads and stores |
 | `.bss` 0x800D9A30 | 0x10 | emissionsource `gEmissionSourceZones[2]` | boneburst `gHauntedHouseHiddenZone` | `[0]`, `[1]`, `[random & 1]` |
-| `.bss` 0x800D9A60 | 0x40 (debug 0x30) | castbeam `gLastBeamDir` (Vec3f) | areaspray `gSprayAreas[3]` | fields; `[0]` to `[2]` |
+| `.bss` 0x800D9A60 | 0x40 | castbeam `gLastBeamDir` (Vec3f) | areaspray `gSprayAreas[3]` | fields; `[0]` to `[2]` |
 | `.bss` 0x800E09E0 | 0x20 | bonefollower `gAnchorSets[20]` | rumble `gRumbleSuppressed` (debug: steam) | `[anchorSet]`; every template (US, EU, debug) and ownerspark use sets 0 to 19 |
 
-The debug build has the same gaps between the same neighbours, with two differences. The castbeam gap is
-0x30 bytes. Debug's rumble has no `.bss`, so the gap after bonefollower ends at steam.
+The debug build has the same gaps with the same sizes, with two differences in the neighbours. Debug's
+boneburst has no `.bss` (`gHauntedHouseHiddenZone` has only US users), so the gap after emissionsource is
+followed by castbeam itself. This is chosen, not proven: no code reads those 0x10 bytes, so they could also be an
+unused boneburst `.bss`. Debug's rumble has no `.bss`, so the gap after bonefollower ends at steam.
 
 `conker/unmatched.eu.txt` is empty: follower, seqevents and scheduler were the last objects, and their data is
 in source with them. EU's data is 256 bytes longer than the US data, and all of it is in source.
@@ -378,6 +386,155 @@ How to run each check for EU (after the EU build of AGENTS.md, "Versions"):
 | Matching devices, asset ids | `tools/devicecheck.py` and `tools/assetids.py --check` cover all versions at once |
 | Relocation | `python3 tools/linkcheck.py conker --version eu` and `tools/shifttest/shift_test.sh --version eu --levels` |
 
+## Debug
+
+The debug ROM is the October 2000 prototype (`baserom.debug.z64`, sha1 `3b99222e…`). Debug is done when it
+meets the same standard as US and EU: every code byte is shared C or proven hand-written asm, its data is in
+source as far as US data is, the checks below pass, and the shift test passes. The figures below are those of
+origin/master `b5836db87` (2026-12-01). `tools/accounting.py --version debug` prints the code figures, and
+`tools/progress.py OUT` writes the code and data figures to `OUT/progress.json` (`versions.debug`).
+
+### The rule today
+
+`conker/unmatched.debug.txt` is the work that remains. Each line is one of three things, and the build takes
+it from the debug ROM's asm:
+- a whole object;
+- one function of a shared C object (`OBJECT:FUNCTION`);
+- the data of an object (`OBJECT:.data`).
+
+`tools/accounting.py --version debug` passes when every function is one of these:
+- shared C;
+- hand-written asm with a proof;
+- debug asm of a line of the list.
+
+So a line of the list is work still to do, not an error. `tools/listcheck.py` fails a change that adds a line to the
+list, so no new code or data can go onto it. (A whole-object line may become function and `.data` lines of the
+same object.)
+
+| | US | Debug |
+|---|---:|---:|
+| Code bytes (without nop padding) | 2,250,852 | 2,227,024 |
+| Shared C or hand-written asm | 2,250,852 (100%) | 1,962,308 (88.11%) |
+| Debug asm: 138 listed functions | - | 251,576 |
+| Debug asm: 11 listed whole objects | - | 13,140 |
+| Data (`.data`, `.rodata`, `.bss` slices of the yaml) | 537,272 | 552,208 |
+| Data in source | 518,136 | 140,776 |
+| Data of the 135 `OBJECT:.data` lines and the 2 listed objects with data | - | 388,048 |
+| Assets and padding (not counted) | 17,968 | 17,924 |
+| Data that no object owns (the six pieces of section "EU") | 1,168 | 1,168 |
+| Unnamed data slices that no object has yet (below) | 0 | 3,732 |
+| Shift test (`--levels`: attract mode and levels 4 and 28; init and game code moved, in debug the debugger code too) | PASS | PASS |
+
+`tools/progress.py` on master does not set the debug assets and padding aside yet. It counts them as asm, so its
+debug data figure is 25.49%. Draft pull request #240 adds the debug rows; the figure is then 26.35%.
+
+### The page-fault handler
+
+The debug game code is 0x20BE40 bytes. That is more than the 0x1FC000 bytes that the US handler pages in, but
+the debug handler has its own limit, 0x214000 bytes (532 pages of 4 KB):
+
+- `boot_loadGamePage` (`src/init/Boot/Paging/pagefault_debug.s`, 0x1000497C to 0x1000498C) takes
+  only a faulting address from 0x15000000 up to 0x15000000 + 0x214000 (`lui $t1, 0x21`, `ori $t1, $t1, 0x4000`,
+  `addu $t1, $t1, $fp`, `slt`, `beqz`). The US handler has 0x1FC000 there.
+- The setup code (`pagesetup_debug.s`, 0x10004828) stores the page count 0x214. US stores 0x1FC.
+- `boot_clearPageSlots` clears 0x10A0 bytes of `gPageSlots`: 532 slots of 8 bytes. `gAudioHeapMemory`
+  (0x8001D0F0) starts right after the table. `mainloop.c` ages `TLB_SLOT_COUNT` slots, which is 532 in debug.
+
+A link `ASSERT` in `conker/undefined_syms.debug.txt` holds the debug game code to 0x214000 bytes. The debug code
+leaves 0x81C0 bytes (33,216) of room.
+
+### What stays outside the source
+
+As in US, assets and game text stay extracted from the ROM (`tools/PERFILE.md`, rule 5). The debug ROM has the
+same six asset pieces as US, with the same bytes, at its own positions. It also has the same 8 bytes of padding.
+The manifest is shorter.
+
+| Piece | Debug position | Size | US |
+|---|---|---:|---|
+| rspboot and audio microcode text | 0xA4E0 | 0x1A00 | same bytes |
+| crash screen font | 0xC048 | 0x168 | same bytes |
+| audio microcode data | 0xC760 | 0xB50 | same bytes |
+| font texture | 0x21AFC0 | 0x1000 | same bytes |
+| resource manifest lists and names (game text) | 0x23553C | 0xC44 | 0xC60 in US. The first 4 bytes of the debug slice are zero, so its start is likely 0x235540 (cutscenecmd's `.rodata` is 0x30 bytes in US) |
+| debugger font | 0x253950 | 0x300 | same bytes |
+| padding after the anchoremitter `.rodata` | 0x23F1F8 | 0x8 | same bytes |
+
+A scan of the printable runs in the data of every listed object (`conker/conker.debug.bin`) finds one
+piece of player-visible text that US does not have in its data: the legal text of the front end
+(`frontend` `.rodata`, 0x242C88 to 0x242E00: "For mature audiences only", the Dolby and Miles Sound System
+notices). When the `frontend:.data` line comes off the list, that text stays extracted, as an unnamed slice
+with a debug row in `ASSET_DATA` (`tools/progress.py`). Any other game text found in a `.data` line is
+handled the same way. The other strings are format strings (`lap %d/%d`, which the US source already has),
+debug labels, source file paths and effect names.
+
+Open question for the owner: crashscreen's `.rodata` (0x46D0 bytes, about 900 strings) holds the debugger's
+lists of task names as identifiers (`D_TASKS_POO_BOSS`). PERFILE.md rule 5 counts "the tables of task, level,
+character and item names" as game text. The debug owner rules allow developer identifiers and debug labels.
+Which rule applies to these lists decides whether they go into C or stay extracted.
+
+Section "EU" describes the six data pieces that no object owns. The debug positions are `.bss` 0x80015370
+(0x400), `.rodata` 0x21EBE0 (`"%d\n"`, 0x10), `.rodata` 0x21F190 (0x10), and `.bss` 0x800B4680 (0x10),
+0x800B46A0 (0x40) and 0x800C13C0 (0x20).
+
+These unnamed slices of `conker.debug.yaml` have no US twin and no line in the list. Each one needs an owner
+object, or the same evidence as the six pieces above:
+
+| Slice | Size | Before | After |
+|---|---:|---|---|
+| `.data` 0xBFB0 | 0x84 | allocator | exceptasm |
+| `.data` 0x21AB30 | 0x10 | taskmenu | dlcheck |
+| `.rodata` 0x21F1F0 | 0x10 | flaglights | bonebeamparticle |
+| `.rodata` 0x21F2C0 | 0xBD0 | segmentemitter | mixselector (the audiomgr code reads it) |
+| `.rodata` 0x228AB0 | 0xA0 | n_env | n_drvrNew |
+| `.rodata` 0x234D50 | 0x30 | rotatearoundy | playeroverlay |
+| `.rodata` 0x236750 | 0x10 | quadinview | mtxrotaterpy |
+| `.rodata` 0x242E60 | 0x10 | libm_vals | n_sndplayer |
+| `.bss` 0x8000D2B0 | 0x60 | leodiskinit | bootmain |
+| `.bss` 0x80098AF0 | 0x10 | motorinit | levelchange (`gScreenScaleX`/`Y`, screeninit's `.bss` in US, and the screen mode bytes; debug_1501C2D0, debug's screen setup, sets them) |
+| `.bss` 0x800C16F0 | 0x10 | pfsisplug | mp3player |
+| `.bss` 0x800C1750 | 0xB0 | outputmode | mp3decoder |
+
+The shift test on `b5836db87` (`--version debug --levels`, variants base, init, game and debugger, emulator modes 0
+and 2) passes. The base ROM matches the debug ROM. The pad files are the first C files that the list does not name:
+`xldtob` (init, 152 function symbols move), `levelmusic` (game, 5,702 move) and `debuggerprintf` (debugger,
+1,068 move). Every attract-mode and level run has all its screenshots and ends in its level. The test moves
+code; it does not move the addresses of the game data. The 16 bytes of padding stay inside the last 4 KB page
+of the game code (0x20BE50 is below 0x20C000), so the test does not exercise the page count of the handler.
+
+### Nothing left over
+
+The rule for debug becomes the US rule: nothing is left over. Draft pull request #240 holds the change. It
+leaves draft only when the list is empty. Then `tools/accounting.py` fails for US, EU and debug in each of these
+cases:
+- a line in `conker/unmatched.<v>.txt`;
+- an unnamed data slice of the yaml that `tools/progress.py` does not pin as an asset, as padding, or as a piece
+  that no object owns (`UNOWNED_DATA`), or whose size is not the pinned size;
+- a pinned position with no slice.
+
+US and EU pass this check today. The order:
+1. The closeout agents take every line off the list. Each function becomes natural C, C with an accepted
+   device, or hand-written asm with a proof. Each `.data` line becomes C data, and any game text in it stays
+   extracted.
+2. The owner of the yaml gives each of the 15 slices above its object, or the evidence that no object owns it.
+3. Pull request #240 merges after an independent review. The gate runs the base branch's checker, so the rule
+   applies from the first gate run after the merge.
+4. Then this section gets its final figures, and the shift test runs again.
+
+### Checks
+
+How to run each check for debug (after the debug build of AGENTS.md, "Versions"):
+
+| Check | Debug command |
+|---|---|
+| ROM sha1s | `sha1sum conker/build/debug/conker.debug.bin build/conker.debug.z64` |
+| Code accounting | `python3 tools/accounting.py --version debug --base <master's conker/>` |
+| Data and code figures | `python3 tools/progress.py OUT`, then `versions.debug` in `OUT/progress.json` |
+| IDO warnings | `python3 tools/warncheck.py debug.log tools/warnings_max.debug.txt --us-log us.log` (inner build logs) |
+| Shared objects stay shared, the list only gets shorter | `python3 tools/listcheck.py <master's conker/> conker` |
+| Listed functions hold no debug-only code | `python3 tools/listcheck.py --bodies conker` |
+| Matching devices, asset ids | `tools/devicecheck.py` and `tools/assetids.py --check` cover all versions at once |
+| Relocation | `python3 tools/linkcheck.py conker --version debug` and `tools/shifttest/shift_test.sh --version debug --levels` |
+
 ## Other ROM contents (not CPU code)
 
 | ROM range | Contents | Status |
@@ -388,4 +545,5 @@ How to run each check for EU (after the EU build of AGENTS.md, "Versions"):
 | init/game/debugger `.data`, `.rodata`, `.bss` | Game data | Defined in C, or in the hand-written `.s` file that owns it. Assets and a few pieces whose owner is not known stay extracted from the ROM (`conker/asm/data`) |
 | 0x1A37E0 onward | Compressed assets | Binary |
 
-This accounting covers the US ROM only (sha1 `4cbadd3c…`). Other regions are not decompiled.
+The ranges are those of the US ROM (sha1 `4cbadd3c…`). The EU and debug ROMs have the same kinds of contents
+at their own positions; sections "EU" and "Debug" give their data.

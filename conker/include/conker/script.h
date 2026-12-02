@@ -1109,9 +1109,11 @@ enum MiscCmd {
     MISC_CMD_MP_BIND_RACER = 21,            // mp_bindRacer(a[0], a[1])
     MISC_CMD_MP_CROSS_FINISH_LINE = 22,     // mp_crossFinishLine(a[0], a[1])
     MISC_CMD_MP_CLEAR_TEAM_KILLS = 23,      // mp_clearTeamKills(a[0])
-    MISC_CMD_REMOVE_OBJECT = 24,            // actor_remove of object a[0]
-    MISC_CMD_SPRING_TO = 25,                // math_springTo of gScriptSpringValues[a[0]] toward a[1]; returns the value (all 16.16)
-    MISC_CMD_SPRING_ANGLE_TO = 26           // as 25, with math_springAngleTo
+#if VERSION >= VERSION_US
+    MISC_CMD_REMOVE_OBJECT = 24,            // actor_remove of object a[0] (debug does not have it)
+#endif
+    MISC_CMD_SPRING_TO,                     // 25 (debug 24): math_springTo of gScriptSpringValues[a[0]] toward a[1]; returns the value (all 16.16)
+    MISC_CMD_SPRING_ANGLE_TO                // 26: as 25, with math_springAngleTo
 };
 
 /* The opcodes of the script queries of class 15 (script_miscQuery). These stay numbers: 8 (returns 0), 15 (an
@@ -1285,8 +1287,10 @@ enum TaskCmd {
     TASK_CMD_FADE_VIEWS = 18,           // screen_startViewFade(r, g, b, duration, toColor = a[0..4]) of every view
     TASK_CMD_SET_CHECKPOINT = 19,       // gCheckpointLevel = gNextLevel = a[0], gCheckpointSpawn = a[1]
     TASK_CMD_START_CREDITS = 20,        // save_startCredits()
-    TASK_CMD_PRINT_NUMBER = 22,         // text_print("%d", a[0])
-    TASK_CMD_SET_AUTOSAVE_DISABLED = 23 // gAutoSaveDisabled = a[0] != 0
+#if VERSION >= VERSION_US
+    TASK_CMD_SET_AUTOSAVE_DISABLED = 23, // gAutoSaveDisabled = a[0] != 0 (debug does not have it)
+#endif
+    TASK_CMD_PRINT_NUMBER = 22          // text_print("%d", a[0])
 };
 
 /* The opcodes of the script queries of class 5 (script_taskQuery); the numbers in the comments are US's (debug's are 1
@@ -1362,13 +1366,15 @@ enum ZoneQuery {
     ZONE_QUERY_CUTSCENE_PLAYING = 9,       // data2 != 0 and gCutsceneStates[0] == 1
     ZONE_QUERY_GET_POSITION_XZ = 10,       // (x << 16) | (z & 0xFFFF)
     ZONE_QUERY_FIND_ACTOR_OF_TYPE = 11,    // listpos | 0x2000 of the first actor of type a[0] inside, 0 when none
-    ZONE_QUERY_FIND_ACTOR_ID_OF_TYPE = 12, // as 11, its unique_id
-    ZONE_QUERY_IS_BEHIND_GATE = 13,        // object or camera a[0] is behind a ZONE_AREA_GATE zone
-    ZONE_QUERY_GET_Y = 14,                 // y
-    ZONE_QUERY_HAS_ACTOR = 15,             // zone_findActorInZone finds an actor
-    ZONE_QUERY_HAS_ACTOR_OR_CAMERA = 16,   // an actor or a player camera is inside (a[1] != 0: that camera also in zone a[0])
-    ZONE_QUERY_GET_PARAM = 17,             // subTypeData, data1, data2 or data3 by a[0] (0-3)
-    ZONE_QUERY_GET_YAW = 18                // yaw (degrees)
+#if VERSION >= VERSION_US
+    ZONE_QUERY_FIND_ACTOR_ID_OF_TYPE = 12, // as 11, its unique_id (debug does not have it)
+#endif
+    ZONE_QUERY_IS_BEHIND_GATE,             // 13 (debug 12): object or camera a[0] is behind a ZONE_AREA_GATE zone
+    ZONE_QUERY_GET_Y,                      // 14: y
+    ZONE_QUERY_HAS_ACTOR,                  // 15: zone_findActorInZone finds an actor
+    ZONE_QUERY_HAS_ACTOR_OR_CAMERA,        // 16: an actor or a player camera is inside (a[1] != 0: that camera also in zone a[0]; debug: any camera inside unless its player is pissing)
+    ZONE_QUERY_GET_PARAM,                  // 17: subTypeData, data1, data2 or data3 by a[0] (0-3)
+    ZONE_QUERY_GET_YAW                     // 18: yaw (degrees)
 };
 
 /* game/Script/ScriptInterp/scriptinterp.s */

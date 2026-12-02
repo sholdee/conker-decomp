@@ -918,6 +918,7 @@ s32 func_1508C194(s32 player) {
 
 /* Line-of-sight test between players a and b; sets their visibility bits in sightBits. */
 void mp_checkLineOfSight(s32 a, s32 b) {
+#if VERSION >= VERSION_US
     s32 blocked;
     s32 seen;
     Actor *from;
@@ -991,6 +992,43 @@ void mp_checkLineOfSight(s32 a, s32 b) {
             blocked = 0;
         }
     }
+#else
+    s32 blocked;
+    s32 seen;
+    Actor *from;
+    Actor *to;
+    f32 dx;
+    f32 dy;
+    f32 dz;
+    f32 distance;
+    f32 hitX;
+    f32 hitY;
+    f32 hitZ;
+    f32 hitDistance;
+    f32 y0;
+
+    blocked = 0;
+    seen = 0;
+    from = actor_findOnPath(a & 0xFFFF0FFF);
+    to = actor_findOnPath(b & 0xFFFF0FFF);
+    if (from != NULL && to != NULL) {
+        dx = to->xpos - from->xpos;
+        y0 = from->ypos + from->mv->height * 0.75f;
+        dy = (to->ypos + to->mv->height * 0.75f) - y0;
+        dz = to->zpos - from->zpos;
+        distance = sqrtf(dx * dx + dy * dy + dz * dz);
+        if (collision_castRayWorld(from->xpos, y0, from->zpos, dx, dy, dz, NULL, NULL, &hitX, &hitY, &hitZ,
+                                   &hitDistance, NULL, NULL, 0.0f) == 0) {
+            blocked = 1;
+        } else if (distance < hitDistance) {
+            blocked = 1;
+        }
+        seen = blocked;
+        if (blocked && mp_castWallRay(from->xpos, y0, from->zpos, dx, dz) > 0.0f) {
+            blocked = 0;
+        }
+    }
+#endif
     if (blocked) {
         gMpGame->sightBits[a] |= 1 << b;
         gMpGame->sightBits[b] |= 1 << a;
@@ -1591,7 +1629,9 @@ s32 mp_updatePickups(void) {
     f32 x;
     f32 y;
     f32 z;
+#if VERSION >= VERSION_US
     s32 found;
+#endif
     u16 pp;
     s32 kind;
     s32 *slots;
@@ -1608,7 +1648,9 @@ s32 mp_updatePickups(void) {
     s32 *dropY;
     s32 *dropZ;
     ModelAttachment *attached[10];
+#if VERSION >= VERSION_US
     Actor *other;
+#endif
     WorldObject *pickup;
     s32 idx;
     s32 r;
@@ -1658,16 +1700,16 @@ s32 mp_updatePickups(void) {
             setId = mp_getItemAttachSet(prev);
             if (setId != -1) {
                 setId &= ~0x1000;
-                mp_sendPlayerCommand(i, 0x4C, setId);
+                mp_sendPlayerCommand(i, ACTOR_CMD_REMOVE_PART_SET, setId);
                 if (setId == 0x1D) {
-                    mp_sendPlayerCommand(i, 0x4C, 0x1E);
+                    mp_sendPlayerCommand(i, ACTOR_CMD_REMOVE_PART_SET, 0x1E);
                 }
                 movement_obj[i].mv->weapon_status = WEAPON_STATUS_NONE;
             }
             setId = mp_getItemAttachSet(cur);
             if (setId > 0x1000) {
                 setId &= ~0x1000;
-                mp_sendPlayerCommand(i, 0x4B, setId);
+                mp_sendPlayerCommand(i, ACTOR_CMD_CREATE_PART_SET, setId);
             }
 
             if (gMpGame->gameType == TASK_B8) {
@@ -1694,19 +1736,24 @@ s32 mp_updatePickups(void) {
                 }
             } else {
                 text_lockObjectText(i, 1, cur, 0);
+#if VERSION >= VERSION_US
                 if (cur == CONTEXT_B_NONE && prev != CONTEXT_B_PISS) {
+#else
+                if (cur == CONTEXT_B_NONE) {
+#endif
                     movement_obj[i].mv->rt_context_b = CONTEXT_B_NONE;
                 }
                 if (prev == 0x20) {
-                    mp_sendPlayerCommand(i, 0x45, 4);
+                    mp_sendPlayerCommand(i, ACTOR_CMD_SET_INST_CONTEXT, 4);
                 }
                 if (cur == 0x20) {
-                    mp_sendPlayerCommand(i, 0x45, 3);
+                    mp_sendPlayerCommand(i, ACTOR_CMD_SET_INST_CONTEXT, 3);
                 }
             }
         }
         base = gMpGame;
         if (gPickupCheckPlayer == i && base->gameType != TASK_B8) {
+#if VERSION >= VERSION_US
             setId = mp_getItemAttachSet(cur);
             found = 0;
             numAttached = attach_getAll(&movement_obj[i], attached);
@@ -1750,8 +1797,39 @@ s32 mp_updatePickups(void) {
                     }
                 }
             }
+#else
+            numAttached = attach_getAll(&movement_obj[i], attached);
+            setId = mp_getItemAttachSet(cur);
+            if (numAttached != 0 && cur != 0x20) {
+                if (setId != -1) {
+                    setId &= ~0x1000;
+                    for (j = 0; j < numAttached; j++) {
+                        if ((attached[j]->setId != 0x1E || setId != 0x1D) && setId != attached[j]->setId &&
+                            attached[j]->setId != 0x2A && attached[j]->setId != 0x2D &&
+                            attached[j]->setId != 0x72 && attached[j]->setId != 0x73 &&
+                            attached[j]->setId != 0x76 && attached[j]->setId != 0x77 &&
+                            attached[j]->setId != 0x78 && attached[j]->setId != 7) {
+                            attach_free(attached[j]);
+                            movement_obj[i].mv->weapon_status = WEAPON_STATUS_NONE;
+                        }
+                    }
+                } else {
+                    for (j = 0; j < numAttached; j++) {
+                        if (attached[j]->setId != 0x2A && attached[j]->setId != PART_SET_GRENADE &&
+                            attached[j]->setId != PART_SET_STICK_GRENADE && attached[j]->setId != 0x2D &&
+                            attached[j]->setId != 0x72 && attached[j]->setId != 0x73 &&
+                            attached[j]->setId != 0x76 && attached[j]->setId != 0x77 &&
+                            attached[j]->setId != 0x78 && attached[j]->setId != 7) {
+                            attach_free(attached[j]);
+                            movement_obj[i].mv->weapon_status = WEAPON_STATUS_NONE;
+                        }
+                    }
+                }
+            }
+#endif
             if (setId != 0x55) {
                 s32 m;
+#if VERSION >= VERSION_US
                 for (m = gMpGame->numPlayers; m < 25; m++) {
                     other = &movement_obj[m];
                     if (other->type == ACTOR_TYPE_NONE) {
@@ -1767,10 +1845,28 @@ s32 mp_updatePickups(void) {
                     actor_remove(other, 0);
                     break;
                 }
+#else
+                for (m = gMpGame->numPlayers; m < 25; m++) {
+                    if (movement_obj[m].type == ACTOR_TYPE_NONE) {
+                        continue;
+                    }
+                    if (movement_obj[m].attach_char != i + 1) {
+                        continue;
+                    }
+                    if (movement_obj[m].character_type != MODEL_CROSSBOW_WITH_LASER) {
+                        continue;
+                    }
+                    particle_stopObjEffect(&movement_obj[m]);
+                    actor_remove(&movement_obj[m], 0);
+                    break;
+                }
+#endif
+#if VERSION >= VERSION_US
                 // matching: empty tests of the original source; without them IDO allocates registers differently
                 if (setId == 0x7B) {}
                 if (numAttached == 0x7C) {}
                 if (setId == 0x55) {}
+#endif
             }
             base = gMpGame;
         }
@@ -1984,8 +2080,10 @@ s32 mp_takeOverPlayer(s32 player, s32 source) {
     s32 savedRot;
     s32 bit0;
     s32 tmp;
+#if VERSION >= VERSION_US
     u8 slot;
     MpGame *res;
+#endif
 
     obj = &movement_obj[player];
     if (gEliminatedSquareSizes[player] > 50) {
@@ -2019,6 +2117,7 @@ s32 mp_takeOverPlayer(s32 player, s32 source) {
             gMpGame->sightBits[player] = gMpGame->sightBits[source];
             savedRot = obj->mv->shotsfired;
             actor_swapSlots(&movement_obj[source], obj);
+#if VERSION >= VERSION_US
             if (level == LEVEL_WMP_RAPTOR) {
                 if (obj->lifting >= 100) {
                     slot = obj->lifting - 100;
@@ -2034,11 +2133,14 @@ s32 mp_takeOverPlayer(s32 player, s32 source) {
                     }
                 }
             }
+#endif
             obj->mv->bot = 0;
             obj->imune = 90;
             obj->mv->shotsfired = savedRot;
+#if VERSION >= VERSION_US
             obj->mv->touchRadiusScale = 0x40;
             camera_placeAtObject(obj->CameraPtr, obj);
+#endif
             gHumansRemaining++;
         }
     }

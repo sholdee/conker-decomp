@@ -189,6 +189,10 @@ extern OSScMsg gTaskDoneMsgs[2]; // "task done" messages, one per frame buffer
 extern s16 gPendingGfxTasks; // graphics tasks sent
 extern u8 gCullLevelDisplayList;
 extern u8 gTextLanguage;
+#if VERSION == VERSION_DEBUG
+extern u32 D_debug_80098C1C; // osGetCount ticks of the last frame update (game_processMessage)
+extern u32 D_debug_80098C20; // osGetCount at the start of the frame update
+#endif
 extern u8 gPaused;
 extern u8 gPauseRequested;
 extern u8 gPauseCooldown;
@@ -201,9 +205,49 @@ void func_1501C860(void);
 void func_1501C870(void);
 
 #if VERSION == VERSION_DEBUG
-/* Debug only: a state record of the debug code (debug_15041140 fills it), layout unknown. The game code tests
- * byte 0 (the front end, script_taskCommand) and byte 11 (game_requestLevelChange) as flags. */
-extern u8 D_debug_800A09F0[];
+/* Debug only: the soak test (the debug-only object debug_15041140). It starts from the front end with L, R and Z,
+ * then loads each level, plays the tasks of each chapter, plays each task and plays each cutscene by itself. The
+ * debugger's "Soak Test Information" screen (func_debug_16007E04) prints the record: the field names and the names
+ * of the states and results are its labels. */
+enum SoakTestState {
+    /* 0 */ SOAK_NOT_STARTED,
+    /* 1 */ SOAK_LOADING_EACH_LEVEL,
+    /* 2 */ SOAK_PLAYING_EACH_CHAPTER,
+    /* 3 */ SOAK_PLAYING_EACH_TASK,
+    /* 4 */ SOAK_PLAYING_EACH_CUTSCENE,
+    /* 5 */ SOAK_FINISHED
+};
+
+enum SoakTestResult {
+    /* 0 */ SOAK_RESULT_NOT_DONE_YET,
+    /* 1 */ SOAK_RESULT_FAILED, // set when the test starts: it stays if the test never ends
+    /* 2 */ SOAK_RESULT_OKAY
+};
+
+typedef struct SoakTest {
+    /* 0x00 */ u8 state;            // "state": enum SoakTestState
+    /* 0x01 */ u8 subState;         // "sub state": 0 = start the next item, 1 = wait for it
+    /* 0x02 */ s8 level;            // "level": enum LevelId
+    /* 0x03 */ u8 task;             // "task": the task's index (script_findTaskIndex of taskIndex)
+    /* 0x04 */ u8 taskIndex;        // "task index": the task id, from 1
+    /* 0x05 */ s8 chapter;          // "chapter": the resource table category, 0 to 8
+    /* 0x06 */ u8 chapterTaskIndex; // "task index": the entry of the chapter's resource table
+    /* 0x07 */ u8 chapterTaskTotal; // "total index": the number of entries in the chapter's resource table
+    /* 0x08 */ u8 chapterTask;      // "chapter task": the entry's task index
+    /* 0x09 */ s8 cutscene;         // "cutscene": the cutscene of the level
+    /* 0x0A */ u8 numCutscenes;     // "num cutscenes": the level's cutscene count
+    /* 0x0B */ u8 levelChangeLocked; // game_requestLevelChange does nothing while it is set: only the soak test changes level
+    /* 0x0C */ u8 levelTest;        // "Level Test": enum SoakTestResult
+    /* 0x0D */ u8 chapterTest;      // "Chapter Test"
+    /* 0x0E */ u8 taskTest;         // "Task Test"
+    /* 0x0F */ u8 cutsceneTest;     // "Cutscene Test"
+    /* 0x10 */ u16 timer;           // "timer": frames in the current sub state
+} SoakTest; // size 0x12
+
+extern SoakTest D_debug_800A09F0;
+void func_debug_15041140(void);
+void func_debug_150412A0(void);
+void func_debug_150413E8(void);
 void func_debug_15041A64(void);
 Gfx *func_debug_1503FD20(Gfx *gfx); /* the debug-only object debug_1503FD20 */
 #endif

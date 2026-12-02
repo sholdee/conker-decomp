@@ -89,3 +89,32 @@ glabel math_sin
     /* B9FA4 150ACCF4 00000000 */  nop
     /* B9FA8 150ACCF8 00000000 */  nop
     /* B9FAC 150ACCFC 00000000 */  nop
+
+.section .rodata
+
+/* Constants of cosf and sinf. */
+glabel gCosHalfPi
+    .word 0x3FC90FDB /* 1.5707964f (pi/2): cosf(x) = sinf(x + pi/2) */
+glabel gSinCoef9
+    .word 0x362EDEF8 /* sine polynomial coefficients (math_sin) */
+glabel gSinCoef7
+    .word 0xB94FB7FF
+glabel gSinCoef5
+    .word 0x3C08876A
+glabel gSinCoef3
+    .word 0xBE2AAAA6
+glabel gSinInvPi
+    .word 0x3EA2F983 /* 0.31830987f (1/pi) */
+glabel gSinPiHi
+    .word 0x40490FDB /* 3.1415927f (pi) */
+glabel gSinPiLo
+    .word 0x330885A3 /* 3.1786509e-08f */
+glabel gSinReducedCoef9
+    .word 0x362EDEF8
+glabel gSinReducedCoef7
+    .word 0xB94FB7FF
+glabel gSinReducedCoef5
+    .word 0x3C08876A
+glabel gSinReducedCoef3
+    .word 0xBE2AAAA6
+    .balign 16

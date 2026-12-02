@@ -528,16 +528,18 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
             }
         }
     } else if (event->type == 0xD) {
-        ModelAttachment *att;
-
+#if VERSION >= VERSION_US
         if (obj == NULL) {
             return 1;
         }
+#endif
         if (event->u.partSet.action == 0) {
             collision_createPartSet(obj, event->value + 1, 1.0f, 0);
         } else if (event->u.partSet.action == 1) {
             collision_removePartSet(obj, event->value + 1);
         } else {
+            ModelAttachment *att;
+
             att = attach_find(obj, event->value + 1, 0);
             if (att != NULL) {
                 if (event->u.partSet.action == 2) {
@@ -637,6 +639,12 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
             s32 mode;
             s32 spawnPoint;
 
+#if VERSION == VERSION_DEBUG
+            if (D_debug_800A09F0.state != SOAK_NOT_STARTED) {
+                func_debug_15041A64();
+                return 1;
+            }
+#endif
             if (event->u.cmd.unk5 != 0) {
                 spawnPoint = event->u.cmd.unk6;
                 mode = 2;
@@ -777,7 +785,9 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                 case 20:
                     if (obj != NULL) {
                         particle_sendActorGoneToEmitters(obj);
+#if VERSION >= VERSION_US
                         particle_broadcastToActorEmitters(0, MSG_49);
+#endif
                     }
                     break;
                 case 21:
@@ -788,6 +798,7 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                         particle_attachBloodStrip(obj, 0xFF, 1);
                     }
                     break;
+#if VERSION >= VERSION_US
                 case 23:
                     if (obj != NULL) {
                         ActorRef ref;
@@ -797,6 +808,7 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                         particle_sendDripMsg(&ref, MSG_50);
                     }
                     break;
+#endif
             }
         } else if (event->value == 0x6E) {
             const u8 *list;
@@ -958,13 +970,27 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                 obj->hiddenBones = (event->u.cmd.unk6 & 0xFFFF) | ((event->u.cmd.unk5 & 0xFF) << 16) | ((event->u.cmd.unk4 & 0xFF) << 24);
             }
         } else if (event->value == 0x4A) {
+#if VERSION >= VERSION_US
             if (event->u.cmd.unk4 == 0) {
+#else
+            if (event->u.cmd.unk4 != 0) {
+#endif
                 audio_setMixOverride(event->u.cmd.unk5);
             } else {
                 audio_setMixOverride(0);
             }
         } else if (event->value == 0x54) {
             gCutsceneUseCullDistance[scene] = ~event->u.cmd.unk4;
+#if VERSION == VERSION_DEBUG
+        } else if (event->value == 0x57) {
+            s32 duration;
+            SeqEvent *found;
+
+            if (event->u.cmd.unk4 == 0) {
+                duration = cutscene_findEvent(event, event->type, track, &found, 1, event->value, 0, 0, 0, 0, scene) - eventTime;
+                effect_showPlayerMarker(0, duration, 0.0f);
+            }
+#endif
         } else if (event->value == 0x55) {
             effect_randomizeBounceRecordSpeeds(event->u.cmd.unk4);
         } else if (event->value == 0x59) {
@@ -1041,10 +1067,12 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
             gLevelHeader->skyMode = 0;
         } else if (event->value == 0x7C) {
             gCutsceneHideSky = !event->u.cmd.unk4;
+#if VERSION >= VERSION_US
         } else if (event->value == 0x84) {
             gCutsceneSolidSky = !event->u.cmd.unk4;
         } else if (event->value == 0x85) {
             gCutsceneNoPause = !event->u.cmd.unk4;
+#endif
         } else if (event->value == 0x63) {
             gSoundTargetVolume = event->u.cmd.unk6;
         } else if (event->value == 0x64) {
@@ -1060,8 +1088,20 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
             if (event->u.cmd.unk4 == 0) { // matching: empty, but it still shapes the code
             }
         } else if (event->value == 0x67) {
+#if VERSION == VERSION_DEBUG
+            if (D_debug_800A09F0.state != SOAK_NOT_STARTED) {
+                func_debug_15041A64();
+                return 1;
+            }
+#endif
             func_151DE7D4();
         } else if (event->value == 0x73) {
+#if VERSION == VERSION_DEBUG
+            if (D_debug_800A09F0.state != SOAK_NOT_STARTED) {
+                func_debug_15041A64();
+                return 1;
+            }
+#endif
             save_endMatch(0);
         } else if (event->value == 0x69) {
             if (obj != NULL) {
@@ -1125,9 +1165,13 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                 FS32(actor, 0x7C) = 0;
             }
         } else if (event->value == 0x7B) {
+#if VERSION >= VERSION_US
             if (level == LEVEL_FRONTEND) {
                 gCutsceneKeepCamera = 1;
             }
+#else
+            gCutsceneKeepCamera = 1;
+#endif
         } else if (event->value == 0x7D) {
             if (obj != NULL && event->u.cmd.unk4 == 0) {
                 obj->drawtype = 1;
@@ -1147,6 +1191,7 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
 #else
             gHudClockTime = event->u.cmd.unk6 * 30;
 #endif
+#if VERSION >= VERSION_US
         } else if (event->value == 0x82) {
             gCutsceneChainBobScale = event->u.cmd.unk4;
             if (gCutsceneChainBobScale > 100) {
@@ -1154,6 +1199,7 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
             }
         } else if (event->value == 0x83) {
             gCutsceneCashOffset = event->u.cmd.unk6;
+#endif
         } else {
             return 0;
         }
@@ -1366,14 +1412,19 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                                       0x32, 0xA, 6, 7, 0xBE, 0xBE, 0xBE, sceneTag, 0);
                         func_1516F548(x - 24.0f, y + 476.0f, z, duration, -23.0f * s, 0x800, -23.0f * c, 0xC8,
                                       0x32, 0xA, 6, 7, 0xBE, 0xBE, 0xBE, sceneTag, 0);
-                        break;
-                    }
+                    } break;
+#if VERSION >= VERSION_US
                     case 3:
                         particle_startColorEmitter(pos, (s16)duration, 1, 1, sceneTag, 0);
                         break;
                     case 4:
                         particle_startColorEmitter(pos, (s16)duration, 0, 0, sceneTag, 0);
                         break;
+#else
+                    case 3:
+                        particle_startColorEmitter(pos, (s16)duration, (u8)sceneTag, 0);
+                        break;
+#endif
                 }
             }
         } else if (event->value == 0x1F) {
@@ -1457,8 +1508,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                         p.y = gSeqTrackStates[scene][track].y;
                         p.z = gSeqTrackStates[scene][track].z;
                         beam_spawnEmitterPreset(5, 1, 0, &p, -10000.0f, 100.0f, duration, sceneTag, 1);
-                        break;
-                    }
+                    } break;
                     case 9: {
                         ActorLink link;
 
@@ -1480,8 +1530,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                                 break;
                         }
                         particle_newDripEmitter(&link, 0, sceneTag, 1);
-                        break;
-                    }
+                    } break;
                     case 10:
                         effect_spawnPuffFollower(&gSeqTrackStates[scene][track].x, duration, sceneTag, 1);
                         break;
@@ -1496,8 +1545,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                         if (fx != NULL) {
                             memcpy(fx + 1, data, 4);
                         }
-                        break;
-                    }
+                    } break;
                     case 12:
                         beam_spawnBoneSparks(obj, duration, sceneTag, 1);
                         break;
@@ -1509,8 +1557,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                             id = 0;
                         }
                         cutscene_spawnTrackEffect(&gSeqTrackStates[scene][track], id, duration, sceneTag, 1);
-                        break;
-                    }
+                    } break;
                     case 15:
                         if (obj != NULL && duration > 0) {
                             f32 half;
@@ -1550,8 +1597,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                             id = 0;
                         }
                         cutscene_spawnTrackParticle(&gSeqTrackStates[scene][track], id, duration, sceneTag, 1);
-                        break;
-                    }
+                    } break;
                     case 23:
                         effect_spawnScreenCash(duration, sceneTag, 1);
                         break;
@@ -1585,6 +1631,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                         }
                         break;
                     }
+#if VERSION >= VERSION_US
                     case 25: {
                         f32 from[3];
                         s32 to[3];
@@ -1596,8 +1643,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                         to[1] = gSeqTrackStates[scene][track].y;
                         to[2] = gSeqTrackStates[scene][track].z;
                         effect_startFollowingHoming(from, to, &gSeqTrackStates[scene][track].x, duration);
-                        break;
-                    }
+                    } break;
                     case 26: {
                         RumbleParams rumble;
 
@@ -1609,6 +1655,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                         cont_spawnRumble(&rumble, 0, sceneTag, 1);
                         break;
                     }
+#endif
                 }
             }
         } else if (event->value == 0x5B) {
@@ -1632,10 +1679,18 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
             SeqEvent *found;
 
             if (event->u.cmd.unk5 == 1) {
+#if VERSION >= VERSION_US
                 effect_startJointEmitterTask(obj, 0, 1000, sceneTag, 0);
+#else
+                effect_startJointEmitterTask(obj, 1000, sceneTag, 0);
+#endif
             } else if (event->u.cmd.unk4 == 0) {
                 duration = cutscene_findEvent(event, event->type, track, &found, 1, event->value, 0, 0, 0, 0, scene) - eventTime;
+#if VERSION >= VERSION_US
                 effect_startJointEmitterTask(obj, 0, duration, sceneTag, 0);
+#else
+                effect_startJointEmitterTask(obj, duration, sceneTag, 0);
+#endif
             }
         } else if (event->value == 0x4C) {
             s32 duration;
@@ -1645,13 +1700,17 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
 
             if (event->u.cmd.unk4 == 0) {
                 duration = cutscene_findEvent(event, event->type, track, &found, 1, event->value, 0, 0, 0, 0, scene) - eventTime;
-                if (obj->character_type == MODEL_HIGGINS_BOAT || obj->character_type == MODEL_SHC_SOLDIER) {
-                    list = particle_getObjEmitterData(obj, &count);
-                    if (list != NULL && event->u.cmd.unk6 < count) {
-                        particle_startAnchorEmitter(obj, list[event->u.cmd.unk6], duration, -1, -1, -1, 0, 0, sceneTag, 1);
-                    }
-                } else {
-                    particle_startActorEmitter(obj, event->u.cmd.unk5, duration, 0, sceneTag, 1, "Cutscene 2");
+                switch (obj->character_type) {
+                    case MODEL_HIGGINS_BOAT:
+                    case MODEL_SHC_SOLDIER:
+                        list = particle_getObjEmitterData(obj, &count);
+                        if (list != NULL && event->u.cmd.unk6 < count) {
+                            particle_startAnchorEmitter(obj, list[event->u.cmd.unk6], duration, -1, -1, -1, 0, 0, sceneTag, 1);
+                        }
+                        break;
+                    default:
+                        particle_startActorEmitter(obj, event->u.cmd.unk5, duration, 0, sceneTag, 1, "Cutscene 2");
+                        break;
                 }
             }
         } else if (event->value == 0x53) {
@@ -1816,7 +1875,11 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                                     p1 = &gSegmentShotStart;
                                     p2 = &vec;
                                     if (math_transformAttachmentOffsets(obj, attachment, 0, &p1, &p2, 1) != 0) {
+#if VERSION >= VERSION_US
                                         weapon_spawnSegmentBeam(obj, &vec, 0x46, sceneTag, 1);
+#else
+                                        weapon_spawnSegmentBeam(obj, &vec, attachment, sceneTag, 1);
+#endif
                                         weapon_spawnLightAt(&vec, sceneTag, 1);
                                     }
                                 }
@@ -1827,16 +1890,17 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                             case MODEL_SUBMARINE:
                                 effect_spawnSlotBoneBeam(obj, event->u.cmd.unk5, sceneTag, 1);
                                 break;
+#if VERSION >= VERSION_US
                             case MODEL_BERRI_MATRIX_OUTFIT:
                                 effect_spawnCutsceneBoneBeam(obj, sceneTag, 1);
                                 break;
                             case MODEL_WEASEL_BLACK_HELMET_AND_UNIFORM:
                                 effect_spawnGunMuzzleEffects(obj, sceneTag, 1);
                                 break;
+#endif
                         }
                     }
-                    break;
-                }
+                } break;
                 case 3: {
                     Vec3f p;
 
@@ -1844,8 +1908,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                     p.y = gSeqTrackStates[scene][track].y;
                     p.z = gSeqTrackStates[scene][track].z;
                     effect_spawnStatPickup(&p, gSeqTrackStates[scene][track].yaw, 1, 0, 2, sceneTag, 1);
-                    break;
-                }
+                } break;
                 case 4:
                     trail_breakApart(obj, sceneTag, 1);
                     break;
@@ -1857,7 +1920,11 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                         if (event->u.cmd.unk6 != 0) {
                             attachment = attach_find(obj, event->u.cmd.unk5 ? 0xA4 : 0xA5, 0);
                         }
+#if VERSION >= VERSION_US
                         weapon_fireJointShot(obj, event->u.cmd.unk5, 1, attachment, event->u.cmd.unk5 ? 0xA4 : 0xA5, sceneTag, 1);
+#else
+                        weapon_fireJointShot(obj, event->u.cmd.unk5, 1, attachment, sceneTag, 1);
+#endif
                     }
                     break;
                 case 6:
@@ -1873,8 +1940,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                     p.y = pos[1];
                     p.z = pos[2];
                     particle_spawnBlast(&p, sceneTag, 1);
-                    break;
-                }
+                } break;
                 case 9:
                     blood_spawnHitEffects(obj, 1, 1, 1, 1, 0, sceneTag, 1);
                     break;
@@ -1901,8 +1967,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                         math_transformOffset(sel, &out, &obj->ob_matrix_ptr[bones[event->u.cmd.unk5]]);
                         weapon_spawnImpactBurst(&out, sceneTag, 1);
                     }
-                    break;
-                }
+                } break;
                 case 11: {
                     u8 i;
                     const s32 ids[4] = { 6, 7, 8, 9 };
@@ -1910,8 +1975,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                     for (i = 0; i < 4; i++) {
                         sight_sendBeamCommand(1, &zones[ids[i]]);
                     }
-                    break;
-                }
+                } break;
                 case 12:
                     beam_spawnBoundsImpact(obj, math_random() & 0xFF, (math_random() & 0x7F) - 0x40, sceneTag, 1);
                     break;
@@ -1936,8 +2000,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                         scale = 1.0f;
                     }
                     cutscene_spawnDebrisBurst((Vec3f *)p, id, scale, sceneTag, 1);
-                    break;
-                }
+                } break;
                 case 15: {
                     u8 colour[4];
                     f32 size;
@@ -1952,8 +2015,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                     }
                     beam_spawnBoundsBolt(obj, math_random() & 0xFF, (math_random() % 129) - 0x3F,
                                   (math_random() % 21) + 0xA, 4, 40.0f, size, 0, 2, colour, sceneTag, 1);
-                    break;
-                }
+                } break;
                 case 16:
                     beam_spawnMuzzleBurst(obj, event->u.cmd.unk5, event->u.cmd.unk6, sceneTag, 1);
                     break;
@@ -1967,8 +2029,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                     rumble.playerMask = 1;
                     rumble.updateKind = -1;
                     cont_spawnRumble(&rumble, 0, sceneTag, 1);
-                    break;
-                }
+                } break;
                 case 18: {
                     if (obj->ob_matrix_ptr) {
                         Vec3f out;
@@ -1977,8 +2038,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                         math_transformOffset(&offs[event->u.cmd.unk5], &out, obj->ob_matrix_ptr);
                         particle_spawnFlash(&out, 0.6460000277f, sceneTag, 0);
                     }
-                    break;
-                }
+                } break;
                 case 19: {
                     if (obj->ob_matrix_ptr) {
                         Vec3f out;
@@ -1988,8 +2048,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                         math_transformOffset(&offs[event->u.cmd.unk5], &out, &obj->ob_matrix_ptr[bones[event->u.cmd.unk5]]);
                         particle_spawnFlash(&out, 6.990000248f, sceneTag, 0);
                     }
-                    break;
-                }
+                } break;
                 case 20: {
                     SeqTrackState *state;
                     struct {
@@ -2005,8 +2064,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                     origin.y = state->y + 50.0f;
                     origin.z = state->z;
                     effect_spawnModelBurst(&origin, 1, 1, 2, sceneTag, 0);
-                    break;
-                }
+                } break;
                 case 21:
                     if (obj != NULL) {
                         actor_applyHeadShot(obj);
@@ -2541,11 +2599,12 @@ s32 cutscene_handleEvent3(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
             }
 #if VERSION >= VERSION_US
         } else if (event->value == 0x57) {
-            s32 duration; // matching: unused, but its stack slot is needed
+            s32 duration;
             SeqEvent *found;
 
             if (event->u.cmd.unk4 == 0) {
-                effect_showPlayerMarker(0, cutscene_findEvent(event, event->type, track, &found, 1, event->value, 0, 0, 0, 0, scene) - eventTime, 0.0f);
+                duration = cutscene_findEvent(event, event->type, track, &found, 1, event->value, 0, 0, 0, 0, scene) - eventTime;
+                effect_showPlayerMarker(0, duration, 0.0f);
             } else if (skipping != 0) {
                 dc_glbl_CharNum = 0;
                 effect_keepPlayerMarkerShown();

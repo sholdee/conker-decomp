@@ -195,6 +195,7 @@ segments:
       - [0xCCE0, c, game/Level/LevelTints/leveltints]
       - [0xCE60, c, game/Collision/MapBackground/mapbackground]
       - [0xD910, c, game/Collision/QuadTree/quadtree]
+      - [0xF320, c, game/Collision/MapSettings/mapsettings]
       - [0xF430, c, game/Level/LevelModels/levelmodels]
       - [0xFC00, c, game/Level/MeshMaterials/meshmaterials]
       - [0xFC30, c, game/Level/LevelObjects/levelobjects]
@@ -249,6 +250,7 @@ segments:
       - [0x17A70, c, game/Particle/AreaParticles/areaparticles]
       - [0x19D00, c, game/Game/LevelInit/levelinit]
       - [0x19E74, c, game/Level/LevelSetupReset/levelsetupreset]
+      - [0x1A000, c, game/Level/LevelSetupTraining/levelsetuptraining]
       - [0x1A240, c, game/Level/LevelSetupBarnInside/levelsetupbarninside]
       - [0x1A250, c, game/Level/LevelSetupBarnOutside/levelsetupbarnoutside]
       - [0x1A4A0, c, game/Level/LevelSetupBarnArena/levelsetupbarnarena]
@@ -339,6 +341,7 @@ segments:
       - [0x49C10, c, game/Text/FixedFont/fixedfont]
       - [0x49F30, c, game/Text/FontDraw/fontdraw]
       - [0x4B940, c, game/Text/TextQueue/textqueue]
+      - [0x4C550, c, game/Text/MsgRing/msgring]
       - [0x4C8E0, c, game/Math/MtxBuild/mtxbuild]
       - [0x4CE10, c, game/Math/MtxTranslate/mtxtranslate]
       - [0x4CEC0, c, game/Collision/ActorWalls/actorwalls]
@@ -629,8 +632,8 @@ segments:
       - [0x109DF0, c, game/Prop/FrustumTest/frustumtest]
       - [0x109F80, c, game/View/Projection/projection]
       - [0x10AE40, c, game/Texture/UvWobble/uvwobble]
-      - [0x10B9E0, c, game/Texture/TextureLoad/textureload]
-      - [0x10C49C, c, game/Texture/TextureUse/textureuse]
+      - [0x10B9E0, c, game/Texture/TextureTint/texturetint]
+      - [0x10BD40, c, game/Texture/TextureLoad/textureload]
       - [0x10C5A0, c, game/Shadow/BlobShadow/blobshadow]
       - [0x10D3A0, c, game/Collision/Floor/floor]
       - [0x10EFB0, c, game/Env/Sky/sky]
@@ -1119,6 +1122,7 @@ segments:
       - [0x20F520, .rodata, game/Swarm/SwarmReset/swarmreset]
       - [0x20F7E0, .rodata, game/Particle/AreaParticles/areaparticles]
       - [0x20FA10, .rodata, game/Level/LevelSetupReset/levelsetupreset]
+      - [0x20FA50, .rodata, game/Level/LevelSetupTraining/levelsetuptraining]
       - [0x20FA60, .rodata, game/Level/LevelSetupBrontoCavern/levelsetupbrontocavern]
       - [0x20FA90, .rodata, game/Level/LevelSetupDogFish/levelsetupdogfish]
       - [0x20FB60, .rodata, game/Level/LevelSetupCogLand/levelsetupcogland]
@@ -1293,7 +1297,7 @@ segments:
       - [0x21ACE0, .rodata, init/Audio/SoundPan/soundpan]
       - [0x21AD00, .rodata, init/Audio/Tune/tune]  # also holds: init/Audio/DynamicSound/dynamicsound, init/Audio/MixSelector/mixselector
       - [0x21B420, .rodata, game/View/Projection/projection]
-      - [0x21B440, .rodata, game/Texture/TextureLoad/textureload]
+      - [0x21B440, .rodata, game/Texture/TextureTint/texturetint]
       - [0x21B490, .rodata, game/Shadow/BlobShadow/blobshadow]
       - [0x21B4C0, .rodata, game/Texture/UvWobble/uvwobble]
       - [0x21B580, .rodata, game/Gfx/Turret/turret]
@@ -1522,8 +1526,8 @@ segments:
       - {start: 0x228B10, type: .bss, vram: 0x800C9D60, name: init/Audio/MixSelector/mixselector}
       - {start: 0x228B10, type: .bss, vram: 0x800C9D90, name: init/Audio/Mp3Stream/mp3stream}
       - {start: 0x228B10, type: .bss, vram: 0x800CA130, name: game/Texture/UvWobble/uvwobble}
-      - {start: 0x228B10, type: .bss, vram: 0x800CA140, name: game/Texture/TextureLoad/textureload}
-      - {start: 0x228B10, type: .bss, vram: 0x800CA1A0, name: game/Texture/TextureUse/textureuse}
+      - {start: 0x228B10, type: .bss, vram: 0x800CA140, name: game/Texture/TextureTint/texturetint}
+      - {start: 0x228B10, type: .bss, vram: 0x800CA1A0, name: game/Texture/TextureLoad/textureload}
       - {start: 0x228B10, type: .bss, vram: 0x800CC090, name: game/Collision/Floor/floor}
       - {start: 0x228B10, type: .bss, vram: 0x800CC3B0, name: game/Env/Sky/sky}
       # game/Gfx/Turret/turret: no bss in this version (0x10 bytes in US)

@@ -258,6 +258,58 @@ glabel D_debug_tbl
         linked = {f"build/{f[len('conker/'):-2]}.s.o": f[len("conker/"):] for f in files}
         self.assertEqual(accounting.asm_source_problems(linked), [])
 
+class SplitHolds(unittest.TestCase):
+    """accounting.split_holds: which foreign functions a listed object's asm may hold after a split or a merge."""
+    US = {"game/R/r": {"r_one", "r_two"}, "game/U/u": {"u_one"}, "game/I/i": {"i_one"}, "game/C/c": {"c_one"}}
+    WHOLE = {"game/R/r", "game/U/u", "game/I/i"}   # the base lists these whole; game/C/c is shared
+
+    # the code objects of the change's US yaml: R, U, I and C unless a test removes or renames one
+    def holds(self, func, holder, head_objects, base_listed=None, moved=None):
+        return accounting.split_holds(func, holder, self.US, self.WHOLE,
+                                      self.WHOLE if base_listed is None else base_listed, head_objects, moved)
+
+    def test_split_off_a_new_object(self):   # levelsetupreset -> levelsetuptraining (#254)
+        self.assertTrue(self.holds("r_two", "game/T/t", self.WHOLE | {"game/T/t"}))
+
+    def test_merge_into_an_object_the_base_lists(self):   # textureuse merged into textureload
+        self.assertTrue(self.holds("u_one", "game/R/r", {"game/R/r", "game/I/i"}))
+
+    def test_boundary_moved_between_two_listed_objects(self):   # levelinit takes a levelsetupreset function
+        self.assertFalse(self.holds("r_one", "game/I/i", self.WHOLE))
+
+    def test_function_of_a_shared_object(self):
+        self.assertFalse(self.holds("c_one", "game/T/t", self.WHOLE | {"game/T/t"}))
+
+    def test_boundary_moved_after_renaming_the_old_object(self):   # levelsetupreset renamed, then levelinit takes a function
+        self.assertFalse(self.holds("r_one", "game/I/i", {"game/R/rx", "game/U/u", "game/I/i"}, moved={"game/R/r": "game/R/rx"}))
+
+    def test_boundary_moved_into_a_renamed_holder(self):   # levelinit renamed, then it takes a levelsetupreset function
+        self.assertFalse(self.holds("r_one", "game/I/ix", {"game/R/r", "game/U/u", "game/I/ix"}, moved={"game/I/i": "game/I/ix"}))
+
+    def test_rename_with_the_old_file_left_in_place(self):
+        # levelsetupreset renamed in the yamls (same start) while its old .c file stays: listcheck's moves miss it,
+        # renames_by_start does not, and the moved boundary is refused
+        base = {"game/R/r": (0x100, 0x80, "c"), "game/I/i": (0x80, 0x80, "c"), "game/C/c": (0x200, 0x40, "c")}
+        head = {"game/R/rx": (0x100, 0x80, "c"), "game/I/i": (0x80, 0x80, "c"), "game/C/c": (0x200, 0x40, "c")}
+        renamed = accounting.renames_by_start(base, head)
+        self.assertEqual(renamed, {"game/R/r": "game/R/rx"})
+        self.assertFalse(self.holds("r_one", "game/I/i", {"game/R/rx", "game/U/u", "game/I/i"}, moved=renamed))
+
+    def test_merge_and_split_are_no_renames(self):
+        # S5: textureuse merged away (nothing starts at its address), texturetint split off at textureload's start
+        base = {"game/R/r": (0x100, 0x80, "c"), "game/U/u": (0x180, 0x40, "c")}
+        head = {"game/T/t": (0x100, 0x30, "c"), "game/R/r": (0x130, 0x90, "c")}
+        self.assertEqual(accounting.renames_by_start(base, head), {})
+
+    def test_boundary_moved_after_relisting_the_old_object_by_function(self):
+        # levelsetupreset's whole line becomes function and .data lines (it leaves the whole list but stays in the
+        # US yaml), and levelinit's asm takes func_1500E70C: no merge, refused
+        self.assertFalse(self.holds("r_one", "game/I/i", {"game/R/r", "game/U/u", "game/I/i", "game/C/c"}))
+
+    def test_holder_listed_by_function_in_the_base(self):
+        self.assertFalse(self.holds("r_one", "game/F/f", self.WHOLE, base_listed=self.WHOLE | {"game/F/f"}))
+
+
 
 class NothingLeft(unittest.TestCase):
     """leftover_problems: a version of NOTHING_LEFT has no list line and no unpinned unnamed data slice."""

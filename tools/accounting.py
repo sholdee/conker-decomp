@@ -163,6 +163,31 @@ def entry_points(pieces, insns):
     return entries
 
 
+def renames_by_start(base_entries, head_entries):
+    """{base name: new name} for each code object of the base's US yaml that is gone from the change's US yaml
+    while another object starts at its address: a rename, whether or not the old source file is left in place
+    (tools/listcheck.py's moves counts only real moves)."""
+    at = {}
+    for n, (start, _, _) in head_entries.items():
+        at.setdefault(start, n)
+    return {b: at[start] for b, (start, _, _) in base_entries.items() if b not in head_entries and start in at}
+
+
+def split_holds(func, holder, us_funcs, base_whole, base_listed, head_objects, moved=None):
+    """Whether the asm of the listed object `holder` may hold `func`, which the base manifest `us_funcs` gives to
+    another object: only after a split or a merge of an object `w` that the base lists whole (so `func` was this
+    ROM's asm already). A split: the holder is new to the list (not in the base list at all). A merge: `w` is
+    gone from the change's US yaml (`head_objects`, its code objects), not renamed. A boundary moved between two
+    objects that both stay (listed whole, by function or not at all) gives neither, and is refused: the manifest
+    would file the function under the wrong object. `moved` (base name -> new name: tools/listcheck.py's moves
+    and renames_by_start) keeps a renamed object the same object on both sides."""
+    moved = moved or {}
+    base_name = {new: old for old, new in moved.items()}.get(holder, holder)
+    return any(func in us_funcs.get(w, ()) and (base_name not in base_listed
+                                                or (w not in head_objects and w not in moved))
+               for w in base_whole)
+
+
 def computed_rules(start, ins):
     r, ops, end = set(), [i[1] for i in ins], start + 4 * len(ins)
     if set(ops) & HARD or any(re.search(r"\$?\bk[01]\b", a) for _, _, a in ins):
@@ -636,10 +661,26 @@ def main():
         # a file that tools/mvfile.py really moved (listcheck.moves) has its base name in that manifest
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import listcheck
+        moved = listcheck.moves(Path(a.base), M)[0] if a.base and (Path(a.base) / "conker.us.yaml").exists() else {}
+        renamed = dict(moved)
+        head_us = listcheck.code_entries(listcheck.read(M / "conker.us.yaml"), "conker.us.yaml")
+        head_us_objects = set(head_us)
         if a.base and (Path(a.base) / "conker.us.yaml").exists():
-            for old, new in listcheck.moves(Path(a.base), M)[0].items():
+            renamed = dict(renames_by_start(listcheck.code_entries(listcheck.read(Path(a.base) / "conker.us.yaml"),
+                                                                   "base conker.us.yaml"), head_us), **moved)
+        if moved:
+            for old, new in moved.items():
                 if old in us_funcs:
                     us_funcs[new] = us_funcs[old]
+        # the objects that the base list names whole: all their code was this ROM's asm in the base, so a split of
+        # one may give its functions to a new listed object (tools/listcheck.py allows only such a new line)
+        base_whole, base_listed = set(), set()
+        if a.base and (Path(a.base) / f"unmatched.{VERSION}.txt").exists():
+            try:
+                b_whole, b_funcs, b_data = um.parse(listcheck.read(Path(a.base) / f"unmatched.{VERSION}.txt"), "base list")
+                base_whole, base_listed = set(b_whole), set(b_whole) | set(b_funcs) | set(b_data)
+            except um.ListError:
+                pass   # reported with the base list's other checks below
         # the names of the base branch's symbol_addrs, by address: a rename in the change cannot make a
         # foreign function look like one of the object's own
         bp = Path(a.base) / f"symbol_addrs.{VERSION}.txt" if a.base else M / f"symbol_addrs.{VERSION}.txt"
@@ -804,9 +845,13 @@ def main():
                 problems.append(f"{VERSION.upper()} asm of an object that unmatched.{VERSION}.txt does not list: "
                                 f"{name} in {o}")
             elif not (base_names.get(start, name) in us_funcs.get(o[len(f"{build_dir()}/asm/{VERSION}/"):-len(".s.o")], ())
-                      or base_names.get(start, name).startswith(f"func_{VERSION}_")):
+                      or base_names.get(start, name).startswith(f"func_{VERSION}_")
+                      or split_holds(base_names.get(start, name), o[len(f"{build_dir()}/asm/{VERSION}/"):-len(".s.o")],
+                                     us_funcs, base_whole, base_listed, head_us_objects, renamed)):
                 # a listed object's asm holds its own functions (their US names) and this version's own
-                # code (func_<v>_<addr>), never another object's: its yaml entry must not reach into one
+                # code (func_<v>_<addr>), never another object's: its yaml entry must not reach into one. A
+                # function of an object that the base lists whole was the ROM's asm already (a split of that
+                # object, whose functions the manifest of the base still gives to the old object)
                 problems.append(f"{VERSION.upper()} asm of {o} holds {name}, which is not a US function of that "
                                 "object")
         else:

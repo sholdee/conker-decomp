@@ -145,6 +145,8 @@ $(BUILD_DIR)/$(SRC_DIR)/init/Audio/AdpcmLoad/adpcmload.c.o: OPT_FLAGS := -g
 $(BUILD_DIR)/$(SRC_DIR)/init/Audio/VoiceLowPass/voicelowpass.c.o: OPT_FLAGS := -g
 $(BUILD_DIR)/$(SRC_DIR)/init/Audio/OutputMode/outputmode.c.o: OPT_FLAGS := -g
 $(BUILD_DIR)/$(SRC_DIR)/game/Audio/Mp3Player/mp3player.c.o: OPT_FLAGS := -g
+# Debug only: the debug ROM's code after libultra/audio/n_resample (func_debug_1520BDD0) is -g output like it
+$(BUILD_DIR)/$(SRC_DIR)/debug_1520BDD0.c.o: OPT_FLAGS := -g
 
 
 $(BUILD_DIR)/$(SRC_DIR)/libultra/io/ai.c.o: OPT_FLAGS := -O1
@@ -354,8 +356,16 @@ $(TARGET).game.code.bin: $(TARGET).elf
 $(TARGET).game.data.bin: $(TARGET).elf
 	$(OBJCOPY) -O binary --only-section .game_data $< $@
 
-$(TARGET).debugger.bin: $(TARGET).debugger.code.bin $(TARGET).debugger.data.bin
+# debug links the base spawn tables that follow the debugger in ROM as a segment of their own (conker.debug.yaml)
+DEBUGGER_PARTS := $(TARGET).debugger.code.bin $(TARGET).debugger.data.bin
+ifeq ($(VERSION),debug)
+DEBUGGER_PARTS += $(TARGET).basespawns.bin
+endif
+$(TARGET).debugger.bin: $(DEBUGGER_PARTS)
 	cat $^ > $@
+
+$(TARGET).basespawns.bin: $(TARGET).elf
+	$(OBJCOPY) -O binary --only-section .basespawns $< $@
 
 $(TARGET).debugger.code.bin: $(TARGET).elf
 	$(OBJCOPY) -O binary --only-section .debugger $< $@

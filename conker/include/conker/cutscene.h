@@ -135,7 +135,7 @@ SeqSubtitle *cutscene_getSubtitleSlot(s32 track, s32 replaceOpen);
 s32 cutscene_releasePlayer(s32 scene);
 void cutscene_updateActors(void);
 #if VERSION == VERSION_DEBUG
-void func_debug_150236E4(s32 scene); /* debug only: cutscene_start calls it when D_debug_800A09F0[0] is 4 */
+void func_debug_150236E4(s32 scene); /* debug only: cutscene_start calls it when the soak test plays each cutscene */
 #endif
 /* ROM offsets (relative to ucode_ROM_START) of one RSP microcode's text and data. */
 typedef struct {

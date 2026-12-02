@@ -134,71 +134,95 @@ s32 game_processMessage(void) {
         }
         break;
     case 1:
+#if VERSION == VERSION_DEBUG
+        D_debug_80098C20 = osGetCount();
+#endif
         if (gLevelChangeRequest == 0) {
             save_updateFrontEnd();
             if (gLevelChangeRequest == 0) {
+#if VERSION == VERSION_DEBUG
+                func_debug_150413E8();
+#endif
                 if (gRebuildFrameDisplayLists != 0) {
                     view_initFrameDisplayLists();
                     gRebuildFrameDisplayLists = 0;
                 }
+#if VERSION >= VERSION_US
                 if (gFovChangePending != 0) {
                     view_reapplyFovChanges();
                 }
                 if (gClipChangePending != 0) {
                     view_reapplyClipPlanes();
                 }
+#endif
                 game_beginFrame();
                 if (gPaused != 0 || game_updateFrame() != 0) {
-                    gDisplayListHead = view_setColorImage(gDisplayListHead);
-                    light_clearPlayerMasks();
-                    effect_preDrawObjects();
-                    for (i = 0; i <= gScreenLayout; i++) {
-                        gCurrentView = gViewPlayers[i];
-                        game_prepareView(gCurrentView);
-                        gDisplayListHead = game_drawWorldPass(gDisplayListHead, gCurrentView);
-                    }
-                    if (gStartWithMainUcode == 0) {
-                        DL_LOAD_UCODE(gUcodeText, gUcodeData);
-                        DL_APPEND(0xD9C2F9FA, 0);        // gSPClearGeometryMode(0x3D0605)
-                        DL_APPEND(0xD9FFFFFF, 0x220005); // gSPSetGeometryMode(G_ZBUFFER | G_SHADE | G_LIGHTING | G_SHADING_SMOOTH)
-                        DL_APPEND(0xDA380003, &gIdentityMtx); // gSPMatrix(G_MTX_LOAD)
-                        DL_APPEND(0xDC08000A, &gLookAts[gDrawBufferIndex].l[0]); // gSPLookAtX
-                        DL_APPEND(0xDC08060A, &gLookAts[gDrawBufferIndex].l[1]); // gSPLight(1)
-                    }
                     {
-                        Gfx *savedHead;
+#if VERSION == VERSION_DEBUG
+                        Gfx *savedHead; // debug: one block for the whole draw (US declares it below the microcode reload)
 
-                        for (i = 0; i <= gScreenLayout; i++) {
-                            savedHead = gDisplayListHead;
-                            gCurrentView = gViewPlayers[i];
-                            gDisplayListHead = light_beginView(gDisplayListHead, gCurrentView);
-                            gDisplayListHead = game_drawMainPass(gDisplayListHead, gCurrentView);
-                            // Out of display-list space: drop this player's commands.
-                            // matching: the ?: materialises the flag (move v1,zero / li v1,1)
-                            if ((gDisplayListHead - gDisplayListBuffers[gDrawBufferIndex] > gDisplayListLimit) ? 1 : 0) {
-                                gDisplayListHead = savedHead;
-                            }
-                        }
-                        gCurrentView = 0;
-                        game_updateAfterMainPass();
-                        gDisplayListHead = game_drawScreenPass(gDisplayListHead);
+#endif
+                        gDisplayListHead = view_setColorImage(gDisplayListHead);
+#if VERSION >= VERSION_US
+                        light_clearPlayerMasks();
+                        effect_preDrawObjects();
+#endif
                         for (i = 0; i <= gScreenLayout; i++) {
                             gCurrentView = gViewPlayers[i];
-                            gDisplayListHead = light_beginView(gDisplayListHead, gCurrentView);
-                            gDisplayListHead = game_drawObjectGroup5Pass(gDisplayListHead, gCurrentView);
-                            if (gPaused == 0 && gScreenLayout > 0) {
-                                gDisplayListHead = game_drawViewOverlays(gDisplayListHead, gCurrentView);
-                            }
+                            game_prepareView(gCurrentView);
+                            gDisplayListHead = game_drawWorldPass(gDisplayListHead, gCurrentView);
                         }
-                        gDisplayListHead = game_drawModeOverlayPass(gDisplayListHead);
-                        if (gPaused == 0 && gScreenLayout == 0) {
+#if VERSION >= VERSION_US
+                        if (gStartWithMainUcode == 0) {
+                            DL_LOAD_UCODE(gUcodeText, gUcodeData);
+                            DL_APPEND(0xD9C2F9FA, 0);        // gSPClearGeometryMode(0x3D0605)
+                            DL_APPEND(0xD9FFFFFF, 0x220005); // gSPSetGeometryMode(G_ZBUFFER | G_SHADE | G_LIGHTING | G_SHADING_SMOOTH)
+                            DL_APPEND(0xDA380003, &gIdentityMtx); // gSPMatrix(G_MTX_LOAD)
+                            DL_APPEND(0xDC08000A, &gLookAts[gDrawBufferIndex].l[0]); // gSPLookAtX
+                            DL_APPEND(0xDC08060A, &gLookAts[gDrawBufferIndex].l[1]); // gSPLight(1)
+                        }
+#endif
+                        {
+#if VERSION >= VERSION_US
+                            Gfx *savedHead;
+
+#endif
+                            for (i = 0; i <= gScreenLayout; i++) {
+                                savedHead = gDisplayListHead;
+                                gCurrentView = gViewPlayers[i];
+#if VERSION >= VERSION_US
+                                gDisplayListHead = light_beginView(gDisplayListHead, gCurrentView);
+#endif
+                                gDisplayListHead = game_drawMainPass(gDisplayListHead, gCurrentView);
+                                // Out of display-list space: drop this player's commands.
+                                // matching: the ?: materialises the flag (move v1,zero / li v1,1)
+                                if ((gDisplayListHead - gDisplayListBuffers[gDrawBufferIndex] > gDisplayListLimit) ? 1 : 0) {
+                                    gDisplayListHead = savedHead;
+                                }
+                            }
+                            gCurrentView = 0;
+                            game_updateAfterMainPass();
+                            gDisplayListHead = game_drawScreenPass(gDisplayListHead);
                             for (i = 0; i <= gScreenLayout; i++) {
                                 gCurrentView = gViewPlayers[i];
-                                gDisplayListHead = game_drawViewOverlays(gDisplayListHead, gCurrentView);
+#if VERSION >= VERSION_US
+                                gDisplayListHead = light_beginView(gDisplayListHead, gCurrentView);
+#endif
+                                gDisplayListHead = game_drawObjectGroup5Pass(gDisplayListHead, gCurrentView);
+                                if (gPaused == 0 && gScreenLayout > 0) {
+                                    gDisplayListHead = game_drawViewOverlays(gDisplayListHead, gCurrentView);
+                                }
                             }
+                            gDisplayListHead = game_drawModeOverlayPass(gDisplayListHead);
+                            if (gPaused == 0 && gScreenLayout == 0) {
+                                for (i = 0; i <= gScreenLayout; i++) {
+                                    gCurrentView = gViewPlayers[i];
+                                    gDisplayListHead = game_drawViewOverlays(gDisplayListHead, gCurrentView);
+                                }
+                            }
+                            gDisplayListHead = hud_drawMain(gDisplayListHead);
+                            gDisplayListHead = text_drawQueue(gDisplayListHead);
                         }
-                        gDisplayListHead = hud_drawMain(gDisplayListHead);
-                        gDisplayListHead = text_drawQueue(gDisplayListHead);
                     }
                     bone_collapseAllMaskedBones();
                     actor_flushBoneMatrices();
@@ -234,6 +258,9 @@ s32 game_processMessage(void) {
                             }
                         }
                     }
+#if VERSION == VERSION_DEBUG
+                    D_debug_80098C1C = osGetCount() - D_debug_80098C20;
+#endif
                 }
             }
         }
