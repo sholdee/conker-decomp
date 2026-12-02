@@ -221,15 +221,24 @@ void camera_updateAimTrigger(Camera *camera) {
 
     blocked = ((camera->Mode & 0x80) != 0) ||
               ((camera->AvailableModes & 0x1000000) != 0) ||
+#if VERSION >= VERSION_US
               ((camera->CharPtr->shad != 0.0f) && (camera->CharPtr->inwater == 0) &&
                (camera->mv->ropePtr == NULL) && (status100 == 0) && (status200 == 0) &&
                (camera->CharContext != 3)) ||
+#else
+              ((camera->CharPtr->shad != 0.0f) && (stunned == 0) && (camera->CharPtr->inwater == 0) &&
+               (camera->mv->ropePtr == NULL) && (status100 == 0) && (status200 == 0)) ||
+#endif
               ((camera->CharPtr->attach_char != 0) && (status100 == 0) && (status200 == 0)) ||
               (stunned != 0) ||
               (camera_isInDeepWater(camera) != 0) ||
+#if VERSION >= VERSION_US
               (camera->CharPtr->energy == 0) ||
               (((camera->mv->transport & 0xF) == 1) && (camera->CharPtr->speed > 15.0f)) ||
               (camera->mv->on_fire != 0);
+#else
+              (camera->CharPtr->energy == 0);
+#endif
 
     if ((camera->PadPtr->button & R_TRIG) && !blocked) {
         if (!(camera->CameraButtons & R_TRIG)) {
@@ -247,24 +256,30 @@ void camera_updateAimTrigger(Camera *camera) {
         camera->mv->SniperState = 0;
         camera->SideHitsClear = 1;
         camera->SHitsOffLastFrame = 2;
+#if VERSION >= VERSION_US
         camera->CameraButtons &= ~R_TRIG;
         camera->PadPtr->button &= ~R_TRIG;
+#endif
     }
 
+#if VERSION >= VERSION_US
     if ((camera->Mode == 0x100) || (camera->DoingAim != 0)) {
         camera->CameraButtons &= ~R_TRIG;
         camera->PadPtr->button &= ~R_TRIG;
     }
+#endif
     camera->mv->AimState = camera->DoingAim;
 
     if ((camera->DoingAim != 0) || (camera->DoingAim == 3)) {
         math_springTo(&camera->aim.offset.x, 0.0f, &camera->aim.offsetXVel, 4.0f, 9.0f, camera->SpringTime);
         math_springTo(&camera->aim.offset.z, 0.0f, &camera->aim.offsetZVel, 4.0f, 9.0f, camera->SpringTime);
     }
+#if VERSION >= VERSION_US
 
     if ((camera->Mode != 0x100) && (camera->DoingAim != 0)) {
         camera->DoingAim = 0;
     }
+#endif
 }
 
 /* With the C-left/C-right buttons, sets orbitDir to -1/+1 (when AvailableModes bit 2 allows it). */
@@ -425,10 +440,13 @@ void camera_updateFollow(Camera *camera) {
     savedDistance = camera->IdealTripodMagnitude;
     camera->blocked = 0;
     camera->blockedDistance = camera->IdealTripodMagnitude;
+#if VERSION >= VERSION_US
     if (gSpawnCutsceneActive == 0) {
+#endif
         if (camera->cmdState.maxDistance != 0.0f) {
             camera->IdealTripodMagnitude = (camera->cmdState.maxDistance < camera->IdealTripodMagnitude) ? camera->cmdState.maxDistance : camera->IdealTripodMagnitude;
         }
+#if VERSION >= VERSION_US
         if (camera->Snap == 0) {
             if ((camera->SpecialFlags & 0x10) && (camera->PadPtr->button & R_TRIG)) {
                 camera->IdealTripodMagnitude = 130.0f;
@@ -436,6 +454,7 @@ void camera_updateFollow(Camera *camera) {
             if ((camera->DoingAim == 0) && (camera->SpecialFlags & 0x40)) {
                 camera->IdealTripodMagnitude = 420.0f;
             }
+#endif
             if (camera->Mode & 0x403) {
                 if (camera->CameraButtons & D_CBUTTONS) {
                     camera->DoingAlignBehind = 1;
@@ -483,9 +502,11 @@ void camera_updateFollow(Camera *camera) {
                     camera->DoingAlignBehind = 0;
                 }
             }
+#if VERSION >= VERSION_US
         } else {
             camera->CameraAngleRad = camera->CameraAngle * DEG2RAD;
         }
+#endif
         angle = camera->CameraAngleRad;
         if (gFrameRateDivider != 0) {
             // matching: in US only the (f32)1 factor matches (dropping it or writing 1.0f changes the code).
@@ -507,13 +528,19 @@ void camera_updateFollow(Camera *camera) {
             math_springAngleTo(&camera->CameraAngle, angle, &camera->LadderAngleVel, 2.0f, 4.0f, camera->SpringTime);
             camera->CameraAngleRad = camera->CameraAngle * DEG2RAD;
             angle = camera->CameraAngleRad;
+#if VERSION >= VERSION_US
             camera->IdealTripodMagnitude = 530.0f;
+#endif
         }
         if (camera->Mode != 0x2000) {
             camera->TripodMagnitude = sqrtf((camera->eye.x - camera->target.x) * (camera->eye.x - camera->target.x) +
                                   (camera->eye.z - camera->target.z) * (camera->eye.z - camera->target.z));
+#if VERSION >= VERSION_US
             if ((camera->DoingAim != 0) || (camera->Snap != 0) || (camera->CharPtr->unk102 != 0) ||
                 (!(camera->AvailableModes & 0x1000) && (camera->DoingRail == 0) && !(camera->AvailableModes & 0x40000) && !(camera->SpecialFlags & 0x80))) {
+#else
+            if ((camera->DoingAim != 0) || (!(camera->AvailableModes & 0x1000) && !(camera->AvailableModes & 0x40000) && !(camera->SpecialFlags & 0x80))) {
+#endif
                 Vec3f dir;
                 CollisionTri tri;
                 f32 hit[3];
@@ -563,6 +590,21 @@ void camera_updateFollow(Camera *camera) {
 
                             dx = hit2[0] - hit[0];
                             dz = hit2[2] - hit[2];
+#if VERSION == VERSION_DEBUG
+                            if (sqrtf(dx * dx + dz * dz) < 1.0f) {
+                                dist -= 12.0f;
+                                dist = (dist < 40.0f) ? 40.0f : dist;
+                                camera->IdealTripodMagnitude = (dist < camera->IdealTripodMagnitude) ? dist : camera->IdealTripodMagnitude;
+                                camera->blockedDistance = dist;
+                                camera->blocked = 1;
+                            } else {
+                                camera->boxedInTimer -= gFrameTicks;
+                                if (camera->boxedInTimer <= 0) {
+                                    camera->boxedInTimer = 60;
+                                    func_1512C47C(camera);
+                                }
+                            }
+#else
                             if ((sqrtf(dx * dx + dz * dz) < 1.0f) || (camera->SpecialFlags & 0x10) || (camera->CharContext == 0xC) ||
                                 (camera->CharContext == 9) || (camera->CharContext == 0x38) || (camera->CharContext == 0x39) ||
                                 (camera->CharContext == 0x37) || (camera->CharContext == 0x3B) || (camera->CharContext == 0x12) ||
@@ -587,6 +629,7 @@ void camera_updateFollow(Camera *camera) {
                                 camera->blockedDistance = dist;
                                 camera->blocked = 1;
                             }
+#endif
                         }
                     }
                 }
@@ -597,6 +640,7 @@ void camera_updateFollow(Camera *camera) {
             if (camera->Snap != 0) {
                 camera->TripodMagnitude = camera->IdealTripodMagnitude;
                 camera->XZVel = 0.0f;
+#if VERSION >= VERSION_US
                 if (camera->AvailableModes & 0x200000) {
                     if (camera->Mode & 0x40) {
                         camera->accelATarget = 1.0f;
@@ -612,11 +656,17 @@ void camera_updateFollow(Camera *camera) {
                     camera->accelAVel = 0.0f;
                     camera->accelBVel = 0.0f;
                 }
+#endif
             } else {
+#if VERSION >= VERSION_US
                 if ((camera->ZoomCounter != 0) || (camera->Mode & 0x100) ||
                     ((camera->Mode & 0x80) && (camera->PadPtr->button & R_TRIG))) {
+#else
+                if ((camera->ZoomCounter != 0) || (camera->Mode & 0x100) || (camera->avoidRadius != 0.0f)) {
+#endif
                     camera->AccelA = 6.0f;
                     camera->AccelB = 10.0f;
+#if VERSION >= VERSION_US
                 } else if ((gIsMultiplayer != 0) || (camera->AvailableModes & 0x200000)) {
                     if (camera->Mode & 0x40) {
                         camera->accelATarget = 1.0f;
@@ -630,6 +680,9 @@ void camera_updateFollow(Camera *camera) {
                     camera->AccelA = camera->accelA;
                     camera->AccelB = camera->accelB;
                 } else if ((camera->CharPtr->unk102 != 0) || (camera->LockedBehind != 0) ||
+#else
+                } else if ((camera->AvailableModes & 0x200000) || (camera->CharPtr->unk102 != 0) || (camera->LockedBehind != 0) ||
+#endif
                            ((camera->DoingRail != 0) && (camera->RailFlags & 0x40))) {
                     camera->AccelA = 6.0f;
                     camera->AccelB = 8.0f;
@@ -661,15 +714,19 @@ void camera_updateFollow(Camera *camera) {
             camera->eye.z = camera->TripodMagnitude * cosf(angle) + camera->target.z;
             camera->TripodMagnitude = sqrtf((camera->eye.x - camera->target.x) * (camera->eye.x - camera->target.x) +
                                   (camera->eye.z - camera->target.z) * (camera->eye.z - camera->target.z));
+#if VERSION >= VERSION_US
             if (camera->IdealTripodMagnitude + camera->IdealTripodMagnitude < camera->TripodMagnitude) {
                 if ((camera->PadPtr->button & (L_CBUTTONS | R_CBUTTONS)) && (gIsMultiplayer == 0)) {
                     camera->PadPtr->button &= ~(L_CBUTTONS | R_CBUTTONS);
                     camera->CameraButtons &= ~(L_CBUTTONS | R_CBUTTONS);
                 }
             }
+#endif
             camera->IdealTripodMagnitude = savedDistance;
         }
+#if VERSION >= VERSION_US
     }
+#endif
 }
 
 /* Keeps object `index` of movement_obj in frame together with the player (0 clears it). */
@@ -698,7 +755,11 @@ void camera_updateFocus(Camera *camera) {
         ext = camera->mv;
         slow = (ext != NULL) ? ((s32)ext->ropePtr | ext->ladder) : 0;
         if (slow) {
+#if VERSION == VERSION_DEBUG
+            camera->CharTrackingSpeedTarget = 0.0f;
+#else
             camera->CharTrackingSpeedTarget = 0.25f;
+#endif
         } else {
             camera->CharTrackingSpeedTarget = 1.0f;
         }
@@ -735,6 +796,7 @@ void camera_updateFocus(Camera *camera) {
             }
             camera->focus.y = obj->ypos;
         }
+#if VERSION >= VERSION_US
         if (camera->sideOffset != 0.0f || camera->sideOffsetTarget != 0.0f) {
             if (camera->Snap) {
                 camera->sideOffset = camera->sideOffsetTarget;
@@ -747,6 +809,7 @@ void camera_updateFocus(Camera *camera) {
             camera->focus.x += sideX;
             camera->focus.z += sideZ;
         }
+#endif
         camera->target.x = camera->focus.x;
         camera->target.z = camera->focus.z;
         camera_updateAngles(camera);
@@ -803,6 +866,7 @@ void camera_getTargetHeight(Camera *camera, f32 *outY) {
 
     if ((camera->transition.state == 0) || (outY != 0)) {
         if (camera->mv != NULL) {
+#if VERSION >= VERSION_US
             if ((camera->mv->transport & 0xF) == 1) {
                 if (camera->Mode & 0x100) {
                     height = camera->mv->height * 0.65f;
@@ -824,12 +888,19 @@ void camera_getTargetHeight(Camera *camera, f32 *outY) {
             } else {
                 height = camera->CharPtr->heightOffset + camera->mv->height * 0.75f;
             }
+#else
+            height = camera->CharPtr->heightOffset + camera->mv->height * 0.85f;
+#endif
             if (camera->SpecialFlags & 0x100) {
                 height += 50.0f;
             } else if (camera->SpecialFlags & 0x200) {
+#if VERSION >= VERSION_US
                 height += 150.0f;
             } else if (camera->SpecialFlags & 0x800) {
                 height = 135.0f;
+#else
+                height += math_debugTunable(0, "Mag", 0, 600, 138, "../Camera/camera_camera.c", 1478);
+#endif
             }
         } else {
             s16 top;
@@ -840,33 +911,55 @@ void camera_getTargetHeight(Camera *camera, f32 *outY) {
             height = top;
         }
         if (camera->mv->death_State != 0) {
+#if VERSION >= VERSION_US
             f32 z;
             f32 y;
             f32 x;
 
             actor_getTrackPoint(camera->CharPtr, &x, &y, &z);
             math_springTo(&camera->target.y, y, &camera->LOSYVel, 4.0f, 8.0f, camera->SpringTime);
+#else
+            math_springTo(&camera->target.y, camera->CharPtr->ypos + height, &camera->LOSYVel, 4.0f, 8.0f, camera->SpringTime);
+#endif
             return;
         }
         {
             f32 accel;
             f32 maxSpeed;
+#if VERSION == VERSION_DEBUG
+            s32 mode = camera->Mode;
+#endif
 
             if (((camera->CharContext == 0xC) || (camera->CharContext == 9) || (camera->CharContext == 0x38) || (camera->CharContext == 0x39) ||
                  (camera->CharContext == 0x37) || (camera->CharContext == 0x3B) || (camera->CharContext == 0x12) || (camera->CharContext == 0x15) ||
                  (camera->CharContext == 0x26) || (camera->CharContext == 0x3A)) &&
+#if VERSION == VERSION_DEBUG
+                (mode & 0x100)) {
+#else
                 (camera->Mode & 0x100)) {
+#endif
                 height += 30.0f;
             }
+#if VERSION == VERSION_DEBUG
+            if ((mode & 0x80) || (camera_isInDeepWater(camera) != 0)) {
+#else
             if ((camera->Mode & 0x80) || (camera_isInDeepWater(camera) != 0)) {
+#endif
                 goalY = camera->CharPtr->ypos + height * 0.25f;
             } else if (camera->AvailableModes & 0x20000000) {
                 goalY = camera->CharPtr->floorY + height;
+#if VERSION >= VERSION_US
             } else if ((gSpawnCutsceneActive != 0) || (camera->CharPtr->ledgeState != 0) ||
                        (camera->CharPtr->animseq.uh == 0x194) || (camera->CharPtr->inwater == 1)) {
                 goalY = camera->CharPtr->ypos + height;
             } else if ((-10000.0f == camera->waterY) && !(camera->AvailableModes & 0x20000000) && !(camera->AvailableModes & 0x200000) &&
                        (camera->CharPtr->shad < 170.0f) && (300.0f < camera->TripodMagnitude)) {
+#else
+            } else if ((gSpawnCutsceneActive != 0) || (camera->CharPtr->ledgeState != 0) || (camera->CharPtr->animseq.uh == 0x194)) {
+                goalY = camera->CharPtr->ypos + height;
+            } else if ((-10000.0f == camera->waterY) && !(camera->AvailableModes & 0x20000000) &&
+                       (camera->CharPtr->shad < 170.0f) && (300.0f < camera->TripodMagnitude)) {
+#endif
                 goalY = camera->CharPtr->floorY + height;
             } else {
                 factor = camera->CharPtr->shad * (1.0f / 300.0f);
@@ -874,6 +967,7 @@ void camera_getTargetHeight(Camera *camera, f32 *outY) {
                 goalY = camera->CharPtr->floorY + camera->CharPtr->shad * factor + height;
             }
             if (camera->CharPtr->unk102 != 0) {
+#if VERSION >= VERSION_US
                 if (camera->TripodMagnitude < 100.0f) {
                     if (camera->eye.y < camera->CharPtr->ypos) {
                         goalY = camera->CharPtr->ypos - 10.0f;
@@ -883,6 +977,9 @@ void camera_getTargetHeight(Camera *camera, f32 *outY) {
                 } else {
                     goalY = camera->CharPtr->ypos;
                 }
+#else
+                goalY = camera->CharPtr->ypos;
+#endif
             }
             if (outY != 0) {
                 *outY = goalY;
@@ -906,10 +1003,12 @@ void camera_getTargetHeight(Camera *camera, f32 *outY) {
                 accel = 4.0f;
                 maxSpeed = 8.0f;
             }
+#if VERSION >= VERSION_US
             if ((camera->AvailableModes & 0x200000) && (goalY < camera->prevTarget.y)) {
                 accel += accel;
                 maxSpeed += maxSpeed;
             }
+#endif
             math_springTo(&camera->target.y, goalY, &camera->LOSYVel, accel, maxSpeed, camera->SpringTime);
         }
     }
@@ -1269,7 +1368,11 @@ void camera_filterButtons(Camera *camera) {
                 script_command(3, 0x9000, CAMERA_CMD_SET_AIM_OVERRIDE, 0x25, 0x13, 480);
             }
             camera->PadPtr->button |= R_TRIG;
+#if VERSION >= VERSION_US
             camera->CameraButtons |= R_TRIG;
+#else
+            camera->CameraButtons = R_TRIG;
+#endif
             camera->PadPtr->button &= ~CAM_C_BUTTONS;
         } else {
             camera->CameraButtons = gButtonsPressed[camera->PadNumber];
@@ -1280,16 +1383,26 @@ void camera_filterButtons(Camera *camera) {
         }
         if (zone == 0x29) {
             camera->PadPtr->button |= R_TRIG;
+#if VERSION >= VERSION_US
             camera->CameraButtons |= R_TRIG;
+#else
+            camera->CameraButtons = R_TRIG;
+#endif
         }
+#if VERSION >= VERSION_US
     } else {
         if (camera->Mode & 0x100) {
             camera->CameraButtons &= ~CAM_C_BUTTONS;
             camera->PadPtr->button &= ~CAM_C_BUTTONS;
         }
+#endif
     }
 
+#if VERSION >= VERSION_US
     if ((camera->CharPtr->inwater == 1) && (camera->Mode & 0x80)) {
+#else
+    if ((camera->CharPtr->inwater != 0) && (camera->Mode & 0x80)) {
+#endif
         camera->CameraButtons &= ~(R_TRIG | U_CBUTTONS | D_CBUTTONS);
         camera->PadPtr->button &= ~(U_CBUTTONS | D_CBUTTONS);
     }
@@ -1303,10 +1416,15 @@ void camera_filterButtons(Camera *camera) {
         camera->PadPtr->button &= ~(R_TRIG | CAM_C_BUTTONS);
     }
 
+#if VERSION >= VERSION_US
     if ((camera->mv->matrix_physics != 0) || (camera->mv->on_fire != 0) || (camera->mv->jump_on_char != 0)) {
+#else
+    if (camera->mv->matrix_physics != 0) {
+#endif
         camera->CameraButtons &= ~R_TRIG;
         camera->PadPtr->button &= ~R_TRIG;
     }
+#if VERSION >= VERSION_US
 
     if ((camera->mv->ladder != 0) || ((camera->SHitsOffLastFrame != 0) && (camera->mv->unk1B3 != 0))) {
         camera->CameraButtons &= ~(R_TRIG | CAM_C_BUTTONS);
@@ -1326,6 +1444,7 @@ void camera_filterButtons(Camera *camera) {
             camera->AimTimeOuts = 0;
         }
     }
+#endif
 }
 
 /* Moves focus and target height, and flags whether the player moved since the last frame. */
@@ -1425,7 +1544,9 @@ s32 camera_updateFirstPersonAim(Camera *camera) {
     f32 maxZoom;
     f32 zoomStep;
     s32 zone;
+#if VERSION >= VERSION_US
     f32 scale;
+#endif
     f32 angle;
     f32 t;
     f32 yawRad;
@@ -1440,14 +1561,24 @@ s32 camera_updateFirstPersonAim(Camera *camera) {
     s32 valid;
     s32 state;
 
+#if VERSION >= VERSION_US
     scale = 0.02f;
+#endif
     ext = camera->mv;
     aspect = gViews[camera->CNumber].fovY / gViews[camera->CNumber].fovX;
     maxZoom = -(gViews[camera->CNumber].fovX - 5.0f);
+#if VERSION >= VERSION_US
     zoomStep = gViews[camera->CNumber].fovX * scale;
+#else
+    zoomStep = gViews[camera->CNumber].fovX * 0.02f;
+#endif
     zone = camera->CharContext;
     if (((zone == 0xC) && (camera->CharPtr->animseq.uh != 0x76)) || (zone == 0x1B)) {
+#if VERSION >= VERSION_US
         camera->CameraButtons |= R_TRIG;
+#else
+        camera->CameraButtons = R_TRIG;
+#endif
         camera->PadPtr->button |= R_TRIG;
     }
     if ((ext->SniperState == 0) && ((camera->PadPtr->stick_x != 0) || (camera->PadPtr->stick_y != 0))) {
@@ -1455,18 +1586,33 @@ s32 camera_updateFirstPersonAim(Camera *camera) {
     }
     // matching: [linked] - 1 rather than [linked - 1]
     viewer = (camera->CharPtr->attach_char != 0) ? &movement_obj[camera->CharPtr->attach_char] - 1 : camera->CharPtr;
+#if VERSION >= VERSION_US
     valid = (ext->weapon_status == WEAPON_STATUS_READY) || (zone == 0x1B) || (zone == 0x1F) || (zone == 0x29);
+#endif
     if (((zone == 0x23) || (zone == 0x24) || (zone == 0x16) || (zone == 0x18) || (zone == 0x41) ||
          (zone == 0xC) || (zone == 0x14) || (zone == 0x3F) || (zone == 0x1B) || (zone == 0x1F) ||
          (zone == 0x29)) &&
+#if VERSION >= VERSION_US
         (camera->PadPtr->button & R_TRIG) && valid &&
         (((s32)camera->CharPtr->shad == 0) || ((s32)viewer->shad == 0)) &&
         (camera->CharPtr->stunned == 0) && (ext->SniperState == 0)) {
+#else
+        (camera->PadPtr->button & R_TRIG) && (ext->SniperState == 0)) {
+#endif
+#if VERSION == VERSION_DEBUG
+        f32 turn;
+
+#endif
         camera->mv->AimState = 0;
         camera->DoingAim = 0;
         if (((zone == 0x1F) || (zone == 0x29)) && !(camera->SpecialFlags & 4)) {
+#if VERSION >= VERSION_US
             t = *(s16 *)&viewer->taskint[0] * scale;
             angle = (viewer->theta - 90.0f) - t;
+#else
+            turn = *(s16 *)&viewer->taskint[0] * 0.02f;
+            angle = (viewer->theta - 90.0f) - turn;
+#endif
             ext->aimReset = 1;
         } else {
             angle = camera->CharPtr->theta - 90.0f;
@@ -1525,9 +1671,11 @@ s32 camera_updateFirstPersonAim(Camera *camera) {
                           (u32)(-camera->TgetFOVX * 10000.0f) | 0x80000000, 0x100, 0);
             sound_addDynamicSound(0x622, 0, 0, 0, 0x3E80, 300, 299, camera_onLookSound, camera, *(s32 *)&aimKey, 0x100, 0);
         }
+#if VERSION >= VERSION_US
         viewer->forcedCullMask |= 1 << camera->CNumber;
         viewer->cullMask |= 1 << camera->CNumber;
         { typedef s32 LineMark; } // matching: -g3 line marker; as1 then schedules the SniperState load after the a2 reload
+#endif
     }
     state = ext->SniperState;
     if (state == 0) {
@@ -1538,10 +1686,14 @@ s32 camera_updateFirstPersonAim(Camera *camera) {
         camera_getAimEye(viewer, camera->mv, zone, &camera->eye.x, &camera->eye.y, &camera->eye.z, camera->SpecialFlags & 0x10);
         zoomRatio = camera->FOVX / maxZoom;
         zoomRatio = (zoomRatio < 0.0f) ? 0.0f : ((zoomRatio > 1.0f) ? 1.0f : zoomRatio);
+#if VERSION >= VERSION_US
         if (!(buttons & R_TRIG) || (zone == 0) || (ext->on_fire != 0) ||
             ((camera->CharPtr->energy == 0) && (zone != 0x29)) ||
             ((camera->CharPtr->stunned != 0) && (camera->CharPtr->attach_char == 0) && ((s32)camera->CharPtr->shad != 0) &&
              (zone != 0x1F) && (zone != 0x29))) {
+#else
+        if (!(buttons & R_TRIG) || (zone == 0)) {
+#endif
             camera_leaveFirstPersonAim(camera);
             return 0;
         }
@@ -1626,16 +1778,22 @@ s32 camera_updateFirstPersonAim(Camera *camera) {
         camera->target.x = camera->eye.x + dir.x;
         camera->target.y = camera->eye.y + dir.y;
         camera->target.z = camera->eye.z + dir.z;
+#if VERSION >= VERSION_US
         camera->focus.x = camera->CharPtr->xpos;
         camera->focus.y = camera->CharPtr->ypos;
         camera->focus.z = camera->CharPtr->zpos;
+#endif
         ext->aimTarget = camera->target;
         ext->aimEye = camera->eye;
         ext->aimDir = dir;
         math_vec3Diff(&ext->aimEye, &ext->aimTarget, &ext->aimDir);
         gViews[camera->CNumber].perspScale = (-0.94f * zoomRatio) + 1.0f;
+#if VERSION >= VERSION_US
         view_widenFov(camera->CNumber, camera->FOVX, camera->FOVY, gViews[camera->CNumber].perspScale,
                       (71.0f * zoomRatio) + 54.0f);
+#else
+        view_widenFov(camera->CNumber, camera->FOVX, camera->FOVY, gViews[camera->CNumber].perspScale, 0.0f);
+#endif
         return 1;
     }
     // matching: no return for other aim states, as in the original

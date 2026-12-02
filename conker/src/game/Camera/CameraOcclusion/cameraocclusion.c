@@ -774,6 +774,6 @@ void camera_keepOutsideCircle(Camera *camera) {
     camera->avoidActive = 0;
 }
 
-s32 func_1512C47C(s32 arg0) {
+s32 func_1512C47C(Camera *camera) {
     return 1;
 }
