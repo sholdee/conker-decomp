@@ -36,7 +36,7 @@ succeeds only when every version's job succeeds; it is the check that a pull req
 | `tools/devicecheck.py` | No class of matching device has more sites than its limit in `tools/devices_max.txt`, and a count that went down has its new limit in your change (see "Matching devices") |
 | `tools/assetids.py --check` | `conker/include/assetids.h` and `conker/assetsyms.<v>.txt` are what the script writes from `config/`, and every id in symbol form is used in `conker/src` (AGENTS.md, "Asset ids") |
 | `tools/listcheck.py` | No shared object or function of another version goes back to that ROM's asm, no `conker/unmatched.<v>.txt` gains a line, and a function of the debug list has no debug-only code in its C body (see "Versions") |
-| Other versions | One job for each other version: the EU and debug code bins and ROMs (shared source plus the ROM asm of `conker/unmatched.<v>.txt`), `tools/accounting.py --version <v>` (that ROM's asm only for what the list names), and the IDO warnings that the version's build has and the US build does not, against `tools/warnings_max.<v>.txt`, and `tools/linkcheck.py --version <v>`; the ECTS ROM, extracted and linked again |
+| Other versions | One job for each other version: the EU, debug and ECTS code bins and ROMs (shared source plus the ROM asm of `conker/unmatched.<v>.txt`), `tools/accounting.py --version <v>` (that ROM's asm only for what the list names), and the IDO warnings that the version's build has and the US build does not, against `tools/warnings_max.<v>.txt`; `tools/linkcheck.py --version <v>` for EU and debug (ECTS is not fully linked yet) |
 
 CI uses the check scripts of the base branch, not the copies in your change. If you change a check,
 the new version applies only after it is merged. There is one exception. If your change modifies
@@ -238,9 +238,8 @@ The rules:
 
 ## Versions
 
-The tree builds four ROMs from one shared source tree, `conker/src`. US is the main version. EU and the
-debug prototype (October 2000) have their own split of the code; ECTS is only extracted and linked again
-for now. Build a version with `VERSION=<v>` (AGENTS.md, "Versions", has the commands). Every version
+The tree builds four ROMs from one shared source tree, `conker/src`. US is the main version. EU, the
+debug prototype (October 2000) and the ECTS show build (August 2000) have their own split of the code. Build a version with `VERSION=<v>` (AGENTS.md, "Versions", has the commands). Every version
 builds byte-identically from the first day:
 
 - **One macro.** The Makefile passes `-DVERSION=VERSION_<V>`. `conker/include/version.h` orders the
@@ -265,9 +264,9 @@ builds byte-identically from the first day:
 - **The not-yet-matched list.** `conker/unmatched.<v>.txt` lists what the shared source does not build for
   that version yet, one line each, sorted between comment lines (`tools/unmatched.py`). An `OBJECT` line
   (a yaml name) takes the whole object, with its `.data`, `.rodata` and `.bss`, from that version's ROM asm;
-  the EU list has only these. The debug list also has `OBJECT:FUNCTION` lines: the build compiles a copy of
-  the object's C file in which that function is the ROM's asm (a US function that debug does not have is
-  left out, a function that only debug has is added), so the other functions of the object are shared C
+  the EU list has only these. The debug and ECTS lists also have `OBJECT:FUNCTION` lines: the build compiles a
+  copy of the object's C file in which that function is the ROM's asm (a US function that the version does not
+  have is left out, a function that only the version has is added), so the other functions of the object are shared C
   from the first day. Data stays by object: an `OBJECT:.data` line takes the object's `.data`, `.rodata`
   and `.bss` from the ROM, because IDO lays out a file's data as a whole. There are no stubs in the C
   files. A listed function's C body holds no debug-only code: no `#else` that only debug reaches and no
@@ -319,10 +318,11 @@ builds byte-identically from the first day:
   `rename.py` and `mvfile.py` gate every version that your tree has extracted (`make VERSION=eu
   extract`). Without that ROM they gate US only, and CI gates the rest. If a cleanup changes the bytes of
   another version, find the form that keeps both.
-- **Warnings.** The EU and debug builds have their own warning limits, `tools/warnings_max.eu.txt` and
-  `tools/warnings_max.debug.txt`. Each counts only the warnings that the version's build has and the US
-  build of the same tree does not: the warnings of that version's `#if` code and layouts (the C copies of
-  the debug list keep their files' line numbers). The EU and debug jobs of the gate build US too and run
+- **Warnings.** The EU, debug and ECTS builds have their own warning limits, `tools/warnings_max.eu.txt`,
+  `tools/warnings_max.debug.txt` and `tools/warnings_max.ects.txt`. Each counts only the warnings that the
+  version's build has and the US build of the same tree does not: the warnings of that version's `#if` code
+  and layouts (the C copies of a list keep their files' line numbers). The EU, debug and ECTS jobs of the gate
+  build US too and run
   `tools/warncheck.py build-inner.log tools/warnings_max.<v>.txt --us-log build-inner.us.log`. Two warnings are the same when
   their file, line, warning number and message are the same. If a line warns more times in EU than in
   US, the extra warnings count. `warnings_max.txt` already counts the warnings that EU shares with US,
