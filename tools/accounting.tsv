@@ -577,10 +577,10 @@ collision_allocMapTriTables	0x15002754	164	game	c		build/src/game/Collision/Quad
 collision_countDlTris	0x150027F8	128	game	c		build/src/game/Collision/QuadTree/quadtree.c.o
 collision_getMaxMapTriCount	0x15002878	68	game	c		build/src/game/Collision/QuadTree/quadtree.c.o
 collision_buildVertexRuns	0x150028BC	1668	game	c		build/src/game/Collision/QuadTree/quadtree.c.o
-collision_setFloorReach	0x15002F40	96	game	c		build/src/game/Collision/QuadTree/quadtree.c.o
-collision_xorScramble	0x15002FA0	20	game	c		build/src/game/Collision/QuadTree/quadtree.c.o
-collision_loadMapSettings	0x15002FB4	344	game	c		build/src/game/Collision/QuadTree/quadtree.c.o
-collision_loadMapSettingsChecksumEnd	0x1500310C	20	game	c		build/src/game/Collision/QuadTree/quadtree.c.o
+collision_setFloorReach	0x15002F40	96	game	c		build/src/game/Collision/MapSettings/mapsettings.c.o
+collision_xorScramble	0x15002FA0	20	game	c		build/src/game/Collision/MapSettings/mapsettings.c.o
+collision_loadMapSettings	0x15002FB4	344	game	c		build/src/game/Collision/MapSettings/mapsettings.c.o
+collision_loadMapSettingsChecksumEnd	0x1500310C	20	game	c		build/src/game/Collision/MapSettings/mapsettings.c.o
 level_rebaseVtxColorSet	0x15003120	204	game	c		build/src/game/Level/LevelModels/levelmodels.c.o
 level_loadModels	0x150031EC	712	game	c		build/src/game/Level/LevelModels/levelmodels.c.o
 level_resetTextureTable	0x150034B4	188	game	c		build/src/game/Level/LevelModels/levelmodels.c.o
