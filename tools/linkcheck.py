@@ -2,6 +2,7 @@
 """linkcheck.py — check that the linked ELF is fully linked (run after a build).
 
     linkcheck.py [CONKER_DIR] [--version us|eu|debug] [--list]
+    linkcheck.py --check-allow FILE     only read FILE as an allow-list (its row form; no build needed)
 
 1. Address names: every symbol named for an address (D_XXXXXXXX, func_XXXXXXXX, jtbl_XXXXXXXX) must
    be at that address. The ROM sha1 cannot see .bss, so this catches a misplaced bss label.
@@ -138,26 +139,95 @@ def objdump(conker, flags, objs):
     return "\n".join(out)
 
 
-def load_allowed():
-    """(object, section, offset) of reviewed words that look like addresses but are not (linkcheck_allow.tsv,
-    read from this script's own directory, so CI uses the trusted copy)."""
-    allowed = set()
-    allow_file = Path(__file__).resolve().parent / "linkcheck_allow.tsv"
-    if allow_file.exists():
-        for line in allow_file.read_text().splitlines():
-            if line and not line.startswith("#"):
-                o, sec, off = line.split("\t")[:3]
-                allowed.add((o, sec, int(off, 16)))
+ALLOW_VERSIONS = ("us", "eu", "debug", "ects")
+ALLOW_ROW = re.compile(r"^(\w+)\t0x([0-9A-F]{8})\t0x([0-9A-F]{8})\t(\S.*)$")
+
+
+def parse_allowed(text, where="linkcheck_allow.tsv"):
+    """{(version, address): (value, reason)} of the rows of an allow-list: `VERSION<TAB>ADDRESS<TAB>VALUE<TAB>REASON`,
+    the address and the value as 0x and eight upper-case hex digits. The address is the word's own: its address
+    in the linked build of that version (vram), for a code row the address of the `lui`. Nothing names the
+    object that holds the word, so a row stays true when the word moves from extracted asm to C. A row in any
+    other form, an unknown version, an empty reason or an address twice is an error (SystemExit), so a row
+    in the old object form (`build/...o<TAB>.data<TAB>OFFSET...`) cannot pass unnoticed."""
+    allowed, bad = {}, []
+    for number, line in enumerate(text.splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        m = ALLOW_ROW.match(line)
+        if not m or m.group(1) not in ALLOW_VERSIONS:
+            bad.append(f"{where}:{number}: expected VERSION<TAB>0xADDRESS<TAB>0xVALUE<TAB>REASON (VERSION one of "
+                       f"{', '.join(ALLOW_VERSIONS)}; eight upper-case hex digits), found {line!r}")
+            continue
+        key = (m.group(1), int(m.group(2), 16))
+        if key in allowed:
+            bad.append(f"{where}:{number}: {m.group(1)} 0x{key[1]:08X} is listed twice")
+        allowed[key] = (int(m.group(3), 16), m.group(4))
+    if bad:
+        raise SystemExit("linkcheck: bad allow-list rows:\n  " + "\n  ".join(bad))
     return allowed
 
 
-def raw_data_pointers(conker, starts, inside):
+def load_allowed():
+    """The reviewed words of this version that look like addresses but are not ({address: value}), from
+    linkcheck_allow.tsv in this script's own directory, so CI uses the trusted copy."""
+    allow_file = Path(__file__).resolve().parent / "linkcheck_allow.tsv"
+    rows = parse_allowed(allow_file.read_text()) if allow_file.exists() else {}
+    return {addr: value for (ver, addr), (value, _) in rows.items() if ver == VERSION}
+
+
+def section_addresses(conker):
+    """{(object, section): address} of every input section in the inner link's map (conker.<v>.map), so that a
+    word at an offset of an object's section has its linked address (the sections read here, .text, .data and
+    .rodata, have short names, so ld writes each on one line with its address, size and object)."""
+    text = (build_dir(conker) / f"conker.{VERSION}.map").read_text()
+    # the memory map proper: the discarded input sections, listed before it at 0, have no address
+    text = text[text.find("\nLinker script and memory map"):]
+    out = {}
+    for m in re.finditer(r"^ (\.\w+)\s+0x([0-9a-f]+)\s+0x[0-9a-f]+\s+(build/\S+\.o)$", text, re.M):
+        out.setdefault((m.group(3), m.group(1)), int(m.group(2), 16))
+    return out
+
+
+class Allowed:
+    """The allow-list of this version, looked up by a word's linked address. `used` collects the addresses that
+    matched, so main() can report the rows that nothing needs any more."""
+
+    def __init__(self, conker):
+        self.rows = load_allowed()
+        self.base = section_addresses(conker)
+        self.used = set()
+
+    def address(self, obj, sec, off):
+        base = self.base.get((obj, sec))
+        return None if base is None else base + off
+
+    def covers(self, obj, sec, off, value):
+        """True if a row gives this word (by its address) with this value."""
+        addr = self.address(obj, sec, off)
+        if addr is not None and self.rows.get(addr) == value:
+            self.used.add(addr)
+            return True
+        return False
+
+    def describe(self, obj, sec, off, value):
+        """The word's address for a message, and the row that would list it."""
+        addr = self.address(obj, sec, off)
+        if addr is None:
+            return ""
+        note = f" [{VERSION}\t0x{addr:08X}\t0x{value:08X}\t<reason>]"
+        if addr in self.rows:
+            note += f" (the allow-list row at 0x{addr:08X} gives 0x{self.rows[addr]:08X})"
+        return note
+
+
+def raw_data_pointers(conker, starts, inside, allowed):
     """4. Raw pointers: a word in the .data or .rodata of any linked object (C, hand-written asm or splat's
     data files) whose value lies inside a linked section but has no relocation is a pointer written as a
     number. Words that are data although they look like addresses are listed in tools/linkcheck_allow.tsv
-    (object, section, offset, value, reason), which CI reads from the trusted checkout. It would not move with its target. In C, write the symbol; in asm, write it by name (for
-    splat's files, register the target in symbol_addrs.us.txt)."""
-    allowed = load_allowed()
+    (version, the word's address, value, reason), which CI reads from the trusted checkout. It would not move
+    with its target. In C, write the symbol; in asm, write it by name (for splat's files, register the target
+    in symbol_addrs.us.txt)."""
     ld = ld_script(conker).read_text()
     # build/assets/ are ROM blobs (IPL3, microcode), not code data
     objs = sorted({o for o, sec in re.findall(r"(build/\S+?\.o)\((\.\w+)\)", ld)
@@ -195,9 +265,9 @@ def raw_data_pointers(conker, starts, inside):
             off = base + 4 * k
             if len(word) == 8 and off % 4 == 0 and off not in relocs[(cur, sec)]:
                 v = int(word, 16)
-                if inside(v) and (cur, sec, off) not in allowed:
+                if inside(v) and not allowed.covers(cur, sec, off, v):
                     raw.append(f"{cur}({sec}) +0x{off:X}: 0x{v:08X} points into {inside(v)}"
-                               + (f" ({starts[v]})" if v in starts else ""))
+                               + (f" ({starts[v]})" if v in starts else "") + allowed.describe(cur, sec, off, v))
     return raw
 
 
@@ -230,8 +300,9 @@ def raw_code_addresses(conker, inside, allowed):
                 if lo is not None:
                     if not rel2:
                         v = ((hi << 16) + (lo if op2 != "ori" else lo & 0xFFFF)) & 0xFFFFFFFF
-                        if inside(v) and (cur, ".text", off) not in allowed:
-                            found.append(f"{cur}(.text) +0x{off:X}: lui/{op2} build 0x{v:08X} inside {inside(v)}")
+                        if inside(v) and not allowed.covers(cur, ".text", off, v):
+                            found.append(f"{cur}(.text) +0x{off:X}: lui/{op2} build 0x{v:08X} inside {inside(v)}"
+                                         + allowed.describe(cur, ".text", off, v))
                     break
                 if args2.startswith(reg + ","):
                     break  # the register is overwritten
@@ -256,6 +327,14 @@ def raw_code_addresses(conker, inside, allowed):
 def main():
     global VERSION
     argv = sys.argv[1:]
+    if argv[:1] == ["--check-allow"]:
+        # CI reads the base branch's list, so a change's own copy is never read by the run that gates it; this
+        # mode lets the gate check its form, so a row in the wrong form cannot land and break the next runs
+        if len(argv) != 2:
+            sys.exit("linkcheck: --check-allow FILE")
+        rows = parse_allowed(Path(argv[1]).read_text(), argv[1])
+        print(f"{argv[1]}: {len(rows)} rows in the address form")
+        return
     if "--version" in argv:
         i = argv.index("--version")
         VERSION = argv[i + 1] if i + 1 < len(argv) else ""
@@ -329,12 +408,13 @@ def main():
     for name, value, ndx in syms:
         if ndx not in ("ABS", "UND") and not name.startswith("$") and inside(value):
             starts.setdefault(value, name)
-    raw = raw_data_pointers(conker, starts, inside)
+    allowed = Allowed(conker)
+    raw = raw_data_pointers(conker, starts, inside, allowed)
     for r in raw if "--list" in sys.argv else raw[:20]:
         print("RAW POINTER:", r)
     print(f"raw pointers in linked data: {len(raw)}")
     wrong += raw
-    code = raw_code_addresses(conker, inside, load_allowed())
+    code = raw_code_addresses(conker, inside, allowed)
     for c in code if "--list" in sys.argv else code[:20]:
         print("RAW ADDRESS IN CODE:", c)
     print(f"addresses built from numbers in code: {len(code)}")
@@ -344,6 +424,12 @@ def main():
         print("RAW JUMP:", j)
     print(f"absolute jumps without a relocation: {len(jumps)}")
     wrong += jumps
+    # rows that no word needs any more (the word became a symbol, or its code is gone): not an error, because CI
+    # reads the base branch's list, so the change that makes a row unused cannot remove it in the same run
+    unused = sorted(set(allowed.rows) - allowed.used)
+    for addr in unused:
+        print(f"NOTE: unused allow-list row: {VERSION}\t0x{addr:08X}\t0x{allowed.rows[addr]:08X} (remove it)")
+    print(f"allow-list rows of {VERSION}: {len(allowed.rows)}, used: {len(allowed.used)}")
     # 3. ROM layout: the code's fixed ROM offsets must equal where the outer link put the segments
     #    (the game segment has a reserved size, so this holds unless a reservation overflows)
     #    (the code names keep "us" in every version; the outer link names them per version). The microcode

@@ -1,213 +1,209 @@
-# tools/linkcheck.py raw-pointer allow-list: data words whose value happens to fall inside a linked
-# section but that are not pointers (reviewed 2026-11-26). object, section, offset, value, reason.
-# A new entry needs review: a real pointer must be written as a symbol instead.
-# CI reads the base branch's copy of this list. A change that moves a listed object adds the new path in a
-# separate change first, and removes the old path itself.
-build/asm/data/290D0.data.s.o	.data	0x44	0x15000002	RSP microcode (extracted ROM data), not CPU data
-build/asm/data/290D0.data.s.o	.data	0x198	0x1000FFFF	RSP microcode (extracted ROM data), not CPU data
-build/asm/data/290D0.data.s.o	.data	0x16E0	0x15000003	RSP microcode (extracted ROM data), not CPU data
-build/asm/data/2C960.rodata.s.o	.rodata	0x98	0xA000C000	RSP microcode (extracted ROM data), not CPU data
-build/asm/data/2C960.rodata.s.o	.rodata	0x4E4	0x1004048B	RSP microcode (extracted ROM data), not CPU data
-build/asm/data/2C960.rodata.s.o	.rodata	0x504	0x1004048B	RSP microcode (extracted ROM data), not CPU data
-build/asm/data/2C960.rodata.s.o	.rodata	0x958	0x10042A1F	RSP microcode (extracted ROM data), not CPU data
-build/asm/data/2C960.rodata.s.o	.rodata	0x978	0x10042A1F	RSP microcode (extracted ROM data), not CPU data
-build/asm/header.s.o	.data	0x8	0x80001000	ROM header: the boot entry point (init is always at ROM 0x1000)
-build/src/game/Actor/Movement/movement.c.o	.rodata	0xC4	0x8000A000	byte table or packed constant
-build/src/game/Aim/AimUpdate/aimupdate.c.o	.data	0x88	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game_22B560.c.o	.rodata	0x4	0x80014000	byte table or packed constant
-build/src/game_22B560.c.o	.rodata	0xC	0x8000C001	byte table or packed constant
-build/src/game_22B560.c.o	.rodata	0x888	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game_22B560.c.o	.rodata	0xFC0	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game/Anim/IdleAnim/idleanim.c.o	.rodata	0x25C	0x15131315	byte table or packed constant
-build/src/game/Anim/IdleAnim/idleanim.c.o	.rodata	0x30C	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game/Audio/Mp3Decoder/mp3decoder.c.o	.rodata	0x2E60	0x151B2531	byte table or packed constant
-build/src/game/Audio/Mp3Decoder/mp3decoder.c.o	.rodata	0x3038	0x1500060C	byte table or packed constant
-build/src/game/Beam/BoltChain/boltchain.c.o	.data	0x14	0x80008000	render flag constant
-build/src/game/Beam/Lightning/lightning.c.o	.data	0x14	0x80008000	render flag constant
-build/src/game/Beam/Strip/strip.c.o	.data	0x1C	0x80008000	render flag constant
-build/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x20C	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x3B0	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x524	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x684	0x15000009	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x698	0x16000014	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x834	0x15000009	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x848	0x16000014	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0xA7C	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0xBE4	0x1500000B	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0xBF8	0x16000010	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0xD08	0x16000018	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game/Collision/PartSets/partsets.c.o	.rodata	0xF0	0x15090001	byte table or packed constant
-build/src/game/Collision/PartSets/partsets.c.o	.rodata	0xB20	0x80020001	byte table or packed constant
-build/src/game/Effects/AttachmentTables/attachmenttables.c.o	.rodata	0x2C	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game/Effects/BloodSpray/bloodspray.c.o	.rodata	0x1C0	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game/Effects/CharacterFlameThrower/characterflamethrower.c.o	.data	0x30	0x15161700	byte table or packed constant
-build/src/game/Effects/DynModel/dynmodel.c.o	.data	0x3C	0x80008000	render flag constant
-build/src/game/Effects/EffectActor/effectactor.c.o	.data	0x14	0x80008000	render flag constant
-build/src/game/Effects/EffectObj/effectobj.c.o	.data	0x14	0x80008000	render flag constant
-build/src/game/Effects/HoltenRope/holtenrope.c.o	.data	0x3C	0x80008000	render flag constant
-build/src/game/Effects/ModelEffect/modeleffect.c.o	.data	0x14	0x80008000	render flag constant
-build/src/game/Effects/RingEffect/ringeffect.c.o	.data	0x1C	0x80008000	render flag constant
-build/src/game/Effects/TimedEffect/timedeffect.c.o	.data	0x14	0x80008000	render flag constant
-build/src/game/Event/TimedEvent/timedevent.c.o	.rodata	0xC	0x10003004	byte table or packed constant
-build/src/game/Event/TimedEvent/timedevent.c.o	.rodata	0x5C	0x1000150B	byte table or packed constant
-build/src/game/Hud/HudOverlay/hudoverlay.c.o	.data	0x15C	0x80008000	render flag constant
-build/src/game/Math/AcosTable/acostable.c.o	.data	0x0	0x80007EBA	byte table or packed constant
-build/src/game/Math/AcosTable/acostable.c.o	.data	0xB8	0x150F14BE	byte table or packed constant
-build/src/game/Model/ModelLoad/modelload.c.o	.rodata	0x14	0x15181E00	byte table or packed constant
-build/src/game/Particle/DripData/dripdata.c.o	.rodata	0x23C	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game/Particle/DripData/dripdata.c.o	.rodata	0x24C	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game/Particle/DripData/dripdata.c.o	.rodata	0x57C	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game/Particle/DripData/dripdata.c.o	.rodata	0x58C	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game/Particle/QuadParticle/quadparticle.c.o	.data	0x25C	0x80008000	render flag constant
-build/src/game/Player/SpawnPoint/spawnpoint.c.o	.rodata	0x34	0x15050203	byte table or packed constant
-build/src/game/Save/FrontEnd/frontend.c.o	.data	0x1A8	0x80009883	byte table or packed constant
-build/src/game/Save/FrontEnd/frontend.c.o	.data	0x21C	0x15161718	byte table or packed constant
-build/src/game/Sprite/ScreenSprite/screensprite.c.o	.data	0x1C	0x80008000	render flag constant
-build/src/game/Sprite/TexQuad/texquad.c.o	.data	0xC	0x80008000	render flag constant
-build/src/game/Texture/TextureTables/texturetables.c.o	.data	0xE7C	0x16000020	byte table / constant (high byte 0x15/0x16 is data)
-build/src/game/Effects/Trail/MatrixTrail/matrixtrail.c.o	.rodata	0x10	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/src/init/Boot/Inflate/inflateblock.s.o	.rodata	0x90	0x10011801	byte table or packed constant
-build/src/game/Camera/LevelHookDogFishNurseryPart1/levelhookdogfishnurserypart1.c.o	.text	0x14	0x80004000	flag constant built with lui/ori, not a pointer
-build/src/game/Camera/LevelHookOutsideMolehole/levelhookoutsidemolehole.c.o	.text	0x78	0x80021010	flag constant built with lui/ori, not a pointer
-build/src/game/Level/LevelHookUBend/levelhookubend.c.o	.text	0x30	0x80021000	flag constant built with lui/ori, not a pointer
-build/src/game/Particle/FogFlash/fogflash.c.o	.text	0x7B0	0x80021200	flag constant built with lui/ori, not a pointer
-build/src/init/Boot/FaultDebugger/faultdebugger.s.o	.text	0x318	0x80004000	cache loop bound (KSEG0 base + I-cache size), not a pointer
-# EU (tools/linkcheck.py --version eu; reviewed 2026-11-30): the US rows above at the same offsets in EU's objects, and
-# EU's own byte table in gSettingMaxes.
-build/eu/src/game/Actor/Movement/movement.c.o	.rodata	0xC4	0x8000A000	byte table or packed constant
-build/eu/src/game/Aim/AimUpdate/aimupdate.c.o	.data	0x88	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/game/Anim/IdleAnim/idleanim.c.o	.rodata	0x25C	0x15131315	byte table or packed constant
-build/eu/src/game/Anim/IdleAnim/idleanim.c.o	.rodata	0x30C	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/game/Audio/Mp3Decoder/mp3decoder.c.o	.rodata	0x2E60	0x151B2531	byte table or packed constant
-build/eu/src/game/Audio/Mp3Decoder/mp3decoder.c.o	.rodata	0x3038	0x1500060C	byte table or packed constant
-build/eu/src/game/Beam/BoltChain/boltchain.c.o	.data	0x14	0x80008000	render flag constant
-build/eu/src/game/Beam/Lightning/lightning.c.o	.data	0x14	0x80008000	render flag constant
-build/eu/src/game/Beam/Strip/strip.c.o	.data	0x1C	0x80008000	render flag constant
-build/eu/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x20C	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x3B0	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x524	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x684	0x15000009	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x698	0x16000014	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x834	0x15000009	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x848	0x16000014	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0xA7C	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0xBE4	0x1500000B	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0xBF8	0x16000010	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0xD08	0x16000018	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/game/Collision/PartSets/partsets.c.o	.rodata	0xF0	0x15090001	byte table or packed constant
-build/eu/src/game/Collision/PartSets/partsets.c.o	.rodata	0xB20	0x80020001	byte table or packed constant
-build/eu/src/game/Effects/AttachmentTables/attachmenttables.c.o	.rodata	0x2C	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/game/Effects/BloodSpray/bloodspray.c.o	.rodata	0x1C0	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/game/Effects/CharacterFlameThrower/characterflamethrower.c.o	.data	0x30	0x15161700	byte table or packed constant
-build/eu/src/game/Effects/DynModel/dynmodel.c.o	.data	0x3C	0x80008000	render flag constant
-build/eu/src/game/Effects/EffectActor/effectactor.c.o	.data	0x14	0x80008000	render flag constant
-build/eu/src/game/Effects/EffectObj/effectobj.c.o	.data	0x14	0x80008000	render flag constant
-build/eu/src/game/Effects/HoltenRope/holtenrope.c.o	.data	0x3C	0x80008000	render flag constant
-build/eu/src/game/Effects/ModelEffect/modeleffect.c.o	.data	0x14	0x80008000	render flag constant
-build/eu/src/game/Effects/RingEffect/ringeffect.c.o	.data	0x1C	0x80008000	render flag constant
-build/eu/src/game/Effects/TimedEffect/timedeffect.c.o	.data	0x14	0x80008000	render flag constant
-build/eu/src/game/Effects/Trail/MatrixTrail/matrixtrail.c.o	.rodata	0x10	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/game/Event/TimedEvent/timedevent.c.o	.rodata	0xC	0x10003004	byte table or packed constant
-build/eu/src/game/Event/TimedEvent/timedevent.c.o	.rodata	0x5C	0x1000150B	byte table or packed constant
-build/eu/src/game/Hud/HudOverlay/hudoverlay.c.o	.data	0x15C	0x80008000	render flag constant
-build/eu/src/game/Math/AcosTable/acostable.c.o	.data	0x0	0x80007EBA	byte table or packed constant
-build/eu/src/game/Math/AcosTable/acostable.c.o	.data	0xB8	0x150F14BE	byte table or packed constant
-build/eu/src/game/Model/ModelLoad/modelload.c.o	.rodata	0x14	0x15181E00	byte table or packed constant
-build/eu/src/game/Particle/DripData/dripdata.c.o	.rodata	0x23C	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/game/Particle/DripData/dripdata.c.o	.rodata	0x24C	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/game/Particle/DripData/dripdata.c.o	.rodata	0x57C	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/game/Particle/DripData/dripdata.c.o	.rodata	0x58C	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/game/Particle/QuadParticle/quadparticle.c.o	.data	0x25C	0x80008000	render flag constant
-build/eu/src/game/Player/SpawnPoint/spawnpoint.c.o	.rodata	0x34	0x15050203	byte table or packed constant
-build/eu/src/game/Sprite/ScreenSprite/screensprite.c.o	.data	0x1C	0x80008000	render flag constant
-build/eu/src/game/Sprite/TexQuad/texquad.c.o	.data	0xC	0x80008000	render flag constant
-build/eu/src/game/Texture/TextureTables/texturetables.c.o	.data	0xE7C	0x16000020	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/game_22B560.c.o	.rodata	0x4	0x80014000	byte table or packed constant
-build/eu/src/game_22B560.c.o	.rodata	0xC	0x8000C001	byte table or packed constant
-build/eu/src/game_22B560.c.o	.rodata	0x888	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/game_22B560.c.o	.rodata	0xFC0	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/eu/src/init/Boot/Inflate/inflateblock.s.o	.rodata	0x90	0x10011801	byte table or packed constant
-build/eu/src/game/Camera/LevelHookDogFishNurseryPart1/levelhookdogfishnurserypart1.c.o	.text	0x14	0x80004000	flag constant built with lui/ori, not a pointer
-build/eu/src/game/Camera/LevelHookOutsideMolehole/levelhookoutsidemolehole.c.o	.text	0x78	0x80021010	flag constant built with lui/ori, not a pointer
-build/eu/src/game/Level/LevelHookUBend/levelhookubend.c.o	.text	0x30	0x80021000	flag constant built with lui/ori, not a pointer
-build/eu/src/game/Particle/FogFlash/fogflash.c.o	.text	0x7B0	0x80021200	flag constant built with lui/ori, not a pointer
-build/eu/src/init/Boot/FaultDebugger/faultdebugger.s.o	.text	0x318	0x80004000	cache loop bound (KSEG0 base + I-cache size), not a pointer
-build/eu/asm/eu/data/29400.data.s.o	.data	0x44	0x15000002	RSP microcode (extracted ROM data), not CPU data
-build/eu/asm/eu/data/29400.data.s.o	.data	0x198	0x1000FFFF	RSP microcode (extracted ROM data), not CPU data
-build/eu/asm/eu/data/29400.data.s.o	.data	0x16E0	0x15000003	RSP microcode (extracted ROM data), not CPU data
-build/eu/asm/eu/data/2CCC0.rodata.s.o	.rodata	0x98	0xA000C000	RSP microcode (extracted ROM data), not CPU data
-build/eu/asm/eu/data/2CCC0.rodata.s.o	.rodata	0x4E4	0x1004048B	RSP microcode (extracted ROM data), not CPU data
-build/eu/asm/eu/data/2CCC0.rodata.s.o	.rodata	0x504	0x1004048B	RSP microcode (extracted ROM data), not CPU data
-build/eu/asm/eu/data/2CCC0.rodata.s.o	.rodata	0x958	0x10042A1F	RSP microcode (extracted ROM data), not CPU data
-build/eu/asm/eu/data/2CCC0.rodata.s.o	.rodata	0x978	0x10042A1F	RSP microcode (extracted ROM data), not CPU data
-build/eu/asm/eu/header.s.o	.data	0x8	0x80001000	ROM header: the boot entry point (init is always at ROM 0x1000)
-build/eu/src/game/Save/FrontEnd/frontend.c.o	.data	0x134	0x10001010	byte table or packed constant (gSettingMaxes)
-build/eu/src/game/Save/FrontEnd/frontend.c.o	.data	0x1B8	0x80009883	byte table or packed constant
-build/eu/src/game/Save/FrontEnd/frontend.c.o	.data	0x22C	0x15161718	byte table or packed constant
-# DEBUG (tools/linkcheck.py --version debug; reviewed 2026-11-30): the same words as the US rows above where the
-# debug object holds them (its ROM data, at its own offsets), and the debugger's address-range bounds.
-build/debug/asm/debug/data/A4E0.data.s.o	.data	0x44	0x15000002	RSP microcode (extracted ROM data), not CPU data
-build/debug/asm/debug/data/A4E0.data.s.o	.data	0x198	0x1000FFFF	RSP microcode (extracted ROM data), not CPU data
-build/debug/asm/debug/data/A4E0.data.s.o	.data	0x768	0x1600FFFF	RSP microcode (extracted ROM data), not CPU data
-build/debug/asm/debug/data/A4E0.data.s.o	.data	0x16E0	0x15000003	RSP microcode (extracted ROM data), not CPU data
-build/debug/asm/debug/data/C760.rodata.s.o	.rodata	0x98	0xA000C000	RSP microcode (extracted ROM data), not CPU data
-build/debug/asm/debug/data/game/Actor/Movement/movement.rodata.s.o	.rodata	0xD4	0x8000A000	byte table or packed constant
-build/debug/src/game/Actor/Movement/movement.c.o	.rodata	0xD4	0x8000A000	byte table or packed constant
-build/debug/src/game/Audio/Mp3Decoder/mp3decoder.c.o	.rodata	0x2E60	0x151B2531	byte table or packed constant
-build/debug/src/game/Audio/Mp3Decoder/mp3decoder.c.o	.rodata	0x3038	0x1500060C	byte table or packed constant
-build/debug/asm/debug/data/game/Beam/BoltChain/boltchain.data.s.o	.data	0x14	0x80008000	render flag constant
-build/debug/src/game/Aim/AimUpdate/aimupdate.c.o	.data	0x88	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/src/game/Player/SpawnPoint/spawnpoint.c.o	.rodata	0x38	0x15050202	byte table or packed constant
-build/debug/src/game/Effects/BloodSpray/bloodspray.c.o	.rodata	0x1C0	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/asm/debug/data/game/Effects/CharacterFlameThrower/characterflamethrower.data.s.o	.data	0x30	0x15161700	byte table or packed constant
-build/debug/asm/debug/data/game/Event/TimedEvent/timedevent.rodata.s.o	.rodata	0x8	0x10003004	byte table or packed constant
-build/debug/asm/debug/data/game/Event/TimedEvent/timedevent.rodata.s.o	.rodata	0x58	0x1000150B	byte table or packed constant
-build/debug/asm/debug/data/game/Particle/QuadParticle/quadparticle.data.s.o	.data	0x25C	0x80008000	render flag constant
-build/debug/asm/debug/data/game/Save/FrontEnd/frontend.data.s.o	.data	0x198	0x80009883	byte table or packed constant
-build/debug/asm/debug/data/game/Save/FrontEnd/frontend.data.s.o	.data	0x210	0x15161718	byte table or packed constant
-build/debug/asm/debug/data/game/Hud/HudOverlay/hudoverlay.data.s.o	.data	0x15C	0x80008000	render flag constant
-build/debug/asm/debug/data/227140.rodata.s.o	.rodata	0xE7C	0x16000020	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/asm/debug/data/init/Boot/Inflate/inflateblock.rodata.s.o	.rodata	0x90	0x10011801	byte table or packed constant
-build/debug/src/init/Boot/Inflate/inflateblock_debug.s.o	.rodata	0x90	0x10011801	byte table or packed constant
-build/debug/asm/debug/header.s.o	.data	0x8	0x80001000	ROM header: the boot entry point (init is always at ROM 0x1000)
-build/debug/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x20C	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x3B0	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x524	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x684	0x15000009	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x698	0x16000014	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x834	0x15000009	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0x848	0x16000014	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0xA7C	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0xBE4	0x1500000B	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0xBF8	0x16000010	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/src/game/Collision/HitSphere/hitsphere.c.o	.rodata	0xD08	0x16000018	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/src/game/Effects/AttachmentTables/attachmenttables.c.o	.rodata	0x2C	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/src/game/Effects/DynModel/dynmodel.c.o	.data	0x3C	0x80008000	render flag constant
-build/debug/src/game/Effects/RingEffect/ringeffect.c.o	.data	0x1C	0x80008000	render flag constant
-build/debug/src/game/Beam/Lightning/lightning.c.o	.data	0x14	0x80008000	render flag constant
-build/debug/src/game/Beam/Strip/strip.c.o	.data	0x1C	0x80008000	render flag constant
-build/debug/src/game/Effects/EffectActor/effectactor.c.o	.data	0x14	0x80008000	render flag constant
-build/debug/src/game/Effects/TimedEffect/timedeffect.c.o	.data	0x14	0x80008000	render flag constant
-build/debug/src/game/Model/ModelLoad/modelload.c.o	.rodata	0x14	0x15181E00	byte table or packed constant
-build/debug/src/game/Math/AcosTable/acostable.c.o	.data	0x0	0x80007EBA	byte table or packed constant
-build/debug/src/game/Math/AcosTable/acostable.c.o	.data	0xB8	0x150F14BE	byte table or packed constant
-build/debug/src/game/Particle/DripData/dripdata.c.o	.rodata	0x23C	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/src/game/Particle/DripData/dripdata.c.o	.rodata	0x24C	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/src/game/Particle/DripData/dripdata.c.o	.rodata	0x57C	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/src/game/Particle/DripData/dripdata.c.o	.rodata	0x58C	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/src/game/Camera/LevelHookDogFishNurseryPart1/levelhookdogfishnurserypart1.c.o	.text	0x14	0x80004000	flag constant built with lui/ori, not a pointer
-build/debug/src/debugger/Debugger/CrashScreen/crashscreen.c.o	.text	0xE40	0x80001000	the debugger stack dump: base of the address range it shows (KSEG0 0x80001000), not a pointer
-build/debug/src/debugger/Debugger/CrashScreen/crashscreen.c.o	.text	0xEB8	0x16010001	the debugger stack dump: bound of the range 0x16000000-0x16010000 it accepts, not a pointer
-build/debug/src/game/Sprite/ScreenSprite/screensprite.c.o	.data	0x1C	0x80008000	render flag constant
-build/debug/src/game/Sprite/TexQuad/texquad.c.o	.data	0xC	0x80008000	render flag constant
-build/debug/src/game/Anim/IdleAnim/idleanim.c.o	.rodata	0x25C	0x15131315	byte table or packed constant
-build/debug/src/game/Anim/IdleAnim/idleanim.c.o	.rodata	0x30C	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/src/game/Effects/EffectObj/effectobj.c.o	.data	0x14	0x80008000	render flag constant
-build/debug/src/game/Effects/HoltenRope/holtenrope.c.o	.data	0x3C	0x80008000	render flag constant
-build/debug/src/game_22B560.c.o	.rodata	0x4	0x80014000	byte table or packed constant
-build/debug/src/game_22B560.c.o	.rodata	0xC	0x8000C001	byte table or packed constant
-build/debug/src/game_22B560.c.o	.rodata	0x87C	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/src/game_22B560.c.o	.rodata	0xF8C	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/src/game/Effects/Trail/MatrixTrail/matrixtrail.c.o	.rodata	0x10	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/src/game/Effects/ModelEffect/modeleffect.c.o	.data	0x14	0x80008000	render flag constant
-build/debug/src/game/Collision/PartSets/partsets.c.o	.rodata	0xF0	0x15090001	byte table or packed constant
+# tools/linkcheck.py raw-pointer allow-list: words whose value happens to fall inside a linked section but that are
+# not pointers (first reviewed 2026-11-26). One row per word: version, the word's address in that version's linked
+# build (for code, the address of the `lui`), its value, and why it is not a pointer. A row names no object, so it
+# stays true when the word moves from extracted asm to C, or to another file.
+# A new row needs review: a real pointer must be written as a symbol instead. CI reads the base branch's copy of
+# this list, so a change that needs a new row adds it in a separate change first. tools/linkcheck.py prints the
+# row to add for each word that it reports, and notes the rows that no word needs any more.
+us	0x00000008	0x80001000	ROM header: the boot entry point (init is always at ROM 0x1000)
+us	0x100080C4	0x80004000	cache loop bound (KSEG0 base + I-cache size), not a pointer
+us	0x150C7364	0x80004000	flag constant built with lui/ori, not a pointer
+us	0x150D08F0	0x80021000	flag constant built with lui/ori, not a pointer
+us	0x150E18D8	0x80021010	flag constant built with lui/ori, not a pointer
+us	0x150ECCD0	0x80021200	flag constant built with lui/ori, not a pointer
+us	0x80029114	0x15000002	RSP microcode (extracted ROM data), not CPU data
+us	0x80029268	0x1000FFFF	RSP microcode (extracted ROM data), not CPU data
+us	0x8002A7B0	0x15000003	RSP microcode (extracted ROM data), not CPU data
+us	0x8002C150	0x10011801	byte table or packed constant
+us	0x8002C9F8	0xA000C000	RSP microcode (extracted ROM data), not CPU data
+us	0x8002CE44	0x1004048B	RSP microcode (extracted ROM data), not CPU data
+us	0x8002CE64	0x1004048B	RSP microcode (extracted ROM data), not CPU data
+us	0x8002D2B8	0x10042A1F	RSP microcode (extracted ROM data), not CPU data
+us	0x8002D2D8	0x10042A1F	RSP microcode (extracted ROM data), not CPU data
+us	0x80084408	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+us	0x80085EC0	0x80007EBA	byte table or packed constant
+us	0x80085F78	0x150F14BE	byte table or packed constant
+us	0x8008877C	0x80008000	render flag constant
+us	0x8008883C	0x80008000	render flag constant
+us	0x80088BF4	0x80008000	render flag constant
+us	0x80089BFC	0x80008000	render flag constant
+us	0x80089ECC	0x80008000	render flag constant
+us	0x8008A1E4	0x80008000	render flag constant
+us	0x8008A484	0x80008000	render flag constant
+us	0x8008AC8C	0x80008000	render flag constant
+us	0x8008AD74	0x80008000	render flag constant
+us	0x8008ADE4	0x80008000	render flag constant
+us	0x8008B05C	0x80008000	render flag constant
+us	0x8008F8A0	0x15161700	byte table or packed constant
+us	0x8008F924	0x80008000	render flag constant
+us	0x8008FB2C	0x80008000	render flag constant
+us	0x8008FF18	0x80009883	byte table or packed constant
+us	0x8008FF8C	0x15161718	byte table or packed constant
+us	0x8009011C	0x80008000	render flag constant
+us	0x80090FCC	0x16000020	byte table / constant (high byte 0x15/0x16 is data)
+us	0x80098874	0x15181E00	byte table or packed constant
+us	0x80099184	0x8000A000	byte table or packed constant
+us	0x80099A3C	0x10003004	byte table or packed constant
+us	0x80099A8C	0x1000150B	byte table or packed constant
+us	0x8009A214	0x80014000	byte table or packed constant
+us	0x8009A21C	0x8000C001	byte table or packed constant
+us	0x8009AA98	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
+us	0x8009B1D0	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+us	0x8009BB0C	0x15131315	byte table or packed constant
+us	0x8009BBBC	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+us	0x8009BF3C	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
+us	0x8009C0E0	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
+us	0x8009C254	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
+us	0x8009C3B4	0x15000009	byte table / constant (high byte 0x15/0x16 is data)
+us	0x8009C3C8	0x16000014	byte table / constant (high byte 0x15/0x16 is data)
+us	0x8009C564	0x15000009	byte table / constant (high byte 0x15/0x16 is data)
+us	0x8009C578	0x16000014	byte table / constant (high byte 0x15/0x16 is data)
+us	0x8009C7AC	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
+us	0x8009C914	0x1500000B	byte table / constant (high byte 0x15/0x16 is data)
+us	0x8009C928	0x16000010	byte table / constant (high byte 0x15/0x16 is data)
+us	0x8009CA38	0x16000018	byte table / constant (high byte 0x15/0x16 is data)
+us	0x8009CEC0	0x15090001	byte table or packed constant
+us	0x8009D8F0	0x80020001	byte table or packed constant
+us	0x8009D954	0x15050203	byte table or packed constant
+us	0x800A5E8C	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
+us	0x800A8B90	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+us	0x800A94DC	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
+us	0x800A94EC	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+us	0x800A981C	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
+us	0x800A982C	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+us	0x800A9FB0	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+us	0x800AE980	0x151B2531	byte table or packed constant
+us	0x800AEB58	0x1500060C	byte table or packed constant
+eu	0x00000008	0x80001000	ROM header: the boot entry point (init is always at ROM 0x1000)
+eu	0x100083B4	0x80004000	cache loop bound (KSEG0 base + I-cache size), not a pointer
+eu	0x150C7864	0x80004000	flag constant built with lui/ori, not a pointer
+eu	0x150D0E00	0x80021000	flag constant built with lui/ori, not a pointer
+eu	0x150E1E58	0x80021010	flag constant built with lui/ori, not a pointer
+eu	0x150ED250	0x80021200	flag constant built with lui/ori, not a pointer
+eu	0x80029444	0x15000002	RSP microcode (extracted ROM data), not CPU data
+eu	0x80029598	0x1000FFFF	RSP microcode (extracted ROM data), not CPU data
+eu	0x8002AAE0	0x15000003	RSP microcode (extracted ROM data), not CPU data
+eu	0x8002C4B0	0x10011801	byte table or packed constant
+eu	0x8002CD58	0xA000C000	RSP microcode (extracted ROM data), not CPU data
+eu	0x8002D1A4	0x1004048B	RSP microcode (extracted ROM data), not CPU data
+eu	0x8002D1C4	0x1004048B	RSP microcode (extracted ROM data), not CPU data
+eu	0x8002D618	0x10042A1F	RSP microcode (extracted ROM data), not CPU data
+eu	0x8002D638	0x10042A1F	RSP microcode (extracted ROM data), not CPU data
+eu	0x80084798	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x80086260	0x80007EBA	byte table or packed constant
+eu	0x80086318	0x150F14BE	byte table or packed constant
+eu	0x80088B1C	0x80008000	render flag constant
+eu	0x80088BDC	0x80008000	render flag constant
+eu	0x80088F94	0x80008000	render flag constant
+eu	0x80089F9C	0x80008000	render flag constant
+eu	0x8008A26C	0x80008000	render flag constant
+eu	0x8008A584	0x80008000	render flag constant
+eu	0x8008A824	0x80008000	render flag constant
+eu	0x8008B02C	0x80008000	render flag constant
+eu	0x8008B114	0x80008000	render flag constant
+eu	0x8008B184	0x80008000	render flag constant
+eu	0x8008B3FC	0x80008000	render flag constant
+eu	0x8008FC40	0x15161700	byte table or packed constant
+eu	0x8008FCC4	0x80008000	render flag constant
+eu	0x8008FECC	0x80008000	render flag constant
+eu	0x80090244	0x10001010	byte table or packed constant (gSettingMaxes)
+eu	0x800902C8	0x80009883	byte table or packed constant
+eu	0x8009033C	0x15161718	byte table or packed constant
+eu	0x800904CC	0x80008000	render flag constant
+eu	0x8009137C	0x16000020	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x80098C24	0x15181E00	byte table or packed constant
+eu	0x80099534	0x8000A000	byte table or packed constant
+eu	0x80099DFC	0x10003004	byte table or packed constant
+eu	0x80099E4C	0x1000150B	byte table or packed constant
+eu	0x8009A5D4	0x80014000	byte table or packed constant
+eu	0x8009A5DC	0x8000C001	byte table or packed constant
+eu	0x8009AE58	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x8009B590	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x8009BEDC	0x15131315	byte table or packed constant
+eu	0x8009BF8C	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x8009C30C	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x8009C4B0	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x8009C624	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x8009C784	0x15000009	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x8009C798	0x16000014	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x8009C934	0x15000009	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x8009C948	0x16000014	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x8009CB7C	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x8009CCE4	0x1500000B	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x8009CCF8	0x16000010	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x8009CE08	0x16000018	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x8009D290	0x15090001	byte table or packed constant
+eu	0x8009DCC0	0x80020001	byte table or packed constant
+eu	0x8009DD24	0x15050203	byte table or packed constant
+eu	0x800A626C	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x800A8F70	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x800A98BC	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x800A98CC	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x800A9BFC	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x800A9C0C	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x800AA390	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+eu	0x800AED90	0x151B2531	byte table or packed constant
+eu	0x800AEF68	0x1500060C	byte table or packed constant
+debug	0x00000008	0x80001000	ROM header: the boot entry point (init is always at ROM 0x1000)
+debug	0x150C5F74	0x80004000	flag constant built with lui/ori, not a pointer
+debug	0x16000E40	0x80001000	the debugger stack dump: base of the address range it shows (KSEG0 0x80001000), not a pointer
+debug	0x16000EB8	0x16010001	the debugger stack dump: bound of the range 0x16000000-0x16010000 it accepts, not a pointer
+debug	0x8000A524	0x15000002	RSP microcode (extracted ROM data), not CPU data
+debug	0x8000A678	0x1000FFFF	RSP microcode (extracted ROM data), not CPU data
+debug	0x8000AC48	0x1600FFFF	RSP microcode (extracted ROM data), not CPU data
+debug	0x8000BBC0	0x15000003	RSP microcode (extracted ROM data), not CPU data
+debug	0x8000C600	0x10011801	byte table or packed constant
+debug	0x8000C7F8	0xA000C000	RSP microcode (extracted ROM data), not CPU data
+debug	0x8005CA88	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x8005E560	0x80007EBA	byte table or packed constant
+debug	0x8005E618	0x150F14BE	byte table or packed constant
+debug	0x80060E2C	0x80008000	render flag constant
+debug	0x80060EEC	0x80008000	render flag constant
+debug	0x80061224	0x80008000	render flag constant
+debug	0x80062DCC	0x80008000	render flag constant
+debug	0x8006309C	0x80008000	render flag constant
+debug	0x800633B4	0x80008000	render flag constant
+debug	0x80063654	0x80008000	render flag constant
+debug	0x80063E5C	0x80008000	render flag constant
+debug	0x80063F44	0x80008000	render flag constant
+debug	0x80063FB4	0x80008000	render flag constant
+debug	0x8006422C	0x80008000	render flag constant
+debug	0x800688B0	0x15161700	byte table or packed constant
+debug	0x80068934	0x80008000	render flag constant
+debug	0x80068B3C	0x80008000	render flag constant
+debug	0x80068F08	0x80009883	byte table or packed constant
+debug	0x80068F80	0x15161718	byte table or packed constant
+debug	0x8006910C	0x80008000	render flag constant
+debug	0x80069FBC	0x16000020	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x800719D4	0x15181E00	byte table or packed constant
+debug	0x80072454	0x8000A000	byte table or packed constant
+debug	0x80072CE8	0x10003004	byte table or packed constant
+debug	0x80072D38	0x1000150B	byte table or packed constant
+debug	0x800734B4	0x80014000	byte table or packed constant
+debug	0x800734BC	0x8000C001	byte table or packed constant
+debug	0x80073D2C	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x8007443C	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x80074BDC	0x15131315	byte table or packed constant
+debug	0x80074C8C	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x8007500C	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x800751B0	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x80075324	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x80075484	0x15000009	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x80075498	0x16000014	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x80075634	0x15000009	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x80075648	0x16000014	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x8007587C	0x1600000D	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x800759E4	0x1500000B	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x800759F8	0x16000010	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x80075B08	0x16000018	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x80075F90	0x15090001	byte table or packed constant
+debug	0x80076A18	0x15050202	byte table or packed constant
+debug	0x8007F0AC	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x80081D70	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x8008268C	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x8008269C	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x800829CC	0x15000000	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x800829DC	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x800831A0	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+debug	0x80088040	0x151B2531	byte table or packed constant
+debug	0x80088218	0x1500060C	byte table or packed constant
