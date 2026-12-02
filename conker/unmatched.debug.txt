@@ -9,7 +9,6 @@
 # function that only DEBUG has (func_debug_<address>) is added there.
 game/Actor/KillRespawn/killrespawn:actor_updatePlayerStates
 game/Beam/BoltChain/boltchain:beam_drawBolt
-game/Camera/CameraOcclusion/cameraocclusion:camera_updateFloorHeights
 game/Collision/Floor/floor:collision_findFloorCore
 game/Debug/DlCheck/dlcheck:debug_dumpDlRange
 game/Effects/Blood/blood:blood_spawnFatalHit
@@ -21,7 +20,6 @@ init/Sched/Scheduler/scheduler:sched_threadMain
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
 game/Beam/BoltChain/boltchain:.data
-game/Camera/CameraOcclusion/cameraocclusion:.data
 game/Collision/Floor/floor:.data
 game/Debug/DlCheck/dlcheck:.data
 game/Effects/Blood/blood:.data
