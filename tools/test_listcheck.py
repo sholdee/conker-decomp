@@ -77,13 +77,16 @@ class Tree:
 
 
 class Splits(unittest.TestCase):
-    def run_check(self, base_list=BASE_LIST, **head):
-        """listcheck's failures for the base tree (its debug list base_list) and a head tree made with Tree(**head)."""
+    def run_check(self, base_list=BASE_LIST, drop_src=(), **head):
+        """listcheck's failures for the base tree (its debug list base_list) and a head tree made with Tree(**head)
+        (without the source files drop_src)."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         base, change = Path(tmp.name) / "base", Path(tmp.name) / "head"
         Tree(base, debug_list=base_list)
         Tree(change, **head)
+        for f in drop_src:
+            (change / "src" / f).unlink()
         out = io.StringIO()
         argv = sys.argv
         sys.argv = ["listcheck.py", str(base), str(change)]
@@ -199,6 +202,60 @@ class Splits(unittest.TestCase):
         objs = [o for o in BASE if o[0] != "game/G/g"] + [("game/E2/e2", 0x680, "c"), ("game/G/g", 0x780, "c")]
         whole = BASE_LIST + ["game/E/e"]
         self.assertIn("adds game/E2/e2", self.run_check(base_list=whole, objs=objs, debug_list=whole + ["game/E2/e2"]))
+
+
+    # listed asm turned proven hasm (#1000390C, hardwarecheck): a listed function's bytes may become a hasm
+    # entry of the version's own file (src/<path>_debug.s, not in the US yaml); nothing else may
+
+    LIST_NO_G2 = [l for l in BASE_LIST if l != "game/G/g:g_two"]
+
+    def test_listed_function_becomes_own_hasm(self):
+        dbg = BASE + [("game/G/g_debug", 0x780, "hasm")]
+        self.assertPasses(debug_objs=dbg, debug_list=self.LIST_NO_G2)
+
+    def test_own_hasm_also_takes_shared_c_of_its_object(self):
+        # b_debug starts at b_two (listed) and runs over b_three (shared C)
+        dbg = BASE + [("game/B/b_debug", 0x280, "hasm")]
+        lst = [l for l in BASE_LIST if l != "game/B/b:b_two"]
+        self.assertFails("ROM 0x2300-0x2400 of game/B/b is c code in the base", debug_objs=dbg, debug_list=lst)
+
+    def test_own_hasm_part_of_a_shared_function(self):
+        # starts inside g_one (shared C) and runs over g_two (listed): the part of g_one fails
+        dbg = BASE + [("game/G/g_debug", 0x740, "hasm")]
+        self.assertFails("ROM 0x2740-0x2780 of game/G/g is c code in the base", debug_objs=dbg,
+                         debug_list=self.LIST_NO_G2)
+
+    def test_own_hasm_takes_a_neighbours_shared_c(self):
+        # b_debug takes the tail of A (shared C) and b_one (listed); B starts at b_two
+        dbg = [o for o in BASE if o[0] != "game/B/b"] + [("game/B/b_debug", 0x1C0, "hasm"), ("game/B/b", 0x280, "c")]
+        lst = [l for l in BASE_LIST if l != "game/B/b:b_one"]
+        self.assertFails("ROM 0x21C0-0x2200 of game/A/a is c code in the base", debug_objs=dbg, debug_list=lst)
+
+    def test_another_versions_file(self):
+        dbg = BASE + [("game/G/g_eu", 0x780, "hasm")]
+        self.assertFails("debug: ROM 0x2780-0x2800 of game/G/g is c code in the base", debug_objs=dbg,
+                         debug_list=self.LIST_NO_G2)
+
+    def test_hasm_file_that_is_not_the_versions_own(self):
+        # a plain name: a shared hasm file, which only the US yaml's own change may make of C
+        dbg = BASE + [("game/G/g2", 0x780, "hasm")]
+        self.assertFails("debug: ROM 0x2780-0x2800 of game/G/g is c code in the base", debug_objs=dbg,
+                         debug_list=self.LIST_NO_G2)
+
+    def test_own_file_that_the_us_yaml_names(self):
+        objs = BASE + [("game/G/g_debug", 0x780, "hasm")]
+        self.assertFails("debug: ROM 0x2780-0x2800 of game/G/g is c code in the base", objs=objs, debug_objs=objs,
+                         eu_objs=BASE, debug_list=self.LIST_NO_G2)
+
+    def test_listed_in_debug_but_shared_in_eu(self):
+        # g_two is the ROM's asm in debug only: EU shares it, so EU's own hasm file may not take it
+        eu = BASE + [("game/G/g_eu", 0x780, "hasm")]
+        self.assertFails("eu: ROM 0x2780-0x2800 of game/G/g is c code in the base", eu_objs=eu)
+
+    def test_own_hasm_without_its_source_file(self):
+        dbg = BASE + [("game/G/g_debug", 0x780, "hasm")]
+        out = self.run_check(debug_objs=dbg, debug_list=self.LIST_NO_G2, drop_src=["game/G/g_debug.s"])
+        self.assertIn("ROM 0x2780-0x2800 of game/G/g is c code in the base", out)
 
 
 VERSION_H = """#define VERSION_ECTS  1
