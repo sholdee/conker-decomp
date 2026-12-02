@@ -205,4 +205,6 @@ build/debug/src/game/Anim/IdleAnim/idleanim.c.o	.rodata	0x25C	0x15131315	byte ta
 build/debug/src/game/Anim/IdleAnim/idleanim.c.o	.rodata	0x30C	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
 build/debug/src/game/Effects/EffectObj/effectobj.c.o	.data	0x14	0x80008000	render flag constant
 build/debug/src/game/Effects/HoltenRope/holtenrope.c.o	.data	0x3C	0x80008000	render flag constant
+build/debug/src/game/Effects/Trail/MatrixTrail/matrixtrail.c.o	.rodata	0x10	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
+build/debug/src/game/Effects/ModelEffect/modeleffect.c.o	.data	0x14	0x80008000	render flag constant
 build/debug/src/game/Collision/PartSets/partsets.c.o	.rodata	0xF0	0x15090001	byte table or packed constant

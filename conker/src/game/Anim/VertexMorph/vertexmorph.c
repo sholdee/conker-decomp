@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/actor.h"
 #include "conker/anim.h"
 #include "conker/collision.h"
@@ -123,6 +124,7 @@ s32 anim_morphVertices(s32 frame, s32 duration, s32 actorIndex) {
         morph->rate = 1.0f / duration;
     }
     if (gVtxMorphCache[group] == NULL) {
+#if VERSION >= VERSION_US
         s32 failed;
 
         gVtxMorphCache[group] = allocate_memory(gModelVtxIndexCounts[config->kind] * sizeof(VtxMorphFrame *), 1, 0, 2);
@@ -147,6 +149,13 @@ s32 anim_morphVertices(s32 frame, s32 duration, s32 actorIndex) {
             }
             return -1;
         }
+#else
+        gVtxMorphCache[group] = allocate_memory(gModelVtxIndexCounts[config->kind] * sizeof(VtxMorphFrame *), 1, 0, 0);
+        for (i = 0; i < gModelVtxIndexCounts[config->kind]; i++) {
+            gVtxMorphCache[group][i] = allocate_memory(config->frameCount * sizeof(VtxMorphFrame), 1, 0, 0);
+            bzero(gVtxMorphCache[group][i], config->frameCount * sizeof(VtxMorphFrame));
+        }
+#endif
     }
     if (gPaused == 0) {
         morph->blend += morph->rate * gFrameTicks;
@@ -159,18 +168,22 @@ s32 anim_morphVertices(s32 frame, s32 duration, s32 actorIndex) {
         if (gVtxMorphCache[group][part][morph->cur].positions == NULL) {
             gVtxMorphCache[group][part][morph->cur].positions =
                 rom_loadPath(&size, 4, 0x13, group, part, morph->cur);
+#if VERSION >= VERSION_US
             if (gVtxMorphCache[group][part][morph->cur].positions == NULL) {
                 return -1;
             }
+#endif
         }
         if (gVtxMorphCache[group][part][morph->prev].positions == NULL) {
             gVtxMorphCache[group][part][morph->prev].positions =
                 rom_loadPath(&size, 4, 0x13, group, part, morph->prev);
+#if VERSION >= VERSION_US
             if (gVtxMorphCache[group][part][morph->prev].positions == NULL) {
                 heap_free(gVtxMorphCache[group][part][morph->cur].positions);
                 gVtxMorphCache[group][part][morph->cur].positions = NULL;
                 return -1;
             }
+#endif
         }
         gVtxMorphCache[group][part][morph->cur].timer = 3;
         gVtxMorphCache[group][part][morph->prev].timer = 3;
