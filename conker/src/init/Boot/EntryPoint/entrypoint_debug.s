@@ -22,12 +22,13 @@ glabel boot_romEntry
     /* 1018 10001018 1520FFFC */  bnez       $t1, .Ldebug_1000100C
     /* 101C 1000101C 21080008 */   addi      $t0, $t0, 0x8 /* handwritten instruction */
     /* jump to boot_mapCodeSegment through its KSEG0 alias (0x10000000 + X -> 0x80000000 + X): the TLB is not set up yet;
-       the stack starts at D_debug_800112B0 (US: gMainThreadStackTop) */
+       the stack starts at gIdleThreadStack + 0x4000, where US has gMainThreadStackTop; debug's .bss has the main
+       thread stack at its end, so this address is inside gPageInflateWork */
     /* 1020 10001020 3C0A8000 */  lui        $t2, %hi(boot_mapCodeSegment + 0x70000000)
-    /* 1024 10001024 3C1D8001 */  lui        $sp, %hi(D_debug_800112B0)
+    /* 1024 10001024 3C1D8001 */  lui        $sp, %hi(gIdleThreadStack + 0x4000)
     /* 1028 10001028 254A47C0 */  addiu      $t2, $t2, %lo(boot_mapCodeSegment + 0x70000000)
     /* 102C 1000102C 01400008 */  jr         $t2
-    /* 1030 10001030 27BD12B0 */   addiu     $sp, $sp, %lo(D_debug_800112B0)
+    /* 1030 10001030 27BD12B0 */   addiu     $sp, $sp, %lo(gIdleThreadStack + 0x4000)
     /* 1034 10001034 00000000 */  nop
     /* 1038 10001038 00000000 */  nop
     /* 103C 1000103C 00000000 */  nop

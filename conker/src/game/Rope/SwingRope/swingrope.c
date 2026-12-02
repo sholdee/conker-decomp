@@ -2,6 +2,7 @@
 #include <math.h>
 #include "conker/actor.h"
 #include "conker/collision.h"
+#include "conker/cont.h"
 #include "conker/effect.h"
 #include "conker/game.h"
 #include "conker/heap.h"
@@ -18,8 +19,10 @@
  * 0x2F and 0x4E (gRopeObjectLists).
  */
 
-/* The two object lists ropes are allocated in. */
+#if VERSION >= VERSION_US
+/* The two object lists ropes are allocated in (debug has only list 0x2F: see rope_findById). */
 static const s32 gRopeObjectLists[] = { 0x2F, 0x4E };
+#endif
 
 /** Creates the RopeRider link for obj; returns NULL if obj can't ride ropes or allocation fails. */
 RopeRider *rope_createRider(Actor *obj, f32 radius, s32 extraSize) {
@@ -215,7 +218,7 @@ Rope *rope_create(void *spawn, s32 extraSize) {
 }
 
 /** Rope update: applies the rider's swing and release impulses, then steps the node chain. */
-void rope_update(Rope *rope) {
+void rope_update(Rope *self) {
     s32 angle;
     f32 force;
     s32 timer;
@@ -235,10 +238,11 @@ void rope_update(Rope *rope) {
     f32 t;
     f32 h;
     f32 len;
-    f32 pad; // matching: unused stack slot
     f32 scale;
     f32 dx2;
+    Rope *rope;
 
+    rope = self; // matching: copy of the parameter; its -g3 stack word puts IDO's spill temporaries in the ROM's slots (an unused pad does not)
     motion = 0.0f;
     if (rope->regrabTimer != 0) {
         rope->regrabTimer -= gFrameTicks;
@@ -247,6 +251,11 @@ void rope_update(Rope *rope) {
         }
     }
     last = rope->nodeCount - 1;
+#if VERSION == VERSION_DEBUG
+    /* Debug: the second pad's stick pushes node 3. */
+    rope->nodes[3].vel[0] += gPads[1].stick_x * 30.0f;
+    rope->nodes[3].vel[2] += gPads[1].stick_y * 30.0f;
+#endif
     if (rope->rider != NULL) {
         node = rope->rider->mv->ropeNode;
         angle = (rope->rider->mv->ropeSwingAngle + (rope->rider->angle >> 8)) & 0xFF;
@@ -325,9 +334,12 @@ void rope_update(Rope *rope) {
                 vel[j] += mid[j] * 1.24;
             }
             pos[j] += vel[j];
+#if VERSION >= VERSION_US
+            /* (debug has no bank-entrance clamp) */
             if (level == LEVEL_W5_BANK_ENTRANCE && pos[0] > 1150.0f) {
                 pos[0] = 1150.0f;
             }
+#endif
         }
 
         /* Keep the node exactly segmentLength from the node above. */

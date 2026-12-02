@@ -36,14 +36,17 @@ s32 collision_xorScramble(s32 value) {
 /**
  * Loads map `map`'s settings resource into gLevelHeader (fatal error if it is missing) and
  * publishes its gLevelTaskCount/gLevelTaskIds table. If the cartridge word at 0xB0000A5C is not the
- * expected one, the table length taskCount is halved.
+ * expected one, the table length taskCount is halved. Debug has no cartridge check: there the soak test
+ * (D_debug_800A09F0) clears taskCount while it loads each level or plays each cutscene.
  */
 void collision_loadMapSettings(s32 map) {
     LevelSettingsAsset *res;
     s32 count;
     u32 loaded;
     LevelHeader *info;
+#if VERSION >= VERSION_US
     u32 romWord;
+#endif
 
     res = rom_loadPathTable(&loaded, 0, &count, 2, 21, map);
     if (count != 0 && (res->unk4 << 8) != 0) {
@@ -56,7 +59,10 @@ void collision_loadMapSettings(s32 map) {
             gDebugStatusCode = 0xC000037;
             debug_fatalTrap();
         }
+    } else {
+        // matching: an empty else; without it IDO loads gLevelHeader for the code below later (debug)
     }
+#if VERSION >= VERSION_US
     // collision_xorScramble(0x40F0FAAC) == 0xB0000A5C, collision_xorScramble(0xE7B00F09) == 0x1740FFF9
     osPiReadIo(collision_xorScramble(0x40F0FAAC), &romWord);
     romWord = collision_xorScramble(romWord);
@@ -77,6 +83,26 @@ void collision_loadMapSettings(s32 map) {
     if (gHumanCount >= 2 && info->skyMode == 4) {
         info->skyMode = 2;
     }
+#else
+    if (D_debug_800A09F0.state == SOAK_LOADING_EACH_LEVEL) {
+        gLevelHeader->taskCount = 0;
+    }
+    if (D_debug_800A09F0.state == SOAK_PLAYING_EACH_CUTSCENE) {
+        gLevelHeader->taskCount = 0;
+    }
+
+    if (gLevelHeader->taskCount != 0) {
+        gLevelTaskCount = gLevelHeader->taskCount;
+        gLevelTaskIds = res->idList;
+    } else {
+        gLevelTaskCount = 0;
+        gLevelTaskIds = NULL;
+    }
+
+    if (gHumanCount >= 2 && gLevelHeader->skyMode == 4) {
+        gLevelHeader->skyMode = 2;
+    }
+#endif
 }
 
 /* Empty: its address ends the tamper checksum over collision_loadMapSettings in particle_spawnSoundPulse. */

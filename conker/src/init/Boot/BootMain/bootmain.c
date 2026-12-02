@@ -5,18 +5,28 @@
 /* This file's .bss, defined before the headers declare the globals: IDO lays out .bss in the order it first
  * sees each name. It starts the .bss of the program (0x8002D4B0..0x80043B40, which boot_entry clears). */
 u64 gIdleThreadStack[0x400 / sizeof(u64)];  // idle thread stack
+#if VERSION != VERSION_DEBUG /* debug: at the end of the .bss */
 u64 gMainThreadStack[0x3C00 / sizeof(u64)]; // main thread stack, with gMainThreadStackTop (the debugger checks all 0x4000 bytes)
 u64 gMainThreadStackTop[0x400 / sizeof(u64)];  // the top of the main thread stack; the boot code starts with sp here
+#endif
 static OSThread gIdleThread;           // idle thread
 static u8 D_80031A60[0x80];           // not referenced
 OSThread gMainThread;                  // main thread
 static u8 gPageFaultStack[0xE88];          // not referenced in C: init/Boot/Paging/pagefault.s runs on the stack below gPageFaultStackTop
 u32 gPageFaultStackTop[6];                    // [0]: the stack pointer that init/Boot/Paging/pagefault.s saves before it switches stacks
+#if VERSION == VERSION_DEBUG
+static u8 gChunk0OffsetsBuf[0x860];          // size from debug's .bss layout: gPageDmaBufferStorage starts 0x860 after it (the ROM builds byte-identical)
+#else
 static u8 gChunk0OffsetsBuf[0x800];          // chunk0 offset table (16-byte aligned through gChunk0Offsets)
+#endif
 static u8 gPageDmaBufferStorage[0xDB8];          // buffer for init/Boot/Paging/pagefault.s (16-byte aligned through gPageDmaBuffer)
 u8 gPageInflateWork[0x1410];                // init/Boot/Paging/pagefault.s: work area of the decompressor
 u8 *gPageDmaBuffer;                       // gPageDmaBufferStorage, aligned to 16 bytes
 s32 *gChunk0Offsets;                      // chunk0 offsets (gChunk0OffsetsBuf, aligned to 16 bytes)
+#if VERSION == VERSION_DEBUG
+u64 gMainThreadStack[0x3C00 / sizeof(u64)]; // main thread stack, with gMainThreadStackTop
+u64 gMainThreadStackTop[0x400 / sizeof(u64)];  // the top of the main thread stack
+#endif
 
 #include "conker/boot.h"
 #include "conker/heap.h"
@@ -31,8 +41,10 @@ s32 *gChunk0Offsets;                      // chunk0 offsets (gChunk0OffsetsBuf, 
 RomFile gRomFiles[2] = {
     { (s32)&game_us_rzip_ROM_START, (s32)&debugger_us_ROM_START },
 };
+#if VERSION != VERSION_DEBUG /* debug has no pre-NMI thread (init/Sched/SchedInit/schedinit.c), which reads them */
 u8 gPageFaultsDisabled = 0;
 u8 gPadInitDone = 0;
+#endif
 #if VERSION == VERSION_EU
 u8 gContReadDone = 1; // US defines it in game/Cont/PadRead/padread.c
 #endif
@@ -46,6 +58,9 @@ s8 D_eu_8002AE24 = FALSE; // set by sched_finishGfxTask after each swap; sched_p
 /** Boot entry: clear BSS, set up the CPU/FPU and start the idle thread (boot_idleThread). */
 void boot_entry(void) {
     bzero(&gIdleThreadStack, (s32)gPageSlots - (s32)&gIdleThreadStack); // clear BSS
+#if VERSION == VERSION_DEBUG
+    func_100038E0(); // init/Boot/HardwareCheck/hardwarecheck.c
+#endif
     boot_invalidateTlbEntries(1, 31);
     osInitialize();
     __osSetSR(__osGetSR() | SR_CU1 | SR_FR);

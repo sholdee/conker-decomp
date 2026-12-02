@@ -8,7 +8,6 @@
 // the label D_debug_800732C0) and of dlcheck. The target is the label at the address (a case label .Ldebug_<addr>
 // of a C function is defined by its object, tools/rodata_extern.py), or, for a case label of a listed function
 // (whose labels are local to its asm), the function and the label's offset in it.
-rom:0x21DA00 reloc:MIPS_32 symbol:D_debug_80069384  // game/Math/RotateAroundY/rotatearoundy.data.s.o
 rom:0x21F50C reloc:MIPS_32 symbol:music_updateSeq1  // game/Level/ObjectTables/objecttables.data.s.o
 rom:0x21F5FC reloc:MIPS_32 symbol:music_updateSeq16  // game/Level/ObjectTables/objecttables.data.s.o
 rom:0x21F62C reloc:MIPS_32 symbol:music_updateSeq19  // game/Level/ObjectTables/objecttables.data.s.o
@@ -121,25 +120,5 @@ rom:0x12F06C reloc:MIPS_LO16 symbol:gPivotVertexPairs addend:0x1
 // boot_entry: the jump to boot_mapCodeSegment through its KSEG0 view (as US entrypoint.s writes it)
 rom:0x1020 reloc:MIPS_HI16 symbol:boot_mapCodeSegment addend:0x70000000
 rom:0x1028 reloc:MIPS_LO16 symbol:boot_mapCodeSegment addend:0x70000000
-// crashscreen (debug-only functions): a byte of the 16 zero bytes after debugger_readTlb (tlbsnapshot_debug.s),
-// at the label func_debug_1600A860
-rom:0x2495F0 reloc:MIPS_HI16 symbol:func_debug_1600A860 addend:0x3
-rom:0x24960C reloc:MIPS_LO16 symbol:func_debug_1600A860 addend:0x3
-rom:0x2497E4 reloc:MIPS_HI16 symbol:func_debug_1600A860 addend:0x3
-rom:0x2497E8 reloc:MIPS_LO16 symbol:func_debug_1600A860 addend:0x3
-rom:0x249B34 reloc:MIPS_HI16 symbol:func_debug_1600A860 addend:0x3
-rom:0x249B38 reloc:MIPS_LO16 symbol:func_debug_1600A860 addend:0x3
-rom:0x249D44 reloc:MIPS_HI16 symbol:func_debug_1600A860 addend:0x3
-rom:0x249D48 reloc:MIPS_LO16 symbol:func_debug_1600A860 addend:0x3
-rom:0x249F50 reloc:MIPS_HI16 symbol:func_debug_1600A860 addend:0x3
-rom:0x249F54 reloc:MIPS_LO16 symbol:func_debug_1600A860 addend:0x3
-rom:0x24A164 reloc:MIPS_HI16 symbol:func_debug_1600A860 addend:0x3
-rom:0x24A168 reloc:MIPS_LO16 symbol:func_debug_1600A860 addend:0x3
-rom:0x24A370 reloc:MIPS_HI16 symbol:func_debug_1600A860 addend:0x3
-rom:0x24A374 reloc:MIPS_LO16 symbol:func_debug_1600A860 addend:0x3
-rom:0x24A588 reloc:MIPS_HI16 symbol:func_debug_1600A860 addend:0x3
-rom:0x24A58C reloc:MIPS_LO16 symbol:func_debug_1600A860 addend:0x3
-rom:0x24A96C reloc:MIPS_HI16 symbol:func_debug_1600A860 addend:0x3
-rom:0x24A970 reloc:MIPS_LO16 symbol:func_debug_1600A860 addend:0x3
 // game_22B560's u16 table (US D_8009A210): its word 0x80014000 is two halfwords, not gMainThreadStack + 0x2CA0
 rom:0x2314B4 reloc:MIPS_NONE symbol:D_debug_800734B0

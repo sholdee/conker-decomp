@@ -479,10 +479,10 @@ with a debug row in `ASSET_DATA` (`tools/progress.py`). Any other game text foun
 handled the same way. The other strings are format strings (`lap %d/%d`, which the US source already has),
 debug labels, source file paths and effect names.
 
-Open question for the owner: crashscreen's `.rodata` (0x46D0 bytes, about 900 strings) holds the debugger's
-lists of task names as identifiers (`D_TASKS_POO_BOSS`). PERFILE.md rule 5 counts "the tables of task, level,
-character and item names" as game text. The debug owner rules allow developer identifiers and debug labels.
-Which rule applies to these lists decides whether they go into C or stay extracted.
+The debugger's lists of task and level names are identifiers (`D_TASKS_POO_BOSS`, `D_BACKGROUNDS_...`), not the
+game text of PERFILE.md rule 5: coordinator ruling 2026-12-02, from the owner's rule that developer identifiers,
+debug labels and debug messages may be in the source. They are C in debuggercont.c (debug only), with the
+debugger's other tables.
 
 Section "EU" describes the six data pieces that no object owns. The debug positions are `.bss` 0x80015370
 (0x400), `.rodata` 0x21EBE0 (`"%d\n"`, 0x10), `.rodata` 0x21F190 (0x10), and `.bss` 0x800B4680 (0x10),

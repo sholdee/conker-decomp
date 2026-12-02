@@ -1683,7 +1683,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800AC4A0, name: game/Mp/MpGame/mpgame}
       - {start: 0x248510, type: .bss, vram: 0x800AC4B0, name: debug_1508DC90}
       - {start: 0x248510, type: .bss, vram: 0x800AC4C0, name: game/Math/RotateAroundY/rotatearoundy}
-      - {start: 0x248510, type: .bss, vram: 0x800AC4E0, name: init/Sched/Scheduler/scheduler}  # with the scheduler's queues from 0x800AD128 (schedinit.c's in US)
+      - {start: 0x248510, type: .bss, vram: 0x800AC4D0, name: init/Sched/Scheduler/scheduler}  # with the scheduler's queues from 0x800AD128 (schedinit.c's in US)
       - {start: 0x248510, type: .bss, vram: 0x800AD1D0, name: game/Hud/PlayerOverlay/playeroverlay}
       - {start: 0x248510, type: .bss, vram: 0x800ADA20, name: game/Sprite/PointGroup/pointgroup}
       - {start: 0x248510, type: .bss, vram: 0x800ADA70, name: game/Sprite/SpriteDraw/spritedraw}
@@ -1816,11 +1816,13 @@ segments:
       - [0x2510D0, c, debug_16008BC0]  # only DEBUG has this code
       - [0x251170, c, debugger/Debugger/DebuggerPrintf/debuggerprintf]
       - [0x252CF0, hasm, debugger/Debugger/TlbSnapshot/tlbsnapshot_debug]
-      - {start: 0x252D80, type: .data, name: debugger/Debugger/CrashScreen/crashscreen, linker_section_order: .rodata}
+      - {start: 0x252D70, type: .data, name: debugger/Debugger/CrashScreen/crashscreen, linker_section_order: .rodata}
+      - {start: 0x253310, type: .data, name: debugger/Debugger/DebuggerCont/debuggercont, linker_section_order: .rodata}
       - {start: 0x253890, type: .data, name: debug_16008210, linker_section_order: .rodata}
       - {start: 0x2538E0, type: .data, name: debugger/Debugger/DebuggerPrintf/debuggerprintf, linker_section_order: .rodata}
       - [0x253950, rodata]
       - [0x253C50, .rodata, debugger/Debugger/CrashScreen/crashscreen]
+      - [0x254720, .rodata, debugger/Debugger/DebuggerCont/debuggercont]
       - [0x2582F0, .rodata, debug_16008210]
       - [0x258320, .rodata, debugger/Debugger/DebuggerPrintf/debuggerprintf]
       - {start: 0x258480, type: .bss, vram: 0x1600FF70, name: debug_16008210}
