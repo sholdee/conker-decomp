@@ -10,7 +10,8 @@
 //      cutscene_dispatchEvent (pos), cutscene_handleEvent3 (0x2D: trail_startActorAfterimage), cutscene_handleEvent1
 //      (0x1A: beam_spawnTracer), cutscene_handleEvent2 (0x02, 0x27: particle_spawnModelDroplets, particle_spawnDroplets;
 //      0x48: blood_spawnSplat; 0x52: blood_scatterDecals; 0x65 sub-command 13: cutscene_spawnTrackEffect),
-//      cutscene_handleEvent1 (0x21: blood_startShortTrail)
+//      cutscene_handleEvent1 (0x21: blood_startShortTrail), cutscene_handleEvent2 (0x1B cases 3 and 4:
+//      particle_startColorEmitter)
 // src: src/game/Game/MainLoop/mainloop.c (trail_updateBoneTrails(0) after the events; bone_collapseAllMaskedBones,
 //      actor_flushBoneMatrices and trail_limitHistorySpacing(0) after the display list, before cutscene_sendGfxTask)
 // src: src/game/Actor/ObjectUpdate/objectupdate.c (ob_matrix_ptr in gBonePools[gDrawBufferIndex])
@@ -31,6 +32,7 @@ import { cutsceneTracer } from '../../runtime/particles/tracer.ts';
 import { cutsceneDroplets } from '../../runtime/particles/droplets.ts';
 import { cutsceneBloodSplat } from '../../runtime/particles/screensprite.ts';
 import { scatterDecals, startShortTrail } from '../../runtime/particles/blood.ts';
+import { startColorEmitter } from '../../runtime/particles/coloremitter.ts';
 import { limitHistorySpacing, removeActorAfterimages, startActorAfterimage, updateBoneTrails } from '../../runtime/particles/afterimage.ts';
 import type { Vec3 } from '../../runtime/particles/objects.ts';
 import { sampleFrame } from './playback.ts';
@@ -57,6 +59,7 @@ export const PORTED_SPAWNS = new Set([
   'blood_startShortTrail',
   'blood_scatterDecals',
   'cutscene_spawnTrackEffect',
+  'particle_startColorEmitter',
 ]);
 
 /** The scene the particles see at one tick: the actor bones and the floor of that game frame. */
@@ -231,6 +234,17 @@ export class CutsceneParticles {
         // pointer `pos` and reads it every frame. The dispatcher drops the event of an actor that is gone.
         if (!this.eventPos(e, tick)) return;
         spawnEmitterFollowingPos(w, CutsceneParticles.pointOf(e), (e.end ?? this.v.timeline.endTime) - e.time, e.a5 & 0xff, SCENE_TAG, 0);
+        return;
+      }
+      case 'particle_startColorEmitter': {
+        // 0x1B unk6 3: particle_startColorEmitter(pos, (s16)span, 1, 1, sceneTag, 0); unk6 4: (..., 0, 0, ...). The emitter
+        // keeps a copy of the dispatcher's pos.
+        // The debug ROM's cutscene_handleEvent2 has only unk6 3, which calls (pos, span, sceneTag, 0): the same emitter.
+        if (e.a6 === 4 && this.v.version === 'debug') return;
+        const pos = this.eventPos(e, tick);
+        if (!pos) return;
+        const flags = e.a6 === 3 ? 1 : 0;
+        startColorEmitter(w, [Math.fround(pos[0]), Math.fround(pos[1]), Math.fround(pos[2])], (e.end ?? this.v.timeline.endTime) - e.time, flags, flags, SCENE_TAG, 0);
         return;
       }
       case 'particle_newFallingEmitter': {

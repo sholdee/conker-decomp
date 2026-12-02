@@ -20,11 +20,14 @@
 //      particle_updateStyleParticle: types 0x12, 0x67)
 // src: src/game/Beam/Tracer/tracer.c:beam_updateTracer (type 0x0B)
 // src: src/game/Sprite/ScreenSprite/screensprite.c:sprite_updateScreenSprite (types 0x5D, 0x57)
+// src: src/game/Particle/ColorEmitter/coloremitter.c:particle_updateColorEmitter (tick 0x5B);
+//      src/game/Screen/ViewEffects/vieweffects.c:screen_updateFlash (tick 0x39);
+//      src/game/Particle/SmokeEmitter/smokeemitter.c:particle_wobbleSmoke (sprite update 0x16)
 // src: src/game/Effects/ObjectList/objectlist.c:effect_updateBillboard (types 5, 0x42);
 //      src/game/Particle/FallingParticle/fallingparticle.c:particle_updateFallingEmitter (type 7)
 
 import { GameRandom, randomFloat } from '../random.ts';
-import type { DragFadeData, DustData, DustEmitterData, EffectObject, MotionTrail, ParticleHost, QuadParticle, SpriteParticle, SteamData, TimedEffect, UnportedSpawn, Vec3 } from './objects.ts';
+import type { EffectObject, MotionTrail, ParticleHost, QuadParticle, SpriteParticle, TimedEffect, UnportedSpawn, Vec3 } from './objects.ts';
 import { TRAIL_HIT, steamFloorHit, wobbleSteamSize } from './steam.ts';
 import { newFloorHit, type FloorHit } from './collision.ts';
 import { spriteParticleType, stepSpriteDesc, type ParticleDesc } from './sprite.ts';
@@ -41,14 +44,15 @@ import { updateBillboard, updateFallingEmitter } from './billboard.ts';
 import type { BoneTrail } from './afterimage.ts';
 import { updateTracer } from './tracer.ts';
 import { updateScreenSprite } from './screensprite.ts';
+import { updateColorEmitter, updateScreenFlash, wobbleSmoke } from './coloremitter.ts';
 
 /** OBJ_TYPE_COUNT in US and EU: effect_updateObjects walks types 0 to 100. */
 export const OBJECT_TYPES = 101;
 
 /** gTimedEffectTickFuncs indices the playback ports (timedeffect.c). */
-export const TICK = { DUST_EMITTER: 0x1d } as const;
+export const TICK = { DUST_EMITTER: 0x1d, SCREEN_FLASH: 0x39, COLOR_EMITTER: 0x5b } as const;
 /** gSpriteUpdateFuncs indices the playback ports (spriteparticle.c). */
-export const SPRITE_UPDATE = { PULSE_DUST: 0xd, LAND_DUST: 0xe, DUST_PARTICLE: 0xf, DRAG: 0x10, DRAG_FADE: 0x11, STEAM_PARTICLE: 0x21, STEAM_WOBBLE: 0x22, STEAM_FLOOR_HIT: 0x23 } as const;
+export const SPRITE_UPDATE = { PULSE_DUST: 0xd, LAND_DUST: 0xe, DUST_PARTICLE: 0xf, DRAG: 0x10, DRAG_FADE: 0x11, STEAM_PARTICLE: 0x21, STEAM_WOBBLE: 0x22, STEAM_FLOOR_HIT: 0x23, WOBBLE_SMOKE: 0x16 } as const;
 
 export interface WorldOptions {
   /** The 64-bit gRandomState to start from (the .data initial value, GameTables.seed). */
@@ -135,8 +139,8 @@ export class ParticleWorld {
     o.dead = true;
   }
 
-  /** effect_newTimedEffect (timedeffect.c): type 95 with flag 2, else 35. */
-  newTimedEffect(timer: number, tickCallback: number, flags: number, callbackSet: number, data: DustEmitterData, owner: number, list: number): TimedEffect {
+  /** effect_newTimedEffect (timedeffect.c): type 95 with flag 2, else 35. `timer` is an s16. */
+  newTimedEffect(timer: number, tickCallback: number, flags: number, callbackSet: number, data: TimedEffect['data'], owner: number, list: number, drawCallback = -1): TimedEffect {
     return this.link<TimedEffect>({
       kind: 'timed',
       type: flags & 2 ? 95 : 35,
@@ -144,10 +148,11 @@ export class ParticleWorld {
       owner,
       dead: false,
       serial: 0,
-      state: timer,
+      state: (timer << 16) >> 16,
       flags,
       tickCallback,
       expireCallback: -1,
+      drawCallback,
       callbackSet,
       data,
     });
@@ -155,7 +160,7 @@ export class ParticleWorld {
 
   /** particle_newSpriteParticleWithFloor: with `floor`, the particle keeps a copy of that CollisionHit (null: flags 0).
    *  Without it (particle_newOwnedSpriteParticle) the particle keeps none. */
-  newSpriteParticle(desc: ParticleDesc, kind: number, data: DustData | SteamData | DragFadeData | null, owner: number, list: number, floor?: FloorHit | null): SpriteParticle {
+  newSpriteParticle(desc: ParticleDesc, kind: number, data: SpriteParticle['data'], owner: number, list: number, floor?: FloorHit | null): SpriteParticle {
     const p: SpriteParticle = { kind: 'sprite', type: spriteParticleType(kind), list, owner, dead: false, serial: 0, desc, data };
     if (floor !== undefined) p.floor = floor ? { ...floor, tri: floor.tri && floor.tri.slice() } : newFloorHit();
     return this.link(p);
@@ -275,6 +280,10 @@ export class ParticleWorld {
     switch (o.tickCallback) {
       case TICK.DUST_EMITTER:
         return updateDustEmitter(this, o);
+      case TICK.SCREEN_FLASH:
+        return updateScreenFlash(o);
+      case TICK.COLOR_EMITTER:
+        return updateColorEmitter(this, o);
       default:
         this.notPorted(`gTimedEffectTickFuncs[${o.tickCallback}]`);
     }
@@ -310,6 +319,8 @@ export class ParticleWorld {
         return wobbleSteamSize(this, p);
       case SPRITE_UPDATE.STEAM_FLOOR_HIT:
         return steamFloorHit(this, p, prev);
+      case SPRITE_UPDATE.WOBBLE_SMOKE:
+        return wobbleSmoke(this, p);
       default:
         this.notPorted(`gSpriteUpdateFuncs[${p.desc.updateFunc}]`);
         return true;

@@ -49,7 +49,7 @@ export interface DustEmitterData {
 }
 
 /** A timed effect (type 35, or 95 with flag 2): a timer and a tick callback (gTimedEffectTickFuncs). */
-export interface TimedEffect extends ObjectHeader {
+export interface TimedEffect<D = DustEmitterData | ColorEmitterData | FlashData> extends ObjectHeader {
   kind: 'timed';
   /** EffectHeader.state: the timer, counted down by gFrameTicks when flag 1 is set. */
   state: number;
@@ -58,7 +58,42 @@ export interface TimedEffect extends ObjectHeader {
   expireCallback: number;
   /** The callback set (destroy, free and message handlers). */
   callbackSet: number;
-  data: DustEmitterData;
+  /** gTimedEffectDrawFuncs index, -1 for none (effect_drawTimedEffect). */
+  drawCallback: number;
+  data: D;
+}
+
+/** ColorEmitterData (include/conker/particle.h): particle_startColorEmitter's emitter (tick callback 0x5B). */
+export interface ColorEmitterData {
+  pos: Vec3;
+  /** Particles still to emit: one per whole unit. */
+  accum: number;
+  /** Non-zero: each particle takes one of three colour pairs at random. */
+  randomColors: number;
+}
+
+/** FlashData (include/conker/screen.h): screen_spawnFlash's colour flash of a view (tick 0x39, draw 3). */
+export interface FlashData {
+  r: number;
+  g: number;
+  b: number;
+  /** u8: alphaStep times the time left (screen_updateFlash). */
+  alpha: number;
+  view: number;
+  /** s16: alpha / duration. */
+  alphaStep: number;
+}
+
+/** WobbleData (include/effects.h): an offset wobble and a drag (particle_wobbleSmoke, sprite update function 0x16). */
+export interface WobbleData {
+  /** u8 x and z angles of the wobble ellipse. */
+  phase: [number, number];
+  /** u8: added to the phases each tick. */
+  phaseStep: [number, number];
+  /** The x and z radii. */
+  amplitude: [number, number];
+  /** The velocity scale per tick. */
+  drag: number;
 }
 
 /** DustData (include/conker/particle.h): a dust particle's pulse and landing. */
@@ -106,7 +141,7 @@ export interface DragFadeData {
 export interface SpriteParticle extends ObjectHeader {
   kind: 'sprite';
   desc: ParticleDesc;
-  data: DustData | SteamData | DragFadeData | null;
+  data: DustData | SteamData | DragFadeData | WobbleData | null;
   /** DescParticleHead.floor: the CollisionHit of particle_newSpriteParticleWithFloor (a copy of `ground`, else flags 0).
    *  Only the update functions that probe the floor keep it. */
   floor?: FloorHit;

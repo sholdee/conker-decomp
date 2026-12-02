@@ -938,6 +938,26 @@ not list those.
   bone's translation by the ratio of the root bones, written as an integer (the fraction cleared). `maxDist` 0 turns
   this off. `actor_remove` removes the actor's trails. The playback keeps the history as f32 matrices: the s15.16
   rounding of `math_mtxFToLInPlace` is not modelled (only the limit's integer write is).
+- `coloremitter.ts`: the colour emitter (`coloremitter.c`). `particle_startColorEmitter` (US and EU) runs
+  `particle_spawnFlashBurst` first when `burst` is set, then makes a timed effect (tick 0x5B, flag 1) for `duration`
+  ticks (an s16) at a copy of `pos`. `particle_updateColorEmitter` adds (0.136 to 0.257) * `gFrameDelta` to its
+  accumulator and, above 1, makes a sprite particle (kind 0: type 0x2B, in the emitter's list, no floor hit) for each
+  whole unit: texture 0x6C at the emitter, gravity 0.191 to 0.342 (it rises), 110 to 145 ticks, alpha 200 to 255, half
+  size 403 to 773 that grows by 1.006579 a tick below 120 ticks, a fade below 40 ticks (alpha = timer * 6), flags
+  0x80DE07 with random flips (`FLIP_T` from the first number), render mode 3 with combiner 0x51, prim colour mode 8 and
+  env colour mode 6. Its colours are (0xEF, 0xE0, 0xCD) and (0x30, 0x30, 0x30), or with `randomColors` one of three
+  pairs. Update function 0x16 (`particle_wobbleSmoke`) moves its offset round an ellipse of radii 0 to 50
+  (`particle_wobbleSpriteOffset`: phase steps of 4 to 8 a tick from phase 0) and keeps 0.97047 of its velocity a tick.
+  The C leaves `views`, `minSize` and `maxSize` of the particle unset; no flag reads them. The flash burst: a flash
+  sprite (`effect_spawnFlashParticle`: kind 1, one of the textures 0x60 to 0x63, white, half size 1700 to 2300, 13 to 17
+  ticks fading over the last 3, render mode 3 with combiner 0x22, all views, no motion; it leaves `minSize` and
+  `maxSize` unset), 12 to 19 drops (`particle_spawnDropSprayAtAngles`: `particle_spawnSteamParticle` of kind 12, lit,
+  any yaw and a binary pitch of -64 to -4, so upwards, speed 8 to 18, gravity -1.097 to -0.727, 36 to 96 ticks, half
+  size 280 to 670; 0.6 of them test the floor and all of them bounce), a short light flash
+  (`particle_spawnShortLightFlash`: a light effect of colour (255, 232, 171) and radius 20 to 32 for 4 to 6 ticks; it
+  does not light the scene, as for the blast) and a white flash of view 0 (`screen_spawnFlash`: alpha 150 to 200 for 8
+  to 12 ticks, a timed effect with tick 0x39 and draw 3; each update sets the alpha to `alpha / duration` times the
+  time left). The random numbers come in the C's order (the asm of each or-chain checked).
 - Numbers: the f32 steps use `Math.fround`, the u8 and s16 fields wrap as in the C, and the random numbers
   come from the port of `math_random` and `math_randomFloat` (`viewer/src/runtime/random.ts`). The arguments
   of a call are taken left to right.
@@ -969,7 +989,13 @@ track, and then reads it each frame), the blood marks (command 0x52 on an object
 list 1), the track effects (command 0x65 sub-command 13: `cutscene_spawnTrackEffect` of particle model `unk6` as a
 u16, 0 from 0xE9 on, on the event's track for the span, list 1; the stage loads the model), and the afterimages
 (command 0x2D on an object track: `trail_startActorAfterimage(obj, span, unk5)`; its end event removes the trail only
-while the scene is skipped, so the trail ends by its timer). The playback runs the trail update after the events, with
+while the scene is skipped, so the trail ends by its timer). The colour emitter (command 0x1B with `unk4` 0: `unk6` 3 calls
+`particle_startColorEmitter(pos, (s16)span, 1, 1, sceneTag, 0)`, with the flash burst and the random colours; `unk6` 4
+calls it with 0, 0) takes a copy of the dispatcher's `pos`. The US census has 8 events, all `unk6` 3, in 5 scenes. The
+debug ROM's function has no `burst` and `randomColors` (it always bursts and always picks a random pair), and its
+`cutscene_handleEvent2` has only `unk6` 3, called with (pos, span, sceneTag, 0): the same emitter as the US call with 1,
+1. So the one debug difference is that `unk6` 4 does nothing there; the playback skips it on the debug ROM (the ECTS
+prototype is not checked). The playback runs the trail update after the events, with
 the actor's matrices of the frame before (collapsed by that frame's hidden bones), and the spacing limit at the end of
 the frame with its own matrices, so that the world after a frame holds the history as that frame draws it. The
 stage lists the bank 09 asset of each particle model that its effects spawn
@@ -1106,6 +1132,12 @@ trails (`trail_drawMotionTrail`).
   `gSPTexture`, so the game keeps what the draw before it set. `G_CC_DECALRGBA`, `G_RM_ZB_XLU_SURF` in one cycle with
   bilerp. On the first frame of a tracer the half direction makes it half as long. When a side vector has length 0
   the C draws nothing (and does not set `drawn`); the playback takes every tracer as drawn.
+- A colour flash (`screen_drawFlash`, timed effect draw 3, view 0 only) is `screen_fillView`: a fill of the view's
+  rectangle (292 by 216) in its colour and alpha, `G_CC_PRIMITIVE`, other modes 0x002CFF and 0x504344 (blended, no z).
+  The playback draws a quad over that rectangle in front of the camera, in the object order of the main pass (type
+  0x23, group 0), so the effects drawn after it (the colour emitter's sprites among them) are over it. As for the other
+  effects of groups 0 and 1, the viewer draws it after all the actors; the game draws the second (translucent) actor pass
+  over it.
 - An afterimage (`trail_drawActorAfterimage`, `actor_drawModel` mode 4) draws its actor's model again for each history
   frame below `numFilled`, oldest first, at the history's bone matrices (`gBoneTrailMtxs`) and the alpha
   `((i + 3) * 32 * alpha) >> 8` (`gAfterimageAlpha`), times the actor's own alpha `>> 8`; at 0 (or with the actor at
