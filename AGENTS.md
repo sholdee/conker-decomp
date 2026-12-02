@@ -108,14 +108,15 @@ other versions use their own directories, so all of them can be built side by si
 | us | `baserom.us.z64` (`4cbadd3c…`) | `conker/conker.us.yaml`, all C and hasm | `assets/`, `conker/asm/`, `conker/build/`, `build/conker.us.z64` |
 | eu | `baserom.eu.z64` (`ee7bc665…`) | `conker/conker.eu.yaml` and `conker/unmatched.eu.txt` | `assets/eu/`, `conker/asm/eu/`, `conker/build/eu/`, `build/conker.eu.z64` |
 | debug | `baserom.debug.z64` (`3b99222e…`) | `conker/conker.debug.yaml` and `conker/unmatched.debug.txt` (objects, functions, data) | `assets/debug/`, `conker/asm/debug/`, `conker/build/debug/`, `build/conker.debug.z64` |
-| ects | `baserom.ects.z64` (`06597dc9…`) | none yet, as debug | `assets/ects/`, `build/conker.ects.z64` |
+| ects | `baserom.ects.z64` (`06597dc9…`) | `conker/conker.ects.yaml` and `conker/unmatched.ects.txt` (objects, functions, data), as debug | `assets/ects/`, `conker/asm/ects/`, `conker/build/ects/`, `build/conker.ects.z64` |
 
 ```
 podman exec -w "$PWD" conker-tc bash -c 'make VERSION=eu extract && make -C conker VERSION=eu extract &&
   make -C conker VERSION=eu -j32 && make -C conker VERSION=eu replace && make VERSION=eu -j16'
 podman exec -w "$PWD" conker-tc bash -c 'make VERSION=debug extract && make -C conker VERSION=debug extract &&
   make -C conker VERSION=debug -j32 && make -C conker VERSION=debug replace && make VERSION=debug -j16'
-podman exec -w "$PWD" conker-tc bash -c 'make VERSION=ects extract && make VERSION=ects -j16'   # no split yet
+podman exec -w "$PWD" conker-tc bash -c 'make VERSION=ects extract && make -C conker VERSION=ects extract &&
+  make -C conker VERSION=ects -j32 && make -C conker VERSION=ects replace && make VERSION=ects -j16'
 ```
 - `conker/conker.eu.yaml` is EU's final split: the US objects at their EU addresses and in EU link order
   (`c`, `hasm`, `.data`, `.rodata`, `.bss`, as in the US yaml), plus what only EU has: `osDpSetStatus`
@@ -194,6 +195,26 @@ Debug (the October 2000 prototype) has the same files, with these differences:
 - The warning limit is `tools/warnings_max.debug.txt` (`warncheck.py debug.log tools/warnings_max.debug.txt
   --us-log us.log`).
 
+ECTS (the August 2000 show build) has the same files and rules as debug, with these differences:
+- Its game segment is not compressed: `game.ects` in `../conker.ects.yaml` starts at ROM 0x21A30 (the init
+  data's segment table at ROM 0xB7B0 holds 0x21A30 to 0x23DA50), and the build writes it back as it is.
+- `conker/conker.ects.yaml` comes from `tools/vermap.py ects`, as debug's. The US init segment's audio and
+  libultra code is in the ECTS game segment too. Eight `ects_<address>` entries hold US functions that vermap
+  gave to no object (ECTS has them in another order or place: tune, movement, levelstream, …); their comments
+  name them. After the mapping, every line of `unmatched.ects.txt` was tested against the build: each listed
+  C file was compiled for ECTS and each function compared with the ROM (relocated fields masked); every line
+  whose code or data the shared source then built byte-identically was removed, and a whole object with such
+  functions became function lines, unless the build showed it must stay (it does not compile for ECTS, its
+  functions are in another order or have padding between them, a caller names a US function whose ECTS code
+  is in an `ects_` entry, or its data has other sizes or contents). Edit the files by hand from now on.
+- The 32 hand-written files whose ECTS code or data differs are files of their own, `src/<path>_ects.s` (from
+  the ECTS ROM's asm; the computed rules prove all their functions). Two labels that another of them branches
+  to are `glabel`s.
+- `undefined_syms.ects.txt`: the page slots are 0x1000 bytes and the audio heap 0x50000 (`game_data` starts at
+  0x80068F90, where `boot_mainThread` reads the data); the ROM positions follow the uncompressed game segment.
+- Not yet: `tools/linkcheck.py --version ects` and the shift test (the ECTS build is not fully linked).
+- The warning limit is `tools/warnings_max.ects.txt`.
+
 ## Matching an object for another version
 How to take an object off `conker/unmatched.eu.txt` (CONTRIBUTING.md, "Versions", has the rules for `#if`).
 The tree must have EU extracted (section "Versions"). Commands run from the repository root.
@@ -218,9 +239,9 @@ The tree must have EU extracted (section "Versions"). Commands run from the repo
    `conker/unmatched.eu.txt`. `cw.py check` runs the EU extract again (the list is a splat input), builds
    US and EU, and on an EU mismatch names the EU functions whose bytes differ, those of your object first.
    `cw.py land NAME -m "EU: match <object>"` lands it with the gate of every version.
-4. **Before the pull request**, run the CI checks on a clean build: the US, EU and debug code bins and ROMs,
-   `make VERSION=ects`, `tools/accounting.py`, `tools/accounting.py --version eu --base <master's conker/>`
-   (and `--version debug`), `tools/warncheck.py` for each limit, `tools/devicecheck.py` and
+4. **Before the pull request**, run the CI checks on a clean build: the US, EU, debug and ECTS code bins and
+   ROMs, `tools/accounting.py`, `tools/accounting.py --version eu --base <master's conker/>` (and `--version
+   debug`, `--version ects`), `tools/warncheck.py` for each limit, `tools/devicecheck.py` and
    `tools/listcheck.py <master's conker/> conker`. Log each inner build (`make -C conker`, `make -C conker
    VERSION=eu`, `VERSION=debug`) to its own file. US: `warncheck.py us.log tools/warnings_max.txt conker`. EU:
    `warncheck.py eu.log tools/warnings_max.eu.txt --us-log us.log`, which counts only the warnings that US
@@ -310,10 +331,10 @@ Its inputs are `config/compressed.<v>.yaml` and `config/assetids.txt` (its heade
 - `insert`, `drop`, `changed`: each other version with a code split, relative to the US list. The script
   checks that the aligned files have the same sizes in both yaml lists. EU has one insert: two files
   before US file 0x8B2. A file that only some versions have goes under an `#if` on the ordered
-  `VERSION`. Debug and ECTS have no lines yet (their code has no split), so the header stops their
-  builds with `#error`: their pools differ from the US one (7808 and 8427 files in their yaml lists,
-  7760 in US). Add their lines when their code is split, as the script's docstring says, and check the
-  values against that version's `gTextureRomSizes` and code.
+  `VERSION`. Debug (7808 files) and ECTS (8427) were aligned with the US list (7760) by the sizes of the
+  files when their code was split; ECTS's pool differs in 713 places, so the header's opening comment gives
+  its counts. A version with no lines stops its build with `#error`. Check the values against that
+  version's `gTextureRomSizes` and code.
 - `symbol`: the ids in symbol form. Add one when code loads it with `lui`/`addiu`; `--check` fails on one
   that the code of `conker/src` does not use (a mention in a comment or a string is not a use).
 - `name`: descriptive names (none yet).
