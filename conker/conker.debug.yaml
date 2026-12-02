@@ -1628,7 +1628,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x80097DF0, name: game/Level/ZoneSpawn/zonespawn}
       - {start: 0x248510, type: .bss, vram: 0x80097E00, name: game/Text/TextInit/textinit}
       - {start: 0x248510, type: .bss, vram: 0x80097E10, name: game/Level/SpawnTable/spawntable}
-      - {start: 0x248510, type: bss, vram: 0x80097E50, name: bss_80097E50}  # schedinit's thread half (its queue half is at 0x800AD128)
+      - {start: 0x248510, type: .bss, vram: 0x80097E50, name: init/Sched/SchedInit/schedinit}  # the scheduler thread's stack, messages and OSThread
       - {start: 0x248510, type: .bss, vram: 0x800984C0, name: game/Zone/CodeTree/codetree_debug}
       - {start: 0x248510, type: .bss, vram: 0x800984D0, name: game/Game/MainLoop/mainloop}
       - {start: 0x248510, type: .bss, vram: 0x80098510, name: game/View/Views/views}
@@ -1680,8 +1680,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800AC4A0, name: game/Mp/MpGame/mpgame}
       - {start: 0x248510, type: .bss, vram: 0x800AC4B0, name: debug_1508DC90}
       - {start: 0x248510, type: .bss, vram: 0x800AC4C0, name: game/Math/RotateAroundY/rotatearoundy}
-      - {start: 0x248510, type: .bss, vram: 0x800AC4E0, name: init/Sched/Scheduler/scheduler}
-      - {start: 0x248510, type: .bss, vram: 0x800AD128, name: init/Sched/SchedInit/schedinit}
+      - {start: 0x248510, type: .bss, vram: 0x800AC4E0, name: init/Sched/Scheduler/scheduler}  # with the scheduler's queues from 0x800AD128 (schedinit.c's in US)
       - {start: 0x248510, type: .bss, vram: 0x800AD1D0, name: game/Hud/PlayerOverlay/playeroverlay}
       - {start: 0x248510, type: .bss, vram: 0x800ADA20, name: game/Sprite/PointGroup/pointgroup}
       - {start: 0x248510, type: .bss, vram: 0x800ADA70, name: game/Sprite/SpriteDraw/spritedraw}

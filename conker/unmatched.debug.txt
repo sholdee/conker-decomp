@@ -154,7 +154,6 @@ init/Boot/Paging/pagesetup:.data
 init/Cont/Motor/motor:.data
 init/Os/DevMgr/devmgr:.data
 init/Rom/RomDma/romdma:.data
-init/Sched/SchedInit/schedinit:.data
 init/Sched/Scheduler/scheduler:.data
 libultra/io/leointerrupt:.data
 libultra/os/initialize:.data
