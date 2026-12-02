@@ -57,6 +57,9 @@ s8 gTextBankId;
 s32 gTextBank; // the loaded text bank; an integer as in the original (save_loadTextBank converts it to a pointer at each use)
 u8 **gTextStrings; // text strings of the current language ([8 + n]: player names)
 u8 D_800E0BDC;
+#if VERSION == VERSION_DEBUG
+s32 D_debug_800C14D8; /* set to 31 by save_initMenu; nothing else in the ROM reads it */
+#endif
 /*
  * Settings record (option values, see save_drawOptionMenu): SETTING_COUNT entries used here, 0x1C saved to EEPROM by game/Save/SaveData/savedata.c.
  * Defaults and valid [min, max] ranges are gSettingDefaults/gSettingMins/gSettingMaxes.
@@ -439,7 +442,6 @@ void save_updatePauseMenu(void) {
 #if VERSION >= VERSION_US
                 gPauseInputDelay = 10;
 #endif
-
             }
         }
     }
@@ -501,7 +503,6 @@ void save_updatePauseMenu(void) {
             gFrontEndButtons = 0;
         }
 #endif
-
         cont = &gMenuPads[gPausingPlayer];
         stickX = cont->stick_x;
         stickY = cont->stick_y;
@@ -3633,6 +3634,9 @@ void save_initMenu(void) {
     gStartedFromListSelection = 0;
     game_requestLevelChange(6, LEVEL_GENERIC_CUTSCENES, 0, 0, 1);
     gPrevFrontEndState = gFrontEndState;
+#if VERSION == VERSION_DEBUG
+    D_debug_800C14D8 = D_debug_800C14D8 = 31; // matching: chain assignment (a true fake): IDO keeps both stores of 31 through one address register only so; two statements lose the first store
+#endif
 }
 
 /* Per-frame menu update: reads input, loads the text bank and runs the handler for state gFrontEndState. */
