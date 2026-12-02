@@ -244,6 +244,5 @@ init/Sched/SchedInit/schedinit:.data
 init/Sched/Scheduler/scheduler:.data
 libultra/audio/n_sndplayer:.data
 libultra/io/leointerrupt:.data
-libultra/io/pfsisplug:.data
 libultra/os/initialize:.data
 libultra/os/timerintr:.data
