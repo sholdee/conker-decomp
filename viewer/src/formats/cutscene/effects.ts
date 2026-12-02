@@ -138,6 +138,9 @@ function levelEffectSpawn(e: Ev, obj: boolean): string | undefined {
       return 'effect_spawnScatterTrailVariant';
     case 15:
       return 'effect_startLineEmitter';
+    case 18:
+      // stops a stream that case 6 started
+      return 'trail_stopStream';
     case 22:
       return obj ? 'particle_attachBloodStrip' : undefined;
     default:

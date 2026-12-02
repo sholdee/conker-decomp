@@ -49,7 +49,7 @@ export interface DustEmitterData {
 }
 
 /** A timed effect (type 35, or 95 with flag 2): a timer and a tick callback (gTimedEffectTickFuncs). */
-export interface TimedEffect extends ObjectHeader {
+export interface TimedEffect<D = DustEmitterData | ColorEmitterData | FlashData | StreamSpawnerData | DripLink> extends ObjectHeader {
   kind: 'timed';
   /** EffectHeader.state: the timer, counted down by gFrameTicks when flag 1 is set. */
   state: number;
@@ -58,7 +58,109 @@ export interface TimedEffect extends ObjectHeader {
   expireCallback: number;
   /** The callback set (destroy, free and message handlers). */
   callbackSet: number;
-  data: DustEmitterData;
+  /** gTimedEffectDrawFuncs index, -1 for none (effect_drawTimedEffect). */
+  drawCallback: number;
+  data: D;
+}
+
+/** ColorEmitterData (include/conker/particle.h): particle_startColorEmitter's emitter (tick callback 0x5B). */
+export interface ColorEmitterData {
+  pos: Vec3;
+  /** Particles still to emit: one per whole unit. */
+  accum: number;
+  /** Non-zero: each particle takes one of three colour pairs at random. */
+  randomColors: number;
+}
+
+/** FlashData (include/conker/screen.h): screen_spawnFlash's colour flash of a view (tick 0x39, draw 3). */
+export interface FlashData {
+  r: number;
+  g: number;
+  b: number;
+  /** u8: alphaStep times the time left (screen_updateFlash). */
+  alpha: number;
+  view: number;
+  /** s16: alpha / duration. */
+  alphaStep: number;
+}
+
+/** StreamSpawner (include/conker/trail.h): a stream task's zone, id, emitter and texture (trail_createStreamTask). */
+export interface StreamSpawnerData {
+  /** The TriggerZone fields the emitter reads (StreamSpawner.source). */
+  source: { x: number; y: number; z: number; xSize: number; ySize: number; id: number; textureIndex: number };
+  /** s32: the zone's data1. */
+  id: number;
+  /** The serial of its LevelStream, or null (StreamSpawner.emitter). */
+  emitter: number | null;
+  textureIndex: number;
+}
+
+/** StreamParticle (include/conker/trail.h): a point of a level stream. */
+export interface StreamParticle {
+  pos: Vec3;
+  velocity: number;
+  width: number;
+  /** s16 (written as a u8). */
+  alpha: number;
+  /** The texture t coordinate (S10.5). */
+  tc: number;
+}
+
+/** StreamData (include/conker/trail.h): a level stream's sway, width wobble, texture t and spawn state. */
+export interface StreamData {
+  swayAmpX: number;
+  swayAmpZ: number;
+  swayPhaseX: number;
+  swayPhaseZ: number;
+  swayRateX: number;
+  swayRateZ: number;
+  /** x and z where the last particle was spawned. */
+  spawnPos: [number, number];
+  unk20: number;
+  baseWidth: number;
+  widthAmp: number;
+  widthPhase: number;
+  widthRate: number;
+  width: number;
+  spawnTc: number;
+  tc: number;
+  /** Particles owed: one is spawned for each whole unit. */
+  spawnCount: number;
+  floorY: number;
+  id: number;
+  textureIndex: number;
+}
+
+/** A level stream (LevelStream: effect_newEffectObj type 0x22 with trail_createStreamEmitter's data). */
+export interface LevelStream extends ObjectHeader {
+  kind: 'stream';
+  /** EffectTemplate: the emitter's position, life (not counted: flag 1 is off) and flags. */
+  pos: Vec3;
+  life: number;
+  flags: number;
+  itemCount: number;
+  /** The ring of particles: count of them from start; end is the next free slot. */
+  items: StreamParticle[];
+  count: number;
+  start: number;
+  end: number;
+  /** head.updateKind and updateKind2 (9: trail_moveStreamParticles, trail_spawnStreamParticles; 0: none). */
+  updateKind: number;
+  updateKind2: number;
+  modelPos: Vec3;
+  data: StreamData;
+}
+
+/** WobbleData (include/effects.h): an offset wobble and a drag (particle_wobbleSmoke, sprite update function 0x16). */
+export interface WobbleData {
+  /** u8 x and z angles of the wobble ellipse. */
+  phase: [number, number];
+  /** u8: added to the phases each tick. */
+  phaseStep: [number, number];
+  /** The x and z radii. */
+  amplitude: [number, number];
+  /** The velocity scale per tick. */
+  drag: number;
 }
 
 /** DustData (include/conker/particle.h): a dust particle's pulse and landing. */
@@ -106,7 +208,7 @@ export interface DragFadeData {
 export interface SpriteParticle extends ObjectHeader {
   kind: 'sprite';
   desc: ParticleDesc;
-  data: DustData | SteamData | DragFadeData | null;
+  data: DustData | SteamData | DragFadeData | WobbleData | null;
   /** DescParticleHead.floor: the CollisionHit of particle_newSpriteParticleWithFloor (a copy of `ground`, else flags 0).
    *  Only the update functions that probe the floor keep it. */
   floor?: FloorHit;
@@ -242,6 +344,8 @@ export interface ParticleDef {
   width: number;
   height: number;
   pos: Vec3;
+  /** ParticleDef.rot (or a point): the drops keep their position of the frame before in it. Absent where unused. */
+  rot?: Vec3;
   scale: Vec3;
   flags: number;
   /** u8: faded with the lifetime (flag 0x8000000). */
@@ -281,6 +385,51 @@ export interface QuadParticle extends ObjectHeader {
   lightMask: number;
   /** The data after the particle: the squash's (particle_spawnSquash). */
   squash: SquashData | null;
+  /** The data after the particle of a drop (particle_updateDripEmitter). */
+  drip?: DripMotion;
+}
+
+/** ActorLink (include/conker/particle.h): an actor (by unique_id), a timer (counted down with flags bit 0) and the
+ *  gDripEmitterKinds index. A drip retry task (tick 13) keeps one. */
+export interface DripLink {
+  actorId: number;
+  timer: number;
+  flags: number;
+  kind: number;
+}
+
+/** DripMotion (include/conker/particle.h): a drop's motion, wobble and floor probe. */
+export interface DripMotion {
+  vel: Vec3;
+  gravity: number;
+  drag: number;
+  fadeStart: number;
+  fadeRate: number;
+  /** How far rot (the tail) lags behind pos. */
+  trail: number;
+  /** Tilt per sqrt of sideways speed (particle_buildDripQuad). */
+  stretch: number;
+  dropKind: number;
+  /** u8 width and height wobble angles and their s8 steps a tick. */
+  phase: [number, number];
+  phaseSpeed: [number, number];
+  baseSize: [number, number];
+  wobble: [number, number];
+  ground: FloorHit;
+  /** The effect kind, for the splash spawners. */
+  kind: number;
+}
+
+/** A drip emitter (type 0x20: particle_newDripEmitter): the drops it holds on the mounts of its actor's bones. */
+export interface DripEmitter extends ObjectHeader {
+  kind: 'drip';
+  link: DripLink;
+  spawnAccum: number;
+  dropCount: number;
+  /** DRIP_SLOT_COUNT slots: the held drop and the ticks until it falls. */
+  slots: { drop: QuadParticle | null; timer: number }[];
+  /** gKindSpriteTextures / D_800AB404 index (particle_getContextEffectKind). */
+  effectKind: number;
 }
 
 /**
@@ -698,7 +847,9 @@ export type EffectObject =
   | Billboard
   | FallingEmitter
   | Tracer
-  | ScreenSprite;
+  | ScreenSprite
+  | LevelStream
+  | DripEmitter;
 
 /** What the simulation needs of the scene. The cutscene playback answers from its actors and the level collision. */
 export interface ParticleHost {
