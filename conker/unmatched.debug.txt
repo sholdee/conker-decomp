@@ -6,7 +6,6 @@
 debug_1503FD50
 debug_15041140
 debug_1508DC90
-debug_16008BC0
 game/Audio/Mp3Voice/mp3voice
 game/Camera/CameraMessages/cameramessages
 
@@ -20,13 +19,11 @@ debugger/Debugger/DebuggerCont/debuggercont:func_debug_16007B0C
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_16007E04
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_16008210
 debugger/Debugger/DebuggerCont/debuggercont:func_debug_160086C4
-debugger/Debugger/DebuggerCont/debuggercont:func_debug_1600898C
 game/Actor/ActorActions/actoractions:actor_updateContextB
 game/Actor/ActorMotion/actormotion:actor_remove
 game/Actor/KillRespawn/killrespawn:actor_updatePlayerStates
 game/Actor/Movement/movement:actor_updatePlayer
 game/Actor/ObjectSize/objectsize:actor_computeSize
-game/Anim/VertexMorph/vertexmorph:anim_morphVertices
 game/Beam/BoltChain/boltchain:beam_drawBolt
 game/Camera/AimCamera/aimcamera:camera_updateAim
 game/Camera/CameraOcclusion/cameraocclusion:camera_checkOcclusion
@@ -40,11 +37,8 @@ game/Collision/Floor/floor:collision_findFloorCore
 game/Collision/QuadTree/quadtree:collision_buildVertexRuns
 game/Collision/QuadTree/quadtree:collision_loadMapSettings
 game/Collision/Spawn/spawn:collision_spawnObject
-game/Cont/PadRead/padread:cont_readPads
 game/Cutscene/SeqEvents/seqevents:cutscene_handleEvent2
-game/Cutscene/Sequence/sequence:func_debug_150236E4
 game/Debug/DlCheck/dlcheck:debug_dumpDlRange
-game/Debug/TaskMenu/taskmenu:func_debug_1503F888
 game/Debug/TaskMenu/taskmenu:func_debug_1503FA64
 game/Effects/ActorAttachments/actorattachments:effect_spawnAttachments
 game/Effects/Blood/blood:blood_spawnDefaultGore
@@ -59,7 +53,6 @@ game/Effects/ContactEffects/contacteffects:effect_hitReactBloodSpray
 game/Effects/ContactEffects/contacteffects:effect_spawnHitSplash
 game/Effects/FollowEffects/followeffects:effect_drawRibbonTrail
 game/Effects/FollowEffects/followeffects:effect_updateTankSound
-game/Effects/LampParticle/lampparticle:light_spawnLampParticle
 game/Effects/ModelEffect/modeleffect:effect_drawModelEffect
 game/Effects/ObjectList/objectlist:effect_drawObjectGroup
 game/Effects/Sight/effects_sight:sight_spawnBasicSight
@@ -67,7 +60,6 @@ game/Effects/Sight/effects_sight:sight_spawnZoomSight
 game/Effects/StatCounter/statcounter:effect_showStatCounter
 game/Effects/StatCounter/statcounter:effect_updateStatCounter
 game/Effects/StatCounter/statcounter:func_151BEEE0
-game/Effects/Trail/CharacterTrail/charactertrail:trail_updateTrailGlow
 game/Effects/Trail/LevelStream/levelstream:trail_drawStream
 game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
 game/Effects/Trail/TrackerTrail/trackertrail:trail_sampleTrackerTrail
@@ -81,9 +73,7 @@ game/Hud/HudOverlay/hudoverlay:hud_drawTeamScores
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Level/LevelSetupReset/levelsetupreset:level_setEffectDetail
 game/Lighting/PointLight/pointlight:light_pickLights
-game/Model/Reflection/reflection:model_drawAttachmentReflections
 game/Mp/MpGame/mpgame:mp_update
-game/Particle/HitImpact/hitimpact:particle_getGunAxes
 game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
 game/Particle/ModelParticle/modelparticle:particle_newModelParticleWithFloor
 game/Particle/SprayObjects/sprayobjects:particle_updateBomb
@@ -145,13 +135,8 @@ game/Camera/CameraWobble/camerawobble:.data
 game/Camera/ViewMatrix/viewmatrix:.data
 game/Camera/camera_camera:.data
 game/Collision/Floor/floor:.data
-game/Collision/GroundQuery/groundquery:.data
-game/Collision/PartSets/partsets:.data
 game/Collision/Probe/probe:.data
-game/Collision/PropBoxQuery/propboxquery:.data
-game/Collision/PropTris/proptris:.data
 game/Collision/Spawn/spawn:.data
-game/Collision/WallCollide/wallcollide:.data
 game/Cont/PadRead/padread:.data
 game/Cont/Rumble/rumble:.data
 game/Cutscene/SeqEvents/seqevents:.data
@@ -164,14 +149,12 @@ game/Effects/CharacterFlameThrower/characterflamethrower:.data
 game/Effects/ColourFrameBuffer/colourframebuffer:.data
 game/Effects/ContactEffects/contacteffects:.data
 game/Effects/FollowEffects/followeffects:.data
-game/Effects/LampParticle/lampparticle:.data
 game/Effects/ModelEffect/modeleffect:.data
 game/Effects/ObjectList/objectlist:.data
 game/Effects/ParticleCallbacks/particlecallbacks:.data
 game/Effects/Sight/effects_sight:.data
 game/Effects/StatCounter/statcounter:.data
 game/Effects/Trail/AnchoredTrail/anchoredtrail:.data
-game/Effects/Trail/CharacterTrail/charactertrail:.data
 game/Effects/Trail/LevelStream/levelstream:.data
 game/Effects/Trail/MatrixTrail/matrixtrail:.data
 game/Effects/Trail/TrackerTrail/trackertrail:.data
@@ -195,17 +178,11 @@ game/Math/MathUtil/mathutil:.data
 game/Math/MtxRotScaleF/mtxrotscalef:.data
 game/Math/RotateAroundY/rotatearoundy:.data
 game/Math/SinCos/sincos:.data
-game/Model/Reflection/reflection:.data
 game/Model/VertexColour/vertexcolour:.data
 game/Mp/MpGame/mpgame:.data
 game/Mp/Race/race:.data
 game/Os/ContInit/continit:.data
-game/Particle/ActorEmitter/actoremitter:.data
-game/Particle/ActorEmitterData/actoremitterdata:.data
 game/Particle/BoneBurst/boneburst:.data
-game/Particle/ChannelParticle/channelparticle:.data
-game/Particle/FlickerParticle/flickerparticle:.data
-game/Particle/HitImpact/hitimpact:.data
 game/Particle/ModelParticle/modelparticle:.data
 game/Particle/QuadParticle/quadparticle:.data
 game/Particle/SpriteParticle/spriteparticle:.data
