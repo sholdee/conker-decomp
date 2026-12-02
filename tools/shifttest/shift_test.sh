@@ -33,6 +33,7 @@
 #   --level-frames 1200,1800,2400   frame numbers of the screenshots in the level runs
 #   --timeout 420            seconds that one emulator run may take
 #   --jobs N                 emulator runs at the same time (default 2)
+#   --make-jobs N            parallel jobs of each build's make (default: the number of CPUs)
 #   --rebuild                build the container images again, even if they exist
 # Environment: CONTAINER_ENGINE (podman or docker; default: podman if installed),
 #   TOOLCHAIN_IMAGE (default conker, the image README.md builds), EMU_IMAGE (default conker-emu-shifttest),
@@ -52,6 +53,7 @@ MODES="0 2"
 FRAMES="600,1200,2400"
 EMU_TIMEOUT=420
 JOBS=2
+MAKE_JOBS=""
 REBUILD=0
 VARIANTS=()
 DEFAULT_LEVELS="L4 L28"
@@ -69,6 +71,7 @@ while [ $# -gt 0 ]; do
     --level-frames) LEVEL_FRAMES="$2"; shift 2 ;;
     --timeout) EMU_TIMEOUT="$2"; shift 2 ;;
     --jobs) JOBS="$2"; shift 2 ;;
+    --make-jobs) MAKE_JOBS="$2"; shift 2 ;;
     --rebuild) REBUILD=1; shift ;;
     -h|--help) sed -n '2,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
     base|init|game|debugger) VARIANTS+=("$1"); shift ;;
@@ -84,6 +87,8 @@ TREE="$OUT/tree"
 [[ "$LEVEL_FRAMES" =~ ^[0-9]+(,[0-9]+)*$ ]] || die "--level-frames must be numbers separated by commas"
 for l in $LEVELS; do [[ "$l" =~ ^L[0-9]+(s[0-9]+)?$ ]] || die "bad level scenario: $l (L<n> or L<n>s<m>)"; done
 [[ "$EMU_TIMEOUT" =~ ^[0-9]+$ && "$JOBS" =~ ^[1-9][0-9]*$ ]] || die "--timeout and --jobs must be numbers"
+[[ -z "$MAKE_JOBS" || "$MAKE_JOBS" =~ ^[1-9][0-9]*$ ]] || die "--make-jobs must be a number"
+MAKE_J="${MAKE_JOBS:-\$(nproc)}"
 for m in $MODES; do [[ "$m" =~ ^[0-2]$ ]] || die "an emulator mode is 0, 1 or 2"; done
 NSHOTS=$(( $(tr -cd , <<<"$FRAMES" | wc -c) + 1 ))
 NSHOTS_L=$(( $(tr -cd , <<<"$LEVEL_FRAMES" | wc -c) + 1 ))
@@ -180,10 +185,10 @@ build() {  # build VARIANT NAME: build the ROM of VARIANT from the tree as it is
     echo "== building $name"
   fi
   tc "set -e
-      make -C conker VERSION=$VER -j\"\$(nproc)\" NON_MATCHING=1
+      make -C conker VERSION=$VER -j\"$MAKE_J\" NON_MATCHING=1
       make -C conker VERSION=$VER replace NON_MATCHING=1
       rm -f build/conker.$VER.z64
-      make VERSION=$VER -j\"\$(nproc)\" NON_MATCHING=1
+      make VERSION=$VER -j\"$MAKE_J\" NON_MATCHING=1
       python3 tools/n64crc.py build/conker.$VER.z64 --check
       mips-linux-gnu-nm $ELF" >"$OUT/logs/build-$name.log" 2>&1 \
     || die "the $name build failed, see $OUT/logs/build-$name.log"

@@ -73,6 +73,22 @@ VERSIONS = {
         # its debugger code has objects on 4-byte addresses (US: 8, for the base spawn tables)
         "subalign": {"debugger": 4},
     },
+    "ects": {
+        # ROM offsets in conker/conker.ects.bin: init (code, then data at its end), the game code and data (not
+        # compressed in ECTS: the ROM's game.ects, from ROM 0x21A30), the debugger (code, then data). Like
+        # debug, the ECTS build keeps the US init segment's audio and libultra code in its game segment.
+        "init": (0x1000, 0x10001000), "init_data": (0x9DB0, 0x80009DB0), "game": (0xCAF0, 0x15000000),
+        # boot_mainThread reads the game data to 0x80068F90 (docs/formats/containers.md, "ECTS game code")
+        "game_data": (0x1FABE0, 0x80068F90), "debugger": (0x228B10, 0x16000000), "end": 0x231ED0,
+        "func": True,   # mapped by function (FuncMapper)
+        "code": {"init": (0x1000, 0x9DB0), "game": (0xCAF0, 0x1FABE0), "debugger": (0x228B10, 0x22F880)},
+        "data": {"init_data": (0x9DB0, 0xCAF0), "game_data": (0x1FABE0, 0x228B10), "debugger": (0x22F880, 0x231ED0)},
+        "moves": {"init": ("init", "game"), "init_data": ("init_data", "game_data"), "debugger": ("debugger", "game")},
+        # the end of each bss: boot_romEntry clears the init bss 0x8000CAF0..0x80017F90; the game bss end is
+        # where the game setup's clear ends, the flag word that US calls D_800E9D00 (0x800DE620 in ECTS code)
+        "bss_end": {"init_data": 0x80017F90, "game_data": 0x800DE620},
+        "subalign": {"debugger": 4},
+    },
 }
 SEG_ORDER = ("init", "init_data", "game", "game_data", "debugger")
 MASK = {2: 0xFFFFFFFF, 4: 0x03FFFFFF, 5: 0xFFFF, 6: 0xFFFF}   # R_MIPS_32, _26, _HI16, _LO16
