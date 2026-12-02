@@ -15,6 +15,7 @@
 #include "conker/particle.h"
 #include "conker/sound.h"
 #include "conker/trail.h"
+#include "attachmodel.h"
 #include "version.h"
 
 // matching: one struct pins the stack layout of these locals (romWord at sp+0xFC)
@@ -291,7 +292,9 @@ s32 particle_decodeTamperAddress(void) {
 /* Spawns a falling emitter, scattered models, a style burst, a sprite emitter and a light at obj. Called by
  * func_150C3994 and effect_removeActorWithLavaBallBurst. It also runs an anti-tamper check (below). */
 void particle_spawnLavaBallBurst(Actor *obj) {
+#if VERSION >= VERSION_US
     Struct150C3D5CLocals locals;
+#endif
 
     particle_newFallingEmitter(0x2F, 1, obj->xpos, obj->ypos,
                   obj->zpos, 0x578, 0x500, 0x320, 0x4B0, 0x200, 0x200,
@@ -301,6 +304,7 @@ void particle_spawnLavaBallBurst(Actor *obj) {
        particle_decodeTamperAddress(0xC23459B8) gives the address), expects 0x0330C820; on a mismatch it
        turns heap_free into an empty function ("jr $ra; nop"), so memory is never freed. It reads the ROM,
        not code, so moved code does not fail it; tools/dyntrace switches it off too. */
+#if VERSION >= VERSION_US /* debug has no anti-tamper check here */
     locals.romWord = 0xC23459B8;
     // matching: calling through a function-pointer cast makes IDO emit jalr
     ((void (*)(s32, s32 *))osPiReadIo)(particle_decodeTamperAddress(locals.romWord), &locals.romWord);
@@ -308,8 +312,9 @@ void particle_spawnLavaBallBurst(Actor *obj) {
         ((s32 *)&heap_free)[0] = 0x03E00008;
         ((s32 *)&heap_free)[1] = 0;
     }
+#endif
 
-    effect_scatterModels(3, 0xCB, obj->xpos, obj->ypos, obj->zpos, 10.0f, 1.0f,
+    effect_scatterModels(3, ATTACH_MODEL_0CB, obj->xpos, obj->ypos, obj->zpos, 10.0f, 1.0f,
                   2.0f, 60.0f, 3, 0x3C, -0.7f, 0xFF, 0);
     particle_spawnStyleBurst(obj->xpos, obj->ypos + 20.0f,
                   obj->zpos, 0xA, 2000.0f, 0xFF, 0);
@@ -319,6 +324,7 @@ void particle_spawnLavaBallBurst(Actor *obj) {
                   0x51, 0x51, 0xA, 1, 0, 0xFF, 0xA, 0x578, 0x190, 1, 1, 0, 1,
                   0, 0, 0, 0, 0, 0xFF, 0);
 
+#if VERSION >= VERSION_US
     locals.header.flags = 3;
     locals.header.update = -1;
     locals.header.lifetime = (math_random() % 11U) + 0xA;
@@ -328,4 +334,7 @@ void particle_spawnLavaBallBurst(Actor *obj) {
     locals.pos.z = obj->zpos;
     light_createWithEffect(&locals.header, &locals.pos, (math_random() % 52U) + 0x28,
                   0xFF, 0xFF, 0x5A, 0xFF, 0, 0, 0xFF, 1);
+#else
+    actor_runHitHandler(obj, 7, NULL);
+#endif
 }

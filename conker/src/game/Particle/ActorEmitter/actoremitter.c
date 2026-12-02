@@ -153,6 +153,7 @@ ActorEmitterProcess *particle_startActorEmitter(Actor *owner, s16 kind, s16 life
         for (i = 0; i < 2; i++) {
             ActorEmitterProcess *emitter;
 
+#if VERSION >= VERSION_US
             gObjectWalkDepth++;
             emitter = (ActorEmitterProcess *)gObjectLists[i][0x21];
             while (emitter != NULL) {
@@ -163,6 +164,17 @@ ActorEmitterProcess *particle_startActorEmitter(Actor *owner, s16 kind, s16 life
                 emitter = gObjectWalkNext[gObjectWalkDepth];
             }
             gObjectWalkDepth--;
+#else
+            emitter = (ActorEmitterProcess *)gObjectLists[i][0x21];
+            while (emitter != NULL) {
+                ActorEmitterProcess *next = (ActorEmitterProcess *)emitter->header.next;
+
+                if (owner == emitter->params.owner || emitter->params.ownerId == owner->unique_id) {
+                    effect_destroyObject(&emitter->header);
+                }
+                emitter = next;
+            }
+#endif
         }
     }
     params.owner = owner;
