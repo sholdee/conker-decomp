@@ -481,9 +481,6 @@ void particle_onDripRetryMsg(DripRetryTask *task, ActorRef *ref, u8 msg) {
     link = &task->link;
 #if VERSION >= VERSION_US
     if (msg == MSG_0C || msg == MSG_0E || msg == MSG_50) {
-#else
-    if (msg == MSG_0C || msg == MSG_50) {
-#endif
         // matching: separate ifs, as in particle_onDripEmitterMsg
         if (ref->actor == link->actor) {
             goto hit;
@@ -492,10 +489,8 @@ void particle_onDripRetryMsg(DripRetryTask *task, ActorRef *ref, u8 msg) {
         hit:
             effect_destroyObject(&task->base.header);
         }
-#if VERSION >= VERSION_US
     } else if (msg == MSG_4E) {
         effect_destroyObject(&task->base.header);
-#endif
     } else if (msg == MSG_0D) {
         // matching: separate ifs, as in particle_onDripEmitterMsg
         if (ref->actor == link->actor) {
@@ -509,6 +504,20 @@ void particle_onDripRetryMsg(DripRetryTask *task, ActorRef *ref, u8 msg) {
         task->base.header.state = 100;
     skip:;
     } else {
+#else
+    if (msg == MSG_0C || msg == MSG_50) {
+        if (ref->actor == link->actor || ref->uniqueId == link->actorId) {
+            effect_destroyObject(&task->base.header);
+        }
+    } else if (msg == MSG_0D) {
+        if (ref->actor == link->actor || ref->uniqueId == link->actorId) {
+            EffectHeader *header = &task->base.header;
+
+            header->flags |= 1;
+            header->state = 100;
+        }
+    } else {
+#endif
         effect_handleOwnerActorEvent((s32)ref, msg, &link->actor, &link->actorId, task);
     }
 }
