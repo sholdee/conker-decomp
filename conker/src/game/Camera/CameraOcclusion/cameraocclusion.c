@@ -463,12 +463,14 @@ s32 camera_getOcclusionOffset(Camera *camera, f32 *offset, f32 *unused) {
     if (state0 == 2 || state1 == 2) {
         halfWidth = gZScanParams[camera->CNumber][camera->DistIndex].halfWidth + 1;
         if (state0 == 2 && state1 == 2) {
+#if VERSION >= VERSION_US
             if (camera->CharPtr->inwater != 1 && camera->mv->death_State == 0) {
                 camera->boxedInTimer -= gFrameTicks;
                 if (camera->boxedInTimer < 0) {
                     camera->boxedInTimer = 0;
                 }
             }
+#endif
             if (camera->Mode != 0x80) {
                 camera->SHitsPIPOutTimer = 30;
             }
@@ -485,7 +487,7 @@ s32 camera_getOcclusionOffset(Camera *camera, f32 *offset, f32 *unused) {
             camera->SHitsPIPOutTimer = 0;
 #if VERSION == VERSION_EU
             camera->boxedInTimer = 50; /* 5/6 of US, presumably for PAL's 50 Hz */
-#else
+#elif VERSION >= VERSION_US
             camera->boxedInTimer = 60;
 #endif
             // matching: the unk23C tests below have identical branches in the original
@@ -514,7 +516,7 @@ s32 camera_getOcclusionOffset(Camera *camera, f32 *offset, f32 *unused) {
         *offset -= *offset * 0.1000000015f;
 #if VERSION == VERSION_EU
         camera->boxedInTimer = 50; /* 5/6 of US, presumably for PAL's 50 Hz */
-#else
+#elif VERSION >= VERSION_US
         camera->boxedInTimer = 60;
 #endif
     }
@@ -774,6 +776,6 @@ void camera_keepOutsideCircle(Camera *camera) {
     camera->avoidActive = 0;
 }
 
-s32 func_1512C47C(s32 arg0) {
+s32 func_1512C47C(Camera *camera) {
     return 1;
 }
