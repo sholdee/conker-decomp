@@ -228,3 +228,17 @@ glabel func_150186B0
     /* 25674 150183C4 00000000 */   nop
     /* 25678 150183C8 00000000 */  nop
     /* 2567C 150183CC 00000000 */  nop
+
+.section .bss
+
+/* The map resource that func_150183D0 reads, and the tables that it and zone_buildCodeTree allocate */
+glabel D_800BE5D0
+    /* 800984C0 */ .space 0x04
+
+glabel D_800BE5D4
+    /* 800984C4 */ .space 0x04
+
+glabel gBitmapCodeTree
+    /* 800984C8 */ .space 0x04
+
+    /* 800984CC */ .space 0x04
