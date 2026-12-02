@@ -1,11 +1,14 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /* This unit's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). */
+#if VERSION >= VERSION_US /* debug applies FOV and clip changes at once (view_recordFovChange, view_setClipPlanes) */
 Vec3f gFovChanges[4];     // FOV changes view_recordFovChange recorded per view: x = scale (-1.0f: none), y/z = deltas
 u8 gFovChangePending;           // set while a gFovChanges record is pending
 ViewClip gViewClips[4];
 u8 gClipChangePending;           // set while a gViewClips record is pending
+#endif
 f32 gDefaultFar;          // default far plane
 f32 gDefaultNear;          // default near plane
 static Mtx gView0Projection;   // projection spanning view 0
@@ -38,7 +41,6 @@ PointLight *gPickedLights[14];    // point lights light_pickLights picked this f
 #include "conker/light.h"
 #include "conker/texture.h"
 #include "conker/view.h"
-#include "version.h"
 
 /* Loads the default near/far planes from gFogNear/gFogFar and builds the matrix gView0Projection spanning
  * view 0 (+-halfWidth by +-halfHeight, depth 1..10000). */
@@ -261,6 +263,9 @@ Gfx *view_buildWorldDisplayList(Gfx *gfx, s16 view) {
     if (gLightingEnabled == 0) {
         gDma2p(gfx++, G_MOVEMEM, &gViewAmbients[view][gDrawBufferIndex], 48, G_MV_LIGHT, G_MVO_L2);
     }
+#if VERSION == VERSION_DEBUG
+    light_clearPlayerMasks();
+#endif
     gfx = light_pickLights(gfx, view, camera_global_Cameras[view].eye.x, camera_global_Cameras[view].eye.y, camera_global_Cameras[view].eye.z, 0,
                         gViewGfxLights[view], gViewGfxLightMax, &gViewAmbients[view][gDrawBufferIndex], &gViewGfxLightCount, 1, 0, 0x25,
                         gPickedLights);
@@ -283,11 +288,22 @@ Gfx *view_buildWorldDisplayList(Gfx *gfx, s16 view) {
                         }
                         gSPDisplayList(gfx++, gLevelDisplayLists[1]);
                     }
+#if VERSION == VERSION_DEBUG
+                    gSPLoadUcode(gfx++, gUcodeText, gUcodeData);
+                    gSPClearGeometryMode(gfx++, G_ZBUFFER | G_SHADE | G_CULL_BOTH | G_FOG | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD | G_SHADING_SMOOTH);
+                    gSPSetGeometryMode(gfx++, G_ZBUFFER | G_SHADE | G_LIGHTING | G_SHADING_SMOOTH);
+                    gSPMatrix(gfx++, &gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+                    gSPLookAtX(gfx++, &gLookAts[gDrawBufferIndex].l[0]);
+                    gSPLight(gfx++, &gLookAts[gDrawBufferIndex].l[1], 1);
+#endif
                     gStartWithMainUcode = 0;
                     if (camera->HitsZBufferReadFlag && (camera->AvailableModes & 8)) {
                         gfx = camera_copyZRow(gfx, camera);
                         gDPPipeSync(gfx++);
                     }
+#if VERSION == VERSION_DEBUG
+                    gfx = gfx_drawObjectList(gfx, 1, view);
+#endif
                 } else {
                     gSPDisplayList(gfx++, gLevelDisplayLists[0]);
                 }
