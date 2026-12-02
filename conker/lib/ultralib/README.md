@@ -12,7 +12,8 @@ The libultra sources listed in `../../ultralib.mk` (under `../../src/libultra/`)
 os/ and io/ at -O1, libc/ and gu/ at -O3. Upstream has no 2.0G code paths. Each source is one of the
 kinds below. A file that is not upstream's unchanged text names its kind in its header comment.
 
-- Upstream's file at the same commit, unchanged: 52 files (`io/dpsetstat` is linked by EU only).
+- Upstream's file at the same commit, unchanged: 54 files (`io/dpsetstat` is linked by EU only; `io/aigetlen` and
+  `io/viblack2`, the game segment's unused copy of `osViBlack`, by debug only).
 - Upstream's text with a project edit: `io/siacs2` and `io/vimgr` (needed to match),
   `os/sethwinterrupt` (keeps the IDO warning limit).
 - Project-owned: upstream's text, changed to match the ROM's 2.0G code. Every 2.0G change comes from
