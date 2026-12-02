@@ -98,7 +98,6 @@ game/Script/ActorCmd/actorcmd:script_actorQuery
 game/Script/MiscCmd/misccmd:script_miscCommand
 game/Script/TaskCmd/taskcmd:script_taskCommand
 game/Script/ZoneCmd/zonecmd:script_zoneQuery
-game/Shadow/BlobShadow/blobshadow:shadow_drawBlob
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_project
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateMember
@@ -208,7 +207,6 @@ game/Script/MiscCmd/misccmd:.data
 game/Script/TaskCmd/taskcmd:.data
 game/Script/TaskSet/taskset:.data
 game/Script/ZoneCmd/zonecmd:.data
-game/Shadow/BlobShadow/blobshadow:.data
 game/Shadow/RealTimeShadow/realtimeshadow:.data
 game/Sprite/LevelSprites/levelsprites:.data
 game/Sprite/SpriteDraw/spritedraw:.data

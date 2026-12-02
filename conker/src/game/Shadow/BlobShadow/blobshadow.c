@@ -169,9 +169,12 @@ void shadow_updateBlob(Shadow *shadow) {
             s32 frac;
             void *owner;
 
-            rec = owner = shadow->owner; // matching: a chain assignment through a second local; without it IDO swaps the
-                                         // registers of the scale byte and the width product
-            if (rec == NULL || rec->group == 0) {
+            owner = shadow->owner;
+            if (owner == NULL) {
+                return;
+            }
+            rec = owner;
+            if (rec->group == 0) {
                 return;
             }
             triPtrs = rec->floorTri;
@@ -281,6 +284,7 @@ Gfx *shadow_drawBlob(Gfx *gfx, Shadow *shadow, s16 view) {
     s32 alpha;
     s32 ownerAlpha;
     s32 tex;
+    WorldObject *prop;
 
     if (shadow->visible) {
         math_mtxTranslate(&shadow->mtx[gDrawBufferIndex], shadow->x, shadow->floorY, shadow->z);
@@ -299,12 +303,18 @@ Gfx *shadow_drawBlob(Gfx *gfx, Shadow *shadow, s16 view) {
             case 0:
                 ownerAlpha = actor_getAlpha(shadow->owner, view);
                 break;
-            case 1: {
-                WorldObject *prop = shadow->owner;
-
+            case 1:
+                prop = shadow->owner;
                 ownerAlpha = (prop->alpha * prop->dst_fade_alpha[view] + 0xFF) >> 8;
                 break;
-            }
+#if VERSION == VERSION_DEBUG
+            case 3:
+                ownerAlpha = 0xFF;
+                break;
+            case 2:
+                ownerAlpha = 0xFF;
+                break;
+#endif
         }
         alpha = (alpha * ownerAlpha + 0xFF) >> 8;
         if (alpha != gCachedPrimA) {
