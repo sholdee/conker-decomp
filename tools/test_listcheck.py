@@ -164,10 +164,27 @@ class Splits(unittest.TestCase):
         self.assertFails("not hasm code of game/H/h_debug in the base", debug_objs=BASE, debug_data_at=0x7F0,
                          reclass=[self.RECLASS_ROW])
 
+    def test_reclass_row_before_its_change_passes(self):
+        # base == head, both with the bytes as H's hasm: the row is pending and changes nothing
+        self.assertPasses(base_debug_objs=self.RECLASS_BASE, debug_objs=self.RECLASS_BASE,
+                          reclass=[self.RECLASS_ROW])
+
+    def test_reclass_pending_row_too_wide_fails(self):
+        # base == head with H's hasm, but the row also names 0x10 bytes of G's C code
+        row = ("debug", "0x27E0", "0x2800", "game/H/h_debug", "game/A/a:.data", "too wide")
+        self.assertFails("not hasm code of game/H/h_debug in the base", base_debug_objs=self.RECLASS_BASE,
+                         debug_objs=self.RECLASS_BASE, reclass=[row])
+
+    def test_reclass_pending_row_for_another_entry_fails(self):
+        # base == head with H's hasm, but the row's `from` is another object
+        row = ("debug", "0x27F0", "0x2800", "game/G/g", "game/A/a:.data", "wrong from")
+        self.assertFails("not hasm code of game/G/g in the base", base_debug_objs=self.RECLASS_BASE,
+                         debug_objs=self.RECLASS_BASE, reclass=[row])
+
     def test_reclass_row_while_still_code_fails(self):
-        # the change keeps H: the row does not hold and moves nothing
-        self.assertFails("still code in the change", base_debug_objs=self.RECLASS_BASE,
-                         debug_objs=self.RECLASS_BASE, reclass=[self.RECLASS_ROW])
+        # the change gives H's bytes to G's C code, not to A's .data: the row does not hold and moves nothing
+        self.assertFails("still code in the change", base_debug_objs=self.RECLASS_BASE, debug_objs=BASE,
+                         reclass=[self.RECLASS_ROW])
 
     # the four splits of #166, made small: each must pass
 
