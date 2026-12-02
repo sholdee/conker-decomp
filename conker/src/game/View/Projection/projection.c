@@ -9,7 +9,7 @@ u8 gClipChangePending;           // set while a gViewClips record is pending
 f32 gDefaultFar;          // default far plane
 f32 gDefaultNear;          // default near plane
 static Mtx gView0Projection;   // projection spanning view 0
-u8 gTintPrimColors[4][3];     // per tint slot: prim colour (game/Texture/TextureLoad/textureload adds the positive part of its wave)
+u8 gTintPrimColors[4][3];     // per tint slot: prim colour (game/Texture/TextureTint/texturetint adds the positive part of its wave)
 u8 gTintEnvColors[4][3];     // per tint slot: env colour (the negative part)
 u8 D_800D9B84[3];
 u8 D_800D9B88[3];
