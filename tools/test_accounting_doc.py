@@ -181,6 +181,27 @@ class Main(unittest.TestCase):
                 ad.REPO = Path(ad.__file__).resolve().parent.parent
             self.assertIn(SLICES, (repo / "ACCOUNTING.md").read_text())
 
+    def test_write_drops_rows_of_owned_slices(self):
+        with tempfile.TemporaryDirectory() as d:
+            repo = Path(d)
+            (repo / "tools").mkdir()
+            (repo / "conker").mkdir()
+            # the .data slice got its object: writing drops its row and the slice table empties
+            (repo / "conker" / "conker.debug.yaml").write_text(YAML.replace("[0x1040, data]", "[0x1040, .data, game/D/d]"))
+            (repo / "tools" / "debug_slices.tsv").write_text(NOTES)
+            (repo / "ACCOUNTING.md").write_text(DOC)
+            argv = sys.argv
+            try:
+                sys.argv = ["accounting_doc.py", "--repo", str(repo)]
+                ad.main()
+                sys.argv = ["accounting_doc.py", "--repo", str(repo), "--check"]
+                ad.main()
+            finally:
+                sys.argv = argv
+                ad.REPO = Path(ad.__file__).resolve().parent.parent
+            self.assertNotIn("0x1040", (repo / "tools" / "debug_slices.tsv").read_text())
+            self.assertIn("| Unnamed data slices that no object has yet (below) | 0 | - |", (repo / "ACCOUNTING.md").read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

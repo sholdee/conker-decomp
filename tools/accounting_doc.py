@@ -21,7 +21,8 @@ From these the script writes, in ACCOUNTING.md:
   "| Unnamed data slices that no object has yet": the sum of the Size column of the table, `-` for none.
 The sizes, positions and neighbours (Before, After: the objects whose data ends where the slice starts and starts
 where it ends, by ROM offset or by address) come from the yaml, so a change never writes these numbers by hand.
-The check also fails when an unnamed slice has no row in tools/debug_slices.tsv, or a row has no slice.
+The check also fails when an unnamed slice has no row in tools/debug_slices.tsv, or a row has no slice. Writing
+drops the rows that have no slice (a slice that got its object); a new slice still needs its row by hand.
 
 Two pull requests that each change a generated part conflict in it, or merge without a conflict into numbers
 that are wrong. Either way, run this script on the merge: it writes every generated part again, and it first
@@ -199,6 +200,18 @@ def render(doc, parts):
     return out, problems
 
 
+def prune_notes(text, found):
+    """text of tools/debug_slices.tsv without the rows whose slice is not an unnamed slice of the yaml any more."""
+    out = []
+    for line in text.splitlines(keepends=True):
+        f = line.rstrip("\n").split("\t")
+        if not line.startswith("#") and len(f) == 4 and re.fullmatch(r"0x[0-9A-F]+", f[1]) \
+                and (f[0], int(f[1], 16)) not in found:
+            continue
+        out.append(line)
+    return "".join(out)
+
+
 def main():
     global REPO
     args = sys.argv[1:]
@@ -208,8 +221,17 @@ def main():
     check = args == ["--check"]
     if args and not check:
         sys.exit(__doc__.split("\n\n")[1])
-    notes, problems = read_notes((REPO / NOTES).read_text())
-    parts, more = tables(data_slices((REPO / "conker" / f"conker.{VERSION}.yaml").read_text()), notes)
+    notes_text = (REPO / NOTES).read_text()
+    notes, problems = read_notes(notes_text)
+    slices = data_slices((REPO / "conker" / f"conker.{VERSION}.yaml").read_text())
+    if not check and not problems:
+        # a slice that got its object has no row any more: writing drops its row (--check fails on it)
+        pruned = prune_notes(notes_text, unnamed(slices))
+        if pruned != notes_text:
+            (REPO / NOTES).write_text(pruned)
+            print(f"wrote {NOTES} (dropped the rows of slices that the yaml no longer has)")
+            notes, problems = read_notes(pruned)
+    parts, more = tables(slices, notes)
     problems += more
     doc = (REPO / DOC).read_text()
     new, more = render(doc if check else drop_conflicts(doc), parts)
