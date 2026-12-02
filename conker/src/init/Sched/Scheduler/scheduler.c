@@ -234,7 +234,7 @@ void sched_swapOrWait(void) {
 #if VERSION == VERSION_DEBUG
         D_debug_800AD1A8 = osGetCount() - D_debug_800AC4D4;
         if (gResetPending) {
-            func_debug_1501C534(0, 0, 0);
+            boot_clearFramebuffers(0, 0, 0);
         }
 #endif
     }
