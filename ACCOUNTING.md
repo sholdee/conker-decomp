@@ -427,6 +427,9 @@ same object.)
 | Unnamed data slices that no object has yet (below) | 0 | 16,504 |
 | Shift test (`--levels`: attract mode and levels 4 and 28; init and game code moved, in debug the debugger code too) | PASS | PASS |
 
+`tools/accounting.py --version debug` checks the last two totals: each must be the sum of the Size column of its
+table below.
+
 `tools/progress.py` on master does not set the debug assets and padding aside yet. It counts them as asm, so its
 debug data figure is 25.49%. Draft pull request #240 adds the debug rows; the figure is then 26.35%.
 
