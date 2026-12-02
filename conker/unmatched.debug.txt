@@ -29,8 +29,7 @@ game/Camera/CameraViews/cameraviews:camera_resetView
 game/Camera/ViewMatrix/viewmatrix:camera_buildViewMatrix
 game/Camera/camera_camera:camera_stepDistancePreset
 game/Collision/Floor/floor:collision_findFloorCore
-game/Collision/QuadTree/quadtree:collision_buildVertexRuns
-game/Collision/QuadTree/quadtree:collision_loadMapSettings
+game/Collision/MapSettings/mapsettings:collision_loadMapSettings
 game/Collision/Spawn/spawn:collision_spawnObject
 game/Cutscene/SeqEvents/seqevents:cutscene_handleEvent2
 game/Debug/DlCheck/dlcheck:debug_dumpDlRange
