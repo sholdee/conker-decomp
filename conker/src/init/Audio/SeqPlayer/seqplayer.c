@@ -246,8 +246,8 @@ void func_debug_15107F3C(u8 player, s32 tempo) {
 }
 #endif
 
-void func_10008B2C(u8 player) {
-    n_alCSPGetTempo(gSeqPlayers[player]);
+s32 func_10008B2C(u8 player) {
+    return n_alCSPGetTempo(gSeqPlayers[player]);
 }
 
 void audio_setSeqFxParam(u8 player, u8 arg1, u8 arg2, u8 arg3, s32 arg4) {

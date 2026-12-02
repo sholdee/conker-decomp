@@ -74,7 +74,10 @@ void audio_setChannelsEnabled(u8 player, s32 mask, s32 enable);
 void audio_setChannelMask(u8 player, s32 mask, s32 enable);
 u8 audio_getChannelFade(u8 player, u8 chan);
 void audio_setChannelsFxBus(u8 player, s32 mask, s32 arg2);
-void func_10008B2C(u8 player);
+s32 func_10008B2C(u8 player);
+#if VERSION == VERSION_DEBUG
+void func_debug_15107F3C(u8 player, s32 tempo);
+#endif
 void audio_setSeqFxParam(u8 player, u8 arg1, u8 arg2, u8 arg3, s32 arg4);
 void audio_setSeqFxMix(u8 player, f32 arg1, f32 arg2);
 void audio_findSeqLoopMarkers(u8 player, u8 count, s32 base);

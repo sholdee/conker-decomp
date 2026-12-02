@@ -28,6 +28,7 @@ every computed rule was checked to occur 0 times in the 5,761 functions compiled
   h* fpr-or-call-abi       odd FPR as an arithmetic operand, or jal without saving ra
   i* mul-nop               6+ mul.s, every one followed by a nop (compiled C peaks at 67%)
   k* same-object           meets a proven function at a non-16-aligned address (IDO pads C .text to 16)
+  p  patched               code patched after the compiler: a nop right after a lui, or a dead constant load (hasm_proofs.tsv)
   s  search                no rule applies; no compiler reproduces it from C (tools/hasm_proofs.tsv)
 """
 import argparse, collections, hashlib, re, struct, subprocess, sys
