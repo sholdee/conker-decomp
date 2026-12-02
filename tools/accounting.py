@@ -159,13 +159,19 @@ def entry_points(pieces, insns):
     return entries
 
 
-def split_holds(func, holder, us_funcs, base_whole, base_listed, head_whole):
+def split_holds(func, holder, us_funcs, base_whole, base_listed, head_whole, moved=None):
     """Whether the asm of the listed object `holder` may hold `func`, which the base manifest `us_funcs` gives to
     another object: only after a split or a merge of an object `w` that the base lists whole (so `func` was this
     ROM's asm already), when the holder is new to the list (not in the base list at all: a split) or `w` has
     left the list's whole objects `head_whole` (a merge). A boundary moved between two objects that stay listed
-    gives neither, and is refused: the manifest would file the function under the wrong object."""
-    return any(func in us_funcs.get(w, ()) and (holder not in base_listed or w not in head_whole) for w in base_whole)
+    gives neither, and is refused: the manifest would file the function under the wrong object. `moved` (base
+    name -> new name, tools/listcheck.py's moves) keeps a renamed object the same object on both sides, so a
+    rename cannot make a moved boundary look like a split or a merge."""
+    moved = moved or {}
+    base_name = {new: old for old, new in moved.items()}.get(holder, holder)
+    return any(func in us_funcs.get(w, ()) and (base_name not in base_listed
+                                                or (w not in head_whole and moved.get(w) not in head_whole))
+               for w in base_whole)
 
 
 def computed_rules(start, ins):
@@ -618,8 +624,9 @@ def main():
         # a file that tools/mvfile.py really moved (listcheck.moves) has its base name in that manifest
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import listcheck
-        if a.base and (Path(a.base) / "conker.us.yaml").exists():
-            for old, new in listcheck.moves(Path(a.base), M)[0].items():
+        moved = listcheck.moves(Path(a.base), M)[0] if a.base and (Path(a.base) / "conker.us.yaml").exists() else {}
+        if moved:
+            for old, new in moved.items():
                 if old in us_funcs:
                     us_funcs[new] = us_funcs[old]
         # the objects that the base list names whole: all their code was this ROM's asm in the base, so a split of
@@ -797,7 +804,7 @@ def main():
             elif not (base_names.get(start, name) in us_funcs.get(o[len(f"{build_dir()}/asm/{VERSION}/"):-len(".s.o")], ())
                       or base_names.get(start, name).startswith(f"func_{VERSION}_")
                       or split_holds(base_names.get(start, name), o[len(f"{build_dir()}/asm/{VERSION}/"):-len(".s.o")],
-                                     us_funcs, base_whole, base_listed, unmatched)):
+                                     us_funcs, base_whole, base_listed, unmatched, moved)):
                 # a listed object's asm holds its own functions (their US names) and this version's own
                 # code (func_<v>_<addr>), never another object's: its yaml entry must not reach into one. A
                 # function of an object that the base lists whole was the ROM's asm already (a split of that

@@ -263,9 +263,9 @@ class SplitHolds(unittest.TestCase):
     US = {"game/R/r": {"r_one", "r_two"}, "game/U/u": {"u_one"}, "game/I/i": {"i_one"}, "game/C/c": {"c_one"}}
     WHOLE = {"game/R/r", "game/U/u", "game/I/i"}   # the base lists these whole; game/C/c is shared
 
-    def holds(self, func, holder, head_whole, base_listed=None):
+    def holds(self, func, holder, head_whole, base_listed=None, moved=None):
         return accounting.split_holds(func, holder, self.US, self.WHOLE,
-                                      self.WHOLE if base_listed is None else base_listed, head_whole)
+                                      self.WHOLE if base_listed is None else base_listed, head_whole, moved)
 
     def test_split_off_a_new_object(self):   # levelsetupreset -> levelsetuptraining (#254)
         self.assertTrue(self.holds("r_two", "game/T/t", self.WHOLE | {"game/T/t"}))
@@ -278,6 +278,12 @@ class SplitHolds(unittest.TestCase):
 
     def test_function_of_a_shared_object(self):
         self.assertFalse(self.holds("c_one", "game/T/t", self.WHOLE | {"game/T/t"}))
+
+    def test_boundary_moved_after_renaming_the_old_object(self):   # levelsetupreset renamed, then levelinit takes a function
+        self.assertFalse(self.holds("r_one", "game/I/i", {"game/R/rx", "game/U/u", "game/I/i"}, moved={"game/R/r": "game/R/rx"}))
+
+    def test_boundary_moved_into_a_renamed_holder(self):   # levelinit renamed, then it takes a levelsetupreset function
+        self.assertFalse(self.holds("r_one", "game/I/ix", {"game/R/r", "game/U/u", "game/I/ix"}, moved={"game/I/i": "game/I/ix"}))
 
     def test_holder_listed_by_function_in_the_base(self):
         self.assertFalse(self.holds("r_one", "game/F/f", self.WHOLE, base_listed=self.WHOLE | {"game/F/f"}))
