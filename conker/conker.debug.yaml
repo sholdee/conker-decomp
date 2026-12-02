@@ -839,6 +839,7 @@ segments:
       - [0x1E24B0, c, game/Screen/Overlay/overlay]
       - [0x1E28A0, c, game/Effects/BoneFollower/bonefollower]
       - [0x1E3240, c, game/Particle/HitImpact/hitimpact]
+      - [0x1E5930, c, game/Particle/ViewBuffer/viewbuffer]
       - [0x1E5A60, c, game/Screen/FrameImage/frameimage]
       - [0x1E6540, c, game/Text/AmountText/amounttext]
       - [0x1E6D80, c, game/Effects/Trail/AnchoredTrail/anchoredtrail]
@@ -1412,11 +1413,12 @@ segments:
       - [0x2394C0, .rodata, game/Particle/SegmentEmitter/segmentemitter]
       - [0x2396B0, .rodata, game/Sprite/FadeSprite/fadesprite]
       - [0x2396C0, .rodata, game/Prop/Clock/clock]
-      - [0x2396CC, .rodata, game/Level/ObjectTables/objecttables]
+      - [0x2396CC, rodata]  # 0x14 bytes after clock's .rodata: clock's tail or a debug-only block
       - [0x2396E0, .rodata, init/Audio/SoundPan/soundpan]
       - [0x239700, .rodata, init/Audio/Tune/tune]
       - [0x239720, .rodata, init/Audio/DynamicSound/dynamicsound]
       - [0x2398F0, .rodata, init/Audio/MixSelector/mixselector]
+      - [0x239930, .rodata, game/Level/ObjectTables/objecttables]
       - [0x239E80, .rodata, game/View/Projection/projection]
       - [0x239F20, .rodata, game/Texture/UvWobble/uvwobble]
       - [0x239F30, .rodata, game/Texture/TextureLoad/textureload]
@@ -1603,6 +1605,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x80097DF0, name: game/Level/ZoneSpawn/zonespawn}
       - {start: 0x248510, type: .bss, vram: 0x80097E00, name: game/Text/TextInit/textinit}
       - {start: 0x248510, type: .bss, vram: 0x80097E10, name: game/Level/SpawnTable/spawntable}
+      - {start: 0x248510, type: bss, vram: 0x80097E50, name: bss_80097E50}  # schedinit's thread half (its queue half is at 0x800AD128)
       - {start: 0x248510, type: .bss, vram: 0x800984C0, name: game/Zone/CodeTree/codetree}
       - {start: 0x248510, type: .bss, vram: 0x800984D0, name: game/Game/MainLoop/mainloop}
       - {start: 0x248510, type: .bss, vram: 0x80098510, name: game/View/Views/views}
@@ -1662,7 +1665,8 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800ADC40, name: game/Script/TaskSet/taskset}
       - {start: 0x248510, type: .bss, vram: 0x800ADDA0, name: game/Script/TaskTable/tasktable}
       - {start: 0x248510, type: .bss, vram: 0x800ADDC0, name: game/Script/MiscCmd/misccmd}
-      - {start: 0x248510, type: .bss, vram: 0x800ADE00, name: game/Script/TaskCmd/taskcmd}
+      - {start: 0x248510, type: bss, vram: 0x800ADE00, name: bss_800ADE00}
+      - {start: 0x248510, type: .bss, vram: 0x800ADE10, name: game/Script/TaskCmd/taskcmd}
       - {start: 0x248510, type: .bss, vram: 0x800ADE20, name: game/Script/TimerCmd/timercmd}
       - {start: 0x248510, type: .bss, vram: 0x800ADEA0, name: game/Zone/ZoneState/zonestate}
       - {start: 0x248510, type: .bss, vram: 0x800AE110, name: game/Collision/GroundQuery/groundquery_debug}

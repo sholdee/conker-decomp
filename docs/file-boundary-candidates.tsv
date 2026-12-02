@@ -107,4 +107,3 @@ split	0x1510CE60	game/Texture/TextureLoad/textureload	game/Texture/TextureLoad/t
 split	0x1515BE50	game/Sprite/TexQuad/texquad	game/Sprite/TexQuad/texquad	func_1515BE48	sprite_newActorTracker	ects	ects: 8 zero bytes before 0x1514B870	yes	yes	silent	flush	
 split	0x15171600	game/Effects/ModelBurst/modelburst	game/Effects/ModelBurst/modelburst	effect_scatterModels	effect_spawnObjectRectangleParticles	ects	ects: 12 zero bytes before 0x151605B0	yes	yes	silent	flush	
 split	0x151C9740	game/Effects/Sight/SightBeam/sightbeam	game/Effects/Sight/SightBeam/sightbeam	sight_sendBeamCommand	sight_explodeAtActor	ects	ects: 4 zero bytes before 0x151B5080	yes	yes	silent	flush	
-split	0x151D5D60	game/Particle/HitImpact/hitimpact	game/Particle/HitImpact/hitimpact	particle_getGunAxes	particle_getViewBuffer	debug	debug: 8 zero bytes before 0x151D8680	yes	yes	no partners	flush	
