@@ -1600,19 +1600,14 @@ s32 camera_updateFirstPersonAim(Camera *camera) {
         (camera->PadPtr->button & R_TRIG) && (ext->SniperState == 0)) {
 #endif
 #if VERSION == VERSION_DEBUG
-        f32 turn;
+        f32 scale = 0.02f;
 
 #endif
         camera->mv->AimState = 0;
         camera->DoingAim = 0;
         if (((zone == 0x1F) || (zone == 0x29)) && !(camera->SpecialFlags & 4)) {
-#if VERSION >= VERSION_US
             t = *(s16 *)&viewer->taskint[0] * scale;
             angle = (viewer->theta - 90.0f) - t;
-#else
-            turn = *(s16 *)&viewer->taskint[0] * 0.02f;
-            angle = (viewer->theta - 90.0f) - turn;
-#endif
             ext->aimReset = 1;
         } else {
             angle = camera->CharPtr->theta - 90.0f;
