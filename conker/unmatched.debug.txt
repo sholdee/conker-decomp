@@ -148,7 +148,6 @@ game/Env/Sky/sky:.data
 game/Event/TimedEvent/timedevent:.data
 game/Flare/Glow/glow:.data
 game/Flare/LensFlare/lensflare:.data
-game/Game/LevelChange/levelchange:.data
 game/Game/MainLoop/mainloop:.data
 game/Hud/HudOverlay/hudoverlay:.data
 game/Hud/PlayerOverlay/playeroverlay:.data

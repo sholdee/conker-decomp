@@ -1,6 +1,7 @@
 #include <ultra64.h>
 #include <PR/sched.h>
 #include "structs.h"
+#include "version.h"
 
 /*
  * This file's .bss, linked at 0x800BE9A0..0x800BEAD0 in this order. Defined before the headers that declare
@@ -17,7 +18,14 @@ u8 gLevelLoadState;
 f32 gAvgFrameDelta;              // the average of the last 10 frame deltas
 f32 gAvgFrameDeltaInv;              // 1 / gAvgFrameDelta
 u8 gDrawBufferIndex;               // which of the two matrix buffers is being built this frame
+#if VERSION == VERSION_DEBUG
+s32 D_debug_80098B24;        /* not referenced */
+u16 *gFramebuffers[2];       // the two framebuffers (US defines them in init/Boot/BootMain/bootmain.c)
+#endif
 u16 *gZBuffer;             // z-buffer (gScreenWidth x gScreenHeight)
+#if VERSION == VERSION_DEBUG
+s32 D_debug_80098B34;        /* not referenced */
+#endif
 Gfx *gDisplayListBuffers[2];          // display-list buffer per framebuffer (gDrawBufferIndex)
 Gfx *gDisplayListHead;             // display-list write head
 Gfx *gDisplayListPrologueEnds[2];          // per framebuffer: end of the prologue built by view_initFrameDisplayLists
@@ -40,7 +48,15 @@ OSScMsg gTaskDoneMsgs[2];       // "task done" messages, one per frame buffer
 s16 gPendingGfxTasks;              // graphics tasks sent
 u8 gCullLevelDisplayList;
 u8 gTextLanguage;
+#if VERSION == VERSION_DEBUG
+u32 D_debug_80098C1C;        // osGetCount ticks of the last frame update (game_processMessage)
+u32 D_debug_80098C20;        // osGetCount at the start of the frame update
+u32 D_debug_80098C24;         /* not referenced */
+u32 D_debug_80098C28;         /* not referenced */
+u32 D_debug_80098C2C;         /* not referenced */
+#else
 u8 D_800BEAB0[16];           /* not referenced */
+#endif
 u8 gPaused;
 u8 gPauseRequested;
 u8 gPauseCooldown;
@@ -50,7 +66,6 @@ u8 gRumbleStopRequest;
 #include "conker/cont.h"
 #include "conker/game.h"
 #include "conker/player.h"
-#include "version.h"
 
 
 void game_requestLevelChange(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {

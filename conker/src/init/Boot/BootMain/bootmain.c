@@ -36,7 +36,9 @@ u8 gPadInitDone = 0;
 #if VERSION == VERSION_EU
 u8 gContReadDone = 1; // US defines it in game/Cont/PadRead/padread.c
 #endif
-u16 *gFramebuffers[2] = { NULL, NULL }; // the two framebuffers
+#if VERSION >= VERSION_US
+u16 *gFramebuffers[2] = { NULL, NULL }; // the two framebuffers (debug defines them in game/Game/LevelChange/levelchange.c)
+#endif
 #if VERSION == VERSION_EU
 s8 D_eu_8002AE24 = FALSE; // set by sched_finishGfxTask after each swap; sched_preNmiThread reads it
 #endif

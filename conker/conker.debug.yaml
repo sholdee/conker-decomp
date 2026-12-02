@@ -1213,6 +1213,7 @@ segments:
       - [0x22DB90, .rodata, game/Lighting/PlayerLight/playerlight]
       - [0x22DBA0, .rodata, game/Model/VertexColour/vertexcolour]
       - [0x22DBE0, .rodata, game/Cont/PadRead/padread]
+      - [0x22DC00, .rodata, game/Game/LevelChange/levelchange]
       - [0x22DC20, .rodata, game/Cutscene/Sequence/sequence]
       - [0x22DC80, .rodata, game/Cutscene/SeqEvents/seqevents]
       - [0x22DF80, .rodata, game/Actor/ObjectUpdate/objectupdate]
