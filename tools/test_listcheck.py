@@ -29,7 +29,7 @@ BASE = [
 DATA_AT = 0x800  # game .data entries start here (code ends)
 # Functions of each version's symbol_addrs: name -> game offset
 FUNCS = {"a_one": 0x000, "a_two": 0x100, "b_one": 0x200, "b_two": 0x280, "b_three": 0x300, "c_one": 0x400,
-         "c_two": 0x480, "d_one": 0x500, "e_one": 0x600, "g_one": 0x700, "g_two": 0x780}
+         "c_two": 0x480, "d_one": 0x500, "e_one": 0x600, "e_two": 0x680, "g_one": 0x700, "g_two": 0x780}
 # The debug list of the base: b_one and b_two are the ROM's asm, and the data of A and B
 BASE_LIST = ["game/B/b:b_one", "game/B/b:b_two", "game/G/g:g_two", "game/A/a:.data", "game/B/b:.data",
              "game/G/g:.data"]
@@ -77,12 +77,12 @@ class Tree:
 
 
 class Splits(unittest.TestCase):
-    def run_check(self, **head):
-        """listcheck's failures for the base tree and a head tree made with Tree(**head)."""
+    def run_check(self, base_list=BASE_LIST, **head):
+        """listcheck's failures for the base tree (its debug list base_list) and a head tree made with Tree(**head)."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         base, change = Path(tmp.name) / "base", Path(tmp.name) / "head"
-        Tree(base)
+        Tree(base, debug_list=base_list)
         Tree(change, **head)
         out = io.StringIO()
         argv = sys.argv
@@ -180,6 +180,25 @@ class Splits(unittest.TestCase):
     def test_split_off_object_whole_listed(self):
         objs = BASE + [("game/A2/a2", 0x100, "c")]
         self.assertFails("adds game/A2/a2", objs=objs, debug_list=BASE_LIST + ["game/A2/a2"])
+
+    # a split of an object that the base lists whole (as ECTS lists levelsetupreset): the new object's code was
+    # all the ROM's asm, so it may be listed whole or by function
+
+    def test_split_of_a_whole_listed_object(self):
+        objs = BASE + [("game/E2/e2", 0x680, "c")]
+        whole = BASE_LIST + ["game/E/e"]
+        self.assertEqual(self.run_check(base_list=whole, objs=objs, debug_list=whole + ["game/E2/e2"]), "")
+
+    def test_split_of_a_whole_listed_object_by_function(self):
+        objs = BASE + [("game/E2/e2", 0x680, "c")]
+        whole = BASE_LIST + ["game/E/e"]
+        self.assertEqual(self.run_check(base_list=whole, objs=objs, debug_list=whole + ["game/E2/e2:e_two"]), "")
+
+    def test_new_object_from_whole_and_shared_code(self):
+        # E2 takes E's tail (whole-listed) and G's first function (shared C): it may not be listed whole
+        objs = [o for o in BASE if o[0] != "game/G/g"] + [("game/E2/e2", 0x680, "c"), ("game/G/g", 0x780, "c")]
+        whole = BASE_LIST + ["game/E/e"]
+        self.assertIn("adds game/E2/e2", self.run_check(base_list=whole, objs=objs, debug_list=whole + ["game/E2/e2"]))
 
 
 VERSION_H = """#define VERSION_ECTS  1
