@@ -393,6 +393,7 @@ segments:
       - [0x39750, c, game/Particle/AreaParticles/areaparticles]
       - [0x3B920, c, game/Game/LevelInit/levelinit]
       - [0x3BA70, c, game/Level/LevelSetupReset/levelsetupreset]
+      - [0x3BD40, c, game/Level/LevelSetupTraining/levelsetuptraining]
       - [0x3BFD0, c, game/Level/LevelSetupBarnInside/levelsetupbarninside]
       - [0x3BFE0, c, game/Level/LevelSetupBarnOutside/levelsetupbarnoutside]
       - [0x3C230, c, game/Level/LevelSetupBarnArena/levelsetupbarnarena]
@@ -483,6 +484,7 @@ segments:
       - [0x6E770, c, game/Text/FixedFont/fixedfont]
       - [0x6EA90, c, game/Text/FontDraw/fontdraw]
       - [0x70200, c, game/Text/TextQueue/textqueue]
+      - [0x70EB0, c, game/Text/MsgRing/msgring]
       - [0x71240, c, game/Math/MtxBuild/mtxbuild]
       - [0x71770, c, game/Math/MtxTranslate/mtxtranslate]
       - [0x71820, c, game/Collision/ActorWalls/actorwalls]
@@ -771,8 +773,8 @@ segments:
       - [0x138390, c, game/Prop/FrustumTest/frustumtest]
       - [0x138520, c, game/View/Projection/projection]
       - [0x139410, c, game/Texture/UvWobble/uvwobble]
-      - [0x139FC0, c, game/Texture/TextureLoad/textureload]
-      - [0x13ABD0, c, game/Texture/TextureUse/textureuse]
+      - [0x139FC0, c, game/Texture/TextureTint/texturetint]
+      - [0x13A310, c, game/Texture/TextureLoad/textureload]
       - [0x13AE20, c, game/Shadow/BlobShadow/blobshadow]
       - [0x13BB20, c, game/Collision/Floor/floor]
       - [0x13D350, c, game/Env/Sky/sky]
@@ -1237,6 +1239,7 @@ segments:
       - [0x23A7A0, .rodata, game/Swarm/SwarmReset/swarmreset]
       - [0x23AA60, .rodata, game/Particle/AreaParticles/areaparticles]
       - [0x23AC90, .rodata, game/Level/LevelSetupReset/levelsetupreset]
+      - [0x23ACD0, .rodata, game/Level/LevelSetupTraining/levelsetuptraining]
       - [0x23ACE0, .rodata, game/Level/LevelSetupBrontoCavern/levelsetupbrontocavern]
       - [0x23AD10, .rodata, game/Level/LevelSetupDogFish/levelsetupdogfish]
       - [0x23ADE0, .rodata, game/Level/LevelSetupCogLand/levelsetupcogland]
@@ -1470,7 +1473,7 @@ segments:
       - [0x247180, .rodata, game/Level/ObjectTables/objecttables]
       - [0x2476E0, .rodata, game/View/Projection/projection]
       - [0x247780, .rodata, game/Texture/UvWobble/uvwobble]
-      - [0x247790, .rodata, game/Texture/TextureLoad/textureload]
+      - [0x247790, .rodata, game/Texture/TextureTint/texturetint]
       - [0x2477E0, .rodata, game/Shadow/BlobShadow/blobshadow]
       - [0x247810, .rodata, game/Collision/Floor/floor]
       - [0x247860, .rodata, game/Env/Sky/sky]
@@ -1733,8 +1736,8 @@ segments:
       - {start: 0x255880, type: .bss, vram: 0x800D9AB0, name: game/Audio/ObjectSound/objectsound}
       - {start: 0x255880, type: .bss, vram: 0x800D9AC0, name: game/View/Projection/projection}
       - {start: 0x255880, type: .bss, vram: 0x800D9E60, name: game/Texture/UvWobble/uvwobble}
-      - {start: 0x255880, type: .bss, vram: 0x800D9E70, name: game/Texture/TextureLoad/textureload}
-      - {start: 0x255880, type: .bss, vram: 0x800D9ED0, name: game/Texture/TextureUse/textureuse}
+      - {start: 0x255880, type: .bss, vram: 0x800D9E70, name: game/Texture/TextureTint/texturetint}
+      - {start: 0x255880, type: .bss, vram: 0x800D9ED0, name: game/Texture/TextureLoad/textureload}
       - {start: 0x255880, type: .bss, vram: 0x800DBDC0, name: game/Collision/Floor/floor}
       - {start: 0x255880, type: .bss, vram: 0x800DBE80, name: game/Env/Sky/sky}
       - {start: 0x255880, type: .bss, vram: 0x800DBEC0, name: game/Gfx/Turret/turret}
