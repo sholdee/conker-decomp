@@ -35,51 +35,78 @@ void camera_enterAim(Camera *camera) {
     s32 zone;
 
     aim = &camera->aim;
+#if VERSION >= VERSION_US
     zone = camera->CharContext;
+#else
+    zone = camera->mv->rt_context_b;
+#endif
 #if VERSION == VERSION_EU
     camera->AimTimeOuts = 50; /* 5/6 of US, presumably for PAL's 50 Hz */
 #else
     camera->AimTimeOuts = 60;
 #endif
+#if VERSION >= VERSION_US
     if ((camera->SpecialFlags & 2) || (camera->CharContext == 9) || (camera->CharContext == 0x38) || (camera->CharContext == 0x39) ||
         (camera->CharContext == 0x37) || (camera->CharContext == 0x3B)) {
         // matching: the original stores 0 then 1; IDO drops the dead store unless it is volatile
         *(volatile u8 *)&aim->swing = 0;
         aim->swing = 1;
     } else {
+#else
+    if ((camera->SpecialFlags & 2) || (camera->CharContext == 9) || (camera->CharContext == 0x38) || (camera->CharContext == 0x39) ||
+        (camera->CharContext == 0x37) || (camera->CharContext == 0x3B) || (camera->CharContext == 0x12)) {
+        aim->swing = 0;
+    } else {
+#endif
         aim->swing = 1;
     }
     camera->AimTargetOn = FALSE;
+#if VERSION >= VERSION_US
     if (camera->MCache[CAMERA_MODE_AIM] == 0x40) {
         aim->targetYaw = camera->CameraAngle;
     } else if (aim->swing) {
+#else
+    if (aim->swing) {
+#endif
         if (IS_FACING_ZONE(camera->CharContext)) {
             aim->targetYaw = ((camera->CharPtr->langle - camera->mv->pssd_waist_tilt) + 0xC000) * BAM2DEG;
+#if VERSION >= VERSION_US
         } else if ((gContextTextId == 0x42) && (zone == 0x1A)) {
             aim->targetYaw = camera->CharPtr->theta;
+#endif
         } else {
             aim->targetYaw = camera->CharPtr->theta - 180.0f;
         }
     } else {
         aim->targetYaw = camera->CameraAngle;
+#if VERSION >= VERSION_US
         camera->AvailableModes &= ~0x280;
+#else
+        camera->AvailableModes &= ~0x80;
+#endif
     }
     if (IS_FACING_ZONE(zone)) {
         aim->targetPitch = 0.0f;
         aim->pitch = 0.0f;
         sight_startPlayerEffects(camera, zone);
         camera->AimTargetOn = TRUE;
+#if VERSION >= VERSION_US
     } else if ((zone == 2) || (zone == 0x13)) {
+#else
+    } else if (zone == 2) {
+#endif
         aim->targetPitch = 0.0f;
         aim->pitch = 0.0f;
     } else if (zone == 0x1C) { /* keeps the current pitch */
     } else if (zone == 0x34) {
         aim->targetPitch = 0.0f;
         aim->pitch = 0.0f;
+#if VERSION >= VERSION_US
     } else if (zone == 0xF) {
         aim->targetPitch = 27.0f;
         aim->pitch = 27.0f;
         aim->targetYaw = camera->CharPtr->theta + 225.0f;
+#endif
     } else {
         aim->targetPitch = 0.0f;
         aim->pitch = 0.0f;
@@ -97,7 +124,11 @@ void camera_enterAim(Camera *camera) {
     if (camera->DoingRail) {
         aim->savedTargetDistance = sqrtf((camera->target.x - camera->eye.x) * (camera->target.x - camera->eye.x) +
                                           (camera->target.z - camera->eye.z) * (camera->target.z - camera->eye.z));
+#if VERSION >= VERSION_US
         aim->savedHeight = camera->eyeHeight;
+#else
+        aim->savedHeight = camera->eye.y - camera->baseY;
+#endif
         aim->savedBaseY = camera->baseY;
     } else {
         aim->savedTargetDistance = camera->IdealTripodMagnitude;
@@ -107,6 +138,9 @@ void camera_enterAim(Camera *camera) {
     camera->floorY = camera->target.y;
     camera->baseY = camera->target.y;
     aim->distance = 110.0f;
+#if VERSION == VERSION_DEBUG
+    camera->IdealTripodMagnitude = 110.0f;
+#endif
     camera->height = 30.0f;
     camera->mv->aimYaw = aim->targetYaw;
     if ((zone == 0) || (zone == 0xC) || IS_FACING_ZONE(zone)) {
@@ -121,6 +155,7 @@ void camera_enterAim(Camera *camera) {
         camera->XZOffset = camera->XZOffsetTget;
         camera->YOffset = camera->YOffsetTget;
     }
+#if VERSION >= VERSION_US
     if (aim->distance < camera->TripodMagnitude) {
         aim->turnDistance = aim->distance * 1.2f;
         aim->approachDir = -1;
@@ -134,6 +169,7 @@ void camera_enterAim(Camera *camera) {
     }
     camera->AvailableModes &= ~0x280;
     camera->IdealTripodMagnitude = aim->distance;
+#endif
 }
 
 /* Per-frame update of the aim camera (see the state machine at the top of the file). */

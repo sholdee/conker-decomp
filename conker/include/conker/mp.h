@@ -220,4 +220,41 @@ s32 mp_findLinkedEntry(u16 type, u16 id, u16 kind);
 void mp_clearLinkGroup(s32 index);
 void mp_fireLinkGroup(u16 type, u16 id);
 
+#if VERSION == VERSION_DEBUG
+/* debug only: the level's records that debug_15016E40 loads (rom_loadPathTo(.., 3, 12, level, 0)) and debug_1508DC90 places;
+ * movement.c's attached-object kind 1 moves one (func_debug_1508DDEC). 0x24 bytes. */
+typedef struct Struct_debug_800AC4B4 {
+    /* 0x00 */ s16 x;
+    /* 0x02 */ s16 y;
+    /* 0x04 */ s16 z;
+    /* 0x06 */ u8 group;       /* 1-based index into D_debug_8005FA00, 0 = none */
+    /* 0x07 */ u8 pad7[5];
+    /* 0x0C */ void *floorTri; /* collision_findFloorInRange */
+    /* 0x10 */ s32 floorY;
+    /* 0x14 */ u16 unk14;
+    /* 0x16 */ u8 unk16;
+    /* 0x17 */ u8 unk17;
+    /* 0x18 */ s32 unk18;      /* its group's unk4 */
+    /* 0x1C */ s32 unk1C;
+    /* 0x20 */ u8 pad20[4];
+} Struct_debug_800AC4B4;
+
+/* debug only: one entry per record group (one in the October 2000 build), 0x14 bytes */
+typedef struct Struct_debug_8005FA00 {
+    /* 0x00 */ void *unk0;
+    /* 0x04 */ s32 unk4;
+    /* 0x08 */ s16 pad8[5];
+    /* 0x12 */ s16 count;      /* records of this group (func_debug_15016FBC) */
+} Struct_debug_8005FA00;
+
+extern Struct_debug_800AC4B4 *D_debug_800AC4B4;
+extern s16 D_debug_800AC4B8; /* the number of records */
+extern Struct_debug_8005FA00 D_debug_8005FA00[];
+
+/* debug_15016E40.c */
+void func_debug_15016E40(s32 levelId);
+/* debug_1508DC90.c */
+void func_debug_1508DC90(s32 index, s32 group, s32 arg2, s32 arg3);
+#endif
+
 #endif
