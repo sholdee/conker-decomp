@@ -613,6 +613,14 @@ def main():
             for old, new in listcheck.moves(Path(a.base), M)[0].items():
                 if old in us_funcs:
                     us_funcs[new] = us_funcs[old]
+        # the objects that the base list names whole: all their code was this ROM's asm in the base, so a split of
+        # one may give its functions to a new listed object (tools/listcheck.py allows only such a new line)
+        base_whole = set()
+        if a.base and (Path(a.base) / f"unmatched.{VERSION}.txt").exists():
+            try:
+                base_whole = set(um.parse(listcheck.read(Path(a.base) / f"unmatched.{VERSION}.txt"), "base list")[0])
+            except um.ListError:
+                pass   # reported with the base list's other checks below
         # the names of the base branch's symbol_addrs, by address: a rename in the change cannot make a
         # foreign function look like one of the object's own
         bp = Path(a.base) / f"symbol_addrs.{VERSION}.txt" if a.base else M / f"symbol_addrs.{VERSION}.txt"
@@ -777,9 +785,12 @@ def main():
                 problems.append(f"{VERSION.upper()} asm of an object that unmatched.{VERSION}.txt does not list: "
                                 f"{name} in {o}")
             elif not (base_names.get(start, name) in us_funcs.get(o[len(f"{build_dir()}/asm/{VERSION}/"):-len(".s.o")], ())
-                      or base_names.get(start, name).startswith(f"func_{VERSION}_")):
+                      or base_names.get(start, name).startswith(f"func_{VERSION}_")
+                      or any(base_names.get(start, name) in us_funcs.get(w, ()) for w in base_whole)):
                 # a listed object's asm holds its own functions (their US names) and this version's own
-                # code (func_<v>_<addr>), never another object's: its yaml entry must not reach into one
+                # code (func_<v>_<addr>), never another object's: its yaml entry must not reach into one. A
+                # function of an object that the base lists whole was the ROM's asm already (a split of that
+                # object, whose functions the manifest of the base still gives to the old object)
                 problems.append(f"{VERSION.upper()} asm of {o} holds {name}, which is not a US function of that "
                                 "object")
         else:
