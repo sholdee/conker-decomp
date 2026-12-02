@@ -422,7 +422,8 @@ same object.)
 | Data of the 135 `OBJECT:.data` lines and the 2 listed objects with data | - | 388,048 |
 | Assets and padding (not counted) | 17,968 | 17,924 |
 | Data that no object owns (the six pieces of section "EU") | 1,168 | 1,168 |
-| Unnamed data slices that no object has yet (below) | 0 | 3,732 |
+| Debug-only data that no object owns (the three pieces below) | - | 48 |
+| Unnamed data slices that no object has yet (below) | 0 | 16,504 |
 | Shift test (`--levels`: attract mode and levels 4 and 28; init and game code moved, in debug the debugger code too) | PASS | PASS |
 
 `tools/progress.py` on master does not set the debug assets and padding aside yet. It counts them as asm, so its
@@ -476,23 +477,39 @@ Section "EU" describes the six data pieces that no object owns. The debug positi
 (0x400), `.rodata` 0x21EBE0 (`"%d\n"`, 0x10), `.rodata` 0x21F190 (0x10), and `.bss` 0x800B4680 (0x10),
 0x800B46A0 (0x40) and 0x800C13C0 (0x20).
 
-These unnamed slices of `conker.debug.yaml` have no US twin and no line in the list. Each one needs an owner
-object, or the same evidence as the six pieces above:
+Three more debug pieces have no US twin and no reference (owner decision, 2026-12-02: unreferenced debug-only
+bytes stay extracted and are documented here). No instruction of the linked debug build reaches them (every
+`lui` with an `addiu`, `ori`, load or store on the same register, also through an `addu` index), and no aligned
+word of the debug binary points into them:
 
-| Slice | Size | Before | After |
-|---|---:|---|---|
-| `.data` 0xBFB0 | 0x84 | allocator | exceptasm |
-| `.data` 0x21AB30 | 0x10 | taskmenu | dlcheck |
-| `.rodata` 0x21F1F0 | 0x10 | flaglights | bonebeamparticle |
-| `.rodata` 0x21F2C0 | 0xBD0 | segmentemitter | mixselector (the audiomgr code reads it) |
-| `.rodata` 0x228AB0 | 0xA0 | n_env | n_drvrNew |
-| `.rodata` 0x234D50 | 0x30 | rotatearoundy | playeroverlay |
-| `.rodata` 0x236750 | 0x10 | quadinview | mtxrotaterpy |
-| `.rodata` 0x242E60 | 0x10 | libm_vals | n_sndplayer |
-| `.bss` 0x8000D2B0 | 0x60 | leodiskinit | bootmain |
+| Piece (debug) | Size | Before | After | Bytes |
+|---|---:|---|---|---|
+| `.rodata` 0x236750 | 0x10 | quadinview | mtxrotaterpy | `ffffffff 07c007c0 ffffffff 07c007c0` |
+| `.bss` 0x800ADE00 | 0x10 | misccmd | taskcmd (starts at 0x800ADE10) | - |
+| `.bss` 0x800B4590 | 0x10 | game_data_800D9920 | materialscroll | - |
+
+The last one is the 16 bytes by which debug's block of `game_data_800D9920` is longer than US's (0x40, US 0x30).
+The four variables of that block are at their US offsets, and the debug yaml gives the block its US size, so the
+C builds it. The extra bytes are a slice of their own after it.
+
+These unnamed slices of `conker.debug.yaml` have no line in the list. The last column names the object whose
+code reaches each one; each becomes a slice of that object:
+
+| Slice | Size | Before | After | Owner (by its references) |
+|---|---:|---|---|---|
+| `.data` 0xBFB0 | 0x84 | allocator | exceptasm | exceptasm's `.data` (`__osException`'s ring, read by `debugger_drawRegisters`) |
+| `.data` 0x21AB30 | 0x10 | taskmenu | dlcheck | debug_1503FD50 (`func_debug_1503FD50`, `func_debug_1503FE0C`) |
+| `.rodata` 0x21DB00 | 0x10C0 | taskset | timercmd | cmdtables: its C does not build debug's data yet (`gTaskManifest` is longer in US) |
+| `.rodata` 0x21F1F0 | 0x10 | flaglights | bonebeamparticle | raybeam: `particle_stopObjEffect` copies it as a local's initial value |
+| `.rodata` 0x21F2C0 | 0xBD0 | segmentemitter | mixselector | 0x10 debug_151074B0 `.data`, 0x220 audiomgr `.data` (`audio_*`), 0x9A0 tune `.data` (`music_*`) |
+| `.rodata` 0x227140 | 0x1820 | hudoverlay | random | texturetables: its C does not build debug's asset ids yet |
+| `.rodata` 0x234D50 | 0x30 | debug_1508DC90 | playeroverlay | scheduler: `sched_threadMain` (`"CPU LOCKUP"` and its jump table) |
+| `.rodata` 0x2396CC | 0x14 | clock | soundpan | debug_151074B0: `func_debug_151074E8` reads its floats |
+| `.rodata` 0x23AA70 | 0x3B0 | modelparticle | blood | particlemodelids: debug's model ids differ |
+| `.bss` 0x8000D2B0 | 0x60 | leodiskinit | bootmain | bootmain (with the split of the debug entry stub) |
+| `.bss` 0x80097E50 | 0x670 | spawntable | codetree_debug | schedinit's thread half (its queue half is at 0x800AD128) |
 | `.bss` 0x80098AF0 | 0x10 | motorinit | levelchange (`gScreenScaleX`/`Y`, screeninit's `.bss` in US, and the screen mode bytes; debug_1501C2D0, debug's screen setup, sets them) |
-| `.bss` 0x800C16F0 | 0x10 | pfsisplug | mp3player |
-| `.bss` 0x800C1750 | 0xB0 | outputmode | mp3decoder |
+| `.bss` 0x800985B0 | 0x50 | views | playerlight | views: `view_initLayouts`, `view_setupView` |
 
 The shift test on `b5836db87` (`--version debug --levels`, variants base, init, game and debugger, emulator modes 0
 and 2) passes. The base ROM matches the debug ROM. The pad files are the first C files that the list does not name:

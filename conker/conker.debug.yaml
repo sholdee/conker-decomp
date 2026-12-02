@@ -1702,6 +1702,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800B4540, name: game/Screen/Strobe/strobe}
       - {start: 0x248510, type: .bss, vram: 0x800B4550, name: game/Effects/TintedObject/tintedobject}
       - {start: 0x248510, type: .bss, vram: 0x800B4560, name: game_data_800D9920}
+      - {start: 0x248510, type: bss, vram: 0x800B4590, name: bss_800B4590}  # debug only: 0x10 unreferenced bytes (ACCOUNTING.md, debug)
       - {start: 0x248510, type: .bss, vram: 0x800B45A0, name: game/Effects/MaterialScroll/materialscroll}
       - {start: 0x248510, type: .bss, vram: 0x800B45B0, name: game/Beam/Tracer/tracer}
       - {start: 0x248510, type: .bss, vram: 0x800B4620, name: game/Effects/HomingEffect/homingeffect}
@@ -1724,7 +1725,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800BA8A0, name: game/Texture/UvWobble/uvwobble}
       - {start: 0x248510, type: .bss, vram: 0x800BA8B0, name: game/Texture/TextureTint/texturetint}
       - {start: 0x248510, type: .bss, vram: 0x800BA910, name: game/Texture/TextureLoad/textureload}
-      - {start: 0x248510, type: .bss, vram: 0x800BC800, name: game/Collision/Floor/floor}
+      - {start: 0x248510, type: .bss, vram: 0x800BC830, name: game/Collision/Floor/floor}
       - {start: 0x248510, type: .bss, vram: 0x800BC8D0, name: game/Env/Sky/sky}
       - {start: 0x248510, type: .bss, vram: 0x800BC910, name: game/Gfx/Turret/turret}
       - {start: 0x248510, type: .bss, vram: 0x800BC920, name: game/Gfx/WorldObject/worldobject}
