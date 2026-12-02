@@ -260,6 +260,40 @@ def func_renames(base, head, ver):
     return out
 
 
+def split_moves(base, head, ver):
+    """{base address: change address} of the function starts that a version's own hand-written split moves
+    (owner rule, 2026-12-02). The change's yaml has a new hasm entry `<path>_<ver>` (own_file) at the start of a
+    C object o of the base, and o starts again where that entry ends (address E). The base's symbol_addrs has
+    one function f at o's start and no other function start up to E, the base's o runs on after E, and the
+    change's symbol_addrs puts f at E. Then f starts at E in the change: the split took the code in front of it
+    (the debug entry stub: entrypoint_debug.s takes 0x10001000..0x10001050 of bootmain, whose boot_entry starts
+    at 0x10001050). The checks that read function starts from the base's symbol_addrs read f at E."""
+    bp, hp = base / f"conker.{ver}.yaml", head / f"conker.{ver}.yaml"
+    if not bp.exists() or not hp.exists() or not (head / "conker.us.yaml").exists():
+        return {}
+    b_code = code_entries(read(bp), f"base {bp.name}")
+    hu = code_entries(read(head / "conker.us.yaml"), "conker.us.yaml")
+    b_ents = {}   # vram -> (type, name, end) of the base's code entries
+    for _, _, hi, ents in code_layout(base, ver):
+        for i, (v, typ, n) in enumerate(ents):
+            b_ents[v] = (typ, n, ents[i + 1][0] if i + 1 < len(ents) else hi)
+    b_f, h_f = func_addrs(base, ver), func_addrs(head, ver)
+    out = {}
+    for _, _, hi, ents in code_layout(head, ver):
+        for i, (v, typ, n) in enumerate(ents):
+            if typ != "hasm" or not n or n in b_code or not own_file(head, n, ver, hu) or i + 1 >= len(ents):
+                continue
+            e, typ2, o = ents[i + 1]
+            b_typ, b_o, b_end = b_ents.get(v, (None, None, None))
+            if typ2 != "c" or not o or b_typ != "c" or b_o != o or not e < b_end:
+                continue
+            at_v = [f for f, a in b_f.items() if a == v]
+            if len(at_v) != 1 or any(v < a <= e for a in b_f.values()) or h_f.get(at_v[0]) != e:
+                continue
+            out[v] = e
+    return out
+
+
 def listed_bytes(tree, ver, code, funcs, bad, label, addrs, rename=None):
     """{(object, function): code bytes} of the listed functions of a tree's yaml and list: from the function's
     address to the next function or the object's end, by `addrs` ({name: address}: the BASE branch's
@@ -709,7 +743,9 @@ def main():
         b_addrs = func_addrs(base, ver)
         back = {n: o for o, n in renamed.items()}
         bfs = listed_bytes(base, ver, b_code, bf, bad, "base ", b_addrs)
-        hfs = listed_bytes(head, ver, h_code, hf, bad, "", b_addrs, back)
+        # the change's sizes by the base's function starts, after the starts that an own split moves
+        split = split_moves(base, head, ver)
+        hfs = listed_bytes(head, ver, h_code, hf, bad, "", {n: split.get(a, a) for n, a in b_addrs.items()}, back)
         # By address (a name can always move): the code that this ROM's asm covers in the change, by the change's
         # yaml, list and function starts (splat cuts by them), must be code that it covered in the base, by the
         # base's. So every range that is shared in the base stays shared.

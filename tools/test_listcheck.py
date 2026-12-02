@@ -52,7 +52,8 @@ def yaml(objs):
 
 
 def symbols(extra=()):
-    return "".join(f"{n} = 0x{GAME_VRAM + a:08X}; // type:func\n" for n, a in list(FUNCS.items()) + list(extra))
+    """The functions of FUNCS and extra [(name, game offset)]; a name of FUNCS in extra moves that function."""
+    return "".join(f"{n} = 0x{GAME_VRAM + a:08X}; // type:func\n" for n, a in dict(FUNCS, **dict(extra)).items())
 
 
 class Tree:
@@ -238,6 +239,63 @@ class Splits(unittest.TestCase):
         dbg = [o for o in BASE if o[0] != "game/B/b"] + [("game/B/b_debug", 0x1C0, "hasm"), ("game/B/b", 0x280, "c")]
         lst = [l for l in BASE_LIST if l != "game/B/b:b_one"]
         self.assertFails("ROM 0x21C0-0x2200 of game/A/a is c code in the base", debug_objs=dbg, debug_list=lst)
+
+    # owner rule 2026-12-02: a function start that a version's own split moves to the split's end (the debug
+    # entry stub: entrypoint_debug.s takes 0x10001000..0x10001050 of bootmain, whose listed boot_entry then
+    # starts at 0x10001050)
+    LIST_G1 = BASE_LIST + ["game/G/g:g_one"]
+    G_STUB = [o for o in BASE if o[0] != "game/G/g"] + [("game/D/d_debug", 0x700, "hasm"), ("game/G/g", 0x740, "c")]
+
+    def test_own_split_moves_a_listed_function_start(self):
+        self.assertPasses(base_list=self.LIST_G1, debug_objs=self.G_STUB, debug_list=self.LIST_G1,
+                          debug_syms=[("g_stub", 0x700), ("g_one", 0x740)])
+
+    def test_own_split_moves_a_shared_function_start(self):
+        # g_one is shared C: the stub's bytes stay the ROM's asm in the base, so the split is refused anyway
+        self.assertFails("ROM 0x2700-0x2740 of game/G/g is c code in the base", debug_objs=self.G_STUB,
+                         debug_syms=[("g_stub", 0x700), ("g_one", 0x740)])
+
+    def test_own_split_function_start_left_behind(self):
+        # the change's symbol_addrs keeps g_one at the stub's start: nothing moves
+        self.assertFails("lists game/G/g:g_one, which the base symbol_addrs.debug.txt does not put in that object",
+                         base_list=self.LIST_G1, debug_objs=self.G_STUB, debug_list=self.LIST_G1,
+                         debug_syms=[("g_stub", 0x740)])
+
+    def test_own_split_function_start_moved_past_the_split(self):
+        # g_one moves further than the split's end
+        self.assertFails("lists game/G/g:g_one, which the base symbol_addrs.debug.txt does not put in that object",
+                         base_list=self.LIST_G1, debug_objs=self.G_STUB, debug_list=self.LIST_G1,
+                         debug_syms=[("g_stub", 0x700), ("g_one", 0x760)])
+
+    def test_split_that_is_not_the_versions_own_moves_nothing(self):
+        dbg = [o for o in BASE if o[0] != "game/G/g"] + [("game/G/stub", 0x700, "hasm"), ("game/G/g", 0x740, "c")]
+        self.assertFails("lists game/G/g:g_one, which the base symbol_addrs.debug.txt does not put in that object",
+                         base_list=self.LIST_G1, debug_objs=dbg, debug_list=self.LIST_G1,
+                         debug_syms=[("g_stub", 0x700), ("g_one", 0x740)])
+
+    def test_own_split_over_a_function_start_moves_nothing(self):
+        # the split runs over g_two's start: g_one is not the one function in front of the split's end
+        dbg = [o for o in BASE if o[0] != "game/G/g"] + [("game/D/d_debug", 0x700, "hasm"), ("game/G/g", 0x790, "c")]
+        lst = self.LIST_G1 + []
+        self.assertFails("lists game/G/g:g_one, which the base symbol_addrs.debug.txt does not put in that object",
+                         base_list=lst, debug_objs=dbg, debug_list=lst,
+                         debug_syms=[("g_stub", 0x700), ("g_one", 0x790), ("g_two", 0x7A0)])
+
+    def test_own_split_inside_an_object_moves_nothing(self):
+        # the split starts inside G (at g_two), not at its start: g_two's start does not move
+        dbg = BASE + [("game/D/d_debug", 0x780, "hasm"), ("game/G/g2", 0x7C0, "c")]
+        self.assertFails("which the base symbol_addrs.debug.txt does not put in that object",
+                         debug_objs=dbg, debug_syms=[("g_stub", 0x780), ("g_two", 0x7C0)])
+
+    def test_split_moves(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        base, head = Path(tmp.name) / "base", Path(tmp.name) / "head"
+        Tree(base, debug_list=self.LIST_G1)
+        Tree(head, debug_objs=self.G_STUB, debug_list=self.LIST_G1, debug_syms=[("g_stub", 0x700), ("g_one", 0x740)])
+        self.assertEqual(listcheck.split_moves(base, head, "debug"), {GAME_VRAM + 0x700: GAME_VRAM + 0x740})
+        self.assertEqual(listcheck.split_moves(base, head, "eu"), {})
+        self.assertEqual(listcheck.split_moves(base, base, "debug"), {})
 
     def test_another_versions_file(self):
         dbg = BASE + [("game/G/g_eu", 0x780, "hasm")]
