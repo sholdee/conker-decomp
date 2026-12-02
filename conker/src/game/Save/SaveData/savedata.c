@@ -112,13 +112,11 @@ void save_readFile(s32 eepromSlot) {
         gSaveEntryBits = (u8 *)rom_loadPath(NULL, 1, 7) + 8;
     }
 #if VERSION >= VERSION_US
-    osWritebackDCache(gEepromBuffer, 0x80);
-    osInvalDCache(gEepromBuffer, 0x80);
-    block = eepromSlot * 16 + 4;
-    func_151DD3A0(&gSiMesgQueue, block, gEepromBuffer, 0x80);
-#else
-    func_151DD3A0(&gSiMesgQueue, eepromSlot * 15 + 4, gEepromBuffer, 0x78);
+    osWritebackDCache(gEepromBuffer, SAVE_FILE_SIZE);
+    osInvalDCache(gEepromBuffer, SAVE_FILE_SIZE);
 #endif
+    block = eepromSlot * (SAVE_FILE_SIZE / 8) + 4;
+    func_151DD3A0(&gSiMesgQueue, block, gEepromBuffer, SAVE_FILE_SIZE);
     p = gEepromBuffer;
 #if VERSION >= VERSION_US
     sum = 0xCC;
