@@ -276,7 +276,6 @@ game_data_800D9920:.data
 init/Audio/AudioMgr/audiomgr:.data
 init/Audio/DynamicSound/dynamicsound:.data
 init/Audio/MixSelector/mixselector:.data
-init/Audio/SeqPlayer/seqplayer:.data
 init/Audio/Tune/tune:.data
 init/Boot/BootMain/bootmain:.data
 init/Boot/Exception/exceptasm:.data
