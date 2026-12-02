@@ -174,16 +174,17 @@ void player_updateFlying(Actor *actor) {
         actor->ypos -= 16.0f * gActorTimeStep;
     } else {
         f32 minDist;
-        Actor *obj; // matching: US's unused local, placed in this block for debug's frame (0x78)
+        Actor *obj;
 
         minDist = 1000.0f;
         for (i = 0; i < 25; i++) {
-            if ((movement_obj[i].type != ACTOR_TYPE_NONE) && (movement_obj[i].energy != 0) &&
-                (movement_obj[i].shad == 0.0f) &&
-                ((movement_obj[i].character_type == MODEL_VILLAGER_BROWN_HAT) || (movement_obj[i].character_type == MODEL_VILLAGER_STRIPED_BONNET))) {
+            obj = &movement_obj[i];
+            if ((obj->type != ACTOR_TYPE_NONE) && (obj->energy != 0) &&
+                (obj->shad == 0.0f) &&
+                ((obj->character_type == MODEL_VILLAGER_BROWN_HAT) || (obj->character_type == MODEL_VILLAGER_STRIPED_BONNET))) {
                 f32 dist;
 
-                dist = actor_distanceXZ(gCurrentActor, &movement_obj[i]);
+                dist = actor_distanceXZ(gCurrentActor, obj);
                 if (dist < minDist) {
                     actor->targetIndex = i;
                     minDist = dist;
