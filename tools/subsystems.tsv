@@ -426,7 +426,7 @@ src/game/Level/LevelSetupBrontoThroat/levelsetupbrontothroat.c	level	per-level s
 src/game/Level/LevelSetupHauntedOuthouse/levelsetuphauntedouthouse.c	level	per-level setup: texture scrolls
 src/game/Level/LevelSetupHorrorIntro/levelsetuphorrorintro.c	level	per-level setup: ambient positional sounds
 src/game/Level/LevelSetupReset/levelsetupreset.c	level	level module reset and effect detail
-src/game/Level/LevelSetupTraining/levelsetuptraining.c	level	per-level start effects: wave chains, texture scrolls, a spray emitter
+src/game/Level/LevelSetupTraining/levelsetuptraining.c	level	per-level setup: wave chains, texture scrolls, a spray emitter
 src/game/Level/LevelTints/leveltints.c	level	per-level colour/parameter tables setup from the level header
 src/game/Level/ObjectTables/objecttables.c	level	data-only unit: level-object behaviour handlers and grouped-object defaults
 src/game/Level/SetupResetStub/setupresetstub.c	level	per-level setup stub (empty)

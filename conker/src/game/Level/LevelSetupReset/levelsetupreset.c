@@ -1,17 +1,12 @@
 #include <ultra64.h>
 
 #include "conker/effect.h"
-#include "conker/flamethrower.h"
-#include "conker/game.h"
 #include "conker/level.h"
 #include "conker/particle.h"
 #include "conker/prop.h"
 #include "conker/save.h"
 #include "conker/screen.h"
-#include "conker/sound.h"
 #include "conker/sprite.h"
-#include "conker/texture.h"
-#include "conker/trail.h"
 #include "conker/view.h"
 #include "conker/weapon.h"
 #include "version.h"
