@@ -1778,6 +1778,9 @@ segments:
     vram:  0x16000000
     align: 8
     subalign: 4
+    # boot_runFaultDebugger loads the image up to 0x1600FF70 (D_debug_001997B0 - D_debug_00189840 bytes): the
+    # .bss after it (the heap screen's counters) and the stack up to D_debug_16010F68 are never loaded
+    bss_size: 0x10
     subsegments:
       - [0x248510, c, debugger/Debugger/CrashScreen/crashscreen]
       - [0x24B7C4, c, debugger/Debugger/DebuggerCont/debuggercont]
@@ -1789,6 +1792,18 @@ segments:
       - [0x253950, rodata]
       - [0x253C50, .rodata, debugger/Debugger/CrashScreen/crashscreen]
       - [0x258320, .rodata, debugger/Debugger/DebuggerPrintf/debuggerprintf]
+      - {start: 0x258480, type: .bss, vram: 0x1600FF70, name: debugger/Debugger/DebuggerCont/debuggercont}
+
+  # The base spawn tables: ROM-only data after the debugger image, which level_loadSpawnTable reads from the ROM
+  # (D_1A33F0, D_1A34E0). Nothing uses their link address, which lies past the debugger's memory (image, .bss,
+  # stack up to D_debug_16010F68), so that no debugger address takes their names.
+  - name:  basespawns
+    type:  code
+    start: 0x00258480
+    vram:  0x16010F70
+    align: 8
+    subalign: 4
+    subsegments:
       - [0x258480, .rodata, debugger/Level/BaseSpawns/basespawns]
 
   - [0x258870] # end of file
