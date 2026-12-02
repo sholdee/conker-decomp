@@ -15,6 +15,29 @@ s32 gCollidedActors;
 u8 gPushedActorIndex;
 u8 gLiftableActorId;
 u8 D_800CC26E;
+#if VERSION == VERSION_DEBUG
+/* debug has these in another order, and no gActorNewButtons and gActorHeldButtons */
+f32 gHitAttackerX; // attacker position saved at the hit (x, z, y)
+u8 D_800CC2B1;
+f32 gHitAttackerZ;
+s16 gWaistTiltTarget;
+f32 gHitAttackerY;
+f32 gWaistTiltDamping;
+u8 gFloorMaterialClass; // floor material class of the object being updated
+u8 gActorUpdateParity;
+u16 gPlayerMoveAngle;
+u16 gSavedFrameStep; // frame step of the actor being updated
+s32 gCameraYawAngle;
+s32 D_800CC2BC;
+OSContPad *gCurrentPad; // the current player's controller input
+s32 gActorPressedButtons;
+f32 gHitPointX;
+f32 gHitPointY;
+f32 gHitPointZ;
+s32 D_800CC294; // not referenced by any code
+TexAnimState D_800CC298;
+u8 gActionsPending;
+#else
 f32 gHitAttackerX; // attacker position saved at the hit (x, z, y)
 f32 gHitAttackerZ;
 f32 gHitAttackerY;
@@ -37,6 +60,7 @@ s32 D_800CC2BC;
 f32 gHitPointX;
 f32 gHitPointY;
 f32 gHitPointZ;
+#endif
 Actor movement_obj[26]; // the actors (original: movement_obj, an array of movement_move)
 s32 gActorFrameCount;
 Actor *gCurrentActor; // the actor being updated
@@ -84,15 +108,6 @@ static const Struct80099140 D_80099140[20] = {
     { -6, 0, 90 },   { -6, 0, 90 },   { 44, -6, 40 },  { 0, 0, 0 },     { -100, 0, 0 },
     { 44, -4, 80 },  { 0, 0, 0 },     { 0, 0, 0 },     { 44, -4, 80 },  { -100, 0, 30 },
 };
-
-/* Angle for each 4-bit direction mask (read by actor_updatePlayer). */
-static const u16 gDirMaskAngles[16] = {
-    0x0000, 0xC000, 0x4000, 0xFFFF, 0x8000, 0xA000, 0x6000, 0x8000,
-    0x0000, 0xE000, 0x2000, 0x0000, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
-};
-
-/* Sound ids. */
-static const u16 gImpactSounds[6] = { 0x2B1, 0x2B5, 0x2B6, 0x2B7, 0x2BD, 0x2BE };
 
 s32 D_80086000 = 0; /* cleared by game_43760.c */
 
@@ -1007,6 +1022,11 @@ void func_1504CA60(Actor *actor) {
  * into a move angle/speed, then runs turning, swimming, climbing, pushing, floor collision and water entry.
  */
 void actor_updatePlayer(Actor *actor) {
+    /* Angle for each 4-bit direction mask. */
+    static const u16 gDirMaskAngles[16] = {
+        0x0000, 0xC000, 0x4000, 0xFFFF, 0x8000, 0xA000, 0x6000, 0x8000,
+        0x0000, 0xE000, 0x2000, 0x0000, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
+    };
     u16 prevFacing;
     u16 moveAngle;
     s8 turnStep;
@@ -3311,7 +3331,7 @@ void actor_leanIntoTurn(Actor *obj, s16 prevAngle) {
             obj->unk87 = direction;
 #else
             divisor = 3;
-            blend = 0.3000000119f;
+            blend = 0.2f;
 #endif
         }
         rate = obj->moveTurnRate;
@@ -4525,6 +4545,7 @@ void actor_updateAnimProjectile(Actor *obj) {
 }
 
 void actor_playImpactSound(s32 arg0, f32 x, f32 y, f32 z, s32 arg4) {
+    static const u16 gImpactSounds[6] = { 0x2B1, 0x2B5, 0x2B6, 0x2B7, 0x2BD, 0x2BE }; // sound ids
     s32 sfx;
     s32 range;
 

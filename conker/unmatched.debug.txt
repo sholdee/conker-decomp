@@ -88,7 +88,6 @@ init/Sched/Scheduler/scheduler:sched_threadMain
 debugger/Debugger/CrashScreen/crashscreen:.data
 debugger/Debugger/DebuggerCont/debuggercont:.data
 game/Actor/ActorActions/actoractions:.data
-game/Actor/Movement/movement:.data
 game/Actor/ObjectSize/objectsize:.data
 game/Attach/Attachment/attachment:.data
 game/Audio/Mp3Decoder/mp3decoder:.data

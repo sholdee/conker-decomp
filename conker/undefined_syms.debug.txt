@@ -61,7 +61,7 @@ D_debug_16010F68 = debugger_BSS_START + 0xFF8; /* faultdebugger_debug.s: the fau
 
 /* second names of game_79F10.c's gCameraYawAngle and D_800CC2BC (see the comment there) */
 D_800cc280 = gCameraYawAngle;
-D_800cc2bc = debug_conker; /* D_800CC2BC by its debug name: movement's .data is still the ROM's, so the C definition is not placed */
+D_800cc2bc = D_800CC2BC;
 
 
 /* Section ends and the regions that follow them: aliases of linker symbols, so they move with the
