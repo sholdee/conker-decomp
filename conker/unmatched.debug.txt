@@ -10,7 +10,6 @@
 debugger/Debugger/CrashScreen/crashscreen:debugger_drawMainMenu
 debugger/Debugger/CrashScreen/crashscreen:debugger_drawRegisters
 debugger/Debugger/CrashScreen/crashscreen:func_debug_16000DB0
-game/Actor/ActorActions/actoractions:actor_updateContextB
 game/Actor/KillRespawn/killrespawn:actor_updatePlayerStates
 game/Actor/ObjectSize/objectsize:actor_computeSize
 game/Beam/BoltChain/boltchain:beam_drawBolt
@@ -35,7 +34,6 @@ init/Sched/Scheduler/scheduler:sched_threadMain
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
 debugger/Debugger/CrashScreen/crashscreen:.data
 debugger/Debugger/DebuggerCont/debuggercont:.data
-game/Actor/ActorActions/actoractions:.data
 game/Actor/ObjectSize/objectsize:.data
 game/Attach/Attachment/attachment:.data
 game/Beam/BoltChain/boltchain:.data
