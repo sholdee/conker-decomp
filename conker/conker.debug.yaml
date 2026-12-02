@@ -1070,7 +1070,8 @@ segments:
       - {start: 0x21F210, type: .data, name: game/Beam/BoltChain/boltchain, linker_section_order: .rodata}
       - {start: 0x21F280, type: .data, name: game/Effects/SwingingLamp/swinginglamp, linker_section_order: .rodata}
       - {start: 0x21F290, type: .data, name: game/Particle/SegmentEmitter/segmentemitter, linker_section_order: .rodata}
-      - [0x21F2C0, rodata]  # 0x230 bytes that no US object has here: 0x10 of debug_151074B0's .data, then init/Audio/AudioMgr's .data (its code reads it)
+      - {start: 0x21F2C0, type: .data, name: debug_151074B0, linker_section_order: .rodata}
+      - {start: 0x21F2D0, type: .data, name: init/Audio/AudioMgr/audiomgr, linker_section_order: .rodata}
       - {start: 0x21F4F0, type: .data, name: init/Audio/Tune/tune, linker_section_order: .rodata}
       - {start: 0x21FE90, type: .data, name: init/Audio/MixSelector/mixselector, linker_section_order: .rodata}
       - {start: 0x21FEA0, type: .data, name: game/Level/ObjectTables/objecttables, linker_section_order: .rodata}

@@ -135,7 +135,6 @@ game/Swarm/SwarmCentre/swarmcentre:.data
 game/Text/TextQueue/textqueue:.data
 game/View/Views/views:.data
 game/Zone/ZoneState/zonestate:.data
-init/Audio/AudioMgr/audiomgr:.data
 init/Boot/BootMain/bootmain:.data
 init/Cont/Motor/motor:.data
 init/Sched/SchedInit/schedinit:.data
