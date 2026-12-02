@@ -277,7 +277,7 @@ export function runtimeFrame(rt: ModelRuntime, s: RuntimeState, opts: { camera?:
     }
   }
 
-  // src: textureload.c:texture_updateTint: the wave phase steps once a call, and projection.c calls it once a frame
+  // src: texturetint.c:texture_updateTint: the wave phase steps once a call, and projection.c calls it once a frame
   // for each view, so the tint counts frames (gFrameTicks moves only the levels toward their targets).
   const tint = rt.tintPreset !== undefined ? (levelTint(rt.tables, rt.tintPreset, s.frame, s.underwater) ?? NO_TINT) : NO_TINT;
   // Effect models take prim and env from their particle parameters (math_pickPrimColour,

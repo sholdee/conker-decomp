@@ -70,7 +70,11 @@ void light_spawnLampParticle(PointLight *light, u8 kind, u8 owner, s32 list) {
     spawn.model = 0x22;
     collision_selectMap(0);
     spawn.zone = collision_findZoneLeaf(spawn.pos.x, spawn.pos.z);
+#if VERSION >= VERSION_US
     spawn.flags = (spawn.zone ? 0x400 : 0) | 0x100 | 0x800;
+#else
+    spawn.flags = (spawn.zone ? 0x400 : 0) | 0x300 | 0x800;
+#endif
     spawn.variant = 0;
     spawn.alpha = 255;
     spawn.updateFn = 9;
@@ -119,22 +123,28 @@ void light_spawnLampParticle(PointLight *light, u8 kind, u8 owner, s32 list) {
                     params.shape.fadeRate = 9.999999975e-07f;
                     params.shape.screenX[0] = -1;
                     params.shape.screenY[0] = -1;
+#if VERSION >= VERSION_US
                     params.shape.screenX[1] = -1;
                     params.shape.screenY[1] = -1;
                     params.shape.screenX[2] = -1;
                     params.shape.screenY[2] = -1;
                     params.shape.screenX[3] = -1;
                     params.shape.screenY[3] = -1;
+#endif
                     params.shape.attach = 0;
                     params.shape.scale = 1.0f;
                     params.shape.zbufSample[0] = 0;
+#if VERSION >= VERSION_US
                     params.shape.zbufSample[1] = 0;
                     params.shape.zbufSample[2] = 0;
                     params.shape.zbufSample[3] = 0;
+#endif
                     params.shape.visibility[0] = 0;
+#if VERSION >= VERSION_US
                     params.shape.visibility[1] = 0;
                     params.shape.visibility[2] = 0;
                     params.shape.visibility[3] = 0;
+#endif
                     params.shape.type = 0;
                     params.shape.handler = -1;
 

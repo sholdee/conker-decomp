@@ -48,3 +48,20 @@ glabel gfx_copyDlCulled
     /* B1960 150A46B0 C5080038 */  lwc1       $f8, 0x38($t0)
     /* B1964 150A46B4 094291B5 */  j          func_150A5198
     /* B1968 150A46B8 0000C825 */   or        $t9, $zero, $zero
+
+.section .bss
+
+/* Data of game/Gfx/CullDl/culldl_debug.s and game/Gfx/CullLevelDl/cullleveldl_debug.s */
+glabel gFrustumSlopeX
+    /* 800AE210 */ .space 0x8
+glabel gCullVtxFlags
+    /* 800AE218 */ .space 0x80
+glabel gShadowFaceFlags
+    /* 800AE298 */ .space 0x4
+glabel gShadowFaceFlagsEnd
+    /* 800AE29C */ .space 0x4
+glabel gCullFarZ
+    /* 800AE2A0 */ .space 0x4
+glabel D_800D3674
+    /* 800AE2A4 */ .space 0xC
+    .balign 16
