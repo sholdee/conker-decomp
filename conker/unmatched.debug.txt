@@ -33,7 +33,6 @@ game/Debug/DlCheck/dlcheck:debug_dumpDlRange
 game/Debug/TaskMenu/taskmenu:func_debug_1503FA64
 game/Effects/ActorAttachments/actorattachments:effect_spawnAttachments
 game/Effects/Blood/blood:blood_spawnFatalHit
-game/Effects/Blood/blood:blood_startBleeding
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_drawFlame
 game/Effects/ColourFrameBuffer/colourframebuffer:colourfb_drawScreenEffects
 game/Effects/ContactEffects/contacteffects:effect_spawnHitSplash

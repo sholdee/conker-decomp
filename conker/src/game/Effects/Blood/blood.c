@@ -1776,6 +1776,14 @@ void blood_startBleeding(Actor *actor, s32 kind, u8 arg2) {
         desc.offsetB.x = 0.0f;
         desc.offsetB.z = 0.0f;
         desc.offsetB.y = 20.0f;
+#if VERSION == VERSION_DEBUG
+        /* Debug: every strip lasts 600. The test of the zombie profiles is there, but its arms are empty. */
+        if ((gZombieDressBloodProfiles == &gBloodProfiles[kind]) || (gZombieSuitBloodProfiles == &gBloodProfiles[kind])) {
+        } else { // matching: empty arms (empty_stmt): debug keeps the profile address for this test and compares nothing
+        }
+        if (kind) {} // matching: empty test (empty_stmt): with it the compiler drops the comparison above, as debug has it
+        desc.lifetime = 600;
+#else
         /* EU's lifetimes and sound fade are 5/6 of US's, presumably for PAL's 50 Hz */
         if ((gZombieDressBloodProfiles == &gBloodProfiles[kind]) || (gZombieSuitBloodProfiles == &gBloodProfiles[kind])) {
 #if VERSION == VERSION_EU
@@ -1790,6 +1798,7 @@ void blood_startBleeding(Actor *actor, s32 kind, u8 arg2) {
             desc.lifetime = 600;
 #endif
         }
+#endif
         desc.sampleCallback = 5;
         if (gBloodProfiles[kind].bloodKind == 0) {
             desc.emitCallback = 5;
