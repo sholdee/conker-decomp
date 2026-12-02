@@ -3,6 +3,7 @@
 
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 #include "conker/screen.h"
 
 /*
@@ -58,10 +59,18 @@ void sight_handleBeamMessage(SightBeamObject *obj, void *msg, u8 msgId);
 s32 sight_onBeamSound(SightSoundHandle *sound, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s16 *volume);
 s32 sight_doesBeamHitActor(Actor *actor, SightBeamObject *obj);
 void sight_breakBeam(Actor *actor, SightBeamObject *obj);
+#if VERSION >= VERSION_US
 SightExtension *sight_spawnExtension(SightBeamObject *owner, Vec3f *start, Vec3f *end, u8 red, u8 green, u8 blue,
                               ZoneNode *zone, u8 zoneMasked, u8 fxOwner, s32 fxList);
 void sight_spawnEmitter(SightEmitter **emitters, Vec3f *pos, CollisionTri *triangle, Vec3f *dir, ZoneNode *zone,
                    u8 altColors, u8 zoneMasked, u8 owner, s32 list);
+#else
+void sight_spawnEmitter(SightEmitter **emitters, Vec3f *pos, CollisionTri *triangle, Vec3f *dir, ZoneNode *zone,
+                   u8 altColors, u8 owner, s32 list);
+/* debug has no zoneMasked: its extension and emitter flags always have the zone-mask bit */
+SightExtension *sight_spawnExtension(SightBeamObject *owner, Vec3f *start, Vec3f *end, u8 red, u8 green, u8 blue,
+                              ZoneNode *zone, u8 fxOwner, s32 fxList);
+#endif
 void sight_destroyBeam(SightBeamObject *obj);
 void sight_freeBeam(SightBeamObject *obj);
 s32 sight_isExtensionOn(SightExtension *effect, s32 view);

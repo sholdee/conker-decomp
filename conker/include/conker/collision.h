@@ -95,7 +95,7 @@ void collision_setFloorReach(s32 map);
 s32 collision_xorScramble(s32 value);
 void collision_loadMapSettings(s32 map);
 void collision_loadMapSettingsChecksumEnd(void);
-extern u8 *gTriArenaCursor; /* triangle-data arena cursor; game/Game/ClearBss/clearbss.c clears the game .bss from here */
+extern u8 *gTriArenaCursor; /* triangle-data arena cursor (the first .bss variable of the game segment in US and EU) */
 
 /* game/Collision/CylinderSets/cylindersets.c */
 void collision_loadCylinderSets(s32 levelId);
