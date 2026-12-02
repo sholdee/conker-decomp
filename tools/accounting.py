@@ -159,6 +159,16 @@ def entry_points(pieces, insns):
     return entries
 
 
+def renames_by_start(base_entries, head_entries):
+    """{base name: new name} for each code object of the base's US yaml that is gone from the change's US yaml
+    while another object starts at its address: a rename, whether or not the old source file is left in place
+    (tools/listcheck.py's moves counts only real moves)."""
+    at = {}
+    for n, (start, _, _) in head_entries.items():
+        at.setdefault(start, n)
+    return {b: at[start] for b, (start, _, _) in base_entries.items() if b not in head_entries and start in at}
+
+
 def split_holds(func, holder, us_funcs, base_whole, base_listed, head_whole, moved=None):
     """Whether the asm of the listed object `holder` may hold `func`, which the base manifest `us_funcs` gives to
     another object: only after a split or a merge of an object `w` that the base lists whole (so `func` was this
@@ -625,6 +635,10 @@ def main():
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import listcheck
         moved = listcheck.moves(Path(a.base), M)[0] if a.base and (Path(a.base) / "conker.us.yaml").exists() else {}
+        renamed = dict(moved)
+        if a.base and (Path(a.base) / "conker.us.yaml").exists():
+            renamed = dict(renames_by_start(listcheck.code_entries(listcheck.read(Path(a.base) / "conker.us.yaml"), "base conker.us.yaml"),
+                                            listcheck.code_entries(listcheck.read(M / "conker.us.yaml"), "conker.us.yaml")), **moved)
         if moved:
             for old, new in moved.items():
                 if old in us_funcs:
@@ -804,7 +818,7 @@ def main():
             elif not (base_names.get(start, name) in us_funcs.get(o[len(f"{build_dir()}/asm/{VERSION}/"):-len(".s.o")], ())
                       or base_names.get(start, name).startswith(f"func_{VERSION}_")
                       or split_holds(base_names.get(start, name), o[len(f"{build_dir()}/asm/{VERSION}/"):-len(".s.o")],
-                                     us_funcs, base_whole, base_listed, unmatched, moved)):
+                                     us_funcs, base_whole, base_listed, unmatched, renamed)):
                 # a listed object's asm holds its own functions (their US names) and this version's own
                 # code (func_<v>_<addr>), never another object's: its yaml entry must not reach into one. A
                 # function of an object that the base lists whole was the ROM's asm already (a split of that

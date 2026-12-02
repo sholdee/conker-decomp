@@ -285,6 +285,21 @@ class SplitHolds(unittest.TestCase):
     def test_boundary_moved_into_a_renamed_holder(self):   # levelinit renamed, then it takes a levelsetupreset function
         self.assertFalse(self.holds("r_one", "game/I/ix", {"game/R/r", "game/U/u", "game/I/ix"}, moved={"game/I/i": "game/I/ix"}))
 
+    def test_rename_with_the_old_file_left_in_place(self):
+        # levelsetupreset renamed in the yamls (same start) while its old .c file stays: listcheck's moves miss it,
+        # renames_by_start does not, and the moved boundary is refused
+        base = {"game/R/r": (0x100, 0x80, "c"), "game/I/i": (0x80, 0x80, "c"), "game/C/c": (0x200, 0x40, "c")}
+        head = {"game/R/rx": (0x100, 0x80, "c"), "game/I/i": (0x80, 0x80, "c"), "game/C/c": (0x200, 0x40, "c")}
+        renamed = accounting.renames_by_start(base, head)
+        self.assertEqual(renamed, {"game/R/r": "game/R/rx"})
+        self.assertFalse(self.holds("r_one", "game/I/i", {"game/R/rx", "game/U/u", "game/I/i"}, moved=renamed))
+
+    def test_merge_and_split_are_no_renames(self):
+        # S5: textureuse merged away (nothing starts at its address), texturetint split off at textureload's start
+        base = {"game/R/r": (0x100, 0x80, "c"), "game/U/u": (0x180, 0x40, "c")}
+        head = {"game/T/t": (0x100, 0x30, "c"), "game/R/r": (0x130, 0x90, "c")}
+        self.assertEqual(accounting.renames_by_start(base, head), {})
+
     def test_holder_listed_by_function_in_the_base(self):
         self.assertFalse(self.holds("r_one", "game/F/f", self.WHOLE, base_listed=self.WHOLE | {"game/F/f"}))
 
