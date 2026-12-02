@@ -89,8 +89,6 @@ game/Event/TimedEvent/timedevent:event_resolveSoundCommand
 game/Flare/Glow/glow:flare_buildGlowQuad
 game/Flare/Glow/glow:flare_sampleGlowDepths
 game/Flare/LensFlare/lensflare:flare_drawAll
-game/Game/LevelStart/levelstart:game_loadLevel
-game/Game/MainLoop/mainloop:game_processMessage
 game/Hud/HudOverlay/hudoverlay:hud_drawTeamScores
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Level/LevelSetupReset/levelsetupreset:level_setEffectDetail
@@ -117,8 +115,6 @@ game/Save/FrontEnd/frontend:save_initMenu
 game/Save/FrontEnd/frontend:save_recordHit
 game/Save/FrontEnd/frontend:save_updateListPage
 game/Save/FrontEnd/frontend:save_updateMenuPages
-game/Save/FrontEnd/frontend:save_updatePauseMenu
-game/Save/FrontEnd/frontend:save_updateResultsScreen
 game/Save/SaveData/savedata:save_writeSlot
 game/Screen/Mosaic/mosaic:screen_updateMosaic
 game/Script/ActorCmd/actorcmd:script_actorCommand
