@@ -114,7 +114,6 @@ game/Flare/Glow/glow:.data
 game/Flare/LensFlare/lensflare:.data
 game/Game/LevelChange/levelchange:.data
 game/Game/MainLoop/mainloop:.data
-game/Hud/HudOverlay/hudoverlay:.data
 game/Hud/PlayerOverlay/playeroverlay:.data
 game/Level/ObjectTables/objecttables:.data
 game/Level/SpawnTable/spawntable:.data
