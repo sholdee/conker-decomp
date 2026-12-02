@@ -420,7 +420,7 @@ same object.)
 | Data of the 135 `OBJECT:.data` lines and the 2 listed objects with data | - | 388,048 |
 | Assets and padding (not counted) | 17,968 | 17,924 |
 | Data that no object owns (the six pieces of section "EU") | 1,168 | 1,152 |
-| Unnamed data slices that no object has yet (below) | 0 | 4,308 |
+| Unnamed data slices that no object has yet (below) | 0 | 4,176 |
 | Shift test (`--levels`: attract mode and levels 4 and 28; init and game code moved, in debug the debugger code too) | PASS | PASS |
 
 `tools/progress.py` on master does not set the debug assets and padding aside yet. It counts them as asm, so its
@@ -474,12 +474,11 @@ Section "EU" describes the six data pieces that no object owns. The debug positi
 (0x400), `.rodata` 0x21EBE0 (`"%d\n"`, 0x10), `.rodata` 0x21F190 (0x10), and `.bss` 0x800B4680 (0x10),
 0x800B46B0 (0x30) and 0x800C13C0 (0x20).
 
-These 15 unnamed slices of `conker.debug.yaml` have no US twin and no line in the list. Each one needs an owner
+These 14 unnamed slices of `conker.debug.yaml` have no US twin and no line in the list. Each one needs an owner
 object, or the same evidence as the six pieces above:
 
 | Slice | Size | Before | After |
 |---|---:|---|---|
-| `.data` 0xBFB0 | 0x84 | allocator | exceptasm |
 | `.data` 0x21AB30 | 0x10 | taskmenu | dlcheck |
 | `.rodata` 0x21F1F0 | 0x10 | flaglights | bonebeamparticle |
 | `.rodata` 0x21F2C0 | 0xBD0 | segmentemitter | mixselector (the audiomgr code reads it) |
@@ -516,7 +515,7 @@ US and EU pass this check today. The order:
 1. The closeout agents take every line off the list. Each function becomes natural C, C with an accepted
    device, or hand-written asm with a proof. Each `.data` line becomes C data, and any game text in it stays
    extracted.
-2. The owner of the yaml gives each of the 15 slices above its object, or the evidence that no object owns it.
+2. The owner of the yaml gives each of the 14 slices above its object, or the evidence that no object owns it.
 3. Pull request #240 merges after an independent review. The gate runs the base branch's checker, so the rule
    applies from the first gate run after the merge.
 4. Then this section gets its final figures, and the shift test runs again.

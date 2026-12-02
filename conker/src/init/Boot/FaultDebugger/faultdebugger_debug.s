@@ -10,10 +10,10 @@
 
 /* Handwritten function */
 glabel boot_runFaultDebugger
-    /* 6B38 10006B38 3C018002 */  lui        $at, %hi(gFaultDebuggerSavedRa)
-    /* 6B3C 10006B3C AC3DAED8 */  sw         $sp, %lo(gFaultDebuggerSavedRa)($at)
-    /* 6B40 10006B40 3C018002 */  lui        $at, %hi(D_debug_8001AED4)
-    /* 6B44 10006B44 AC3FAED4 */  sw         $ra, %lo(D_debug_8001AED4)($at)
+    /* 6B38 10006B38 3C018002 */  lui        $at, %hi(gFaultDebuggerSavedSp)
+    /* 6B3C 10006B3C AC3DAED8 */  sw         $sp, %lo(gFaultDebuggerSavedSp)($at)
+    /* 6B40 10006B40 3C018002 */  lui        $at, %hi(gFaultDebuggerSavedRa)
+    /* 6B44 10006B44 AC3FAED4 */  sw         $ra, %lo(gFaultDebuggerSavedRa)($at)
     /* 6B48 10006B48 03E08825 */  or         $s1, $ra, $zero
     /* 6B4C 10006B4C 3C090064 */  lui        $t1, %hi(D_debug_0063FFFF)
   .Ldebug_10006B50:
@@ -37,8 +37,8 @@ glabel boot_runFaultDebugger
     /* 6B94 10006B94 00000000 */   nop
     /* 6B98 10006B98 0C0024D8 */  jal        osWritebackDCacheAll
     /* 6B9C 10006B9C 00000000 */   nop
-    /* 6BA0 10006BA0 3C1F8002 */  lui        $ra, %hi(D_debug_8001AED4)
-    /* 6BA4 10006BA4 8FFFAED4 */  lw         $ra, %lo(D_debug_8001AED4)($ra)
+    /* 6BA0 10006BA0 3C1F8002 */  lui        $ra, %hi(gFaultDebuggerSavedRa)
+    /* 6BA4 10006BA4 8FFFAED4 */  lw         $ra, %lo(gFaultDebuggerSavedRa)($ra)
     /* 6BA8 10006BA8 03E00008 */  jr         $ra
     /* 6BAC 10006BAC 00000000 */   nop
   .Ldebug_10006BB0:
@@ -215,8 +215,8 @@ glabel boot_runFaultDebugger
     /* 6E4C 10006E4C 00000000 */   nop
     /* 6E50 10006E50 3C021000 */  lui        $v0, %hi(.Ldebug_100064B4)
     /* 6E54 10006E54 244264B4 */  addiu      $v0, $v0, %lo(.Ldebug_100064B4)
-    /* 6E58 10006E58 3C018002 */  lui        $at, %hi(D_debug_8001AED4)
-    /* 6E5C 10006E5C AC22AED4 */  sw         $v0, %lo(D_debug_8001AED4)($at)
+    /* 6E58 10006E58 3C018002 */  lui        $at, %hi(gFaultDebuggerSavedRa)
+    /* 6E5C 10006E5C AC22AED4 */  sw         $v0, %lo(gFaultDebuggerSavedRa)($at)
   .Ldebug_10006E60:
     /* 6E60 10006E60 24110002 */  addiu      $s1, $zero, 0x2
   .Ldebug_10006E64:
@@ -240,10 +240,74 @@ glabel boot_runFaultDebugger
     /* 6EA8 10006EA8 00000000 */   nop
     /* 6EAC 10006EAC 3C018001 */  lui        $at, %hi(gFaultTextPos)
     /* 6EB0 10006EB0 AC20C1F8 */  sw         $zero, %lo(gFaultTextPos)($at)
-    /* 6EB4 10006EB4 3C1D8002 */  lui        $sp, %hi(gFaultDebuggerSavedRa)
-    /* 6EB8 10006EB8 8FBDAED8 */  lw         $sp, %lo(gFaultDebuggerSavedRa)($sp)
-    /* 6EBC 10006EBC 3C1F8002 */  lui        $ra, %hi(D_debug_8001AED4)
-    /* 6EC0 10006EC0 8FFFAED4 */  lw         $ra, %lo(D_debug_8001AED4)($ra)
+    /* 6EB4 10006EB4 3C1D8002 */  lui        $sp, %hi(gFaultDebuggerSavedSp)
+    /* 6EB8 10006EB8 8FBDAED8 */  lw         $sp, %lo(gFaultDebuggerSavedSp)($sp)
+    /* 6EBC 10006EBC 3C1F8002 */  lui        $ra, %hi(gFaultDebuggerSavedRa)
+    /* 6EC0 10006EC0 8FFFAED4 */  lw         $ra, %lo(gFaultDebuggerSavedRa)($ra)
     /* 6EC4 10006EC4 03E00008 */  jr         $ra
     /* 6EC8 10006EC8 00000000 */   nop
     /* 6ECC 10006ECC 00000000 */  nop
+
+.section .data
+
+glabel D_8002ADEC
+    /* C1B0 8000C1B0 45584954 */ .word 0x45584954
+    /* C1B4 8000C1B4 4544204F */ .word 0x4544204F
+    /* C1B8 8000C1B8 4B004348 */ .word 0x4B004348
+    /* C1BC 8000C1BC 45434B49 */ .word 0x45434B49
+    /* C1C0 8000C1C0 */ .byte 0x4E
+    /* C1C1 8000C1C1 */ .byte 0x47
+    /* C1C2 8000C1C2 */ .byte 0x00
+
+glabel D_8002ADFF
+    /* C1C3 8000C1C3 */ .byte 0x44
+    /* C1C4 8000C1C4 4D41494E */ .word 0x4D41494E
+    /* C1C8 8000C1C8 */ .short 0x4700
+
+glabel D_8002AE06
+    /* C1CA 8000C1CA */ .short 0x444D
+    /* C1CC 8000C1CC 412D4F4B */ .word 0x412D4F4B
+    /* C1D0 8000C1D0 */ .byte 0x00
+
+glabel D_8002AE0D
+    /* C1D1 8000C1D1 */ .byte 0x44
+    /* C1D2 8000C1D2 */ .short 0x4D41
+    /* C1D4 8000C1D4 2D464149 */ .word 0x2D464149
+    /* C1D8 8000C1D8 4C454400 */ .word 0x4C454400
+
+glabel D_8002AE18
+    /* C1DC 8000C1DC 544C422D */ .word 0x544C422D
+    /* C1E0 8000C1E0 */ .byte 0x4F
+    /* C1E1 8000C1E1 */ .byte 0x4B
+    /* C1E2 8000C1E2 */ .byte 0x00
+
+glabel D_8002AE1F
+    /* C1E3 8000C1E3 */ .byte 0x45
+    /* C1E4 8000C1E4 52524F52 */ .word 0x52524F52
+    /* C1E8 8000C1E8 20534B49 */ .word 0x20534B49
+    /* C1EC 8000C1EC 50494E47 */ .word 0x50494E47
+    /* C1F0 8000C1F0 20444542 */ .word 0x20444542
+    /* C1F4 8000C1F4 55470000 */ .word 0x55470000
+
+glabel gFaultTextPos
+    /* C1F8 8000C1F8 00000000 */ .word 0x00000000
+    /* C1FC 8000C1FC 00000000 */ .word 0x00000000
+
+.section .bss
+
+/* The status code that the game posts for the debugger (0 when clear) */
+glabel gDebugStatusCode
+    /* 8001AEC0 */ .space 0x08
+
+glabel gFaultTlbEntry
+    /* 8001AEC8 */ .space 0x0C
+
+/* The saved $ra and $sp of boot_runFaultDebugger */
+glabel gFaultDebuggerSavedRa
+    /* 8001AED4 */ .space 0x04
+
+glabel gFaultDebuggerSavedSp
+    /* 8001AED8 */ .space 0x04
+
+/* not referenced: the debug .bss is 0x20 bytes, and the next object (libultra/os/initialize) starts at 0x8001AEE0 */
+    /* 8001AEDC */ .space 0x04

@@ -165,9 +165,6 @@ init/Audio/DynamicSound/dynamicsound:.data
 init/Audio/MixSelector/mixselector:.data
 init/Audio/Tune/tune:.data
 init/Boot/BootMain/bootmain:.data
-init/Boot/Exception/exceptasm:.data
-init/Boot/FaultDebugger/faultdebugger:.data
-init/Boot/Inflate/inflateblock:.data
 init/Boot/Paging/pagesetup:.data
 init/Cont/Motor/motor:.data
 init/Os/DevMgr/devmgr:.data
@@ -175,5 +172,4 @@ init/Rom/RomDma/romdma:.data
 init/Sched/SchedInit/schedinit:.data
 init/Sched/Scheduler/scheduler:.data
 libultra/io/leointerrupt:.data
-libultra/os/initialize:.data
 libultra/os/timerintr:.data
