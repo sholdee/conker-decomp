@@ -84,7 +84,8 @@ typedef struct DebuggerDecimalPowers {
  * debugger_drawCpuRegisters and debugger_printValue). The debugger has no .bss: its variables are all initialized. */
 static OSContPad gDebuggerPads[4] = { 0 }; /* read by debugger_contGetReadData */
 
-/* Lockup reasons (not referenced) */
+/* Lockup reasons, then the error names of a main code lockup: debug's main menu names the status code
+ * (US does not reference them) */
 static char *gDebuggerLockupReasons[] = {
     "Non",
     "UPDATE_CHARS",
@@ -221,15 +222,25 @@ s32 debugger_inputPrompt(void) {
     return 0;
 }
 
-/* SCREEN_MAIN_MENU: draw the menu with the selected entry (gDebuggerMenuSelection) in red, then the build info. */
+/* SCREEN_MAIN_MENU: draw the menu with the selected entry (gDebuggerMenuSelection) in red, then the build info.
+ * Debug also names the status code that the game posted (gDebugStatusCode). */
 void debugger_drawMainMenu(void) {
     s32 i;
     s32 position;
+#if VERSION == VERSION_DEBUG
+    u32 trace;
+    char **reason;
+#endif
 
     debugger_setTextColor(255, 255, 255);
+#if VERSION == VERSION_DEBUG
+    debugger_printText(76, "MAIN MENU");
+    position = 140;
+#else
     debugger_printText(44, "MAIN MENU");
     position = 108;
-    for (i = 0; i < 2; i++) {
+#endif
+    for (i = 0; i < DEBUGGER_MENU_ENTRIES; i++) {
         if (gDebuggerMenuSelection == i) {
             debugger_setTextColor(255, 0, 0);
         } else {
@@ -238,11 +249,21 @@ void debugger_drawMainMenu(void) {
         debugger_printText(position, gDebuggerMenuEntries[i]);
         position += 32;
     }
-    if (gDebuggerMenuSelection == 2) {
+    if (gDebuggerMenuSelection == DEBUGGER_MENU_ENTRIES) {
         debugger_setTextColor(255, 0, 0);
     } else {
+#if VERSION == VERSION_DEBUG
+        typedef s32 padA; // matching: a scope with a declaration (-g3) keeps as1 from moving the last argument of the call above
+#endif
         debugger_setTextColor(255, 255, 255);
     }
+#if VERSION == VERSION_DEBUG
+    if ((gDebuggerThread->context.cause == EXC_SYSCALL) && (gDebuggerIsLockup == 0)) {
+        debugger_printText(position, "CONTINUE");
+    } else {
+        debugger_printText(position, "HOSTDEBUG");
+    }
+#else
     if (gDebuggerCanResume != 0) {
         if ((gDebuggerThread->context.cause == EXC_SYSCALL) && (gDebuggerIsLockup == 0)) {
             debugger_printText(position, "CONTINUE");
@@ -252,10 +273,13 @@ void debugger_drawMainMenu(void) {
     } else {
         debugger_printText(position, "RETRY CODE");
     }
+#endif
     debugger_setTextColor(255, 255, 255);
     debugger_printText(611, "Version");
 #if VERSION == VERSION_EU
     debugger_printValue(619, PRINT_DEC, 19);
+#elif VERSION == VERSION_DEBUG
+    debugger_printValue(619, PRINT_DEC, 133);
 #else
     debugger_printValue(619, PRINT_DEC, 163);
 #endif
@@ -263,9 +287,35 @@ void debugger_drawMainMenu(void) {
 #if VERSION == VERSION_EU
     debugger_printText(651, "Jan 31 2001");
     debugger_printText(663, "13:29:42");
+#elif VERSION == VERSION_DEBUG
+    debugger_printText(651, "Oct 25 2000");
+    debugger_printText(663, "22:45:59");
 #else
     debugger_printText(651, "Dec 19 2000");
     debugger_printText(663, "09:57:42");
+#endif
+#if VERSION == VERSION_DEBUG
+    /* The status code's top byte is a lockup reason. In a main code lockup (12), the low 24 bits from 50 to 81
+     * are an error: gDebuggerLockupReasons names it after the 16 reasons (50 - 16 is 34). */
+    trace = ((u32)gDebugStatusCode >> 24) & 0xFF;
+    if (trace < 16) {
+        debugger_setTextColor(0, 255, 0);
+        debugger_printText(707, "RDBUG_TRACE:");
+        debugger_setTextColor(255, 0, 0);
+        debugger_printText(739, "NAME:");
+        debugger_printText(771, "VAL:");
+        debugger_setTextColor(255, 255, 255);
+        reason = &gDebuggerLockupReasons[trace];
+        debugger_printText(746, *reason);
+        if ((trace == 12) && (((u32)gDebugStatusCode & 0xFFFFFF) >= 50) &&
+            (((u32)gDebugStatusCode & 0xFFFFFF) < 82)) {
+            // matching: the range test is unsigned, but the call takes the value as signed
+            debugger_printValue(778, PRINT_DEC, (s32)((u32)gDebugStatusCode & 0xFFFFFF));
+            debugger_printText(800, gDebuggerLockupReasons[((u32)gDebugStatusCode & 0xFFFFFF) - 34]);
+        } else {
+            debugger_printValue(778, PRINT_DEC, (u32)gDebugStatusCode & 0xFFFFFF);
+        }
+    }
 #endif
 }
 
