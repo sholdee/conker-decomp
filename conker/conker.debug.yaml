@@ -971,7 +971,9 @@ segments:
       - [0x219400, .data, game/Level/ZoneSpawn/zonespawn]
       - [0x219550, .data, game/Text/FontLoad/fontload]
       - [0x219560, .data, game/Game/MainLoop/mainloop]
-      - [0x219570, .data, game/View/Views/views]  # also holds: game/Model/VertexColour/vertexcolour, game/Cont/PadRead/padread
+      - [0x219570, .data, game/View/Views/views]  # also holds: game/Model/VertexColour/vertexcolour
+      - [0x21A6A0, .data, game/Cont/PadRead/padread]
+      - [0x21A6B0, .data, debug_1501C2D0]
       - [0x21A700, .data, game/Cutscene/Sequence/sequence]
       - [0x21A7A0, .data, game/Cutscene/SeqEvents/seqevents]
       - [0x21A7F0, .data, game/Actor/ObjectUpdate/objectupdate]
@@ -1215,6 +1217,7 @@ segments:
       - [0x22DB90, .rodata, game/Lighting/PlayerLight/playerlight]
       - [0x22DBA0, .rodata, game/Model/VertexColour/vertexcolour]
       - [0x22DBE0, .rodata, game/Cont/PadRead/padread]
+      - [0x22DC00, .rodata, init/Cont/Motor/motor]
       - [0x22DC20, .rodata, game/Cutscene/Sequence/sequence]
       - [0x22DC80, .rodata, game/Cutscene/SeqEvents/seqevents]
       - [0x22DF80, .rodata, game/Actor/ObjectUpdate/objectupdate]
