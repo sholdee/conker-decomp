@@ -4,8 +4,6 @@
 #
 # Whole objects (yaml names): their code and data are the ROM's asm.
 debug_1503FD50
-debug_15041140
-game/Audio/Mp3Voice/mp3voice
 
 # Functions (object:function): the build swaps each one for its asm (asm/debug/matchings/) in a
 # copy of the object's C file. A US function that DEBUG does not have is left out of that copy; a
@@ -92,11 +90,7 @@ game/Actor/ActorActions/actoractions:.data
 game/Actor/Movement/movement:.data
 game/Actor/ObjectSize/objectsize:.data
 game/Attach/Attachment/attachment:.data
-game/Audio/Mp3Decoder/mp3decoder:.data
-game/Audio/Mp3Frame/mp3frame:.data
-game/Audio/Mp3Player/mp3player:.data
 game/Beam/BoltChain/boltchain:.data
-game/Beam/CastBeam/castbeam:.data
 game/Camera/AimCamera/aimcamera:.data
 game/Camera/CameraCommands/cameracommands:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
@@ -179,7 +173,6 @@ init/Os/DevMgr/devmgr:.data
 init/Rom/RomDma/romdma:.data
 init/Sched/SchedInit/schedinit:.data
 init/Sched/Scheduler/scheduler:.data
-libultra/audio/n_sndplayer:.data
 libultra/io/leointerrupt:.data
 libultra/os/initialize:.data
 libultra/os/timerintr:.data

@@ -134,13 +134,13 @@ void func_debug_15111680(s32 arg0);
 extern s32 D_800427F0;
 extern u16 gMp3LastTrack; /* the track last started */
 
-/* game/Audio/Mp3Voice/mp3voice.c */
+/* game/Audio/Mp3Voice/mp3voice.c (debug: game/Audio/Mp3Player/mp3player.c) */
 void mp3_initVoice(ALHeap *heap);
 
 /* game/Audio/Mp3Player/mp3player.c: the streaming music player (StreamVoice gStreamVoice) */
 extern StreamVoice gStreamVoice; /* the streaming music player's voice */
 #if VERSION == VERSION_DEBUG
-extern s16 *D_debug_800C17F0; /* debug: samples (game/Audio/Mp3Voice) that mp3_pullFrame plays in place of the stream while unk9A is set */
+extern s16 *D_debug_800C17F0; /* debug: samples of a sine wave (mp3_initVoice) that mp3_pullFrame plays in place of the stream while unk9A is set */
 #endif
 extern s32 *gMp3HuffTreeRoots;        /* Huffman table pointers, relocated by gMp3HuffTrees */
 extern void *gMp3HuffTrees;       /* the Huffman table data */
