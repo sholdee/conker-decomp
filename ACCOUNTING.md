@@ -480,8 +480,9 @@ handled the same way. The other strings are format strings (`lap %d/%d`, which t
 debug labels, source file paths and effect names.
 
 The debugger's lists of task and level names are identifiers (`D_TASKS_POO_BOSS`, `D_BACKGROUNDS_...`), not the
-game text of PERFILE.md rule 5: owner ruling 2026-12-02, developer identifiers in the debugger may go in the
-source. They are C in debuggercont.c (debug only), with the debugger's other tables.
+game text of PERFILE.md rule 5: coordinator ruling 2026-12-02, from the owner's rule that developer identifiers,
+debug labels and debug messages may be in the source. They are C in debuggercont.c (debug only), with the
+debugger's other tables.
 
 Section "EU" describes the six data pieces that no object owns. The debug positions are `.bss` 0x80015370
 (0x400), `.rodata` 0x21EBE0 (`"%d\n"`, 0x10), `.rodata` 0x21F190 (0x10), and `.bss` 0x800B4680 (0x10),
