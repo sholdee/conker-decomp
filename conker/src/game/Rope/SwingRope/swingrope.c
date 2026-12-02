@@ -72,8 +72,30 @@ s32 rope_updateRider(RopeRider *rider) {
     }
 }
 
-void rope_riderMessage(RopeRider *rider, s32 arg1, u8 arg2) {
-    effect_handleOwnerActorEvent(arg1, arg2, &rider->owner, &rider->ownerId, rider);
+void rope_riderMessage(RopeRider *rider, s32 event, u8 eventType) {
+#if VERSION >= VERSION_US
+    effect_handleOwnerActorEvent(event, eventType, &rider->owner, &rider->ownerId, rider);
+#else
+    /* debug handles the owner messages itself (US: effect_handleOwnerActorEvent) */
+    if (eventType == MSG_00) {
+        if (((ActorRef *)event)->actor == rider->owner || ((ActorRef *)event)->uniqueId == rider->ownerId) {
+            effect_destroyObject(rider);
+        }
+    } else if (eventType == MSG_2D) {
+        Actor *actorA = ((ActorSwapMsg *)event)->actorA;
+        Actor *owner = rider->owner;
+
+        if (!actorA) { // matching: empty test (empty_stmt): it moves actorA into v0 as the debug ROM has it
+        }
+        if (actorA == owner) {
+            rider->owner = ((ActorSwapMsg *)event)->actorB;
+            rider->ownerId = ((ActorSwapMsg *)event)->idB;
+        } else if (rider->owner == ((ActorSwapMsg *)event)->actorB) {
+            rider->owner = actorA;
+            rider->ownerId = ((ActorSwapMsg *)event)->idA;
+        }
+    }
+#endif
 }
 
 /** Creates a rope from 0x24 bytes of spawn data: 20 nodes hanging from topY down to bottomY. */
@@ -570,7 +592,9 @@ s32 rope_placeRider(RopeRider *rider) {
     u8 angle;
     f32 dirX;
     f32 dirZ;
+#if VERSION >= VERSION_US
     s32 endNodes;
+#endif
     s32 i;
     f32 t;
     s32 pad; // matching: unused stack slot
@@ -588,14 +612,24 @@ s32 rope_placeRider(RopeRider *rider) {
     ox = obj->xpos;
     oy = obj->ypos;
     oz = obj->zpos;
+#if VERSION >= VERSION_US
     endNodes = 140.0f / rope->segmentLength;
+#endif
     {
         s32 pad3; // matching: block scope shifts IDO's lbu scheduling
 
+#if VERSION >= VERSION_US
         i = (rope->nodeCount - endNodes - 1) * progress;
+#else
+        i = (rope->nodeCount - 3) * progress; /* debug: always two end nodes */
+#endif
     }
     ride->ropeNode = i;
+#if VERSION >= VERSION_US
     t = (rope->nodeCount - endNodes - 1) * progress - i;
+#else
+    t = (rope->nodeCount - 3) * progress - i;
+#endif
     a[0] = rope->nodes[i].pos[0];
     a[1] = rope->nodes[i].pos[1];
     a[2] = rope->nodes[i].pos[2];
@@ -606,6 +640,9 @@ s32 rope_placeRider(RopeRider *rider) {
         s32 pad2; // matching: block scope fixes IDO's float scheduling
 
         nx = a[0] + (b[0] - a[0]) * t;
+#if VERSION == VERSION_DEBUG
+        nx = nx; // matching: self-assignment (fake): it only gives debug's register and stack use for ox, a and b
+#endif
         ny = a[1] + (b[1] - a[1]) * t;
         nz = a[2] + (b[2] - a[2]) * t;
         nx += radius * dirX;

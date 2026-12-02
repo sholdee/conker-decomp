@@ -80,8 +80,6 @@ game/Particle/SprayObjects/sprayobjects:particle_updateBomb
 game/Particle/TwoSidedEmitter/twosidedemitter:particle_spawnSideEffect
 game/Prop/Scenery/scenery:prop_scatterPieces
 game/Prop/Scenery/scenery:prop_updateSinkingPlatform
-game/Rope/SwingRope/swingrope:rope_placeRider
-game/Rope/SwingRope/swingrope:rope_riderMessage
 game/Rope/SwingRope/swingrope:rope_update
 game/Save/FrontEnd/frontend:save_checkMatchOver
 game/Save/FrontEnd/frontend:save_drawOptionMenu
