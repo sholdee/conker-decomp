@@ -275,11 +275,13 @@ RayBeam *particle_spawnRayBeam(Actor *owner, const Vec3f *vec1, const Vec3f *vec
                     glowParams.height0 = 0.0f;
                     glowParams.width0 = 0.0f;
                     glowParams.alpha0 = 0.0f;
-                    glowParams.visibility[0] = 0;
 #if VERSION >= VERSION_US
+                    glowParams.visibility[0] = 0;
                     glowParams.visibility[1] = 0;
                     glowParams.visibility[2] = 0;
                     glowParams.visibility[3] = 0;
+#else
+                    glowParams.visibility = 0;
 #endif
                     glowParams.scale = 1.0f;
                     glowParams.type = 1;
