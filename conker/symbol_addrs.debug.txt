@@ -7135,6 +7135,7 @@ gTaskStates = 0x800ADC70;
 gLevelTaskCount = 0x800ADD3A;
 gLevelTaskIds = 0x800ADD3C;
 gTaskWorkingSet = 0x800ADD40;
+gLevelTasksDirty = 0x800ADD50;
 D_800D2FA0 = 0x800ADDA0;
 gEffectZoneTimer = 0x800ADEA0;
 gZoneCount = 0x800ADEA4;
