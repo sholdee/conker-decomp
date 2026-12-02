@@ -2511,7 +2511,11 @@ void blood_spawnDefaultGore(Actor *actor, Vec3f *origin, CollisionHit *hit, u8 o
         burst.rotVel.y = 0.0f;
         burst.rotVel.z = 0.0f;
         burst.gravity = 0.0f;
+#if VERSION >= VERSION_US
         burst.flags = 0x101900;
+#else
+        burst.flags = 0x1B00;
+#endif
         burst.lifetime = 400;
         burst.variant = 5;
         burst.zone = 0;
@@ -2523,29 +2527,34 @@ void blood_spawnDefaultGore(Actor *actor, Vec3f *origin, CollisionHit *hit, u8 o
         burst.wallHitFn = 0;
         burst.destroyFn = 0;
         burst.squashFn = 0;
+#if VERSION >= VERSION_US
         burst.matrixFn = 5;
+#else
+        burst.matrixFn = 6;
+#endif
         burst.lightMode = 1;
         burst.owner = actor;
         burst.ownerId = actor->unique_id;
         burst.fadeStart = 12;
         burst.fadeRate = 21;
         for (i = 0, mask = 1; i < 3; i++, mask <<= 1) {
-            if (!(gDefaultGoreMasks[index] & mask)) {
-                continue;
-            }
-            burst.model = gDefaultGoreAttachedModels[i];
-            result = particle_newModelParticle(&burst, 3, 0xFF, 1, owner, list);
-            if (result != NULL) {
-                memcpy(&result->unk170, tag, 1);
+            if (gDefaultGoreMasks[index] & mask) {
+                burst.model = gDefaultGoreAttachedModels[i];
+                result = particle_newModelParticle(&burst, 3, 0xFF, 1, owner, list);
+                if (result != NULL) {
+                    memcpy(&result->unk170, tag, 1);
+                }
             }
         }
     }
     if (actor->ob_matrix_ptr == NULL) {
         return;
     }
+#if VERSION >= VERSION_US
     if ((actor->cullMask & 0xF) == 0xF) {
         return;
     }
+#endif
     blood_spawnSplash(origin, owner, list);
     {
         f32 bonePos[3];
@@ -2580,24 +2589,29 @@ void blood_spawnDefaultGore(Actor *actor, Vec3f *origin, CollisionHit *hit, u8 o
         packet.ownerId = actor->unique_id;
         packet.fadeStart = 12;
         packet.fadeRate = 21;
+#if VERSION >= VERSION_US
         packet.flags = 0x1039E9;
+#else
+        packet.flags = 0x3BE9;
+#endif
         packet.updateFn = 13;
         packet.matrixFn = 2;
         packet.floorHitFn = 9;
         for (j = 0, bit = 1; j < 3; j++, bit <<= 1) {
-            if (!(gDefaultGoreMasks[index] & bit)) {
-                packet.model = gDefaultGoreThrownModels[j];
-                math_transformOffset(&gDefaultGoreThrowOffsets[j], &packet.pos, BONE_MATRIX(actor, 12));
-                yaw = math_random();
-                pitch = math_random();
-                math_dirFromBinAngles((u8)yaw, pitch % 35U - 84, math_randomFloat() * 6.12f + 3.0f,
-                              &packet.vel);
-                packet.rotVel.x = math_randomFloat() * 30.746002f + -15.373001f;
-                packet.rotVel.z = math_randomFloat() * 30.746002f + -15.373001f;
-                packet.gravity = math_randomFloat() * 0.208f + -0.708f;
-                packet.lifetime = math_random() % 101U + 60;
-                particle_newModelParticleWithFloor(&packet, 3, 0xFF, hit, 0, owner, list);
+            if (gDefaultGoreMasks[index] & bit) {
+                continue;
             }
+            packet.model = gDefaultGoreThrownModels[j];
+            math_transformOffset(&gDefaultGoreThrowOffsets[j], &packet.pos, BONE_MATRIX(actor, 12));
+            yaw = math_random();
+            pitch = math_random();
+            math_dirFromBinAngles((u8)yaw, pitch % 35U - 84, math_randomFloat() * 6.12f + 3.0f,
+                          &packet.vel);
+            packet.rotVel.x = math_randomFloat() * 30.746002f + -15.373001f;
+            packet.rotVel.z = math_randomFloat() * 30.746002f + -15.373001f;
+            packet.gravity = math_randomFloat() * 0.208f + -0.708f;
+            packet.lifetime = math_random() % 101U + 60;
+            particle_newModelParticleWithFloor(&packet, 3, 0xFF, hit, 0, owner, list);
         }
     }
 }
@@ -2983,7 +2997,11 @@ void blood_spawnZombieGore(Actor *actor, Vec3f *origin, u8 variant, CollisionHit
         burst.rotVel.y = 0.0f;
         burst.rotVel.z = 0.0f;
         burst.gravity = 0.0f;
+#if VERSION >= VERSION_US
         burst.flags = 0x101900;
+#else
+        burst.flags = 0x1B00;
+#endif
         burst.lifetime = 100;
         burst.variant = 5;
         burst.zone = 0;
@@ -2995,42 +3013,50 @@ void blood_spawnZombieGore(Actor *actor, Vec3f *origin, u8 variant, CollisionHit
         burst.wallHitFn = 0;
         burst.destroyFn = 0;
         burst.squashFn = 0;
+#if VERSION >= VERSION_US
         burst.matrixFn = 5;
+#else
+        burst.matrixFn = 6;
+#endif
         burst.lightMode = 1;
         burst.owner = actor;
         burst.ownerId = actor->unique_id;
         burst.fadeStart = 12;
         burst.fadeRate = 21;
         for (i = 0, mask = 1; i < 2; i++, mask <<= 1) {
-            if (!(gZombieGoreMasks[index] & mask)) {
-                continue;
-            }
-            burst.model = gZombieGoreAttachedModels[variant][i];
-            result = particle_newModelParticle(&burst, 3, 0xFF, 1, owner, list);
-            if (result != NULL) {
-                memcpy(&result->unk170, tag, 1);
+            if (gZombieGoreMasks[index] & mask) {
+                burst.model = gZombieGoreAttachedModels[variant][i];
+                result = particle_newModelParticle(&burst, 3, 0xFF, 1, owner, list);
+                if (result != NULL) {
+                    memcpy(&result->unk170, tag, 1);
+                }
             }
         }
     }
     if (actor->ob_matrix_ptr == NULL) {
         return;
     }
+#if VERSION >= VERSION_US
     if ((actor->cullMask & 0xF) == 0xF) {
         return;
     }
+#endif
     blood_spawnSplash(origin, owner, list);
     {
         f32 bonePos[3];
         f32 boneScale[3];
+
+        model_decomposeBoneMatrix(BONE_MATRIX(actor, 12), &bonePos[0], &bonePos[1], &bonePos[2],
+                      &boneRot.x, &boneRot.y, &boneRot.z,
+                      &boneScale[0], &boneScale[1], &boneScale[2]);
+    }
+    {
         ParticleSpawn packet;
         u32 yaw;
         u32 pitch;
         u8 j;
         u8 bit;
 
-        model_decomposeBoneMatrix(BONE_MATRIX(actor, 12), &bonePos[0], &bonePos[1], &bonePos[2],
-                      &boneRot.x, &boneRot.y, &boneRot.z,
-                      &boneScale[0], &boneScale[1], &boneScale[2]);
         packet.radius = 1.0f;
         packet.elasticity = 0.64900005f;
         packet.sizeXZ = packet.sizeY = (actor->scale_xz + actor->scale_y) * 0.5f;
@@ -3052,24 +3078,29 @@ void blood_spawnZombieGore(Actor *actor, Vec3f *origin, u8 variant, CollisionHit
         packet.ownerId = actor->unique_id;
         packet.fadeStart = 12;
         packet.fadeRate = 21;
+#if VERSION >= VERSION_US
         packet.flags = 0x1039E9;
+#else
+        packet.flags = 0x3BE9;
+#endif
         packet.updateFn = 13;
         packet.matrixFn = 2;
         packet.floorHitFn = 9;
         for (j = 0, bit = 1; j < 2; j++, bit <<= 1) {
-            if (!(gZombieGoreMasks[index] & bit)) {
-                packet.model = gZombieGoreThrownModels[variant][j];
-                math_transformOffset(&gZombieGoreThrowOffsets[variant][j], &packet.pos, BONE_MATRIX(actor, 12));
-                yaw = math_random();
-                pitch = math_random();
-                math_dirFromBinAngles((u8)yaw, pitch % 35U - 84, math_randomFloat() * 6.12f + 3.0f,
-                              &packet.vel);
-                packet.rotVel.x = math_randomFloat() * 30.746002f + -15.373001f;
-                packet.rotVel.z = math_randomFloat() * 30.746002f + -15.373001f;
-                packet.gravity = math_randomFloat() * 0.208f + -0.708f;
-                packet.lifetime = math_random() % 101U + 60;
-                particle_newModelParticleWithFloor(&packet, 3, 0xFF, hit, 0, owner, list);
+            if (gZombieGoreMasks[index] & bit) {
+                continue;
             }
+            packet.model = gZombieGoreThrownModels[variant][j];
+            math_transformOffset(&gZombieGoreThrowOffsets[variant][j], &packet.pos, BONE_MATRIX(actor, 12));
+            yaw = math_random();
+            pitch = math_random();
+            math_dirFromBinAngles((u8)yaw, pitch % 35U - 84, math_randomFloat() * 6.12f + 3.0f,
+                          &packet.vel);
+            packet.rotVel.x = math_randomFloat() * 30.746002f + -15.373001f;
+            packet.rotVel.z = math_randomFloat() * 30.746002f + -15.373001f;
+            packet.gravity = math_randomFloat() * 0.208f + -0.708f;
+            packet.lifetime = math_random() % 101U + 60;
+            particle_newModelParticleWithFloor(&packet, 3, 0xFF, hit, 0, owner, list);
         }
     }
 }
@@ -3093,6 +3124,130 @@ const Vec3f gGreggGoreThrowOffsets[2] = {
     { -0.0834f, -19.5498f, 23.541f },
 };
 /* Gore for profile 16 actors. */
+#if VERSION == VERSION_DEBUG
+/* Debug: the same structure as blood_spawnDefaultGore (US rewrote this one). */
+void blood_spawnGreggGore(Actor *actor, Vec3f *origin, CollisionHit *hit, u8 owner, s32 list) {
+    u8 index;
+    Vec3f boneRot;
+
+    effect_throwDebrisBurst(origin, owner, list);
+    index = math_random() % 3U;
+    {
+        ParticleSpawn burst;
+        u8 tag[1];
+        BloodChunk *result;
+        u8 i;
+        u8 mask;
+
+        tag[0] = 12;
+        burst.radius = 1.0f;
+        burst.elasticity = 1.0f;
+        burst.sizeXZ = burst.sizeY = (actor->scale_xz + actor->scale_y) * 0.5f;
+        burst.rot.x = 0.0f;
+        burst.rot.y = 0.0f;
+        burst.rot.z = 0.0f;
+        burst.scale.x = 1.0f;
+        burst.scale.y = 1.0f;
+        burst.scale.z = 1.0f;
+        burst.pos.x = 0.0f;
+        burst.pos.y = 0.0f;
+        burst.pos.z = 0.0f;
+        burst.vel.x = 0.0f;
+        burst.vel.y = 0.0f;
+        burst.vel.z = 0.0f;
+        burst.rotVel.x = 0.0f;
+        burst.rotVel.y = 0.0f;
+        burst.rotVel.z = 0.0f;
+        burst.gravity = 0.0f;
+        burst.flags = 0x1B00;
+        burst.lifetime = 100;
+        burst.variant = 5;
+        burst.zone = 0;
+        burst.alpha = 255;
+        burst.updateFn = 0;
+        burst.update2Fn = 0;
+        burst.floorHitFn = 0;
+        burst.floorType3Fn = 0;
+        burst.wallHitFn = 0;
+        burst.destroyFn = 0;
+        burst.squashFn = 0;
+        burst.matrixFn = 6;
+        burst.lightMode = 1;
+        burst.owner = actor;
+        burst.ownerId = actor->unique_id;
+        burst.fadeStart = 12;
+        burst.fadeRate = 21;
+        for (i = 0, mask = 1; i < 2; i++, mask <<= 1) {
+            if (gGreggGoreMasks[index] & mask) {
+                burst.model = gGreggGoreAttachedModels[i];
+                result = particle_newModelParticle(&burst, 3, 0xFF, 1, owner, list);
+                if (result != NULL) {
+                    memcpy(&result->unk170, tag, 1);
+                }
+            }
+        }
+    }
+    if (actor->ob_matrix_ptr == NULL) {
+        return;
+    }
+    {
+        f32 bonePos[3];
+        f32 boneScale[3];
+
+        model_decomposeBoneMatrix(BONE_MATRIX(actor, 12), &bonePos[0], &bonePos[1], &bonePos[2],
+                      &boneRot.x, &boneRot.y, &boneRot.z,
+                      &boneScale[0], &boneScale[1], &boneScale[2]);
+    }
+    {
+        ParticleSpawn packet;
+        u32 yaw;
+        u32 pitch;
+        u8 j;
+        u8 bit;
+
+        packet.radius = 1.0f;
+        packet.elasticity = 0.64900005f;
+        packet.sizeXZ = packet.sizeY = (actor->scale_xz + actor->scale_y) * 0.5f;
+        packet.rot = boneRot;
+        packet.scale.x = 1.0f;
+        packet.scale.y = 2.0f;
+        packet.scale.z = 1.0f;
+        packet.rotVel.y = 0.0f;
+        packet.variant = 0;
+        packet.zone = 0;
+        packet.alpha = 255;
+        packet.update2Fn = 0;
+        packet.floorType3Fn = 0;
+        packet.wallHitFn = 0;
+        packet.destroyFn = 0;
+        packet.squashFn = 0;
+        packet.lightMode = 1;
+        packet.owner = actor;
+        packet.ownerId = actor->unique_id;
+        packet.fadeStart = 12;
+        packet.fadeRate = 21;
+        packet.flags = 0x3BE9;
+        packet.updateFn = 13;
+        packet.matrixFn = 2;
+        packet.floorHitFn = 9;
+        for (j = 0, bit = 1; j < 2; j++, bit <<= 1) {
+            if (!(gGreggGoreMasks[index] & bit)) {
+                packet.model = gGreggGoreThrownModels[j];
+                math_transformOffset(&gGreggGoreThrowOffsets[j], &packet.pos, BONE_MATRIX(actor, 12));
+                yaw = math_random();
+                pitch = math_random();
+                math_dirFromBinAngles((u8)yaw, pitch % 35U - 84, math_randomFloat() * 6.12f + 3.0f,
+                              &packet.vel);
+                packet.rotVel.x = math_randomFloat() * 30.746002f + -15.373001f;
+                packet.rotVel.z = math_randomFloat() * 30.746002f + -15.373001f;
+                packet.gravity = math_randomFloat() * 0.208f + -0.708f;
+                packet.lifetime = math_random() % 101U + 60;
+                particle_newModelParticleWithFloor(&packet, 3, 0xFF, hit, 0, owner, list);
+            }
+        }
+    }
+}
+#else
 void blood_spawnGreggGore(Actor *actor, Vec3f *origin, CollisionHit *hit, u8 owner, s32 list) {
     u8 index;
     Vec3f boneRot;
@@ -3214,3 +3369,4 @@ void blood_spawnGreggGore(Actor *actor, Vec3f *origin, CollisionHit *hit, u8 own
         }
     }
 }
+#endif
