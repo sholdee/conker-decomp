@@ -301,10 +301,12 @@ void particle_fireRegionEmitter(TriggerZone *emitter, ZoneNode *zone, u8 playSou
             state->light = light_createJitterAt(&header, &pos, 0xFF, 0x79, 0, 0xFF, 0, 0, 14, owner, list);
         }
     }
+#if VERSION >= VERSION_US
     if (playSound) {
         sound_addDynamicSound(0x1AA, emitter->x, emitter->y, emitter->z, 0x4000, 1000, 750, sound_stopWhenSilentCallback, emitter,
                       0, 8, math_random() & 0x300);
     }
+#endif
 }
 
 /* Vertex function 0x20 of the zone emitters' particles (particle_fireRegionEmitter): writes the 4 vertices of a vertical

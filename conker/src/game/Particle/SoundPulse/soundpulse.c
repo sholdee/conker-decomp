@@ -32,13 +32,21 @@ PulseParticle *particle_spawnSoundPulse(Vec3f *pos, Vec3f *vel, f32 size, Vec3f 
     spawn.scale.z = 1.0f;
     spawn.pos = *pos;
     spawn.gravity = gravity;
+#if VERSION >= VERSION_US
     spawn.flags = 0xB908;
+#else
+    spawn.flags = 0xBB08;
+#endif
     fadeTime = 0x100 >> fadeShift;
     if (lifetime == -1) {
         spawn.lifetime = 300;
     } else {
         spawn.lifetime = lifetime + fadeTime;
+#if VERSION >= VERSION_US
         spawn.flags = 0xB988;
+#else
+        spawn.flags = 0xBB88;
+#endif
     }
     if (vel != NULL) {
         spawn.vel = *vel;
@@ -48,6 +56,7 @@ PulseParticle *particle_spawnSoundPulse(Vec3f *pos, Vec3f *vel, f32 size, Vec3f 
         spawn.vel.y = 0.0f;
         spawn.vel.z = 0.0f;
     }
+#if VERSION >= VERSION_US /* debug has no anti-tamper check here */
     {
         u32 *end;
         u32 *p;
@@ -72,6 +81,7 @@ PulseParticle *particle_spawnSoundPulse(Vec3f *pos, Vec3f *vel, f32 size, Vec3f 
             gCurrentSaveSlot = -1;
         }
     }
+#endif
     if (rotVel != NULL) {
         spawn.rotVel = *rotVel;
         spawn.flags |= 0x40;

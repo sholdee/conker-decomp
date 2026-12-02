@@ -339,10 +339,12 @@ void swarm_updateFlight(SwarmActor *actor) {
     f32 dz;
     u16 sound;
 
+#if VERSION >= VERSION_US
     if (gEffectModelSlots[actor->modelIndex].resource == NULL || gEffectModelSecondDls[actor->modelIndex] == NULL) {
         effect_destroyObject(&actor->header);
         return;
     }
+#endif
     alpha = actor->alpha;
     if ((actor->modelIndex == 8 || actor->modelIndex == 9) && level == LEVEL_THE_WINDMILL && gCutsceneStates[0] != 0 && gCutsceneIds[0] == 0xF) {
         actor->flags &= ~8;
@@ -382,8 +384,8 @@ void swarm_updateFlight(SwarmActor *actor) {
         }
         actor->alpha = alpha;
     }
-    model = &gEffectModelSlots[actor->modelIndex];
     flight = &gSwarmFlights[actor->modelIndex];
+    model = &gEffectModelSlots[actor->modelIndex];
     gEffectModelSlotStates[actor->modelIndex] = 1;
     sound = actor->sound;
     if (sound != 0) {
@@ -616,7 +618,11 @@ void swarm_updatePercher(SwarmActor *actor) {
                     }
                     if (actor->pitch <= 10.0f) {
                         actor->perchPitchStep = 0.0f;
+#if VERSION >= VERSION_US
                         return;
+#else
+                        break; /* the same exit; debug's branch goes to the shared end label */
+#endif
                     }
                 } else {
                     r = math_random() & 0xFF;
@@ -665,10 +671,12 @@ void swarm_updatePercher(SwarmActor *actor) {
 void swarm_updateHoverer(SwarmActor *actor) {
     s32 alpha;
 
+#if VERSION >= VERSION_US
     if ((gEffectModelSlots[actor->modelIndex].resource == NULL) || (gEffectModelSecondDls[actor->modelIndex] == NULL)) {
         effect_destroyObject(&actor->header);
         return;
     }
+#endif
 
     alpha = actor->alpha;
     if (actor->fadingOut == 0) {
@@ -728,9 +736,11 @@ Gfx *swarm_drawFlying(Gfx *gdl, SwarmActor *actor, s16 camera) {
     s32 brightness;
     s32 target;
 
+#if VERSION >= VERSION_US
     if ((gEffectModelSlots[actor->modelIndex].resource == NULL) || (gEffectModelSecondDls[actor->modelIndex] == NULL)) {
         return gdl;
     }
+#endif
     math_mtxRotateRPYF(mtx, 0.0f, actor->yaw, 0.0f);
     math_mtxRotateRPYF(rot, actor->pitch, 0.0f, actor->roll);
     math_mtxMulF(rot, mtx, mtx);

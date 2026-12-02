@@ -343,7 +343,11 @@ void mp_updateRacer(s32 index, s32 started, f32 lookahead) {
         racer->speed = (adist * 4.0f) / racer->prevTicks;
         if (racer->state != 0) {
             bcopy(racer, &copy, sizeof(Racer));
+#if VERSION >= VERSION_US
             mp_advanceRacer(&copy, lookahead + lookahead);
+#else
+            mp_advanceRacer(&copy, lookahead);
+#endif
             mp_getSplinePoints(&copy, xs, ys, zs);
             gRaceTargetX = math_catmullRom(xs, 0, copy.segmentT);
             gRaceTargetY = math_catmullRom(ys, 0, copy.segmentT);
@@ -390,7 +394,11 @@ void mp_updateRacer(s32 index, s32 started, f32 lookahead) {
         }
         racer->started = started;
         gRacersUpdated = 1;
+#if VERSION >= VERSION_US
         if (racer->state == 0 && racer->started > 0 && !(gEliminatedPlayers & (1 << racer->actorIndex))) {
+#else
+        if (racer->started > 0) {
+#endif
             racer->raceTime += gFrameTicks;
         }
         if (racer->state >= 2 && obj->mv->bot == 0) {
@@ -399,12 +407,13 @@ void mp_updateRacer(s32 index, s32 started, f32 lookahead) {
         if (index == 0) {
             for (i = 0; i < gNumRacers; i++) {
                 order[i] = i;
-                // matching: (gRacers + i)-> rather than gRacers[i] keeps IDO's FP register order
-                vals[i] = (gRacers + i)->segmentT + (gRacers + i)->nodesPassed;
-                if ((gRacers + i)->finishOrder != 0x7F) {
-                    vals[i] += 30000.0f - (gRacers + i)->finishOrder * 1000.0f;
+                vals[i] = gRacers[i].nodesPassed + gRacers[i].segmentT;
+#if VERSION >= VERSION_US
+                if (gRacers[i].finishOrder != 0x7F) {
+                    vals[i] += 30000.0f - gRacers[i].finishOrder * 1000.0f;
                 }
-                j = (gRacers + i)->actorIndex;
+#endif
+                j = gRacers[i].actorIndex;
                 if (gEliminatedPlayers & (1 << j)) {
                     vals[i] -= 10000.0f;
                 }
