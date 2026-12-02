@@ -105,7 +105,6 @@ game/Effects/ObjectList/objectlist:.data
 game/Effects/ParticleCallbacks/particlecallbacks:.data
 game/Effects/Sight/effects_sight:.data
 game/Effects/StatCounter/statcounter:.data
-game/Effects/Trail/AnchoredTrail/anchoredtrail:.data
 game/Effects/Trail/LevelStream/levelstream:.data
 game/Effects/Trail/TrackerTrail/trackertrail:.data
 game/Env/Sky/sky:.data
