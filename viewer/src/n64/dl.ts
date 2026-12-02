@@ -61,7 +61,7 @@ export interface DlInitialState {
   k5?: number;
   /**
    * The minimum level of detail the game's code sets with the prim colour before the call
-   * (gDPSetPrimColor's m: 0xF2 everywhere). src: src/game/Texture/TextureLoad/textureload.c:texture_setTintColors
+   * (gDPSetPrimColor's m: 0xF2 everywhere). src: src/game/Texture/TextureTint/texturetint.c:texture_setTintColors
    */
   primMinLevel?: number;
   /**
