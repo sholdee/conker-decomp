@@ -617,12 +617,12 @@ with the C function that it calls, as `CutsceneStage.effects` (`viewer/src/forma
   they call `func_15171BF4` and `effect_removeActorWithLavaBallBurst`. Command 0x2D starts an afterimage of either.
 - Command 0x4C starts an anchor emitter for the Higgins boat and the SHC soldier, and an actor emitter for the
   others.
-- Command 0x65 spawns by `unk5` (with `unk4` 0), 0x6C by `unk4` (stat pickup, emitter preset, stream, scatter
+- Command 0x65 spawns by `unk5` (with `unk4` 0), 0x6C by `unk4` (stat pickup, emitter preset, stream start and stop, scatter
   trail, line emitter, blood strip) and 0x1B by `unk6` (with `unk4` 0). The text boxes, screen effects, lights,
   messages and rumbles are not effects in the world, so the list leaves them out.
 - The stage takes the object of a track as present. The game drops an event whose object it does not find.
 
-The census on US (`viewer/test/cutsceneeffects.test.ts`): 170 of the 483 cutscenes spawn effects, through 84
+The census on US (`viewer/test/cutsceneeffects.test.ts`): 170 of the 483 cutscenes spawn effects, through 85
 functions. The most frequent:
 
 | function | events | scenes | what it makes |
@@ -938,6 +938,79 @@ not list those.
   bone's translation by the ratio of the root bones, written as an integer (the fraction cleared). `maxDist` 0 turns
   this off. `actor_remove` removes the actor's trails. The playback keeps the history as f32 matrices: the s15.16
   rounding of `math_mtxFToLInPlace` is not modelled (only the limit's integer write is).
+- `coloremitter.ts`: the colour emitter (`coloremitter.c`). `particle_startColorEmitter` (US and EU) runs
+  `particle_spawnFlashBurst` first when `burst` is set, then makes a timed effect (tick 0x5B, flag 1) for `duration`
+  ticks (an s16) at a copy of `pos`. `particle_updateColorEmitter` adds (0.136 to 0.257) * `gFrameDelta` to its
+  accumulator and, above 1, makes a sprite particle (kind 0: type 0x2B, in the emitter's list, no floor hit) for each
+  whole unit: texture 0x6C at the emitter, gravity 0.191 to 0.342 (it rises), 110 to 145 ticks, alpha 200 to 255, half
+  size 403 to 773 that grows by 1.006579 a tick below 120 ticks, a fade below 40 ticks (alpha = timer * 6), flags
+  0x80DE07 with random flips (`FLIP_T` from the first number), render mode 3 with combiner 0x51, prim colour mode 8 and
+  env colour mode 6. Its colours are (0xEF, 0xE0, 0xCD) and (0x30, 0x30, 0x30), or with `randomColors` one of three
+  pairs. Update function 0x16 (`particle_wobbleSmoke`) moves its offset round an ellipse of radii 0 to 50
+  (`particle_wobbleSpriteOffset`: phase steps of 4 to 8 a tick from phase 0) and keeps 0.97047 of its velocity a tick.
+  The C leaves `views`, `minSize` and `maxSize` of the particle unset; no flag reads them. The flash burst: a flash
+  sprite (`effect_spawnFlashParticle`: kind 1, one of the textures 0x60 to 0x63, white, half size 1700 to 2300, 13 to 17
+  ticks fading over the last 3, render mode 3 with combiner 0x22, all views, no motion; it leaves `minSize` and
+  `maxSize` unset), 12 to 19 drops (`particle_spawnDropSprayAtAngles`: `particle_spawnSteamParticle` of kind 12, lit,
+  any yaw and a binary pitch of -64 to -4, so upwards, speed 8 to 18, gravity -1.097 to -0.727, 36 to 96 ticks, half
+  size 280 to 670; 0.6 of them test the floor and all of them bounce), a short light flash
+  (`particle_spawnShortLightFlash`: a light effect of colour (255, 232, 171) and radius 20 to 32 for 4 to 6 ticks; it
+  does not light the scene, as for the blast) and a white flash of view 0 (`screen_spawnFlash`: alpha 150 to 200 for 8
+  to 12 ticks, a timed effect with tick 0x39 and draw 3; each update sets the alpha to `alpha / duration` times the
+  time left). The random numbers come in the C's order (the asm of each or-chain checked).
+- `stream.ts`: the level streams (`levelstream.c`). At level start `level_spawnZones` runs `level_spawnStreamZone` for
+  each effect zone (type 12) with `subTypeData` 10: `trail_createStreamTask` makes a timed effect (owner 0xFF, list 1,
+  timer 300, flags 0 so it never ends, no tick) whose message handler is `trail_onStreamTaskEvent`; its id is the zone's
+  `data1` and its texture index the low byte of `data2`. The stage lists those zones as `CutsceneStage.streams` (for a
+  scene that starts or stops a stream), and the playback makes the tasks in its first world, in zone order.
+  `trail_startStream(id)` and `trail_stopStream(id)` (ids 0 to 3) send `STREAM_EVENT_START` or `STREAM_EVENT_STOP` to the
+  timed effects (`effect_sendEventToTimedEffects`: types 0x23 then 0x5F, list 0 then 1, each from its head). On START
+  each task of that id without an emitter makes one (`trail_createStreamEmitter`, US and EU): an effect object of type
+  0x22 (flags 0x34, kind 0xB, shape kind 7, update kinds 9 and 9) with 35 particle slots at the top centre of the zone
+  (x, y + ySize, z), its floor at the zone's y. Per frame (`dt` = `gFrameDelta`): `trail_moveStreamParticles` moves
+  each particle by `v * dt - 0.1275 * dt^2` and `v` by `-0.255 * dt`; a particle below the floor drops itself and every
+  older one, and the oldest left is put at the floor. `trail_spawnStreamParticles` advances the sway phases (0.03 and
+  0.04 * dt, amplitude xSize / 8) and the width phase (0.055 * dt: width xSize * 0.875 +- xSize / 16), wrapped to [0,
+  2pi] (`math_wrapRadians`), owes 0.273 * dt particles and moves the texture t on by (10220 to 19654) * 0.01 * dt (one
+  random number a frame), kept below 16384. For each whole particle owed it adds one at the top with x, z, width and t
+  stepped from the last spawn towards the new values, falling at -3.772 and moved by one frame of the fall; a full ring
+  drops its oldest. `trail_fadeStreamEnds` (flag 0x10) ramps the alpha from 0 over the lowest 19.7% of the column's
+  height and down to 0 over the top 10%. STOP (`trail_stopStreamEmitter`) turns the spawning off; below 2 particles the
+  stream ends and `trail_destroyStreamEmitter` sends `STREAM_EVENT_ENDED`, so the tasks of its id forget their emitter
+  and a later START makes a new one. Not ported: `trail_testStreamContact` (the event an actor in the column gets) and
+  the zone's `inactive` byte (gameplay only).
+- `drips.ts`: the drip emitters (`drips.c`, tables of `dripdata.c` in `gen.ts`: `DROP_KINDS`, `DRIP_EMITTER_KINDS`).
+  `particle_newDripEmitter` (US) first sends `MSG_0E` about its actor (`particle_sendDripMsg`: the timed effects, then the
+  objects of type 0x20), which destroys the actor's other drip emitters and retry tasks (the debug ROM's sends no
+  message, and its handlers do not take `MSG_0E`, so an older emitter of the actor stays; the playback runs the US form
+  for every version); then it makes an object of type
+  0x20 with the link (actor, timer, flag 1: the timer counts down, kind) and the effect kind of the context
+  (`particle_getContextEffectKind`: `level_getEffectKind`, 2 in W1 Bull Paddock, Poo Cabin and U-Bend, 6 in W2 Tank
+  Tunnel, else 5). `particle_updateDripEmitter` runs in `effect_updateObjects`, after `actor_updateObjects`, so it reads
+  the actor's bone matrices of this frame. The link's timer counts down by `gFrameTicks`; below 0, or with the actor
+  gone, the emitter is destroyed, and its destroy handler lets every held drop fall straight down
+  (`particle_releaseDrips`). Each held drop goes to its mount (a bone point of the kind; `rot` keeps where it was) and
+  its hold timer counts down; below 0 it falls with its sideways speed (`(pos - rot) / gFrameDelta`, y 0). The free
+  mounts form a ring from the last free one down; with any free, the accumulator takes `rate * gFrameDelta` (0.45, or
+  0.18 for kind 2) and above 1 makes drops at random free mounts (the skip, the alpha 100 to 200, two wobble steps 4
+  to 8, the flip bit (always 0, `% 1`, but drawn), the hold time) until it is below 1, no mount is free or `maxDrops`
+  hang. A drop is a quad particle (`particle_newQuadParticleWhite`: type 0x1C, owner 0xFF, list 0) of texture
+  `gKindSpriteTextures[kind]`, combiner 0x10 with render mode 1, flip 2 unless `D_800AB404[kind]`. While it hangs,
+  update function 12 (`particle_wobbleDrip`) eases its size halfway to `base + wobble * cos(phase - 0x40)` each frame.
+  When it falls: update functions 13 (`particle_fallDrip`: x and z velocity times `drag * gFrameDelta` (0.2), gravity
+  -1, a floor probe from its old height minus its height down to its new; on a hit it dies there and leaves, by a random
+  bit, a mark of its kind (`particle_spawnKindEmitter`, half size `width * height * 0.15`, 80 to 120 ticks, render mode
+  2, lit) or a squash (`width * height * 0.05`, lit)) and 18 (`particle_fadeDrip`: below 15 ticks the alpha falls to
+  `lifetime * 17`), a lifetime of 20 to 40 ticks (30 to 50 for drop kind 1) and flag 1. Without the actor's matrices the
+  emitter becomes a retry task (`effect_newTimedEffectNoDraw`, tick 13, callback set 8, owner 0xFF, list 0, the link's
+  timer when it counts, else 300) that makes the emitter again once the matrices are there (`particle_retryDripEmitter`).
+  Approximations: the stage has no actor water height, so the C's test `waterHeight < pos.y - baseHeight -
+  wobbleHeight` is taken as true (no water: every drop is made); `collision_initHitFromObject` would start the drop's
+  probe from the actor's floor triangle, the playback searches on the first probe; in W1 Bull Paddock the kind is 10
+  while player 0 is in zone 0x1C, which the playback does not know (no drip scene is there). The C leaves the drop's
+  `ParticleDef.type` (the handler set of its destroy, free and event handlers), `zone`, `viewportMask`, `material`,
+  `primMode`, `envMode`, `fadeStart` and `fadeRate` unset: its flags (0, then 1) read none of them, and the playback
+  takes handler set 0.
 - Numbers: the f32 steps use `Math.fround`, the u8 and s16 fields wrap as in the C, and the random numbers
   come from the port of `math_random` and `math_randomFloat` (`viewer/src/runtime/random.ts`). The arguments
   of a call are taken left to right.
@@ -969,7 +1042,19 @@ track, and then reads it each frame), the blood marks (command 0x52 on an object
 list 1), the track effects (command 0x65 sub-command 13: `cutscene_spawnTrackEffect` of particle model `unk6` as a
 u16, 0 from 0xE9 on, on the event's track for the span, list 1; the stage loads the model), and the afterimages
 (command 0x2D on an object track: `trail_startActorAfterimage(obj, span, unk5)`; its end event removes the trail only
-while the scene is skipped, so the trail ends by its timer). The playback runs the trail update after the events, with
+while the scene is skipped, so the trail ends by its timer). The colour emitter (command 0x1B with `unk4` 0: `unk6` 3 calls
+`particle_startColorEmitter(pos, (s16)span, 1, 1, sceneTag, 0)`, with the flash burst and the random colours; `unk6` 4
+calls it with 0, 0) takes a copy of the dispatcher's `pos`. The US census has 8 events, all `unk6` 3, in 5 scenes. The
+debug ROM's function has no `burst` and `randomColors` (it always bursts and always picks a random pair), and its
+`cutscene_handleEvent2` has only `unk6` 3, called with (pos, span, sceneTag, 0): the same emitter as the US call with 1,
+1. So the one debug difference is that `unk6` 4 does nothing there; the playback skips it on the debug ROM (the ECTS
+prototype is not checked). The streams (command 0x6C case 6: `trail_startStream(unk5)`; case 18: `trail_stopStream(unk5)`;
+5 US scenes each start and stop one: W1 Bull Paddock / 2 and W3 Haunted House / 9 to 12) start from the tasks of the
+level's stream zones. The playback starts each scene with no stream running: in the game a stream that gameplay or an
+earlier scene started may still run (a START then makes no second one). The drip emitters (command 0x65 sub-command 9 on an object track, 5 US scenes: The
+Windmill / 20, W1 Cog Land / 6, W5 Throne Room / 7 and two in the front end): `particle_newDripEmitter` with the span as
+the link's timer, owner sceneTag, list 1, emitter kind 1 for the money bag and the brown sack, 3 for Conker in the
+matrix outfit, else 0. The playback runs the trail update after the events, with
 the actor's matrices of the frame before (collapsed by that frame's hidden bones), and the spacing limit at the end of
 the frame with its own matrices, so that the world after a frame holds the history as that frame draws it. The
 stage lists the bank 09 asset of each particle model that its effects spawn
@@ -1106,6 +1191,35 @@ trails (`trail_drawMotionTrail`).
   `gSPTexture`, so the game keeps what the draw before it set. `G_CC_DECALRGBA`, `G_RM_ZB_XLU_SURF` in one cycle with
   bilerp. On the first frame of a tracer the half direction makes it half as long. When a side vector has length 0
   the C draws nothing (and does not set `drawn`); the playback takes every tracer as drawn.
+- A colour flash (`screen_drawFlash`, timed effect draw 3, view 0 only) is `screen_fillView`: a fill of the view's
+  rectangle (292 by 216) in its colour and alpha, `G_CC_PRIMITIVE`, other modes 0x002CFF and 0x504344 (blended, no z).
+  The playback draws a quad over that rectangle in front of the camera, in the object order of the main pass (type
+  0x23, group 0), so the effects drawn after it (the colour emitter's sprites among them) are over it. As for the other
+  effects of groups 0 and 1, the viewer draws it after all the actors; the game draws the second (translucent) actor pass
+  over it.
+- A stream (`trail_drawStream`, draw kind 9) with 2 particles or more is a ribbon from the newest particle back to the
+  oldest, a quad (triangles 0 1 2 and 1 3 2) for each neighbouring pair. Each particle gives two vertices (s16) at `pos +-
+  (cos * width, 0, -sin * width)`, s 0 and 0x7FF, t its `tc` (s16) and the vertex colour (255, 255, 255, alpha). Where
+  the t wraps between a pair (the newer below the older), the older pair takes t - 0x4000 in that quad (the C edits the
+  vertices after `gSPVertex`, and the next quad starts from an unedited copy). The texture is frame 0 of
+  `gEffectTextures[gStreamTextures[textureIndex]]` (25, 26, 192), loaded with wrap (cm 0) at the effect objects' texture
+  scale 0.5; combiner 0x4E (TEXEL0 times SHADE), `gEffectRenderModes[3]` in one cycle with bilerp. While `EMITTING`
+  the ribbon starts at the emitter, but no code sets that flag. `sin` and `cos` are `gCameraAngleSines` and
+  `gCameraAngleCosines` (`effect_preDrawObjects`: the camera's `TrueCameraAngleRad`). In the cutscene mode (0x40000,
+  not one of `camera_runSpecialModes`' modes) `camera_update` still runs `camera_updateAngles`: the angle is the heading
+  of target - eye (`math_vec3Heading`: a view direction of (-sin, -cos) in x and z) minus `YawAngle`, which the cutscene
+  camera messages set to 0. It is this frame's: `game_updateFrame` runs `cutscene_applyTracks` (which queues message 7
+  with this frame's `gCamShot`) before `camera_updateAll`, and the draw's `effect_preDrawObjects` comes after. In
+  `camera_update` the eye and target restored from `savedEye` and `savedTarget` (the frame before's, set by
+  `camera_buildViewMatrix`) are overwritten by `camera_processMessages` (message 7: the shot's eye, and its focus or aim
+  target), and `camera_updateAngles` then takes the heading. The playback takes the heading of the shot's view of the
+  frame it draws. (The steps between them in `camera_update`, the focus move, occlusion and collision, are taken not to
+  move the cutscene camera.)
+- A drop (`particle_buildDripQuad`, vertex function 13) is a quad hanging from its position across the view
+  (`gCameraAngleCosines`, `gCameraAngleSines`, as for the stream): half width `size.width` to each side, `size.height`
+  down, tilted by `sqrt(sideways speed) * stretch` (at most pi / 2), the speed on the screen of the move from `rot` to
+  `pos` over `gFrameDelta`. The vertices are s16; the texture coordinates come from the vertex template
+  (`particle_setQuadTexCoords` with the flip), drawn as the squash is (prim colour mode 4, env mode 5).
 - An afterimage (`trail_drawActorAfterimage`, `actor_drawModel` mode 4) draws its actor's model again for each history
   frame below `numFilled`, oldest first, at the history's bone matrices (`gBoneTrailMtxs`) and the alpha
   `((i + 3) * 32 * alpha) >> 8` (`gAfterimageAlpha`), times the actor's own alpha `>> 8`; at 0 (or with the actor at

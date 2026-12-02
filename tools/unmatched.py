@@ -44,7 +44,7 @@ ASM_TYPE = {"c": "asm", "hasm": "asm", ".data": "data", ".rodata": "rodata", ".b
 DATA_TYPES = (".data", ".rodata", ".bss")
 LIST_RE = re.compile(r"^\s*-\s*\[\s*(0x[0-9A-Fa-f]+)\s*,\s*([.\w]+)\s*,\s*([\w/]+)\s*\]")
 DICT_RE = re.compile(r"^\s*-\s*\{.*\}")
-LINE_RE = re.compile(r"^([\w/]+)(?::(\.data|\w+))?$")
+LINE_RE = re.compile(r"^(\w+(?:/\w+)*)(?::(\.data|\w+))?$")   # a relative path: no leading /, //, or ..
 
 
 class ListError(Exception):

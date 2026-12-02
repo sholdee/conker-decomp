@@ -10,8 +10,8 @@
 
 A decompilation of the CPU code of *Conker's Bad Fur Day* (Nintendo 64). The build reproduces the US and
 EU ROMs byte for byte from one shared source tree, and it is fully linked: code and data can move. The
-October 2000 debug prototype and the ECTS demo also build byte-identical; the debug decompilation is in
-progress, and ECTS is not split yet. The assets are copied from your ROM, not decompiled; [Conker Explorer](https://sholdee.github.io/conker-decomp/)
+October 2000 debug prototype and the ECTS demo also build byte-identical, from the same source and the ROM
+assembly of what is not matched yet; their decompilation is in progress. The assets are copied from your ROM, not decompiled; [Conker Explorer](https://sholdee.github.io/conker-decomp/)
 views them and exports them as PNG, glTF, WAV, MIDI, SF2 and JSON.
 
 You need your own copy of the game to build it. This repository contains no ROM, no game assets and no
@@ -34,7 +34,7 @@ drop in your own ROM (US, EU, or the debug and ECTS prototypes), and it never le
 </picture>
 
 Matched: C that compiles to the original bytes, or hand-written assembly with a recorded proof or compiler-search evidence ([ACCOUNTING.md](ACCOUNTING.md)).
-Violet marks a version that is still being decompiled (debug); ECTS shows "not split yet". The shift test
+Violet marks a version that is still being decompiled (debug, ECTS). The shift test
 is run by hand (`tools/shifttest/shift_test.sh`), not in CI.
 
 [ACCOUNTING.md](ACCOUNTING.md) defines the figures, and [progress.json](../../blob/progress/progress.json) has them.
@@ -70,10 +70,10 @@ is run by hand (`tools/shifttest/shift_test.sh`), not in CI.
   to the model is accepted as evidence. Other open work is the six data-only C files that
   still have address names (`conker/src/*.c`), code that exists only to match (see the `matching:` rule in CONTRIBUTING.md), and the assembly pieces that rest only on
   search evidence. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help.
-- The debug prototype and the ECTS demo build byte-identical too. Much of the debug code and most of its
-  data are still the ROM's assembly (`conker/unmatched.debug.txt`). That assembly uses symbols, not
-  fixed addresses, so the debug build is linked too. ECTS has no split yet: the build extracts its ROM
-  and links it again.
+- The debug prototype and the ECTS demo build byte-identical too. Much of their code and most of their
+  data are still the ROM's assembly (`conker/unmatched.debug.txt`, `conker/unmatched.ects.txt`). The debug
+  assembly uses symbols, not fixed addresses, so the debug build is linked too; the ECTS build is not fully
+  linked yet.
 
 ### US code map
 
