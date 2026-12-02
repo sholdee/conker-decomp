@@ -169,18 +169,18 @@ def renames_by_start(base_entries, head_entries):
     return {b: at[start] for b, (start, _, _) in base_entries.items() if b not in head_entries and start in at}
 
 
-def split_holds(func, holder, us_funcs, base_whole, base_listed, head_whole, moved=None):
+def split_holds(func, holder, us_funcs, base_whole, base_listed, head_objects, moved=None):
     """Whether the asm of the listed object `holder` may hold `func`, which the base manifest `us_funcs` gives to
     another object: only after a split or a merge of an object `w` that the base lists whole (so `func` was this
-    ROM's asm already), when the holder is new to the list (not in the base list at all: a split) or `w` has
-    left the list's whole objects `head_whole` (a merge). A boundary moved between two objects that stay listed
-    gives neither, and is refused: the manifest would file the function under the wrong object. `moved` (base
-    name -> new name, tools/listcheck.py's moves) keeps a renamed object the same object on both sides, so a
-    rename cannot make a moved boundary look like a split or a merge."""
+    ROM's asm already). A split: the holder is new to the list (not in the base list at all). A merge: `w` is
+    gone from the change's US yaml (`head_objects`, its code objects), not renamed. A boundary moved between two
+    objects that both stay (listed whole, by function or not at all) gives neither, and is refused: the manifest
+    would file the function under the wrong object. `moved` (base name -> new name: tools/listcheck.py's moves
+    and renames_by_start) keeps a renamed object the same object on both sides."""
     moved = moved or {}
     base_name = {new: old for old, new in moved.items()}.get(holder, holder)
     return any(func in us_funcs.get(w, ()) and (base_name not in base_listed
-                                                or (w not in head_whole and moved.get(w) not in head_whole))
+                                                or (w not in head_objects and w not in moved))
                for w in base_whole)
 
 
@@ -636,9 +636,11 @@ def main():
         import listcheck
         moved = listcheck.moves(Path(a.base), M)[0] if a.base and (Path(a.base) / "conker.us.yaml").exists() else {}
         renamed = dict(moved)
+        head_us = listcheck.code_entries(listcheck.read(M / "conker.us.yaml"), "conker.us.yaml")
+        head_us_objects = set(head_us)
         if a.base and (Path(a.base) / "conker.us.yaml").exists():
-            renamed = dict(renames_by_start(listcheck.code_entries(listcheck.read(Path(a.base) / "conker.us.yaml"), "base conker.us.yaml"),
-                                            listcheck.code_entries(listcheck.read(M / "conker.us.yaml"), "conker.us.yaml")), **moved)
+            renamed = dict(renames_by_start(listcheck.code_entries(listcheck.read(Path(a.base) / "conker.us.yaml"),
+                                                                   "base conker.us.yaml"), head_us), **moved)
         if moved:
             for old, new in moved.items():
                 if old in us_funcs:
@@ -818,7 +820,7 @@ def main():
             elif not (base_names.get(start, name) in us_funcs.get(o[len(f"{build_dir()}/asm/{VERSION}/"):-len(".s.o")], ())
                       or base_names.get(start, name).startswith(f"func_{VERSION}_")
                       or split_holds(base_names.get(start, name), o[len(f"{build_dir()}/asm/{VERSION}/"):-len(".s.o")],
-                                     us_funcs, base_whole, base_listed, unmatched, renamed)):
+                                     us_funcs, base_whole, base_listed, head_us_objects, renamed)):
                 # a listed object's asm holds its own functions (their US names) and this version's own
                 # code (func_<v>_<addr>), never another object's: its yaml entry must not reach into one. A
                 # function of an object that the base lists whole was the ROM's asm already (a split of that

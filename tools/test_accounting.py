@@ -263,9 +263,10 @@ class SplitHolds(unittest.TestCase):
     US = {"game/R/r": {"r_one", "r_two"}, "game/U/u": {"u_one"}, "game/I/i": {"i_one"}, "game/C/c": {"c_one"}}
     WHOLE = {"game/R/r", "game/U/u", "game/I/i"}   # the base lists these whole; game/C/c is shared
 
-    def holds(self, func, holder, head_whole, base_listed=None, moved=None):
+    # the code objects of the change's US yaml: R, U, I and C unless a test removes or renames one
+    def holds(self, func, holder, head_objects, base_listed=None, moved=None):
         return accounting.split_holds(func, holder, self.US, self.WHOLE,
-                                      self.WHOLE if base_listed is None else base_listed, head_whole, moved)
+                                      self.WHOLE if base_listed is None else base_listed, head_objects, moved)
 
     def test_split_off_a_new_object(self):   # levelsetupreset -> levelsetuptraining (#254)
         self.assertTrue(self.holds("r_two", "game/T/t", self.WHOLE | {"game/T/t"}))
@@ -299,6 +300,11 @@ class SplitHolds(unittest.TestCase):
         base = {"game/R/r": (0x100, 0x80, "c"), "game/U/u": (0x180, 0x40, "c")}
         head = {"game/T/t": (0x100, 0x30, "c"), "game/R/r": (0x130, 0x90, "c")}
         self.assertEqual(accounting.renames_by_start(base, head), {})
+
+    def test_boundary_moved_after_relisting_the_old_object_by_function(self):
+        # levelsetupreset's whole line becomes function and .data lines (it leaves the whole list but stays in the
+        # US yaml), and levelinit's asm takes func_1500E70C: no merge, refused
+        self.assertFalse(self.holds("r_one", "game/I/i", {"game/R/r", "game/U/u", "game/I/i", "game/C/c"}))
 
     def test_holder_listed_by_function_in_the_base(self):
         self.assertFalse(self.holds("r_one", "game/F/f", self.WHOLE, base_listed=self.WHOLE | {"game/F/f"}))
