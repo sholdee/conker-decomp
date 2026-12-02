@@ -6,7 +6,6 @@
 debug_1503FD50
 debug_15041140
 debug_1508DC90
-game/Audio/Mp3Voice/mp3voice
 game/Camera/CameraMessages/cameramessages
 
 # Functions (object:function): the build swaps each one for its asm (asm/debug/matchings/) in a
@@ -128,8 +127,6 @@ game/Actor/ObjectSize/objectsize:.data
 game/Anim/BoneMatrices/bonematrices:.data
 game/Attach/Attachment/attachment:.data
 game/Audio/Mp3Decoder/mp3decoder:.data
-game/Audio/Mp3Frame/mp3frame:.data
-game/Audio/Mp3Player/mp3player:.data
 game/Beam/BoltChain/boltchain:.data
 game/Beam/CastBeam/castbeam:.data
 game/Camera/AimCamera/aimcamera:.data
@@ -243,7 +240,6 @@ init/Os/DevMgr/devmgr:.data
 init/Rom/RomDma/romdma:.data
 init/Sched/SchedInit/schedinit:.data
 init/Sched/Scheduler/scheduler:.data
-libultra/audio/n_sndplayer:.data
 libultra/io/leointerrupt:.data
 libultra/os/initialize:.data
 libultra/os/timerintr:.data

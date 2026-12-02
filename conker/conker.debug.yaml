@@ -888,8 +888,7 @@ segments:
       - [0x201690, c, libultra/io/spgetstat]
       - [0x2016A0, c, game/Os/MtxCatF/mtxcatf]
       - [0x2018B0, c, init/Audio/OutputMode/outputmode]
-      - [0x201AC0, c, game/Audio/Mp3Voice/mp3voice]
-      - [0x201CE4, c, game/Audio/Mp3Player/mp3player]
+      - [0x201AC0, c, game/Audio/Mp3Player/mp3player]  # debug: mp3_initVoice (US game/Audio/Mp3Voice/mp3voice) is its first function
       - [0x202FD0, c, libultra/audio/n_sndplayer]
       - [0x2052E0, c, libultra/audio/heap]
       - [0x205390, c, libultra/audio/bnkf]
@@ -1573,7 +1572,7 @@ segments:
       - [0x2426F0, .rodata, game/Particle/SmallDebris/smalldebris]
       - [0x242710, .rodata, game/Save/FrontEnd/frontend]  # also holds: game/Hud/HudOverlay/hudoverlay, libultra/gu/libm_vals2
       - [0x242E50, .rodata, libultra/gu/libm_vals]
-      - [0x242E60, rodata]  # 0x10 bytes that no US object has
+      - [0x242E60, .rodata, game/Audio/Mp3Player/mp3player]
       - [0x242E70, .rodata, libultra/audio/n_sndplayer]
       - [0x242F10, .rodata, libultra/audio/osc]
       - [0x242F20, .rodata, libultra/audio/n_csplayer]
@@ -1770,7 +1769,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800C1880, name: libultra/audio/n_csplayer}
       - {start: 0x248510, type: .bss, vram: 0x800C18C0, name: libultra/audio/n_synthesizer}
       - {start: 0x248510, type: .bss, vram: 0x800C18D0, name: game/Audio/Mp3Decoder/mp3decoder}
-      - {start: 0x248510, type: .bss, vram: 0x800C2250, name: game/Audio/Mp3Frame/mp3frame}
+      - {start: 0x248510, type: .bss, vram: 0x800C2320, name: game/Audio/Mp3Frame/mp3frame}
   - name:  debugger
     type:  code
     start: 0x00248510
