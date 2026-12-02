@@ -24,6 +24,7 @@
 //      src/game/Screen/ViewEffects/vieweffects.c:screen_updateFlash (tick 0x39);
 //      src/game/Particle/SmokeEmitter/smokeemitter.c:particle_wobbleSmoke (sprite update 0x16)
 // src: src/game/Effects/Trail/LevelStream/levelstream.c (the level streams: type 0x22, update kinds 9)
+// src: src/game/Particle/Drips/drips.c (type 0x20, tick 13, quad update functions 12, 13 and 18)
 // src: src/game/Effects/ObjectList/objectlist.c:effect_updateBillboard (types 5, 0x42);
 //      src/game/Particle/FallingParticle/fallingparticle.c:particle_updateFallingEmitter (type 7)
 
@@ -46,13 +47,14 @@ import type { BoneTrail } from './afterimage.ts';
 import { updateTracer } from './tracer.ts';
 import { updateScreenSprite } from './screensprite.ts';
 import { streamEnded, updateStream } from './stream.ts';
+import { DRIP, fadeDrip, fallDrip, retryDripEmitter, updateDripEmitter, wobbleDrip } from './drips.ts';
 import { updateColorEmitter, updateScreenFlash, wobbleSmoke } from './coloremitter.ts';
 
 /** OBJ_TYPE_COUNT in US and EU: effect_updateObjects walks types 0 to 100. */
 export const OBJECT_TYPES = 101;
 
 /** gTimedEffectTickFuncs indices the playback ports (timedeffect.c). */
-export const TICK = { DUST_EMITTER: 0x1d, SCREEN_FLASH: 0x39, COLOR_EMITTER: 0x5b } as const;
+export const TICK = { DUST_EMITTER: 0x1d, SCREEN_FLASH: 0x39, COLOR_EMITTER: 0x5b, DRIP_RETRY: 13 } as const;
 /** gSpriteUpdateFuncs indices the playback ports (spriteparticle.c). */
 export const SPRITE_UPDATE = { PULSE_DUST: 0xd, LAND_DUST: 0xe, DUST_PARTICLE: 0xf, DRAG: 0x10, DRAG_FADE: 0x11, STEAM_PARTICLE: 0x21, STEAM_WOBBLE: 0x22, STEAM_FLOOR_HIT: 0x23, WOBBLE_SMOKE: 0x16 } as const;
 
@@ -65,6 +67,8 @@ export interface WorldOptions {
   frameCounts?: number[];
   /** gEffectAnimTextures[i].frameCount, for the billboard animations; 1 without it. */
   animFrameCounts?: number[];
+  /** The level (enum LevelId), for level_getEffectKind. */
+  level?: number;
 }
 
 export class ParticleWorld {
@@ -78,6 +82,7 @@ export class ParticleWorld {
   readonly cosTable?: number[];
   readonly frameCounts?: number[];
   readonly animFrameCounts?: number[];
+  readonly level?: number;
   /** Spawn calls of functions not ported yet, by function. */
   unported = new Map<string, number>();
   /** gBoneTrailLists[0]: the actors' afterimages (afterimage.ts), in list order. */
@@ -92,12 +97,13 @@ export class ParticleWorld {
     this.cosTable = o.cosTable;
     this.frameCounts = o.frameCounts;
     this.animFrameCounts = o.animFrameCounts;
+    this.level = o.level;
     this.lists = [0, 1].map(() => Array.from({ length: OBJECT_TYPES }, () => [] as EffectObject[]));
   }
 
   /** A copy of the whole state (objects, random state, counters) on the same host. */
   clone(): ParticleWorld {
-    const w = new ParticleWorld(this.host, { seed: this.rng.state, cosTable: this.cosTable, frameCounts: this.frameCounts, animFrameCounts: this.animFrameCounts });
+    const w = new ParticleWorld(this.host, { seed: this.rng.state, cosTable: this.cosTable, frameCounts: this.frameCounts, animFrameCounts: this.animFrameCounts, level: this.level });
     w.lists = structuredClone(this.lists);
     w.ticks = this.ticks;
     w.delta = this.delta;
@@ -217,7 +223,7 @@ export class ParticleWorld {
         if (updateEffectObj(this, o)) this.destroy(o);
         return;
       case 'quadParticle':
-        if (updateQuadParticle(this, o, (q) => this.quadParticleUpdate2(q))) this.destroy(o);
+        if (updateQuadParticle(this, o, (q) => this.quadParticleUpdate2(q), (q) => this.quadParticleUpdate1(q))) this.destroy(o);
         return;
       case 'model':
         if (updateModelParticle(this, o)) this.destroy(o);
@@ -249,6 +255,8 @@ export class ParticleWorld {
       case 'screenSprite':
         if (updateScreenSprite(this, o)) this.destroy(o);
         return;
+      case 'drip':
+        return updateDripEmitter(this, o);
       case 'stream':
         // trail_destroyStreamEmitter runs at once: the spawners of its id forget it.
         if (updateStream(this, o)) {
@@ -259,9 +267,18 @@ export class ParticleWorld {
     }
   }
 
+  /** gQuadParticleUpdate1Funcs[updateFn1]: false when the particle ends. */
+  private quadParticleUpdate1(q: QuadParticle): boolean {
+    if (q.updateFn1 === DRIP.WOBBLE && q.drip) return wobbleDrip(this, q);
+    if (q.updateFn1 === DRIP.FALL && q.drip) return fallDrip(this, q);
+    this.notPorted(`gQuadParticleUpdate1Funcs[${q.updateFn1}]`);
+    return true;
+  }
+
   /** gQuadParticleUpdate2Funcs[updateFn2]: false when the particle ends. */
   private quadParticleUpdate2(q: QuadParticle): boolean {
     if (q.updateFn2 === SQUASH.UPDATE2) return updateSquash(this, q);
+    if (q.updateFn2 === DRIP.FADE && q.drip) return fadeDrip(q);
     this.notPorted(`gQuadParticleUpdate2Funcs[${q.updateFn2}]`);
     return true;
   }
@@ -293,6 +310,8 @@ export class ParticleWorld {
         return updateScreenFlash(o);
       case TICK.COLOR_EMITTER:
         return updateColorEmitter(this, o);
+      case TICK.DRIP_RETRY:
+        return retryDripEmitter(this, o);
       default:
         this.notPorted(`gTimedEffectTickFuncs[${o.tickCallback}]`);
     }

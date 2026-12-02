@@ -979,6 +979,38 @@ not list those.
   stream ends and `trail_destroyStreamEmitter` sends `STREAM_EVENT_ENDED`, so the tasks of its id forget their emitter
   and a later START makes a new one. Not ported: `trail_testStreamContact` (the event an actor in the column gets) and
   the zone's `inactive` byte (gameplay only).
+- `drips.ts`: the drip emitters (`drips.c`, tables of `dripdata.c` in `gen.ts`: `DROP_KINDS`, `DRIP_EMITTER_KINDS`).
+  `particle_newDripEmitter` (US) first sends `MSG_0E` about its actor (`particle_sendDripMsg`: the timed effects, then the
+  objects of type 0x20), which destroys the actor's other drip emitters and retry tasks (the debug ROM's sends no
+  message, and its handlers do not take `MSG_0E`, so an older emitter of the actor stays; the playback runs the US form
+  for every version); then it makes an object of type
+  0x20 with the link (actor, timer, flag 1: the timer counts down, kind) and the effect kind of the context
+  (`particle_getContextEffectKind`: `level_getEffectKind`, 2 in W1 Bull Paddock, Poo Cabin and U-Bend, 6 in W2 Tank
+  Tunnel, else 5). `particle_updateDripEmitter` runs in `effect_updateObjects`, after `actor_updateObjects`, so it reads
+  the actor's bone matrices of this frame. The link's timer counts down by `gFrameTicks`; below 0, or with the actor
+  gone, the emitter is destroyed, and its destroy handler lets every held drop fall straight down
+  (`particle_releaseDrips`). Each held drop goes to its mount (a bone point of the kind; `rot` keeps where it was) and
+  its hold timer counts down; below 0 it falls with its sideways speed (`(pos - rot) / gFrameDelta`, y 0). The free
+  mounts form a ring from the last free one down; with any free, the accumulator takes `rate * gFrameDelta` (0.45, or
+  0.18 for kind 2) and above 1 makes drops at random free mounts (the skip, the alpha 100 to 200, two wobble steps 4
+  to 8, the flip bit (always 0, `% 1`, but drawn), the hold time) until it is below 1, no mount is free or `maxDrops`
+  hang. A drop is a quad particle (`particle_newQuadParticleWhite`: type 0x1C, owner 0xFF, list 0) of texture
+  `gKindSpriteTextures[kind]`, combiner 0x10 with render mode 1, flip 2 unless `D_800AB404[kind]`. While it hangs,
+  update function 12 (`particle_wobbleDrip`) eases its size halfway to `base + wobble * cos(phase - 0x40)` each frame.
+  When it falls: update functions 13 (`particle_fallDrip`: x and z velocity times `drag * gFrameDelta` (0.2), gravity
+  -1, a floor probe from its old height minus its height down to its new; on a hit it dies there and leaves, by a random
+  bit, a mark of its kind (`particle_spawnKindEmitter`, half size `width * height * 0.15`, 80 to 120 ticks, render mode
+  2, lit) or a squash (`width * height * 0.05`, lit)) and 18 (`particle_fadeDrip`: below 15 ticks the alpha falls to
+  `lifetime * 17`), a lifetime of 20 to 40 ticks (30 to 50 for drop kind 1) and flag 1. Without the actor's matrices the
+  emitter becomes a retry task (`effect_newTimedEffectNoDraw`, tick 13, callback set 8, owner 0xFF, list 0, the link's
+  timer when it counts, else 300) that makes the emitter again once the matrices are there (`particle_retryDripEmitter`).
+  Approximations: the stage has no actor water height, so the C's test `waterHeight < pos.y - baseHeight -
+  wobbleHeight` is taken as true (no water: every drop is made); `collision_initHitFromObject` would start the drop's
+  probe from the actor's floor triangle, the playback searches on the first probe; in W1 Bull Paddock the kind is 10
+  while player 0 is in zone 0x1C, which the playback does not know (no drip scene is there). The C leaves the drop's
+  `ParticleDef.type` (the handler set of its destroy, free and event handlers), `zone`, `viewportMask`, `material`,
+  `primMode`, `envMode`, `fadeStart` and `fadeRate` unset: its flags (0, then 1) read none of them, and the playback
+  takes handler set 0.
 - Numbers: the f32 steps use `Math.fround`, the u8 and s16 fields wrap as in the C, and the random numbers
   come from the port of `math_random` and `math_randomFloat` (`viewer/src/runtime/random.ts`). The arguments
   of a call are taken left to right.
@@ -1019,7 +1051,10 @@ debug ROM's function has no `burst` and `randomColors` (it always bursts and alw
 prototype is not checked). The streams (command 0x6C case 6: `trail_startStream(unk5)`; case 18: `trail_stopStream(unk5)`;
 5 US scenes each start and stop one: W1 Bull Paddock / 2 and W3 Haunted House / 9 to 12) start from the tasks of the
 level's stream zones. The playback starts each scene with no stream running: in the game a stream that gameplay or an
-earlier scene started may still run (a START then makes no second one). The playback runs the trail update after the events, with
+earlier scene started may still run (a START then makes no second one). The drip emitters (command 0x65 sub-command 9 on an object track, 5 US scenes: The
+Windmill / 20, W1 Cog Land / 6, W5 Throne Room / 7 and two in the front end): `particle_newDripEmitter` with the span as
+the link's timer, owner sceneTag, list 1, emitter kind 1 for the money bag and the brown sack, 3 for Conker in the
+matrix outfit, else 0. The playback runs the trail update after the events, with
 the actor's matrices of the frame before (collapsed by that frame's hidden bones), and the spacing limit at the end of
 the frame with its own matrices, so that the world after a frame holds the history as that frame draws it. The
 stage lists the bank 09 asset of each particle model that its effects spawn
@@ -1180,6 +1215,11 @@ trails (`trail_drawMotionTrail`).
   target), and `camera_updateAngles` then takes the heading. The playback takes the heading of the shot's view of the
   frame it draws. (The steps between them in `camera_update`, the focus move, occlusion and collision, are taken not to
   move the cutscene camera.)
+- A drop (`particle_buildDripQuad`, vertex function 13) is a quad hanging from its position across the view
+  (`gCameraAngleCosines`, `gCameraAngleSines`, as for the stream): half width `size.width` to each side, `size.height`
+  down, tilted by `sqrt(sideways speed) * stretch` (at most pi / 2), the speed on the screen of the move from `rot` to
+  `pos` over `gFrameDelta`. The vertices are s16; the texture coordinates come from the vertex template
+  (`particle_setQuadTexCoords` with the flip), drawn as the squash is (prim colour mode 4, env mode 5).
 - An afterimage (`trail_drawActorAfterimage`, `actor_drawModel` mode 4) draws its actor's model again for each history
   frame below `numFilled`, oldest first, at the history's bone matrices (`gBoneTrailMtxs`) and the alpha
   `((i + 3) * 32 * alpha) >> 8` (`gAfterimageAlpha`), times the actor's own alpha `>> 8`; at 0 (or with the actor at

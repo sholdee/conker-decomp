@@ -12,6 +12,7 @@
 //      0x48: blood_spawnSplat; 0x52: blood_scatterDecals; 0x65 sub-command 13: cutscene_spawnTrackEffect),
 //      cutscene_handleEvent1 (0x21: blood_startShortTrail), cutscene_handleEvent2 (0x1B cases 3 and 4:
 //      particle_startColorEmitter), cutscene_handleEvent1 (0x6C cases 6 and 18: trail_startStream, trail_stopStream)
+//      cutscene_handleEvent2 (0x65 sub-command 9: particle_newDripEmitter)
 // src: src/game/Level/ZoneSpawn/zonespawn.c:level_spawnZones (the stream tasks at level start)
 // src: src/game/Game/MainLoop/mainloop.c (trail_updateBoneTrails(0) after the events; bone_collapseAllMaskedBones,
 //      actor_flushBoneMatrices and trail_limitHistorySpacing(0) after the display list, before cutscene_sendGfxTask)
@@ -35,6 +36,8 @@ import { cutsceneBloodSplat } from '../../runtime/particles/screensprite.ts';
 import { scatterDecals, startShortTrail } from '../../runtime/particles/blood.ts';
 import { startColorEmitter } from '../../runtime/particles/coloremitter.ts';
 import { spawnStreamTasks, startStream, stopStream } from '../../runtime/particles/stream.ts';
+import { cutsceneDripEmitter } from '../../runtime/particles/drips.ts';
+import { CHARACTER_TYPE } from '../../gen/names.ts';
 import { limitHistorySpacing, removeActorAfterimages, startActorAfterimage, updateBoneTrails } from '../../runtime/particles/afterimage.ts';
 import type { Vec3 } from '../../runtime/particles/objects.ts';
 import { sampleFrame } from './playback.ts';
@@ -64,6 +67,7 @@ export const PORTED_SPAWNS = new Set([
   'particle_startColorEmitter',
   'trail_startStream',
   'trail_stopStream',
+  'particle_newDripEmitter',
 ]);
 
 /** The scene the particles see at one tick: the actor bones and the floor of that game frame. */
@@ -89,7 +93,7 @@ export class CutsceneParticles {
     this.hostAt = hostAt;
     // The ROM's initial gRandomState and gCosTable (CutsceneStage.randomSeed, cosTable) unless the caller gives others.
     const st = v.stage;
-    this.opts = { seed: st.randomSeed ? BigInt(`0x${st.randomSeed}`) : undefined, cosTable: st.cosTable, ...opts };
+    this.opts = { seed: st.randomSeed ? BigInt(`0x${st.randomSeed}`) : undefined, cosTable: st.cosTable, level: st.level, ...opts };
     this.start = v.timeline.startTime;
     this.ticksPerFrame = ticksPerFrame;
     for (const a of v.stage.actors) if (a.type !== undefined) this.types.set(a.id, a.type);
@@ -266,6 +270,13 @@ export class CutsceneParticles {
       case 'trail_stopStream':
         stopStream(w, e.a5);
         return;
+      case 'particle_newDripEmitter': {
+        // 0x65 sub-command 9 on an object track: particle_newDripEmitter(&link, 0, sceneTag, 1), the link's timer the span.
+        if (e.actor === undefined) return;
+        const type = this.types.get(e.actor);
+        cutsceneDripEmitter(w, e.actor, type === undefined ? undefined : CHARACTER_TYPE[type], (e.end ?? this.v.timeline.endTime) - e.time, SCENE_TAG);
+        return;
+      }
       case 'particle_newFallingEmitter': {
         // 0x0A, 0x0B: particle_newFallingEmitter(..., span end - time, pos, sceneTag, 0); the emitter follows `pos`.
         if (!this.eventPos(e, tick)) return;

@@ -249,7 +249,7 @@ export function newQuadParticle(
     owner,
     dead: false,
     serial: 0,
-    def: { ...def, rgba: [...def.rgba] as ParticleDef['rgba'], pos: [...def.pos] as Vec3, scale: [...def.scale] as Vec3 },
+    def: { ...def, rgba: [...def.rgba] as ParticleDef['rgba'], pos: [...def.pos] as Vec3, scale: [...def.scale] as Vec3, ...(def.rot ? { rot: [...def.rot] as Vec3 } : {}) },
     updateFn1,
     updateFn2,
     expireFn,
@@ -266,14 +266,17 @@ export function newQuadParticle(
  * false when the particle ends), the fade of alpha (0x8000000) or rgba[3] (0x10000000) below fadeStart, the 16.16
  * animation. Returns true when the particle expires.
  */
-export function updateQuadParticle(w: ParticleWorld, q: QuadParticle, update2: (q: QuadParticle) => boolean): boolean {
+export function updateQuadParticle(w: ParticleWorld, q: QuadParticle, update2: (q: QuadParticle) => boolean, update1?: (q: QuadParticle) => boolean): boolean {
   const d = q.def;
   let expired = false;
   if (d.flags & QUAD_PARTICLE.LIFETIME) {
     d.lifetime = (d.lifetime - w.ticks) << 16 >> 16;
     if (d.lifetime < 0) expired = true;
   }
-  if (q.updateFn1 !== 0) w.notPorted(`gQuadParticleUpdate1Funcs[${q.updateFn1}]`);
+  if (q.updateFn1 !== 0) {
+    if (!update1) w.notPorted(`gQuadParticleUpdate1Funcs[${q.updateFn1}]`);
+    else if (!update1(q)) expired = true;
+  }
   if (q.updateFn2 !== 0 && !update2(q)) expired = true;
   if (d.flags & QUAD_PARTICLE.FADE && !expired && d.lifetime < d.fadeStart) {
     const faded = d.lifetime * d.fadeRate;
