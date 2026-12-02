@@ -24,7 +24,6 @@ game/Save/FrontEnd/frontend:save_updateMenuPages
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_project
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
-init/Boot/BootMain/bootmain:boot_entry
 init/Sched/Scheduler/scheduler:sched_threadMain
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
@@ -48,5 +47,4 @@ game/Rope/SwingRope/swingrope:.data
 game/Save/FrontEnd/frontend:.data
 game/Sprite/SpriteDraw/spritedraw:.data
 game/Swarm/SwarmCentre/swarmcentre:.data
-init/Boot/BootMain/bootmain:.data
 init/Sched/Scheduler/scheduler:.data
