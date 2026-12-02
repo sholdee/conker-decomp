@@ -7,6 +7,7 @@
 #include "conker/texture.h"
 #include "conker/trail.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* One sample in the trail's ring buffer. */
 typedef struct TrackerTrailPoint {
@@ -44,7 +45,17 @@ s32 trail_sampleTrackerTrail(TrackerTrail *actor) {
             if (speed == 0.0f) {
                 newest->invSpeed = 1.0f;
             } else {
+#if VERSION == VERSION_DEBUG
+                /* Debug's form: this local, normal.z as one expression and no unused local below. The bytes of this
+                 * function are the same with US's form, but then uopt, which carries state from one function of the
+                 * file to the next, drops vtx reloads in trail_drawTrackerTrail. */
+                f32 inv;
+
+                inv = 1.0f / speed;
+                newest->invSpeed = inv;
+#else
                 newest->invSpeed = 1.0f / speed;
+#endif
             }
             newest->width = 100.0f;
             newest->texture = state->texture;
@@ -71,7 +82,9 @@ s32 trail_sampleTrackerTrail(TrackerTrail *actor) {
                 actor->head.count--;
             }
             if (actor->head.count >= 3) {
+#if VERSION != VERSION_DEBUG
                 s16 unused; // matching: unused, but it reserves the target's stack slot
+#endif
                 s16 middleIndex;
                 s16 olderIndex;
 
@@ -107,11 +120,19 @@ s32 trail_sampleTrackerTrail(TrackerTrail *actor) {
                         prevDir.x = (older->position.x - middle->position.x) * middleInvSpeed;
                         prevDir.z = (older->position.z - middle->position.z) * middleInvSpeed;
                         normal.x = -(nextZ - prevDir.z);
+#if VERSION == VERSION_DEBUG
+                        normal.z = nextX - prevDir.x;
+#else
                         // matching: as two statements; one expression changes trail_drawTrackerTrail's vtx reloads
                         normal.z = nextX;
                         normal.z -= prevDir.x;
+#endif
                         lengthSq = normal.x * normal.x + normal.z * normal.z;
+#if VERSION == VERSION_DEBUG
+                        if (lengthSq) {
+#else
                         if (lengthSq > 9.999999747e-05f) {
+#endif
                             f32 invLength;
 
                             invLength = 1.0f / sqrtf(lengthSq);
