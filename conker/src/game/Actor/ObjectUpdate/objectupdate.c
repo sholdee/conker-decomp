@@ -14,7 +14,9 @@ u8 *gBonePools[2];
 u8 *gBonePoolCursor;
 u8 *gBonePoolStart;
 u8 gBoneMatricesFlushed;
+#if VERSION >= VERSION_US
 static Mtx gObjectIdentityMtx; // the modelview matrix of the object being drawn
+#endif
 
 #include <math.h>
 #include "conker/actor.h"
@@ -181,17 +183,32 @@ void actor_updateObject(Actor *actor, s32 index) {
 /* Updates every object, parents before the objects attached to them (by attachment depth). */
 void actor_updateObjects(void) {
     Actor *actor;
+#if VERSION >= VERSION_US
     Actor *parent;
+#endif
     s32 i;
     s32 j;
     s32 state;
+#if VERSION == VERSION_DEBUG
+    u8 attach;
+#endif
     u8 order[25];
+#if VERSION == VERSION_DEBUG
+    s32 k;
+#else
     u8 depth[25];
+#endif
     s32 count;
+#if VERSION >= VERSION_US
     s32 maxDepth;
+#endif
 
     zone_advanceObjectCursor();
+#if VERSION == VERSION_DEBUG
+    count = 0;
+#else
     maxDepth = 0;
+#endif
     gBoneMatricesFlushed = 0;
     gStoodOnActors = 0;
     for (i = 0; i < 25; i++) {
@@ -199,6 +216,32 @@ void actor_updateObjects(void) {
             gStoodOnActors |= 1 << (movement_obj[i].stand_on_char - 1);
         }
     }
+#if VERSION == VERSION_DEBUG
+    for (i = 0; i < 25; i++) {
+        actor = &movement_obj[i];
+        state = actor->type;
+        if (state != ACTOR_TYPE_NONE) {
+            attach = actor->attach_char;
+            if (attach != 0) {
+                for (j = 0; j < count; j++) {
+                    if (actor->attach_char < movement_obj[order[j]].attach_char) {
+                        for (k = count; k > j; k--) {
+                            order[k] = order[k - 1];
+                        }
+                        break;
+                    }
+                }
+                order[j] = i;
+                count++;
+            } else {
+                actor_updateObject(actor, i);
+            }
+        }
+    }
+    for (i = 0; i < count; i++) {
+        actor_updateObject(&movement_obj[order[i]], order[i]);
+    }
+#else
     bzero(depth, 25);
     for (i = 0; i < 25; i++) {
         actor = &movement_obj[i];
@@ -232,6 +275,7 @@ void actor_updateObjects(void) {
             actor_updateObject(&movement_obj[order[i]], order[i]);
         }
     }
+#endif
     actor_carryStandingObjects();
     for (i = 0; i < 25; i++) {
         if (movement_obj[i].type != ACTOR_TYPE_NONE) {
@@ -906,19 +950,27 @@ void actor_computeBones(MtxF mtx, s32 index) {
             actor->ob_matrix_ptr = NULL;
             return;
         }
+#if VERSION == VERSION_DEBUG
+        actor_refreshModelUnload(actor);
+#endif
         if (gModelData[id] == NULL) {
             actor->ob_matrix_ptr = NULL;
             return;
         }
     }
     if (actor->anim != NULL || collision_allocAnimState(actor, 0, 0, 1.0f) == 0) {
-        if (gModelBoneCounts[id] < 2 || actor->anim != NULL) {
+#if VERSION >= VERSION_US
+        if (gModelBoneCounts[id] < 2 || actor->anim != NULL)
+#endif
+        {
             count = actor_getBoneMatrixCount(id);
             if (gBonePoolSize * sizeof(Mtx) < gBonePoolCursor + count * sizeof(Mtx) - gBonePoolStart) {
                 actor->ob_matrix_ptr = NULL;
                 return;
             }
+#if VERSION >= VERSION_US
             actor_refreshModelUnload(actor);
+#endif
             actor->ob_matrix_ptr = (void *)gBonePoolCursor;
             {
                 s32 k;

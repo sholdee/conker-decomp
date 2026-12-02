@@ -544,7 +544,11 @@ void model_freeTextures(s32 id) {
         ObjTexture *tex = &gModelTextures[id][i];
 
         if (tex->addr != 0x80000000 && tex->id != (s32)tex->addr) { // matching: the cast keeps the original operand order
+#if VERSION >= VERSION_US
             texture_dropUseAndFree(tex->id);
+#else
+            texture_releaseId(tex->id);
+#endif
         }
     }
 }

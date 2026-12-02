@@ -485,6 +485,7 @@ void camera_publishAimRay(Actor *player, OSContPad *pad) {
 }
 
 /* Sets the aim distance, unk190 and sideOffsetTarget for the camera's zone. */
+#if VERSION >= VERSION_US
 void camera_setAimDistance(Camera *camera) {
     s32 zone;
 
@@ -541,6 +542,34 @@ void camera_setAimDistance(Camera *camera) {
     camera->YOffsetTget = 25.0f;
     camera->sideOffsetTarget = 0.0f;
 }
+#else
+void camera_setAimDistance(Camera *camera) {
+    s32 zone;
+
+    zone = camera->mv->rt_context_b;
+    if (zone) {
+        if (zone == 0x34) {
+            camera->YOffsetTget = 80.0f;
+            camera->aim.distance = 350.0f;
+            return;
+        }
+        if (((zone == 0x3B) && (level == LEVEL_W3_HORROR_INTRO)) || (zone == 0x12)) {
+            camera->aim.distance = 266.0f;
+            camera->YOffsetTget = 40.0f;
+            return;
+        }
+        if (zone == 2) {
+            camera->YOffsetTget = 10.0f;
+            return;
+        }
+        camera->YOffsetTget = 20.0f;
+        camera->aim.distance = 150.0f;
+        return;
+    }
+    camera->aim.distance = 100.0f;
+    camera->YOffsetTget = 0.0f;
+}
+#endif
 
 /* Leaves aim mode once R is released: state 3 swings back to the saved view (or off at once when the
    previous mode was 0x40). */

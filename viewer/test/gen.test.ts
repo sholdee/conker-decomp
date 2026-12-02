@@ -61,7 +61,7 @@ describe('scripts/gen.ts', () => {
     ['gFogPresets', 'levelscene.ts (gFogPresets)', /^ +\{ \{ 0x08, 0x07, 0x25, 0x00 \}.*$/m, bumpLast],
     ['gObjectBehaviors', 'levelscene.ts (gObjectBehaviors)', /^ +\/\* +1 \*\/ \{.*$/m, bumpLast],
     // spawnpoint.c: the pointer table, the lengths and each row (player_getBaseCharacterType differs in debug: not read)
-    ['gCharacterTypeGroups', 'levelscene.ts (gCharacterTypeGroups)', /^ +gCharacterTypeGroupConker, gCharacterTypeGroupTediz, .*$/m, (l) => l.replace('gCharacterTypeGroupConker, gCharacterTypeGroupTediz', 'gCharacterTypeGroupTediz, gCharacterTypeGroupConker')],
+    ['gCharacterTypeGroups', 'levelscene.ts (gCharacterTypeGroups)', /^ +gCharacterTypeGroupConker, gCharacterTypeGroupTediz,$/m, (l) => l.replace('gCharacterTypeGroupConker, gCharacterTypeGroupTediz', 'gCharacterTypeGroupTediz, gCharacterTypeGroupConker')],
     ['gCharacterTypeGroups', 'levelscene.ts (gCharacterTypeGroupLengths)', /^const u8 gCharacterTypeGroupLengths\[.*$/m, (l) => l.replace('{ 21,', '{ 1, 21,')],
     ['gCharacterTypeGroups', 'levelscene.ts (gCharacterTypeGroupFireImp)', /^const u8 gCharacterTypeGroupFireImp\[\].*$/m, (l) => l.replace(/\{ (\w+), (\w+) \}/, '{ $2, $1 }')],
     ['gSubModelLists', 'levelscene.ts (gSubModelLists)', /^ +NULL, D_8009CDD0, .*$/m, (l) => l.replace('D_8009CDD0, D_8009CDE0', 'D_8009CDE0, D_8009CDD0')],
@@ -94,6 +94,12 @@ describe('scripts/gen.ts', () => {
       });
     });
   }
+
+  it('writes spawnpoint.c\'s rows by version: debug and ECTS have an 8th row, US and EU must agree', () => {
+    const ts = base['levelscene.ts'];
+    const rows = (v: string) => new RegExp(`^ {2}${v}: \\[\\n((?: {4}\\[.*\\],\\n)*) {2}\\],$`, 'm').exec(ts)![1].split('\n').filter(Boolean).length;
+    expect([rows('us'), rows('eu'), rows('debug'), rows('ects')]).toEqual([7, 7, 8, 8]);
+  });
 
   it('reads only the tables of spawnpoint.c, not player_getBaseCharacterType (debug: another row count)', () => {
     const file = locateDef('gCharacterTypeGroups');

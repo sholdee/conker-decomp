@@ -1,23 +1,37 @@
 #include <ultra64.h>
+#include "version.h"
 
 /*
  * This file's .bss, in the original order. IDO lays out .bss in an order that depends on the declarations
- * before it, so it is defined before the subsystem headers.
+ * before it, so it is defined before the subsystem headers. Debug has the first five after gLedgeX, and one
+ * more word before D_800CBDE0.
  */
+#if VERSION >= VERSION_US
 f32 gLedgeZ; // ledge probe results (collision_resolveMapWalls family in game/Collision/WallCollide/wallcollide.s)
 f32 gLedgeAngle1;
 f32 gLedgeAngle2;
 s32 D_800CBD9C; // cleared by func_15044370
 u16 gActorTouchedObject[25]; // per movement_obj: 1 + the world object it touches, 0 if none
+#endif
 u8 gWallProbeIsCamera;
 u8 D_800CBDD3;
 u8 D_800CBDD4;
 f32 gProbeHeight; // collision probe height (collision_setProbeHeights)
 f32 gProbeMidHeight; // collision probe mid-height
+#if VERSION == VERSION_DEBUG
+s32 D_debug_800A5EEC; /* not referenced */
+#endif
 f32 D_800CBDE0[5]; /* not referenced */
 f32 gLedgeHeight1; // ledge heights, -32768.0f if none
 f32 gLedgeHeight2;
 f32 gLedgeX;
+#if VERSION == VERSION_DEBUG
+f32 gLedgeZ;
+f32 gLedgeAngle1;
+f32 gLedgeAngle2;
+s32 D_800CBD9C;
+u16 gActorTouchedObject[25];
+#endif
 
 #include <math.h>
 #include "conker/actor.h"
@@ -50,6 +64,10 @@ static AccentedLetter gAccentedLetters[52] = { /* not referenced */
     { "\334", 0xDC, 24 }, { "\375", 0xFD, 25 }, { "\335", 0xDD, 25 }, { "\377", 0xFF, 26 }
 };
 
+#if VERSION == VERSION_DEBUG
+s32 D_debug_8005E510 = 0; // cleared for movement_obj[0] in collision_resolveActorWalls; no other debug code reads it
+#endif
+
 /* Clears D_800CBD9C. */
 void func_15044370(void) {
     D_800CBD9C = 0;
@@ -63,6 +81,11 @@ s32 collision_resolveActorWalls(f32 x, f32 y, f32 z, Actor *obj, s32 arg4, s32 s
     s32 i;
     s32 total;
     s32 saved_mode;
+#if VERSION == VERSION_DEBUG
+    f32 dx;
+    f32 dy;
+    f32 dz;
+#endif
 
     gLedgeHeight1 = -32768.0f;
     gLedgeHeight2 = -32768.0f;
@@ -70,6 +93,14 @@ s32 collision_resolveActorWalls(f32 x, f32 y, f32 z, Actor *obj, s32 arg4, s32 s
     obj->touching_char = 0;
     collision_setProbeHeights(obj, x, y, z);
     saved_mode = D_800CBDD3;
+#if VERSION == VERSION_DEBUG
+    dx = x - obj->xpos;
+    dy = y - obj->ypos;
+    dz = z - obj->zpos;
+    if (dx * dx + dy * dy + dz * dz > 900.0f) {
+        D_800CBDD3 = 1;
+    }
+#endif
     for (i = 3; i >= 0; i--) {
         if (gFloorProbeTypeEnabled[i] == 1 && (i != 3 || !(obj->noshove & 0x200))) {
             collision_selectMap(i);
@@ -77,6 +108,11 @@ s32 collision_resolveActorWalls(f32 x, f32 y, f32 z, Actor *obj, s32 arg4, s32 s
             total += collision_resolveMapWalls(x, y, z, obj, arg4);
         }
     }
+#if VERSION == VERSION_DEBUG
+    if (obj - movement_obj == 0) {
+        D_debug_8005E510 = 0;
+    }
+#endif
     if (secondPass) {
         for (i = 0; i < 3; i++) {
             if (gFloorProbeTypeEnabled[i] == 1) {
@@ -156,12 +192,14 @@ void collision_setProbeHeights(Actor *obj, f32 x, f32 y, f32 z) {
         gProbeMidHeight = height >> 1;
         return;
     }
+#if VERSION >= VERSION_US
     if (obj->character_type == MODEL_POO_BALL) {
         half = height / 2;
         gProbeHeight = height - half;
         gProbeMidHeight = half + gProbeHeight * 0.5f;
         return;
     }
+#endif
     gProbeHeight = height;
     gProbeMidHeight = height >> 1;
 }
