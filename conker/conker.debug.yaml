@@ -182,6 +182,7 @@ segments:
       - {start: 0xD2B0, type: .bss, vram: 0x80017EF0, name: init/Heap/MemoryLayout/memorylayout}
       - {start: 0xD2B0, type: .bss, vram: 0x80017F00, name: init/Heap/Allocator/allocator}
       - {start: 0xD2B0, type: .bss, vram: 0x80017F20, name: init/Rom/RomDma/romdma}
+      - {start: 0xD2B0, type: .bss, vram: 0x8001A3C0, name: init/Boot/Paging/pagesetup}
       - {start: 0xD2B0, type: .bss, vram: 0x8001A470, name: init/Boot/Inflate/inflatefixed}
       - {start: 0xD2B0, type: .bss, vram: 0x8001AEC0, name: init/Boot/FaultDebugger/faultdebugger}
       - {start: 0xD2B0, type: .bss, vram: 0x8001AEE0, name: libultra/os/initialize}
@@ -1629,7 +1630,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800988B0, name: init/Cont/Motor/motor}
       - {start: 0x248510, type: .bss, vram: 0x80098AB0, name: init/Cont/MotorInit/motorinit}
       # init/Boot/ScreenInit/screeninit: no bss in this version (0x10 bytes in US)
-      - {start: 0x248510, type: .bss, vram: 0x80098AF0, name: init/Boot/Paging/pagesetup}
+      - {start: 0x248510, type: bss, vram: 0x80098AF0, name: bss_80098AF0}  # gScreenScaleX/Y (screeninit's .bss in US) and the screen mode bytes; debug_1501C2D0 (debug's screen setup) sets them
       - {start: 0x248510, type: .bss, vram: 0x80098B00, name: game/Game/LevelChange/levelchange}
       - {start: 0x248510, type: .bss, vram: 0x80098C40, name: game/Cutscene/GfxTask/gfxtask}
       - {start: 0x248510, type: .bss, vram: 0x8009D680, name: game/Cutscene/Sequence/sequence}
@@ -1676,7 +1677,6 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800AD1D0, name: game/Hud/PlayerOverlay/playeroverlay}
       - {start: 0x248510, type: .bss, vram: 0x800ADA20, name: game/Sprite/PointGroup/pointgroup}
       - {start: 0x248510, type: .bss, vram: 0x800ADA70, name: game/Sprite/SpriteDraw/spritedraw}
-      - {start: 0x248510, type: bss, vram: 0x800ADB68, name: bss_800ADB68}
       - {start: 0x248510, type: .bss, vram: 0x800ADBB0, name: game/Script/CameraCmd/cameracmd}
       - {start: 0x248510, type: .bss, vram: 0x800ADC40, name: game/Script/TaskSet/taskset}
       - {start: 0x248510, type: .bss, vram: 0x800ADDA0, name: game/Script/TaskTable/tasktable}
@@ -1705,9 +1705,9 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800B4650, name: game/Effects/DistantBolts/distantbolts}
       - {start: 0x248510, type: .bss, vram: 0x800B4670, name: game/Particle/EmissionSource/emissionsource}
       - {start: 0x248510, type: bss, vram: 0x800B4680, name: bss_800B4680}
-      - {start: 0x248510, type: .bss, vram: 0x800B4690, name: game/Particle/BoneBurst/boneburst}
-      - {start: 0x248510, type: .bss, vram: 0x800B46A0, name: game/Beam/CastBeam/castbeam}
-      - {start: 0x248510, type: bss, vram: 0x800B46B0, name: bss_800B46B0}
+      # game/Particle/BoneBurst/boneburst: no bss in this version (0x10 bytes in US: gHauntedHouseHiddenZone, whose users are US-only)
+      - {start: 0x248510, type: .bss, vram: 0x800B4690, name: game/Beam/CastBeam/castbeam}
+      - {start: 0x248510, type: bss, vram: 0x800B46A0, name: bss_800B46A0}
       - {start: 0x248510, type: .bss, vram: 0x800B46E0, name: game/Effects/AreaSpray/areaspray}
       - {start: 0x248510, type: .bss, vram: 0x800B46F0, name: game/Audio/ObjectSound/objectsound}
       - {start: 0x248510, type: .bss, vram: 0x800B4700, name: init/Audio/SeqPlayer/seqplayer}
@@ -1778,8 +1778,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800C1400, name: game/Os/EepromWrite/eepromwrite}
       - {start: 0x248510, type: .bss, vram: 0x800C1450, name: game/Save/FrontEnd/frontend}
       - {start: 0x248510, type: .bss, vram: 0x800C1600, name: game/Hud/HudOverlay/hudoverlay}
-      - {start: 0x248510, type: bss, vram: 0x800C1650, name: bss_800C1650}
-      - {start: 0x248510, type: .bss, vram: 0x800C1660, name: game/Os/ContInit/continit}
+      - {start: 0x248510, type: .bss, vram: 0x800C1650, name: game/Os/ContInit/continit}
       - {start: 0x248510, type: .bss, vram: 0x800C16E0, name: libultra/io/pfsisplug}
       - {start: 0x248510, type: .bss, vram: 0x800C1720, name: libultra/io/siacs}
       - {start: 0x248510, type: .bss, vram: 0x800C1740, name: init/Audio/OutputMode/outputmode}
