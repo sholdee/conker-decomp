@@ -1285,6 +1285,9 @@ s32 particle_buildOwnerMatrix(Mtx *mtx, ModelParticle *particle);
 #else
 s32 particle_buildOwnerMatrix(Mtx *mtx, ModelParticle *particle, s32 arg2);
 #endif
+#if VERSION == VERSION_DEBUG
+s32 func_debug_151CC2A0(Mtx *dest, ModelParticle *particle, s16 view); /* debug's matrix function 5, of the sight beam (sightbeam.c) */
+#endif
 s32 particle_floorBounceSettle(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floorHeight, CollisionTri *surface);
 s32 particle_floorSettleExplosionDebris(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floorHeight, CollisionTri *surface);
 s32 particle_floorSettleGorePiece(ModelParticle *particle, f32 x, f32 y, f32 z, f32 floorHeight, CollisionTri *surface);
