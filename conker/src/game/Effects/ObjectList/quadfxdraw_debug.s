@@ -102,8 +102,8 @@ glabel effect_drawQuadFx
     /* B31C4 150A5F14 460005C6 */  mov.s      $f23, $f0
   .Ldebug_150A5F18:
     /* B31C8 150A5F18 86280092 */  lh         $t0, 0x92($s1)
-    /* B31CC 150A5F1C 3C09800C */  lui        $t1, %hi(D_debug_800BDBC8)
-    /* B31D0 150A5F20 2529DBC8 */  addiu      $t1, $t1, %lo(D_debug_800BDBC8)
+    /* B31CC 150A5F1C 3C09800C */  lui        $t1, %hi(gMainCameraAngleSinCos)
+    /* B31D0 150A5F20 2529DBC8 */  addiu      $t1, $t1, %lo(gMainCameraAngleSinCos)
     /* B31D4 150A5F24 44886000 */  mtc1       $t0, $f12
     /* B31D8 150A5F28 C52E0000 */  lwc1       $f14, 0x0($t1)
     /* B31DC 150A5F2C 46806320 */  cvt.s.w    $f12, $f12

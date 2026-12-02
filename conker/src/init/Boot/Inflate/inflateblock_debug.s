@@ -420,3 +420,38 @@ glabel boot_inflateStored
   .Ldebug_1000567C:
     /* 567C 1000567C 03E00008 */  jr         $ra
     /* 5680 10005680 24020001 */   addiu     $v0, $zero, 0x1
+
+.section .rodata
+
+/* The tables of the inflate code (init/Boot/Inflate/decompress.s to init/Boot/Inflate/inflatetables.s), as in gzip's inflate.c */
+
+/* mask_bits: mask_bits[n] = (1 << n) - 1 */
+glabel gInflateMaskBits
+    /* C570 8000C570 */ .short 0x0000, 0x0001, 0x0003, 0x0007, 0x000F, 0x001F, 0x003F, 0x007F
+    /* C580 8000C580 */ .short 0x00FF, 0x01FF, 0x03FF, 0x07FF, 0x0FFF, 0x1FFF, 0x3FFF, 0x7FFF
+    /* C590 8000C590 */ .short 0xFFFF
+
+/* cplens: copy lengths for the literal/length codes 257..285 */
+glabel gInflateCopyLengths
+    /* C592 8000C592 */ .short 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31
+    /* C5B2 8000C5B2 */ .short 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258, 0, 0
+
+/* cpdist: copy offsets for the distance codes 0..29 */
+glabel gInflateCopyDists
+    /* C5D0 8000C5D0 */ .short 1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193
+    /* C5F0 8000C5F0 */ .short 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577
+
+/* border: the order of the bit length code lengths */
+glabel gInflateCodeLengthOrder
+    /* C60C 8000C60C */ .byte 16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15
+
+/* cplext: extra bits for the literal/length codes 257..285 (99 = invalid) */
+glabel gInflateLengthExtraBits
+    /* C61F 8000C61F */ .byte 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2
+    /* C62F 8000C62F */ .byte 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0, 99, 99
+
+/* cpdext: extra bits for the distance codes */
+glabel gInflateDistExtraBits
+    /* C63E 8000C63E */ .byte 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6
+    /* C64E 8000C64E */ .byte 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13
+    /* C65C 8000C65C */ .byte 0, 0, 0, 0 /* pad to 16 bytes */

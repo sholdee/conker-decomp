@@ -19,12 +19,13 @@
 void effect_spawnHitSplash(Actor *obj, u8 small, u8 owner, s32 list) {
     Vec3f pos;
     CollisionHit ground;
-    s32 type;
+    u8 type;
 
     collision_initHitFromObject(&ground, obj);
     pos.x = gHitPointX;
     pos.y = gHitPointY;
     pos.z = gHitPointZ;
+#if VERSION >= VERSION_US
     {
         /* Anti-tamper check: sums (XOR) the code of zone_updateActor, up to zone_isOutside, expects
            0xA3C35D52 (EU 0xA3C3636E: the code there calls and reads other addresses); on a mismatch it
@@ -51,6 +52,7 @@ void effect_spawnHitSplash(Actor *obj, u8 small, u8 owner, s32 list) {
             *(s32 *)addr = osGetCount() & 0x3FFFF7;
         }
     }
+#endif
     if (obj->character_type == MODEL_RAREWARE || obj->character_type == MODEL_RAREWARE || obj->character_type == MODEL_VAULT_DOOR || obj->character_type == MODEL_FRANKY_PITCHFORK || obj->character_type == MODEL_RED_LADY_COG || obj->character_type == MODEL_ROCKMAN || obj->character_type == MODEL_TURRET_SEARCHLIGHT || obj->character_type == MODEL_MR_BIG_COG || obj->character_type == 0x1B || obj->character_type == MODEL_GIANT_FEMALE_BOX || obj->character_type == MODEL_TANK || obj->character_type == MODEL_CLANG_GOBLIN || obj->character_type == 0x2A || obj->character_type == MODEL_THE_BOILER || obj->character_type == MODEL_RON_THE_PAINTPOT || obj->character_type == MODEL_REG_THE_PAINTBRUSH || obj->character_type == MODEL_ROLLED_UP_ROCKMAN || obj->character_type == MODEL_MONK_GOBLIN_STONE_TABLET || obj->character_type == MODEL_TNT_IMP || obj->character_type == MODEL_ROCKMAN_BOW_TIE || obj->character_type == MODEL_FIRE_IMP || obj->character_type == MODEL_ANVIL || obj->character_type == MODEL_FLAMETHROWER_IMP || obj->character_type == MODEL_HAYBOT_COMBAT_ARMOR || obj->character_type == MODEL_BLUE_LADY_COG || obj->character_type == MODEL_ROBO_SPIDER || obj->character_type == MODEL_HIGGINS_BOAT || obj->character_type == MODEL_SUBMARINE || obj->character_type == MODEL_GREEN_LADY_COG || obj->character_type == MODEL_AERIAL_BOMB || obj->character_type == MODEL_TURRET_BARRELS || obj->character_type == MODEL_TEDIFUNKIN_U47_ICBM || obj->character_type == MODEL_SEVERED_HAYBOT_TORSO || obj->character_type == MODEL_CARL_AND_QUENTIN || obj->character_type == 0x55 || obj->character_type == MODEL_NINTENDO || obj->character_type == MODEL_MILITARY_PLANE_TAIL_SECTION || obj->character_type == MODEL_HANGING_METAL_BOX || obj->character_type == MODEL_SMALL_METAL_BOX || obj->character_type == 0x62 || obj->character_type == MODEL_SEVERED_HAYBOT_HAND || obj->character_type == MODEL_AMMO_BOX || obj->character_type == MODEL_MILITARY_PLANE || obj->character_type == MODEL_NINTENDO_CHAINSAWED || obj->character_type == MODEL_GREGG_THE_GRIM_REAPER_SCYTHE || obj->character_type == MODEL_CANNON_BARREL || obj->character_type == MODEL_TANK_LARGE || obj->character_type == MODEL_REAGAN || obj->character_type == MODEL_FRANKY_PITCHFORK_SEVERED_HEAD || obj->character_type == MODEL_FLASHLIGHT || obj->character_type == MODEL_MR_BARREL || obj->character_type == MODEL_CONKER_MECH_SUIT || obj->character_type == MODEL_BAZOOKA_ROCKET || obj->character_type == MODEL_DO_NOT_PUSH_BUTTON || obj->character_type == MODEL_BOMB || obj->character_type == MODEL_KEY || obj->character_type == MODEL_THE_GROTESQUE || obj->character_type == MODEL_BRONTOSAURUS || obj->character_type == MODEL_ROCKWOMAN || obj->character_type == MODEL_DANGLING_ELECTRICAL_CABLE || obj->character_type == MODEL_MECHANICAL_FISH_BOMB || obj->character_type == MODEL_HEINRICH_INNER_JAW || obj->character_type == MODEL_BONE_WORM || obj->character_type == MODEL_RAPTOR_EGG || obj->character_type == MODEL_BRASS_BALL || obj->character_type == MODEL_GREGG_THE_GRIM_REAPER_HOODED || obj->character_type == MODEL_GREGG_THE_GRIM_REAPER_WITHOUT_ROBE || obj->character_type == MODEL_WEASEL_BAND_DOUBLE_BASS || obj->character_type == MODEL_WEASEL_BAND_CLARINET || obj->character_type == MODEL_WEASEL_BAND_DRUMMER) { // matching: the repeated first id test is in the original
         weapon_spawnImpactBurst(&pos, owner, list);
         return;

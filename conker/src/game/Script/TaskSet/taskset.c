@@ -1,20 +1,27 @@
 #include <ultra64.h>
 #include "libc/stdarg.h"
 #include "structs.h"
+#include "version.h"
 
 /* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). */
 u8 gStartedFromListSelection;
 u8 D_800D2E41;
 u8 D_800D2E42;
 u8 gAutoSavePending;
+#if VERSION >= VERSION_US
 u8 gAutoSaveDisabled;
+#endif
 u8 D_800D2E45;
 s32 gCurrentTaskId;
 u8 *gTaskDoneBits; // 0x1B-byte bit array of per-id flags (saved with the game)
 s32 D_800D2E50[4];
 u8 gSeenTextBits[9]; // bit array of seen text ids (saved with the game); [8] also holds flags
 u8 gSeenTextChanged;
-u8 gTaskStates[0xCC]; // one state byte per resource id
+#if VERSION >= VERSION_US
+u8 gTaskStates[0xCC]; // one state byte per resource id (TASK_COUNT: conker/script.h comes after this .bss)
+#else
+u8 gTaskStates[0xCA]; // debug's manifest has no TASK_16 and TASK_47
+#endif
 u8 gLevelTaskCount;
 u16 *gLevelTaskIds;
 IdRecordList gTaskWorkingSet;
@@ -32,9 +39,10 @@ s32 gScriptCmdBuffer[16];
 #include "conker/rom.h"
 #include "conker/save.h"
 #include "conker/script.h"
-#include "version.h"
 
+#if VERSION >= VERSION_US
 Struct_80087410 D_80087410 = { 0, 0 };
+#endif
 char gNoTaskNameString[] = "<NO TASK NAME SET!>"; /* not referenced */
 
 /* Bit `id` of the 0x1B-byte bit array at gTaskDoneBits: the task is done. */

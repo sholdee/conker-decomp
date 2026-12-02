@@ -1056,7 +1056,7 @@ extern const s32 gTimedEffectTypes[2]; /* the two timed effect object types */
 
 /* game/Effects/ActorAttachments/actorattachments.c */
 typedef struct ToggleTarget ToggleTarget;
-s32 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s32 *idSlot);
+u8 effect_findAttachSpawnSlots(Actor *obj, s32 *uniqueSlot, s32 *globalSlot, s32 *idSlot);
 s32 effect_spawnAttachments(Actor *obj);
 s32 effect_freeAttachments(Actor *owner);
 s32 effect_sendAttachmentMessage(Actor *owner, s16 type, s32 msg, s32 arg);

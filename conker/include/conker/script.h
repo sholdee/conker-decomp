@@ -944,7 +944,7 @@ extern u8 *gTaskDoneBits; // 0x1B-byte bit array of per-id flags (saved with the
 extern s32 D_800D2E50[4];
 extern u8 gSeenTextBits[9]; // bit array of seen text ids (saved with the game); [8] also holds flags
 extern u8 gSeenTextChanged;
-extern u8 gTaskStates[0xCC]; // one state byte per resource id
+extern u8 gTaskStates[TASK_COUNT]; // one state byte per resource id
 extern u8 gLevelTaskCount;
 extern u16 *gLevelTaskIds;
 extern IdRecordList gTaskWorkingSet;

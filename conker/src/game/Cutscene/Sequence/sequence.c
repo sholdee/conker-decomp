@@ -45,7 +45,10 @@ typedef struct SeqFileEntry {
 } SeqFileEntry;
 
 /* This file's .bss, in address order (0x800C3510..0x800C3D60). It is defined before the headers
-   declare it: an earlier extern changes the order (see init/Sched/SchedInit/schedinit.c). */
+   declare it: an earlier extern changes the order (see init/Sched/SchedInit/schedinit.c). Debug
+   (0x8009D680..0x8009DEC0) has no US-only variables and puts the actor and anchor block, with the chain,
+   no-skip and start-time variables, after gSubtitles. */
+#if VERSION != VERSION_DEBUG
 u8 gCutsceneSpawnedActorCounts[2];
 u8 gCutsceneSpawnedActors[2][25];
 u8 gCutsceneActivatedActorCounts[2];
@@ -58,6 +61,7 @@ f32 gCutsceneAnchorTurn;
 u8 gLastCutsceneLevel;
 u8 gCutsceneChangesLevel;
 u8 gCutsceneKeepPlayer;
+#endif
 s32 gCutsceneTimes[2]; // per scene: current time
 s32 gCutscenePrevTimes[2]; /* time at the previous update */
 u8 gCutsceneEventsDispatched[2];
@@ -93,7 +97,9 @@ u8 gCutsceneUseCullDistance[2];
 u8 gCutsceneHideWorld;
 u8 gCutsceneAnchorSet;
 SeqFileEntry *gCutsceneFiles[2];
+#if VERSION != VERSION_DEBUG
 u8 gCutsceneIgnorePlayed;
+#endif
 u8 gSpawnCutsceneActive;
 u8 gCutsceneSkipped;
 f32 gCutsceneCutbackAngle;
@@ -101,8 +107,10 @@ f32 gCutsceneEndTransitionYaw; // camera transition parameter (999.0f = unset); 
 s32 gCutsceneEndTransitionTime;
 u8 gCutsceneKeepCamera;
 u8 gCutsceneHideSky;
+#if VERSION != VERSION_DEBUG
 u8 gCutsceneSolidSky;
 u8 gCutsceneNoPause;
+#endif
 SeqEvent *gSeqEventTracks[2][30]; // cutscene script event tracks per scene
 SeqChannelKey *gSeqChannelKeys[2][30];
 SeqPathKey *gSeqPathKeys[2][30]; // per scene and track: path keyframes
@@ -117,17 +125,41 @@ s8 gCutsceneFadeToColor;
 u8 gCutsceneFadeInAtEnd;
 u8 gCutsceneHoldEnd;
 u8 gCutsceneNoSkipFadeIn;
+#if VERSION != VERSION_DEBUG
 u16 gCutsceneStartTime;
+#endif
 u8 gCutsceneCallback;
 s32 gCutsceneCallbackArg;
 u8 gLastCutscene;
+#if VERSION != VERSION_DEBUG
 u8 gCutsceneChained;
+#endif
 u16 gSeqEventQueueSize;
+#if VERSION != VERSION_DEBUG
 u8 gCutsceneNoSkip;
 u8 gCutsceneChainBobScale;
 s16 gCutsceneCashOffset;
+#endif
 SeqSubtitle gSubtitles[3];
-u8 D_800C3D48[8]; // not referenced, but cutscene_closeSubtitles stops at its address: the end of gSubtitles
+#if VERSION == VERSION_DEBUG
+u8 gCutsceneSpawnedActorCounts[2];
+u8 gCutsceneSpawnedActors[2][25];
+u8 gCutsceneActivatedActorCounts[2];
+u8 gCutsceneActivatedActors[2][30];
+s16 gCutsceneAnchorPos[3];
+f32 gCutsceneAnchorHeading;
+s16 gNextCutsceneAnchorPos[3];
+f32 gNextCutsceneAnchorHeading;
+f32 gCutsceneAnchorTurn;
+u8 gLastCutsceneLevel;
+u8 gCutsceneChained;
+u8 gCutsceneChangesLevel;
+u8 gCutsceneNoSkip;
+u8 gCutsceneKeepPlayer;
+u16 gCutsceneStartTime;
+#else
+u8 D_800C3D48[8]; /* not referenced */
+#endif
 struct SeqQueueEntry *gSeqEventQueue; // dispatch queue, gSeqEventQueueSize entries (type in 50D80)
 
 #include <math.h>
@@ -903,10 +935,10 @@ void cutscene_finish(s32 skipped, s32 scene) {
         gCutsceneActorLock = 0;
         cutscene_resetBoundFaces(scene);
         cutscene_closeSubtitles();
-#if VERSION >= VERSION_US
         gCutsceneHideWorld = 0;
-#endif
+#if VERSION >= VERSION_US
         gCutsceneNoPause = 0;
+#endif
         cutscene_releasePlayer(scene);
         cutscene_restoreControl(scene);
         cutscene_freeScene(scene);
@@ -2448,21 +2480,14 @@ void cutscene_freeSubtitles(void) {
 /* Close every open subtitle. */
 void cutscene_closeSubtitles(void) {
     s32 i;
-    s32 zero;
-    SeqSubtitle *entry;
 
-    i = 0;
-    do {
-        entry = &gSubtitles[i];
-        if (entry->active != 0) {
-            text_removeBox(entry->handle);
-            entry->handle = 0;
-            // matching: the cleared value goes through a local
-            zero = 0;
-            entry->active = zero;
+    for (i = 0; i < 3; i++) {
+        if (gSubtitles[i].active != 0) {
+            text_removeBox(gSubtitles[i].handle);
+            gSubtitles[i].handle = 0;
+            gSubtitles[i].active = 0;
         }
-        i++;
-    } while ((SeqSubtitle *)D_800C3D48 != &gSubtitles[i]);
+    }
 }
 
 /* Release subtitle slot `sub`: close it now if `force`, else let an open one finish (text_closeBoxSkipPages). */

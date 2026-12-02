@@ -3,6 +3,7 @@
 #include "conker/level.h"
 #include "conker/particle.h"
 #include "conker/prop.h"
+#include "version.h"
 
 /*
  * A data-only unit after game/Prop/Clock/clock in the link. Its .rodata (0x247180) follows game/Prop/Clock/clock's literals and
@@ -10,10 +11,16 @@
  * literals start: so it is not part of either unit. Its .data (0x22D750) starts on a 16-byte boundary after
  * game/Particle/SegmentEmitter/segmentemitter's, and its 89 entries end at 0x22DB7C, padded to 0x22DB80. It holds the level-object tables of
  * game/Level/LevelObjects/levelobjects.c (and game/Script/ObjectCmd/objectcmd.c): the behaviour handlers and the per-model defaults.
+ * Debug has 88 behaviours (no 86) and 113 defaults (.data 0x21FEA0, .rodata 0x239930). ECTS has tables of its own that this file
+ * does not build yet: its defaults (.rodata 0x21AF40) are 104 entries.
  */
 
 /* Per behaviour index of a placement (ObjectSpawn.behavior.index). */
+#if VERSION == VERSION_DEBUG
+ObjectBehavior gObjectBehaviors[88] = {
+#else
 ObjectBehavior gObjectBehaviors[89] = {
+#endif
     /*  0 */ { NULL, NULL, 0 },
     /*  1 */ { prop_updateSinkingPlatform, prop_triggerOnPlayer, 0 },
     /*  2 */ { prop_updateSinkingPlatform, NULL, 0 },
@@ -100,13 +107,19 @@ ObjectBehavior gObjectBehaviors[89] = {
     /* 83 */ { prop_copyLinkedPos, NULL, 0 },
     /* 84 */ { particle_cullObjectByCameraZ, NULL, 0 },
     /* 85 */ { effect_fadeByCameraDistance, NULL, 0 },
+#if VERSION != VERSION_DEBUG /* debug has no behaviour 86: its 87 and 88 are 86 and 87 */
     /* 86 */ { func_150C7D7C, NULL, 0 },
+#endif
     /* 87 */ { NULL, NULL, 0 },
     /* 88 */ { NULL, NULL, 0 },
 };
 
 /* Per model id: the defaults of the objects of the second (grouped) placement list. */
+#if VERSION == VERSION_DEBUG
+const GroupedObjectDefaults gGroupedObjectDefaults[113] = {
+#else
 const GroupedObjectDefaults gGroupedObjectDefaults[114] = {
+#endif
     /*   0 */ { 2, 27, 0, 0, 0, 0x01, 0x04, 0x0000 },
     /*   1 */ { 0, 0, 0, 0, 0, 0x11, 0x04, 0x0000 },
     /*   2 */ { 0, 0, 0, 0, 0, 0x01, 0x00, 0x0000 },
@@ -202,7 +215,11 @@ const GroupedObjectDefaults gGroupedObjectDefaults[114] = {
     /*  92 */ { 0, 0, 0, 0, 3000, 0x21, 0x00, 0x0100 },
     /*  93 */ { 0, 0, 0, 0, 3000, 0x21, 0x00, 0x0100 },
     /*  94 */ { 0, 0, 0, 0, 3000, 0x21, 0x00, 0x0100 },
+#if VERSION == VERSION_DEBUG
+    /*  95 */ { 0, 0, 0, 0, 0, 0x01, 0x04, 0x0100 },
+#else
     /*  95 */ { 0, 0, 0, 0, 0, 0x01, 0x04, 0x0000 },
+#endif
     /*  96 */ { 0, 0, 0, 0, 0, 0x01, 0x04, 0x0100 },
     /*  97 */ { 0, 0, 0, 0, 0, 0x21, 0x00, 0x0000 },
     /*  98 */ { 0, 0, 0, 0, 0, 0x21, 0x00, 0x0000 },
@@ -220,5 +237,7 @@ const GroupedObjectDefaults gGroupedObjectDefaults[114] = {
     /* 110 */ { 0, 0, 0, 0, 3000, 0x21, 0x00, 0x0100 },
     /* 111 */ { 0, 0, 0, 0, 0, 0x21, 0x00, 0x0000 },
     /* 112 */ { 0, 0, 0, 0, 0, 0x21, 0x00, 0x0000 },
+#if VERSION != VERSION_DEBUG
     /* 113 */ { 0, 0, 0, 0, 0, 0x00, 0x00, 0x0000 },
+#endif
 };

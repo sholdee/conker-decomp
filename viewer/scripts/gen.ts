@@ -1021,17 +1021,24 @@ function genLevelScene(): string {
   }
   {
     const file = locateDef('gObjectBehaviors');
-    const rows = same(`${file} (gObjectBehaviors)`, (v) => {
+    // US and EU must agree (the retail table); debug has no behaviour 86 (its 87 and 88 are 86 and 87), so the
+    // table is also written by version.
+    const byVersion = Object.fromEntries(VERSION_IDS.map((v) => {
       const m = part(file, v, /ObjectBehavior gObjectBehaviors\[(\d+)\] = \{([\s\S]*?)\n\};/, 'gObjectBehaviors');
       const r = [...strip(m[2]).matchAll(/\{\s*(\w+),\s*(\w+),\s*(\w+)\s*\}/g)].map((x) => [x[1], x[2], x[3]]);
       if (r.length !== Number(m[1])) throw new Error(`gObjectBehaviors: ${r.length} rows, expected ${m[1]} (${v})`);
-      return r;
-    });
+      return [v, r];
+    })) as Record<VersionId, string[][]>;
+    if (JSON.stringify(byVersion.eu) !== JSON.stringify(byVersion.us)) throw differIn(`${file} (gObjectBehaviors)`, ['eu']);
     const fn = (x: string) => (x === 'NULL' || x === '0' ? '' : x);
+    const table = (rows: string[][], ind: string) => rows.map(([a, b, c]) => `${ind}{ moveProc: '${fn(a)}', onContact: '${fn(b)}', contactNonPlayers: ${Number(c)} },`).join('\n');
+    s += 'export interface ObjectBehaviorRow {\n  moveProc: string;\n  onContact: string;\n  contactNonPlayers: number;\n}\n';
     s += `/** gObjectBehaviors (${file}), by ObjectSpawn.behavior.index: moveProc, onContact, contactNonPlayers ('' = NULL). */\n`;
-    s += 'export const OBJECT_BEHAVIORS: readonly { moveProc: string; onContact: string; contactNonPlayers: number }[] = [\n';
-    for (const [a, b, c] of rows) s += `  { moveProc: '${fn(a)}', onContact: '${fn(b)}', contactNonPlayers: ${Number(c)} },\n`;
-    s += '];\n\n';
+    s += `export const OBJECT_BEHAVIORS: readonly ObjectBehaviorRow[] = [\n${table(byVersion.us, '  ')}\n];\n`;
+    s += `/** The same table in each version (debug has no behaviour 86: its 87 and 88 are 86 and 87). */\n`;
+    s += `export const OBJECT_BEHAVIORS_BY_VERSION: Readonly<Record<'us' | 'eu' | 'debug' | 'ects', readonly ObjectBehaviorRow[]>> = {\n`;
+    for (const v of VERSION_IDS) s += `  ${v}: [\n${table(byVersion[v], '    ')}\n  ],\n`;
+    s += '};\n\n';
   }
   const types = new Map(enumSameInEveryVersion('include/structs.h', 'CharacterType').map(([v, n]) => [n, v]));
   const ids = (init: string) => strip(init).split(',').map((x) => x.trim()).filter(Boolean).map((x) => (/^(0x[0-9A-Fa-f]+|\d+)$/.test(x) ? Number(x) : types.get(x)));

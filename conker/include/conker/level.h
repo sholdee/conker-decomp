@@ -373,8 +373,13 @@ s32 level_sampleBloodStripPower(BloodStrip *strip);
 void level_emitBloodStripParticle(Vec3f *pointA, Vec3f *pointB, Vec3f *velocityA, Vec3f *velocityB, f32 time, BloodStrip *strip);
 
 /* game/Level/ObjectTables/objecttables.c (data only, linked after game/Prop/Clock/clock) */
+#if VERSION == VERSION_DEBUG
+extern ObjectBehavior gObjectBehaviors[88];               // debug has no behaviour 86 (func_150C7D7C)
+extern const GroupedObjectDefaults gGroupedObjectDefaults[113];
+#else
 extern ObjectBehavior gObjectBehaviors[89];               // level-object behaviour handlers
 extern const GroupedObjectDefaults gGroupedObjectDefaults[114];
+#endif
 
 /* game_data_800D9920.c (data only, owner unknown; linked after game/Effects/TintedObject/tintedobject) */
 extern u8 D_800D9920;
