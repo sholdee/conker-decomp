@@ -162,7 +162,6 @@ build/debug/asm/debug/data/game/Collision/PartSets/partsets.rodata.s.o	.rodata	0
 build/debug/src/game/Effects/BloodSpray/bloodspray.c.o	.rodata	0x1C0	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
 build/debug/asm/debug/data/game/Effects/CharacterFlameThrower/characterflamethrower.data.s.o	.data	0x30	0x15161700	byte table or packed constant
 build/debug/asm/debug/data/game/Effects/EffectObj/effectobj.data.s.o	.data	0x14	0x80008000	render flag constant
-build/debug/asm/debug/data/game/Effects/HoltenRope/holtenrope.data.s.o	.data	0x3C	0x80008000	render flag constant
 build/debug/asm/debug/data/game/Effects/ModelEffect/modeleffect.data.s.o	.data	0x14	0x80008000	render flag constant
 build/debug/asm/debug/data/game/Event/TimedEvent/timedevent.rodata.s.o	.rodata	0x8	0x10003004	byte table or packed constant
 build/debug/asm/debug/data/game/Event/TimedEvent/timedevent.rodata.s.o	.rodata	0x58	0x1000150B	byte table or packed constant
