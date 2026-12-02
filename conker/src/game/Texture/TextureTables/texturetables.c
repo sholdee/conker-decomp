@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "assetids.h"
 #include "conker/texture.h"
 
@@ -636,4 +637,8 @@ TextureDesc D_80091924 = { ASSET_1197, 1, 0, 16, 16, 4, 0 };
 TextureDesc D_80091930 = { ASSET_09E2, 1, 0, 32, 64, 0, 2 };
 TextureDesc D_8009193C = { ASSET_0A08, 1, 0, 32, 64, 0, 2 };
 TextureDesc D_80091948 = { ASSET_0A1A, 1, 0, 32, 64, 0, 2 };
+#if VERSION == VERSION_DEBUG
+static s32 D_80091954[3] = { 0x0, 0x0, 0x0 }; /* debug's .data ends here, at 0x8006A950: game/Os/ContInit/continit's follows */
+#else
 static s32 D_80091954[7] = { 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 };
+#endif
