@@ -1,6 +1,7 @@
 #include <ultra64.h>
 #include <math.h>
 #include "conker/actor.h"
+#include "conker/attach.h"
 #include "conker/blood.h"
 #include "conker/camera.h"
 #include "conker/collision.h"
@@ -20,7 +21,7 @@
 #include "version.h"
 
 /* The point functions of particle_attachPointEmitter's emitters, indexed by ObjEmitter.posFunc (ObjEmitter.posFuncArg is
- * their second argument). Debug's table has no prototype: it passes the word posFuncArg as it is. */
+ * their second argument). Debug's table has no prototype: it passes posFuncArg, an attachment there, as it is. */
 #if VERSION >= VERSION_US
 static void (*gEmitterPointFuncs[])(Actor *obj, s16 arg1, Vec3f *out) = {
 #else
@@ -276,12 +277,13 @@ void particle_getBonePoint(Actor *obj, Vec3f *out, const Vec3f *localPos, u8 bon
 /* Calls actor_runAttackAt at the midpoint of a and b, with obj's movement angle relative to its mv. */
 #if VERSION >= VERSION_US
 void particle_runAttackAtMidpoint(Actor *obj, Vec3f *a, Vec3f *b, s32 attackId) {
-#else
-void particle_runAttackAtMidpoint(Actor *obj, Vec3f *pos, s32 attackId) {
-#endif
     f32 x = (a->x + b->x) * 0.5f;
     f32 y = (a->y + b->y) * 0.5f;
     f32 z = (a->z + b->z) * 0.5f;
+#else
+/* Debug takes the point itself. */
+void particle_runAttackAtMidpoint(Actor *obj, Vec3f *pos, s32 attackId) {
+#endif
 
     {
         u16 angle;
@@ -291,7 +293,11 @@ void particle_runAttackAtMidpoint(Actor *obj, Vec3f *pos, s32 attackId) {
         } else {
             angle = obj->angle;
         }
+#if VERSION >= VERSION_US
         actor_runAttackAt(x, y, z, attackId, obj - movement_obj, angle, 0, 0);
+#else
+        actor_runAttackAt(pos->x, pos->y, pos->z, attackId, obj - movement_obj, angle, 0, 0);
+#endif
     }
 }
 
@@ -354,8 +360,13 @@ void particle_runAttackPairAt(Vec3f *pos, Vec3f *dir, Actor *obj, Actor *target,
         }
         angle = 0;
     }
+#if VERSION >= VERSION_US
     actor_runAttackAt(pos->x, pos->y, pos->z, firstAttackId, obj - movement_obj, angle, losSkipSlot, (s32)&point);
     actor_runAttackAt(pos->x, pos->y, pos->z, secondAttackId, obj - movement_obj, angle, losSkipSlot, (s32)&point);
+#else
+    actor_runAttackAt(pos->x, pos->y, pos->z, firstAttackId, obj - movement_obj, angle, 0, (s32)&point);
+    actor_runAttackAt(pos->x, pos->y, pos->z, secondAttackId, obj - movement_obj, angle, 0, (s32)&point);
+#endif
 }
 
 #if VERSION >= VERSION_US
@@ -470,21 +481,34 @@ void particle_attachPointEmitter(obj, posFunc, lifetime, owner, list)
     emitter.uniqueId = obj->unique_id;
     emitter.posFunc = posFunc;
     emitter.spawnTimer = 0.0f;
+#if VERSION >= VERSION_US
     emitter.posFuncArg = -1;
+#else
+    emitter.posFuncArg = NULL;
+#endif
     emitter.flags = 0;
 
     if (emitter.posFunc == 6) {
+#if VERSION >= VERSION_US
         emitter.posFuncArg = 0x82;
+#else
+        emitter.posFuncArg = attach_find(obj, 0x82, 0);
+#endif
     }
 
     if (obj->ob_matrix_ptr != NULL) {
+#if VERSION >= VERSION_US
         if ((obj->cullMask & 0xF) != 0xF) {
             gEmitterPointFuncs[posFunc](obj, emitter.posFuncArg, &emitter.pos);
             emitter.flags |= 1;
         }
+#else
+        gEmitterPointFuncs[posFunc](obj, emitter.posFuncArg, &emitter.pos);
+        emitter.flags |= 1;
+#endif
     }
 
-    effect = effect_newTimedEffect(lifetime, -1, 0x41, -1, 1, 0x35, 0x20, owner, list);
+    effect = effect_newTimedEffect(lifetime, -1, 0x41, -1, 1, 0x35, sizeof(ObjEmitter), owner, list);
     if (effect != NULL) {
         memcpy(effect + 1, &emitter, sizeof(ObjEmitter));
     }
@@ -709,11 +733,28 @@ void particle_intersectAimPlane(Actor *obj, Vec3f *position, Vec3f *direction, V
     f32 dz;
     f32 t;
 
+#if VERSION < VERSION_US
+    if (obj->mv != NULL && obj->mv->bot != 0) {
+        *pointBuf = (endpoint != NULL) ? *endpoint : *position;
+        dirBuf->x = obj->mv->aimDir.x;
+        dirBuf->y = obj->mv->aimDir.y;
+        dirBuf->z = obj->mv->aimDir.z;
+        *outPoint = pointBuf;
+        *outDir = dirBuf;
+        return;
+    }
+#endif
     if (obj->ob_matrix_ptr != NULL) {
+#if VERSION >= VERSION_US
         if (obj->mv != NULL && (obj->mv->AimState == 2 || obj->mv->bot != 0)) {
             origin = &obj->mv->aimEye;
+#else
+        if (obj->mv != NULL && obj->mv->AimState == 2 && obj->CameraPtr != NULL) {
+            origin = func_debug_151D7C30(obj);
+#endif
             math_vec3Cross(direction, axis0, &temp);
             math_vec3Cross(&temp, axis1, &normal);
+#if VERSION >= VERSION_US
             if (endpoint != NULL) {
                 dx = endpoint->x - origin->x;
                 dy = endpoint->y - origin->y;
@@ -723,6 +764,11 @@ void particle_intersectAimPlane(Actor *obj, Vec3f *position, Vec3f *direction, V
                 dy = position->y - origin->y;
                 dz = position->z - origin->z;
             }
+#else
+            dx = position->x - origin->x;
+            dy = position->y - origin->y;
+            dz = position->z - origin->z;
+#endif
             t = normal.x * dx + normal.y * dy + normal.z * dz;
             t /= normal.x * obj->mv->aimDir.x + normal.y * obj->mv->aimDir.y +
                  normal.z * obj->mv->aimDir.z;
@@ -841,21 +887,23 @@ void particle_spawnBoneSegmentParticle(Actor *obj, const Vec3f *from, const Vec3
     const Vec3f *srcs[2];
     Vec3f *dsts[2];
 
+#if VERSION >= VERSION_US
+    if (obj->ob_matrix_ptr != NULL && (obj->cullMask & 0xF) != 0xF) {
+#else
     if (obj->ob_matrix_ptr != NULL) {
-        if ((obj->cullMask & 0xF) != 0xF) {
-            mtx = obj->ob_matrix_ptr + bone;
-            srcs[0] = from;
-            srcs[1] = to;
-            dsts[0] = &start;
-            dsts[1] = &dir;
-            math_transformOffsets(srcs, dsts, mtx, 2);
-            dir.x -= start.x;
-            dir.y -= start.y;
-            dir.z -= start.z;
-            { // matching: a block holding a declaration changes how as1 schedules the call setup
+#endif
+        mtx = obj->ob_matrix_ptr + bone;
+        srcs[0] = from;
+        srcs[1] = to;
+        dsts[0] = &start;
+        dsts[1] = &dir;
+        math_transformOffsets(srcs, dsts, mtx, 2);
+        dir.x -= start.x;
+        dir.y -= start.y;
+        dir.z -= start.z;
+        { // matching: a block holding a declaration changes how as1 schedules the call setup
 void particle_spawnBoneDirParticle(Vec3f *pos, Vec3f *dir, void *mtx, Actor *owner, f32 scale, u8 fxOwner, s32 fxList);
-                particle_spawnBoneDirParticle(&start, &dir, mtx, obj, scale, owner, list);
-            }
+            particle_spawnBoneDirParticle(&start, &dir, mtx, obj, scale, owner, list);
         }
     }
 }
