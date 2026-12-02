@@ -1,0 +1,35 @@
+# The unnamed data slices of conker/conker.debug.yaml (its .data, .rodata and .bss entries that no object owns):
+# one row each, by section and position (ROM offset; for .bss the address). tools/accounting_doc.py writes the
+# tables of ACCOUNTING.md, section "Debug", from these rows and the yaml (sizes, neighbours, totals), and its
+# --check fails when a slice has no row or a row no slice. A change that gives a slice its object removes the row.
+# KIND: piece (debug-only data that no object owns; NOTE = its bytes), slice (no object has it yet; NOTE = the
+# object whose code reaches it), asset, padding, unowned (as in US and EU: section "EU"); NOTE says what it is.
+# SECTION	POSITION	KIND	NOTE
+.data	0xA4E0	asset	rspboot and audio microcode text
+.data	0xBFB0	slice	exceptasm's `.data` (`__osException`'s ring, read by `debugger_drawRegisters`)
+.data	0xC048	asset	crash screen font
+.rodata	0xC760	asset	audio microcode data
+.data	0x21AB30	slice	debug_1503FD50 (`func_debug_1503FD50`, `func_debug_1503FE0C`)
+.data	0x21AFC0	asset	font texture
+.rodata	0x21DB00	slice	cmdtables: its C does not build debug's data yet (`gTaskManifest` is longer in US)
+.rodata	0x21EBE0	unowned	`"%d\n"` (section "EU")
+.rodata	0x21F190	unowned	section "EU"
+.rodata	0x21F1F0	slice	raybeam: `particle_stopObjEffect` copies it as a local's initial value
+.rodata	0x21F2C0	slice	0x10 debug_151074B0 `.data`, 0x220 audiomgr `.data` (`audio_*`)
+.rodata	0x227140	slice	texturetables: its C does not build debug's asset ids yet
+.rodata	0x234D50	slice	scheduler: `sched_threadMain` (`"CPU LOCKUP"` and its jump table)
+.rodata	0x23553C	asset	resource manifest lists and names (game text)
+.rodata	0x236750	piece	`ffffffff 07c007c0 ffffffff 07c007c0`
+.rodata	0x2396CC	slice	debug_151074B0: `func_debug_151074E8` reads its floats
+.rodata	0x23AA70	slice	particlemodelids: debug's model ids differ
+.rodata	0x23F1F8	padding	after the anchoremitter `.rodata`
+.rodata	0x253950	asset	debugger font
+.bss	0x8000D2B0	slice	bootmain (with the split of the debug entry stub)
+.bss	0x80015370	unowned	section "EU"
+.bss	0x80097E50	slice	schedinit's thread half (its queue half is at 0x800AD128)
+.bss	0x800985B0	slice	views: `view_initLayouts`, `view_setupView`
+.bss	0x800ADE00	piece	-
+.bss	0x800B4590	piece	-
+.bss	0x800B4680	unowned	section "EU"
+.bss	0x800B46A0	unowned	section "EU"
+.bss	0x800C13C0	unowned	section "EU"
