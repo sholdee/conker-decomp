@@ -77,9 +77,10 @@ class Tree:
 
 
 class Splits(unittest.TestCase):
-    def run_check(self, base_list=BASE_LIST, drop_src=(), link_src=None, **head):
+    def run_check(self, base_list=BASE_LIST, drop_src=(), link_src=None, link_dir=None, **head):
         """listcheck's failures for the base tree (its debug list base_list) and a head tree made with Tree(**head)
-        (without the source files drop_src, and with the symlinks link_src {file: target})."""
+        (without the source files drop_src, with the symlinks link_src {file: target}, and with the folder
+        link_dir of src/ moved outside and linked)."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         base, change = Path(tmp.name) / "base", Path(tmp.name) / "head"
@@ -90,6 +91,10 @@ class Splits(unittest.TestCase):
         for f, target in (link_src or {}).items():
             (change / "src" / f).unlink()
             (change / "src" / f).symlink_to(target)
+        if link_dir:   # the folder moves out of src/, and a symlink takes its place
+            outside = Path(tmp.name) / "outside"
+            (change / "src" / link_dir).rename(outside)
+            (change / "src" / link_dir).symlink_to(outside)
         out = io.StringIO()
         argv = sys.argv
         sys.argv = ["listcheck.py", str(base), str(change)]
@@ -97,8 +102,8 @@ class Splits(unittest.TestCase):
             with contextlib.redirect_stdout(out):
                 listcheck.main()
         except SystemExit as e:
-            if e.code:
-                return out.getvalue()
+            if e.code:   # a failure: its report, and a message that stopped the check early
+                return out.getvalue() + (e.code if isinstance(e.code, str) else "")
         finally:
             sys.argv = argv
         return ""
@@ -264,6 +269,52 @@ class Splits(unittest.TestCase):
         dbg = BASE + [("game/G/g_debug", 0x780, "hasm")]
         out = self.run_check(debug_objs=dbg, debug_list=self.LIST_NO_G2, link_src={"game/G/g_debug.s": "g.c"})
         self.assertIn("debug: ROM 0x2780-0x2800 of game/G/g is c code in the base", out)
+
+    def test_own_hasm_of_no_us_object(self):
+        # any name that ends in _debug is not enough: it must be <a US object>_debug
+        dbg = BASE + [("game/Z/zz_debug", 0x780, "hasm")]
+        self.assertFails("debug: ROM 0x2780-0x2800 of game/G/g is c code in the base", debug_objs=dbg,
+                         debug_list=self.LIST_NO_G2)
+
+    def test_own_hasm_name_with_an_empty_part(self):
+        # game/G//g_debug is no name of the yaml's forms (and not the US yaml's game/G/g_debug either)
+        objs = BASE + [("game/G/g_debug", 0x780, "hasm")]
+        dbg = BASE + [("game/G//g_debug", 0x780, "hasm")]
+        out = self.run_check(objs=objs, debug_objs=dbg, eu_objs=BASE, debug_list=self.LIST_NO_G2)
+        self.assertNotEqual(out, "")   # the yaml's line forms refuse it (and own_file would)
+
+    def test_own_hasm_absolute_name(self):
+        dbg = BASE + [("/tmp/game/G/g_debug", 0x780, "hasm")]
+        with tempfile.TemporaryDirectory() as d:
+            out = self.run_check(debug_objs=[(n.replace("/tmp", d), a, t) for n, a, t in dbg],
+                                 debug_list=self.LIST_NO_G2)
+        self.assertNotEqual(out, "")   # the yaml's line forms refuse it (and own_file would)
+
+    def test_own_hasm_through_a_symlinked_folder(self):
+        # src/game/G is a symlink to a folder outside src/: its g_debug.s is not the tree's own file
+        dbg = BASE + [("game/G/g_debug", 0x780, "hasm")]
+        out = self.run_check(debug_objs=dbg, debug_list=self.LIST_NO_G2, link_dir="game/G")
+        self.assertIn("debug: ROM 0x2780-0x2800 of game/G/g is c code in the base", out)
+
+    def test_own_file_names(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "src" / "game" / "G").mkdir(parents=True)
+            (root / "src" / "game" / "G" / "g_debug.s").write_text("")
+            us = {"game/G/g": None}
+            self.assertTrue(listcheck.own_file(root, "game/G/g_debug", "debug", us))
+            for name in ("game/G//g_debug", "/game/G/g_debug", "game/G/g_debug/", "game/G/g_eu", "game/Z/zz_debug",
+                         "game/G/../G/g_debug"):
+                self.assertFalse(listcheck.own_file(root, name, "debug", us), name)
+            self.assertFalse(listcheck.own_file(root, "game/G/g_debug", "debug", {**us, "game/G/g_debug": None}))
+            # the name form alone: even with such US names, an empty part or a leading / is refused
+            odd = {"game/G//g": None, "/game/G/g": None}
+            self.assertFalse(listcheck.own_file(root, "game/G//g_debug", "debug", odd))
+            self.assertFalse(listcheck.own_file(root, "/game/G/g_debug", "debug", odd))
+            outside = root / "outside"
+            (root / "src" / "game" / "G").rename(outside)
+            (root / "src" / "game" / "G").symlink_to(outside)
+            self.assertFalse(listcheck.own_file(root, "game/G/g_debug", "debug", us))
 
     def test_own_hasm_without_its_source_file(self):
         dbg = BASE + [("game/G/g_debug", 0x780, "hasm")]

@@ -28,8 +28,9 @@ change is not compared (it starts its ratchet); a list or yaml that the base has
 each code segment (init, game, debugger) keeps its code bytes: one `type: code` segment each, every key
 once (YAML keeps the last of two equal keys). A c entry may become hasm (or back) only where the US
 yaml makes the same change, with one exception: code that the base lists by function (OBJECT:FUNCTION, the
-ROM's asm inside a shared C object) may become a hasm entry of the version's own file, `<path>_<v>` (a
-src/<path>_<v>.s that the US yaml does not name), since listed asm turned proven hasm is progress. Only the
+ROM's asm inside a shared C object) may become a hasm entry of the version's own file: exactly `<path>_<v>`
+for a code entry <path> of the US yaml, not itself in the US yaml, with a regular src/<path>_<v>.s that has no
+symlink on its path (own_file), since listed asm turned proven hasm is progress. Only the
 bytes of the base's listed functions, by the base's function starts, may go that way: shared C (not listed
 in the base), another version's file, or a range listed only in another version's list stays a loss. The yamls are read line by line in the strict forms that they use: any other
 line in a segment list fails (it could mean something else to splat's YAML loader). There is no limit to raise: shared code that has to go
@@ -75,9 +76,9 @@ FORMS = [
     ("key", re.compile(r"^    (subalign|align):\s+(\d+)$")),
     ("key", re.compile(rf"^    (bss_size):\s+({HEX})$")),
     ("key", re.compile(r"^    (subsegments):()$")),
-    ("entry", re.compile(rf"^      - \[({HEX}), (c|hasm|asm|\.data|\.rodata|data|rodata|bss)(?:, ([\w/]+))?\]$")),
-    ("entry", re.compile(rf"^      - \{{start: ({HEX}), type: (\.bss|bss), vram: {HEX}, name: ([\w/]+)\}}$")),
-    ("entry", re.compile(rf"^      - \{{start: ({HEX}), type: (\.data), name: ([\w/]+), linker_section_order: \.rodata\}}$")),
+    ("entry", re.compile(rf"^      - \[({HEX}), (c|hasm|asm|\.data|\.rodata|data|rodata|bss)(?:, (\w+(?:/\w+)*))?\]$")),
+    ("entry", re.compile(rf"^      - \{{start: ({HEX}), type: (\.bss|bss), vram: {HEX}, name: (\w+(?:/\w+)*)\}}$")),
+    ("entry", re.compile(rf"^      - \{{start: ({HEX}), type: (\.data), name: (\w+(?:/\w+)*), linker_section_order: \.rodata\}}$")),
 ]
 CODE_SEGS = ("init", "game", "debugger")
 
@@ -373,6 +374,25 @@ def listed_function_rom(tree, ver, funcs_addrs, funcs, code):
     return merged(out)
 
 
+def own_file(tree, name, ver, us_code):
+    """Whether the code entry `name` is version ver's own hand-written file of a US object: exactly
+    `<path>_<ver>` for a code entry <path> of the US yaml (us_code), a name of plain path parts (no empty part,
+    no leading /), not itself in the US yaml, and a regular file src/<name>.s under the tree's src/ with no
+    symlink on its path."""
+    if not re.fullmatch(r"\w+(?:/\w+)*", name) or name in us_code or not name.endswith(f"_{ver}") \
+            or name[:-len(f"_{ver}")] not in us_code:
+        return False
+    src = tree / "src"
+    p = src
+    for part in f"{name}.s".split("/"):
+        if p.is_symlink():
+            return False
+        p = p / part
+    if p.is_symlink() or not p.is_file():
+        return False
+    return p.resolve().is_relative_to(src.resolve())
+
+
 def intersect(a, b):
     """The parts of the merged, sorted ranges a that are also in b."""
     return outside(a, outside(a, b))
@@ -658,8 +678,7 @@ def main():
         # listed asm turned proven hasm: the base's listed function bytes (by its function starts) that a hasm
         # entry of this version's own file holds in the change (`<path>_<v>`, a .s in src/, not in the US yaml)
         own_hasm = merged((a, a + size) for n, (a, size, t) in h_code.items()
-                          if t == "hasm" and n.endswith(f"_{ver}") and n not in hu and n in h_sh
-                          and (head / "src" / f"{n}.s").is_file() and not (head / "src" / f"{n}.s").is_symlink())
+                          if t == "hasm" and n in h_sh and own_file(head, n, ver, hu))
         to_hasm = intersect(listed_function_rom(base, ver, func_addrs(base, ver), bf, b_code), own_hasm)
         for n, (size, typ) in sorted(b_sh.items()):
             m = moved.get(n, n)
