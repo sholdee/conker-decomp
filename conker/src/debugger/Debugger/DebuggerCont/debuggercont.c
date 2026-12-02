@@ -160,6 +160,9 @@ extern void (*D_debug_1600AE00[])(void *addr, s32 y); /* debug: the struct dumpe
 extern char *D_debug_1600AE4C[];                      /* debug: the struct type names */
 extern char *D_debug_1600AE74[];                      /* debug: the zone type names (enum ZoneType) */
 extern char *D_debug_1600AEE0[];                      /* debug: the task_flag states (enum TaskFlag) */
+extern char *D_debug_1600AEF8[];                      /* debug: the task flag names */
+extern char *D_debug_1600AF0C[];                      /* debug: the task names, by task index (202) */
+extern char *D_debug_1600B238[];                      /* debug: the level names (enum LevelId) */
 
 /* Debug: dumps the struct at addr with the dumper of its type from text row y, under its type name if showName. */
 void func_debug_16003620(void *addr, s32 type, s32 y, s32 showName) {
@@ -1684,6 +1687,181 @@ void func_debug_16005CD0(Camera *cam, s32 y) {
     debugger_printText(y, "DoingRail");
     debugger_printValue(y + 16, PRINT_DEC, cam->DoingRail);
 }
+
+/* Debug: the Task WorkingSet dumper (struct type 8): a loaded task's id, its flags by name, and its header from
+ * text position y. */
+void func_debug_16007B0C(IdRecord *task, s32 y) {
+    char *flagName;
+    u16 id;
+    u16 flags;
+    char *name;
+
+    id = task->TaskID & TASK_ID_MASK;
+    flags = task->TaskID & TASK_FLAGS;
+    name = D_debug_1600AF0C[id] + 8;
+    debugger_printText(y, "TaskID : ", name);
+    debugger_printText(y + 8, name);
+    y += 64;
+    if (flags & SUSPEND_BETWEEN_SECTIONS) {
+        debugger_printText(y, "R_TYPE : ");
+        flagName = D_debug_1600AEF8[0];
+        debugger_printText(y + 8, flagName);
+        y += 32;
+    } else if (flags & PURGE_BETWEEN_SECTIONS) {
+        debugger_printText(y, "R_TYPE : ");
+        flagName = D_debug_1600AEF8[1];
+        debugger_printText(y + 8, flagName);
+        y += 32;
+    } else {
+        debugger_printText(y, "R_TYPE : ");
+        flagName = D_debug_1600AEF8[2];
+        debugger_printText(y + 8, flagName);
+        y += 32;
+    }
+    y += 32;
+    if (flags & DO_NOT_CLEAR_BSS) {
+        debugger_printText(y, "FLAGS : ");
+        flagName = D_debug_1600AEF8[3];
+        debugger_printText(y + 8, flagName);
+        y += 32;
+    }
+    if (flags & RUN_INIT_ONCE_ONLY) {
+        debugger_printText(y, "FLAGS : ");
+        flagName = D_debug_1600AEF8[4];
+        debugger_printText(y + 8, flagName);
+        y += 32;
+    }
+    y += 32;
+    debugger_printText(y, "LoadSection : ");
+    debugger_printValue(y + 14, PRINT_DEC, task->LoadSection);
+    y += 32;
+    debugger_printText(y, "TaskSize    : ");
+    debugger_printValue(y + 14, PRINT_DEC, task->TaskSize);
+    y += 32;
+    debugger_printText(y, "BSSSize     : ");
+    debugger_printValue(y + 14, PRINT_DEC, task->BSSSize);
+    y += 64;
+    debugger_printText(y, "DataOffset  : ");
+    debugger_printValue(y + 14, PRINT_DEC, task->DataOffset);
+    y += 32;
+    debugger_printText(y, "BssOffset   : ");
+    debugger_printValue(y + 14, PRINT_DEC, task->BssOffset);
+    y += 32;
+    debugger_printText(y, "InitOffset  : ");
+    debugger_printValue(y + 14, PRINT_DEC, task->InitOffset);
+    y += 32;
+    debugger_printText(y, "RunOffset   : ");
+    debugger_printValue(y + 14, PRINT_DEC, task->RunOffset);
+    y += 32;
+    debugger_printText(y, "PurgeOffset : ");
+    debugger_printValue(y + 14, PRINT_DEC, task->PurgeOffset);
+    y += 32;
+    debugger_printText(y, "DoneOffset  : ");
+    debugger_printValue(y + 14, PRINT_DEC, task->DoneOffset);
+    y += 64;
+    debugger_printText(y, "NextTaskPtr : ");
+    debugger_printValue(y + 14, PRINT_HEX, (u32)task->NextTaskPtr);
+    y += 32;
+    debugger_printText(y, "PrevTaskPtr : ");
+    debugger_printValue(y + 14, PRINT_HEX, (u32)task->PrevTaskPtr);
+}
+/* Debug: the soak test dumper (struct type 6): the fields of the soak test's record from text position y. */
+void func_debug_16007E04(SoakTest *soak, s32 y) {
+    char *stateName;
+    char *stateNames[6] = {
+        "NOT STARTED", "LOADING EACH LEVEL", "PLAYING EACH CHAPTER", "PLAYING EACH TASK", "PLAYING EACH CUTSCENE",
+        "FINISHED",
+    };
+    char *resultNames[3] = { "Not done yet", "Failed", "Okay" };
+    char *name;
+    s32 task;
+
+    if (soak->state < 6) {
+        debugger_printText(y, "state");
+        stateName = stateNames[soak->state];
+        debugger_printText(y + 10, stateName);
+        y += 32;
+    } else {
+        debugger_printText(y, "state");
+        debugger_printValue(y + 16, PRINT_DEC, soak->state);
+        y += 32;
+    }
+    debugger_printText(y, "sub state");
+    debugger_printValue(y + 16, PRINT_DEC, soak->subState);
+    y += 32;
+    debugger_printText(y, "timer");
+    debugger_printValue(y + 16, PRINT_DEC, soak->timer);
+    y += 64;
+    if (soak->level >= 0 && soak->level < LEVEL_COUNT) {
+        debugger_printText(y, "level");
+        debugger_printText(y + 10, D_debug_1600B238[soak->level] + 14);
+        y += 32;
+    }
+    debugger_printText(y, "level");
+    debugger_printValue(y + 16, PRINT_DEC, soak->level);
+    y += 64;
+    debugger_printText(y, "chapter");
+    debugger_printValue(y + 16, PRINT_DEC, soak->chapter);
+    y += 32;
+    debugger_printText(y, "task index");
+    debugger_printValue(y + 16, PRINT_DEC, soak->chapterTaskIndex);
+    y += 32;
+    debugger_printText(y, "total index");
+    debugger_printValue(y + 16, PRINT_DEC, soak->chapterTaskTotal);
+    y += 32;
+    debugger_printText(y, "chapter task");
+    debugger_printValue(y + 16, PRINT_DEC, soak->chapterTask);
+    y += 32;
+    task = soak->chapterTask;
+    if (task >= 0 && task < 202) {
+        name = D_debug_1600AF0C[task] + 8;
+        debugger_printText(y, "task", name);
+        debugger_printText(y + 8, name);
+        y += 32;
+    }
+    y += 32;
+    debugger_printText(y, "task");
+    debugger_printValue(y + 16, PRINT_DEC, soak->task);
+    y += 32;
+    debugger_printText(y, "task index");
+    debugger_printValue(y + 16, PRINT_DEC, soak->taskIndex);
+    y += 32;
+    task = soak->task;
+    if (task >= 0 && task < 202) {
+        name = D_debug_1600AF0C[task] + 8;
+        debugger_printText(y, "task", name);
+        debugger_printText(y + 8, name);
+        y += 32;
+    }
+    y += 32;
+    debugger_printText(y, "cutscene");
+    debugger_printValue(y + 16, PRINT_DEC, soak->cutscene);
+    y += 32;
+    debugger_printText(y, "num cutscenes");
+    debugger_printValue(y + 16, PRINT_DEC, soak->numCutscenes);
+    y += 64;
+    debugger_printText(y, "Level Test");
+    debugger_printText(y + 16, resultNames[soak->levelTest]);
+    y += 32;
+    debugger_printText(y, "Chapter Test");
+    debugger_printText(y + 16, resultNames[soak->chapterTest]);
+    y += 32;
+    debugger_printText(y, "Task Test");
+    debugger_printText(y + 16, resultNames[soak->taskTest]);
+    y += 32;
+    debugger_printText(y, "Cutscene Test");
+    debugger_printText(y + 16, resultNames[soak->cutsceneTest]);
+}
+
+/* 12 bytes of padding at 0x16008204..0x16008210. Not code: in the debug ROM this file and crashscreen.c are one
+ * object (crashscreen's code ends at 0x160032B4, which is not 16-aligned), and IDO pads that object's .text to 16
+ * bytes. This file alone ends on a multiple of 16, so the padding must be stated, or debug_16008210 slides. */
+GLOBAL_ASM(
+glabel pad_debug_16008204
+    nop
+    nop
+    nop
+)
 #endif
 
 #if VERSION >= VERSION_US
@@ -1699,80 +1877,4 @@ s32 debugger_isBadFloat(f32 arg0) {
     }
     return 0;
 }
-#else
-/* Debug: 1 unless addr is a word-aligned address in the first 8 MB of KSEG0 (func_debug_1600898C's heap walk). */
-s32 func_debug_16008954(u32 addr) {
-    if ((addr & 3) || (addr < 0x80000000) || (addr > 0x80800000)) {
-        return 1;
-    }
-    return 0;
-}
-
-#if VERSION == VERSION_DEBUG
-/* Debug: walks the heap blocks, adding them up with func_debug_16008BC0, and checks the links of the block list
- * and the free list. Returns -1 if a block address is bad (func_debug_16008954), else a bit per failed check:
- * 1 next block's prev, 2 free list order, 4 next free block's prev, 8 free list tail, 0x10 block size, 0x20 heap end,
- * 0x80 a block of unknown type. Also keeps the most bytes in use (D_debug_1600FF78) and the smallest largest free
- * block (D_debug_1600B3C8). */
-s32 func_debug_1600898C(void) {
-    AllocatorBlock *block;
-    AllocatorFreeBlock *freeBlock;
-    s32 errors;
-
-    D_debug_1600FF70 = 0;
-    D_debug_1600FF74 = 0;
-    D_debug_1600FF7C = 0;
-    block = gHeapFirstBlock;
-    errors = 0;
-    freeBlock = gHeapFreeHead;
-    do {
-        if (func_debug_16008954((u32)block)) {
-            return -1;
-        }
-        errors |= func_debug_16008BC0(block) << 7;
-        if (block->next != NULL && func_debug_16008954((u32)block->next)) {
-            return -1;
-        }
-        if (block->next != NULL && block->next->prev != block) {
-            errors |= 1;
-        }
-        if ((block->taggedSize >> 24) == 0) {
-            if (func_debug_16008954((u32)block)) {
-                return -1;
-            }
-            if (&freeBlock->header != block) {
-                errors |= 2;
-            }
-            freeBlock = ((AllocatorFreeBlock *)block)->nextFree;
-            if (((AllocatorFreeBlock *)block)->nextFree != NULL
-                && func_debug_16008954((u32)((AllocatorFreeBlock *)block)->nextFree)) {
-                return -1;
-            }
-            if (((AllocatorFreeBlock *)block)->nextFree != NULL
-                && ((AllocatorFreeBlock *)block)->nextFree->prevFree != (AllocatorFreeBlock *)block) {
-                errors |= 4;
-            }
-            /* the original repeats the test: the code tests it twice */
-            if ((((AllocatorFreeBlock *)block)->nextFree == NULL && gHeapFreeTail != (AllocatorFreeBlock *)block)
-                || (((AllocatorFreeBlock *)block)->nextFree == NULL && gHeapFreeTail != (AllocatorFreeBlock *)block)) {
-                errors |= 8;
-            }
-        }
-        if (block->next != NULL
-            && (block->taggedSize & 0xFFFFFF) + sizeof(AllocatorBlock) != (u8 *)block->next - (u8 *)block) {
-            errors |= 0x10;
-        } else if (gHeapEnd < (u32)block + (block->taggedSize & 0xFFFFFF) + sizeof(AllocatorBlock)) {
-            errors |= 0x20;
-        }
-        block = block->next;
-    } while (block != NULL);
-    if (D_debug_1600FF78 < D_debug_1600FF74 - D_debug_1600FF70) {
-        D_debug_1600FF78 = D_debug_1600FF74 - D_debug_1600FF70;
-    }
-    if (D_debug_1600FF7C < D_debug_1600B3C8) {
-        D_debug_1600B3C8 = D_debug_1600FF7C;
-    }
-    return errors;
-}
-#endif
 #endif
