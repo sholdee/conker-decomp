@@ -354,8 +354,16 @@ $(TARGET).game.code.bin: $(TARGET).elf
 $(TARGET).game.data.bin: $(TARGET).elf
 	$(OBJCOPY) -O binary --only-section .game_data $< $@
 
-$(TARGET).debugger.bin: $(TARGET).debugger.code.bin $(TARGET).debugger.data.bin
+# debug links the base spawn tables that follow the debugger in ROM as a segment of their own (conker.debug.yaml)
+DEBUGGER_PARTS := $(TARGET).debugger.code.bin $(TARGET).debugger.data.bin
+ifeq ($(VERSION),debug)
+DEBUGGER_PARTS += $(TARGET).basespawns.bin
+endif
+$(TARGET).debugger.bin: $(DEBUGGER_PARTS)
 	cat $^ > $@
+
+$(TARGET).basespawns.bin: $(TARGET).elf
+	$(OBJCOPY) -O binary --only-section .basespawns $< $@
 
 $(TARGET).debugger.code.bin: $(TARGET).elf
 	$(OBJCOPY) -O binary --only-section .debugger $< $@

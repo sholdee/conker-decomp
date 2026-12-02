@@ -40,9 +40,6 @@ D_debug_800A5F70 = gRspDramStack;             /* cutscene_sendGfxTask: the task'
 D_debug_80015360 = gMainThreadStack + 0x4000; /* boot_idleThread: the top of the main thread stack */
 D_debug_1000A4E0 = rspbootTextStart;          /* audio_handleFrame, cutscene_sendGfxTask: the task's ucode_boot */
 D_debug_1000A5B0 = rspbootTextEnd;
-D_debug_1600FF74 = gBaseSpawnRecords + 0x4;   /* debug-only debugger code (debuggercont) */
-D_debug_1600FF78 = gBaseSpawnRecords + 0x8;
-D_debug_1600FF7C = gBaseSpawnRecords + 0xC;
 D_debug_800ABA40 = gContextTextBoxConfig;      /* actor_updateContextB */
 D_debug_8006AAAE = n_eqpower + 0xFE;          /* n_eqpower[127]: mp3voice's whole asm */
 
@@ -56,7 +53,7 @@ D_debug_00189840 = debugger_us_ROM_START;
 D_debug_001997B0 = D_1A33F0;
 D_debug_001998A0 = D_1A34E0;
 D_debug_00199BA0 = compressed_ROM_START;
-D_debug_16010F68 = debugger_VRAM_END + 0xC08; /* faultdebugger_debug.s: the fault debugger's stack top (US D_16005958) */
+D_debug_16010F68 = debugger_BSS_START + 0xFF8; /* faultdebugger_debug.s: the fault debugger's stack top, 0xFF8 bytes past the loaded image (US D_16005958) */
 
 /* second names of game_79F10.c's gCameraYawAngle and D_800CC2BC (see the comment there) */
 D_800cc280 = gCameraYawAngle;
@@ -81,13 +78,13 @@ ucode_ROM_START = init_data_ROM_END;
 font_ROM_START = ucode_ROM_START + 0x13A60;
 game_us_rzip_ROM_START = font_ROM_START + 0x1530;   /* debug: its font is 16 bytes smaller */
 debugger_us_ROM_START = game_us_rzip_ROM_START + game_us_rzip_SIZE;
-compressed_ROM_START = debugger_us_ROM_START + (debugger_ROM_END - debugger_ROM_START);
+compressed_ROM_START = debugger_us_ROM_START + (basespawns_ROM_END - debugger_ROM_START); /* the debugger, then the base spawn tables */
 assets_offsets_table_ROM_START = compressed_ROM_START + 0x922160;
-/* ROM positions inside the debugger segment (linked at debugger_VRAM): the end of the part that
-   boot_runFaultDebugger loads, and the two spawn tables that level_loadSpawnTable reads */
+/* ROM positions of the two spawn tables that level_loadSpawnTable reads (the basespawns segment after the debugger) */
+/* D_1A33F0 is also the end of the part that boot_runFaultDebugger loads */
 /* D_1A33E8: the debug fault debugger is its ROM asm, which names its own address */
-D_1A33F0 = debugger_us_ROM_START + (gBaseSpawnRecords - debugger_VRAM);
-D_1A34E0 = debugger_us_ROM_START + (D_16004A58 - debugger_VRAM);
+D_1A33F0 = debugger_us_ROM_START + (basespawns_ROM_START - debugger_ROM_START) + (gBaseSpawnRecords - basespawns_VRAM);
+D_1A34E0 = debugger_us_ROM_START + (basespawns_ROM_START - debugger_ROM_START) + (D_16004A58 - basespawns_VRAM);
 
 /* The physical address of gIdentityMtx: static display lists load the matrix through segment 0 */
 D_89470 = gIdentityMtx - 0x80000000;
