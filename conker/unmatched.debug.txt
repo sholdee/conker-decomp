@@ -28,20 +28,15 @@ init/Sched/Scheduler/scheduler:sched_threadMain
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
 debugger/Debugger/CrashScreen/crashscreen:.data
-debugger/Debugger/DebuggerCont/debuggercont:.data
 game/Actor/ObjectSize/objectsize:.data
 game/Beam/BoltChain/boltchain:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
 game/Collision/Floor/floor:.data
 game/Debug/DlCheck/dlcheck:.data
 game/Effects/Blood/blood:.data
-game/Effects/ParticleCallbacks/particlecallbacks:.data
 game/Effects/Trail/LevelStream/levelstream:.data
 game/Effects/Trail/TrackerTrail/trackertrail:.data
 game/Hud/PlayerOverlay/playeroverlay:.data
-game/Math/RotateAroundY/rotatearoundy:.data
-game/Model/VertexColour/vertexcolour:.data
-game/Particle/QuadParticle/quadparticle:.data
 game/Rope/SwingRope/swingrope:.data
 game/Save/FrontEnd/frontend:.data
 game/Sprite/SpriteDraw/spritedraw:.data

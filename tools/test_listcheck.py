@@ -14,6 +14,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import listcheck  # noqa: E402
 
+# The tests' trees are not the real one: no row of the real tools/listcheck_reclass.tsv applies to them (a test that
+# needs rows writes its own file, Splits.run_check)
+listcheck.RECLASS = Path(__file__).resolve().parent / "testdata" / "no-listcheck_reclass.tsv"
+
 # The game segment of every version: ROM 0x2000.., vram 0x15000000.. (one address space for all three).
 GAME_VRAM = 0x15000000
 GAME_ROM = 0x2000
@@ -35,11 +39,11 @@ BASE_LIST = ["game/B/b:b_one", "game/B/b:b_two", "game/G/g:g_two", "game/A/a:.da
              "game/G/g:.data"]
 
 
-def yaml(objs):
+def yaml(objs, data_at=DATA_AT):
     """A yaml with the three code segments; the game segment holds objs [(name, offset, type)] and a .data
-    entry for each C object."""
+    entry for each C object (the first at game offset data_at)."""
     ents = "".join(f"      - [0x{GAME_ROM + off:X}, {typ}, {name}]\n" for name, off, typ in sorted(objs, key=lambda x: x[1]))
-    data = "".join(f"      - [0x{GAME_ROM + DATA_AT + 0x10 * i:X}, .data, {name}]\n"
+    data = "".join(f"      - [0x{GAME_ROM + (data_at if i == 0 else DATA_AT + 0x10 * i):X}, .data, {name}]\n"
                    for i, (name, _, typ) in enumerate(sorted(objs, key=lambda x: x[1])) if typ == "c")
     return ("segments:\n"
             "  - name: init\n    type: code\n    start: 0x1000\n    vram: 0x10001000\n    subsegments:\n"
@@ -59,7 +63,8 @@ def symbols(extra=()):
 class Tree:
     """A conker/ tree: the three yamls, the debug and EU lists, symbol_addrs and src files."""
 
-    def __init__(self, root, objs=BASE, debug_objs=None, eu_objs=None, debug_list=BASE_LIST, debug_syms=()):
+    def __init__(self, root, objs=BASE, debug_objs=None, eu_objs=None, debug_list=BASE_LIST, debug_syms=(),
+                 debug_data_at=DATA_AT):
         self.m = root
         objs_all = set(objs) | set(debug_objs or ()) | set(eu_objs or ())
         for name, _, typ in objs_all:
@@ -67,7 +72,7 @@ class Tree:
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text("")
         (root / "conker.us.yaml").write_text(yaml(objs))
-        (root / "conker.debug.yaml").write_text(yaml(debug_objs or objs))
+        (root / "conker.debug.yaml").write_text(yaml(debug_objs or objs, debug_data_at))
         (root / "conker.eu.yaml").write_text(yaml(eu_objs or objs))
         (root / "unmatched.debug.txt").write_text("# list\n" + "".join(l + "\n" for l in debug_list))
         (root / "unmatched.eu.txt").write_text("# list\n")
@@ -78,15 +83,21 @@ class Tree:
 
 
 class Splits(unittest.TestCase):
-    def run_check(self, base_list=BASE_LIST, drop_src=(), link_src=None, link_dir=None, **head):
+    def run_check(self, base_list=BASE_LIST, drop_src=(), link_src=None, link_dir=None, base_debug_objs=None,
+                  base_debug_data_at=DATA_AT, reclass=None, **head):
         """listcheck's failures for the base tree (its debug list base_list) and a head tree made with Tree(**head)
         (without the source files drop_src, with the symlinks link_src {file: target}, and with the folder
         link_dir of src/ moved outside and linked)."""
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         base, change = Path(tmp.name) / "base", Path(tmp.name) / "head"
-        Tree(base, debug_list=base_list)
+        Tree(base, debug_list=base_list, debug_objs=base_debug_objs, debug_data_at=base_debug_data_at)
         Tree(change, **head)
+        # the trusted listcheck_reclass.tsv: an empty one unless the test gives rows
+        rc = Path(tmp.name) / "listcheck_reclass.tsv"
+        rc.write_text("\t".join(listcheck.RECLASS_COLS) + "\n" + "".join("\t".join(r) + "\n" for r in reclass or ()))
+        old_rc, listcheck.RECLASS = listcheck.RECLASS, rc
+        self.addCleanup(setattr, listcheck, "RECLASS", old_rc)
         for f in drop_src:
             (change / "src" / f).unlink()
         for f, target in (link_src or {}).items():
@@ -117,6 +128,46 @@ class Splits(unittest.TestCase):
 
     def test_unchanged(self):
         self.assertPasses()
+
+    # hand-written bytes that a change proves to be data (tools/listcheck_reclass.tsv): the debug hasm file H
+    # ends the game code with 0x10 bytes that the change gives to A's .data (as crashscreen's gDebuggerPads)
+
+    RECLASS_BASE = BASE + [("game/H/h_debug", 0x7F0, "hasm")]
+    RECLASS_ROW = ("debug", "0x27F0", "0x2800", "game/H/h_debug", "game/A/a:.data", "A's first data")
+
+    def test_reclass_listed_passes(self):
+        self.assertPasses(base_debug_objs=self.RECLASS_BASE, debug_objs=BASE, debug_data_at=0x7F0,
+                          reclass=[self.RECLASS_ROW])
+
+    def test_reclass_unlisted_fails(self):
+        self.assertFails("ROM 0x27F0-0x2800 of game/H/h_debug is hasm code in the base",
+                         base_debug_objs=self.RECLASS_BASE, debug_objs=BASE, debug_data_at=0x7F0)
+
+    def test_reclass_row_for_other_bytes_fails(self):
+        # the row names 0x10 bytes more than the change gives up: they are still code
+        row = ("debug", "0x27E0", "0x2800", "game/H/h_debug", "game/A/a:.data", "too wide")
+        self.assertFails("not hasm code of game/H/h_debug in the base", base_debug_objs=self.RECLASS_BASE,
+                         debug_objs=BASE, debug_data_at=0x7F0, reclass=[row])
+
+    def test_reclass_row_for_another_object_fails(self):
+        row = ("debug", "0x27F0", "0x2800", "game/H/h_debug", "game/B/b:.data", "wrong object")
+        self.assertFails("not in the .data entry of game/B/b", base_debug_objs=self.RECLASS_BASE,
+                         debug_objs=BASE, debug_data_at=0x7F0, reclass=[row])
+
+    def test_reclass_row_after_it_landed_passes(self):
+        # base == head, both with the bytes as A's .data: the row stays and changes nothing
+        self.assertPasses(base_debug_objs=BASE, base_debug_data_at=0x7F0, debug_objs=BASE, debug_data_at=0x7F0,
+                          reclass=[self.RECLASS_ROW])
+
+    def test_reclass_row_for_bytes_of_neither_fails(self):
+        # in the base the bytes are G's C code (neither H's hasm nor A's .data)
+        self.assertFails("not hasm code of game/H/h_debug in the base", debug_objs=BASE, debug_data_at=0x7F0,
+                         reclass=[self.RECLASS_ROW])
+
+    def test_reclass_row_while_still_code_fails(self):
+        # the change keeps H: the row does not hold and moves nothing
+        self.assertFails("still code in the change", base_debug_objs=self.RECLASS_BASE,
+                         debug_objs=self.RECLASS_BASE, reclass=[self.RECLASS_ROW])
 
     # the four splits of #166, made small: each must pass
 
