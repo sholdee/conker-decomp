@@ -43,6 +43,7 @@ Actor *gCurrentActor; // the actor being updated
 f32 gActorTimeStep; // frame time step
 
 #include <math.h>
+#include "conker/boot.h"
 #include "conker/actor.h"
 #include "conker/anim.h"
 #include "conker/attach.h"
@@ -1012,7 +1013,9 @@ void actor_updatePlayer(Actor *actor) {
     u8 turn;
     u8 turnRate;
     f32 moveSpeed;
+#if VERSION >= VERSION_US
     s16 angleDelta;
+#endif
     u16 heading;
     s32 diff;
     f32 surfaceDelta;
@@ -1025,13 +1028,20 @@ void actor_updatePlayer(Actor *actor) {
     f32 startZ;
     s32 buttons;
     OSContPad savedPad;
+#if VERSION >= VERSION_US
     s32 padOverridden;
+#endif
     f32 probeTop;
     s32 mode;
+#if VERSION < VERSION_US
+    s16 angleDelta;
+#endif
     TriggerZone *climb;
     TriggerZone *climbSpot;
     f32 climbTop;
+#if VERSION >= VERSION_US
     f32 climbSpeed;
+#endif
     f32 animSpeed;
     f32 stickY;
     u32 chance;
@@ -1067,7 +1077,7 @@ void actor_updatePlayer(Actor *actor) {
     u16 pad9; // matching: unused; keeps the original stack layout
     u16 offset;
     Rope *path;
-    s16 pad10; // matching: unused; keeps the original stack layout
+    s16 stickTurn; // debug only: the stick turn of the 0x81 transport (US uses angleDelta)
     s32 climbIndex;
     s32 physics;
     f32 scratch;
@@ -1087,14 +1097,18 @@ void actor_updatePlayer(Actor *actor) {
     moveSpeed = 0.0f;
     pushAnim = 0;
     lean = 0;
+#if VERSION >= VERSION_US
     gActorNewButtons = gButtonsPressed[dc_glbl_CharNum];
     gActorHeldButtons = gCurrentPad->button;
+#endif
     D_800CC2B1 = 0;
     gWaistTiltTarget = 0;
     gWaistTiltDamping = 4.0f;
     prevFacing = actor->angle;
+#if VERSION >= VERSION_US
     padOverridden = 0;
     savedPad = *gCurrentPad;
+#endif
     D_800CC2BC = 1;
     actor->mv->unk1B3 = 0;
     if (actor->mv->bot != 0) {
@@ -1122,7 +1136,9 @@ void actor_updatePlayer(Actor *actor) {
         gCurrentPad->stick_y = 0;
         gCurrentPad->button = 0;
         gActorPressedButtons = 0;
+#if VERSION >= VERSION_US
         padOverridden = 1;
+#endif
         D_800CC2BC |= 2;
     }
     if ((actor->stunned != 0) && (actor->energy != 0) && ((((actor->mv->break_stun & 1) != 0) && (gActorPressedButtons & 0x8000)) || ((actor->mv->break_stun & 2) && (actor_getStickDeflection(gCurrentPad) > 15.0f)))) {
@@ -1140,7 +1156,15 @@ void actor_updatePlayer(Actor *actor) {
             actor->mv->unk1B1 = 0;
             actor_fadeFogPulse(actor);
         }
-        if (((level == LEVEL_WMP_MAIN_WAR) || (level == LEVEL_WMP_BEACH_WAR) || (level == LEVEL_WMP_TUNNELS) || (level == LEVEL_WMP_HEIST) || (level == LEVEL_WMP_RAPTOR)) && (gActorPressedButtons & 4) && !(gActorPressedButtons & 0xC000) && ((s32) actor->shad == 0) && (actor->yspd < 0.0f) && (actor->norun == 0) && (actor->lifting == 0) && (actor->mv->GrenadeThrowState == 0) && (actor->mv->rt_context_b == CONTEXT_B_NONE) && ((actor->mv->context_b & ~0x80) != CONTEXT_B_PISS) && (actor->mv->numGrenades != 0)) {
+        if (((level == LEVEL_WMP_MAIN_WAR) || (level == LEVEL_WMP_BEACH_WAR) || (level == LEVEL_WMP_TUNNELS) || (level == LEVEL_WMP_HEIST) || (level == LEVEL_WMP_RAPTOR)) &&
+#if VERSION >= VERSION_US
+            (gActorPressedButtons & 4) && !(gActorPressedButtons & 0xC000) && ((s32) actor->shad == 0) && (actor->yspd < 0.0f) &&
+            (actor->norun == 0) && (actor->lifting == 0) && (actor->mv->GrenadeThrowState == 0) && (actor->mv->rt_context_b == CONTEXT_B_NONE) &&
+#else
+            (gCurrentPad->button & 4) && ((s32) actor->shad == 0) && (actor->lifting == 0) &&
+            (actor->mv->GrenadeThrowState == 0) && (actor->mv->rt_context_b == CONTEXT_B_NONE) &&
+#endif
+            ((actor->mv->context_b & ~0x80) != CONTEXT_B_PISS) && (actor->mv->numGrenades != 0)) {
             if ((actor->character_type == MODEL_WEASEL_PATTERNED_SHIRT) || (level == LEVEL_WMP_HEIST) || (level == LEVEL_WMP_RAPTOR)) {
                 actor->mv->GrenadeThrowState = 5;
             } else {
@@ -1164,7 +1188,9 @@ void actor_updatePlayer(Actor *actor) {
         gCurrentPad->stick_y = 0;
         gCurrentPad->button = 0;
         gActorPressedButtons = 0;
+#if VERSION >= VERSION_US
         padOverridden = 1;
+#endif
         D_800cc2bc |= 8;
     }
 
@@ -1182,7 +1208,11 @@ void actor_updatePlayer(Actor *actor) {
         }
     }
     if (actor->mv->rt_context_b != CONTEXT_B_TURRET) {
+#if VERSION >= VERSION_US
         if (((actor->mv->AimState == 0) || (actor->mv->rt_context_b == CONTEXT_B_PISS)) && (actor->mv->rt_context_b != 0x12) && (actor->mv->rt_context_b != 2) && (actor->mv->rt_context_b != 0x13) && (actor->mv->rt_context_b != 0xA) && (actor->mv->rt_context_b != 0x34)) {
+#else
+        if (((actor->mv->AimState == 0) || (actor->mv->rt_context_b == CONTEXT_B_PISS)) && (actor->mv->rt_context_b != 2) && (actor->mv->rt_context_b != 0x13) && (actor->mv->rt_context_b != 0xA) && (actor->mv->rt_context_b != 0x34)) {
+#endif
             f32 pitchInput;
 
             mode = actor->mv->rt_context_b;
@@ -1210,6 +1240,13 @@ void actor_updatePlayer(Actor *actor) {
                 }
                 moveSpeed = 135.0f + pitchInput;
                 actor->intelhitroute = 0x29;
+#if VERSION < VERSION_US
+                if (actor->mv->unk6A != 0) {
+                    moveSpeed = 0.0f;
+                    actor->speed = 0.0f;
+                    moveSpeed = actor_getStickDeflection(gCurrentPad);
+                }
+#endif
                 if (actor->mv->bot == 0) {
                     if (actor->norun == 0) {
                         actor->angle -= angleDelta / 9;
@@ -1226,8 +1263,13 @@ void actor_updatePlayer(Actor *actor) {
                 u16 maxOffset;
 
                 centerAngle = 0x6000;
+#if VERSION >= VERSION_US
                 angleDelta = gCurrentPad->stick_x * gActorStepPercent;
                 actor->angle -= angleDelta / 8;
+#else
+                stickTurn = gCurrentPad->stick_x * gActorStepPercent;
+                actor->angle -= stickTurn / 8;
+#endif
                 if (level == LEVEL_THE_WINDMILL) {
                     moveSpeed = 42.0f;
                     centerAngle = actor_getDirectionAngle(2540.0f - actor->xpos, actor->zpos - -160.0f, 0);
@@ -1309,12 +1351,43 @@ void actor_updatePlayer(Actor *actor) {
             } else {
                 actor->mv->aimTargetTimer = 0;
             }
+#if VERSION < VERSION_US
+            if (actor->mv->unk6A == 0) {
+                if ((gActorPressedButtons & 0x400) && !(camera_global_Cameras->Mode & 0x20) && (D_800E9D00 & 0x80000)) {
+                    actor->mv->unk6A = 1;
+                }
+            } else if (actor->mv->unk6A != 0) {
+                actor->inwater = 0;
+                actor->speed = moveSpeed * 2.5f;
+                if (moveSpeed > 1.0f) {
+                    actor->angle = moveAngle + gCameraYawAngle;
+                    actor->speed = moveSpeed * 2.5f;
+                    actor->langle = actor->fangle = actor->angle;
+                }
+                actor->yspd = 0.0f;
+                actor->ygrav = 0.0f;
+                actor->fallStartY = actor->ypos;
+                if (gCurrentPad->button & 0x4000) {
+                    actor->yspd = 65.0f;
+                }
+                if (gCurrentPad->button & 0x8000) {
+                    actor->yspd = -65.0f;
+                }
+                if (gActorPressedButtons & 0x400) {
+                    actor->mv->unk6A = 2;
+                    if (actor->ypos < actor->waterHeight) {
+                        actor->ygrav = 4.0f;
+                    }
+                }
+            }
+#endif
             if (actor->mv->lockout > 0) {
                 actor->mv->lockout -= gActorStepPercent;
                 moveAngle = actor->angle - gCameraYawAngle;
             }
             if (actor->mv->bitten > 0) {
                 actor->mv->bitten -= gActorStepPercent;
+#if VERSION >= VERSION_US
                 if (gActorPressedButtons & 0xC000) {
                     if (actor->shad == 0.0f) {
                         gEventParam = 0xFF030170;
@@ -1324,12 +1397,17 @@ void actor_updatePlayer(Actor *actor) {
                     }
                     actor->mv->bitten -= 0x190;
                 }
+#endif
                 if (actor->norun == 0) {
                     phase = ((gActorClock * 0xC) & 0xFF) * 0.024543693f;
                     if (moveSpeed < 5.0f) {
                         moveAngle = actor->angle - gCameraYawAngle;
                     }
+#if VERSION >= VERSION_US
                     moveSpeed = 28.0f;
+#else
+                    moveSpeed = 34.0f;
+#endif
                     actor->mv->turn = 4;
                     scratch = math_sin(phase) * 10240.0f;
                     actor->mv->pissed_cycle += 0x10;
@@ -1346,7 +1424,11 @@ void actor_updatePlayer(Actor *actor) {
             moveAngle = 0;
             moveSpeed = 0.0f;
             D_800cc2bc |= 0x20;
+#if VERSION >= VERSION_US
             if ((actor->mv->rt_context_b == 2) || (actor->mv->rt_context_b == 0x12) || (actor->mv->rt_context_b == 0x13) || (actor->mv->rt_context_b == 0x10) || (actor->mv->rt_context_b == 0xA) || (actor->mv->rt_context_b == 0x34) || ((gCurrentPad->button & 0x10) && (actor->mv->rt_context_b == 0x16)) || (actor->mv->rt_context_b == 9) || (actor->mv->rt_context_b == 0x38) || (actor->mv->rt_context_b == 0x39) || (actor->mv->rt_context_b == 0x37) || (actor->mv->rt_context_b == 0x3B) || (actor->mv->rt_context_b == 0x15) || (actor->mv->rt_context_b == CONTEXT_B_GRENADE) || (actor->mv->rt_context_b == CONTEXT_B_BOMB)) {
+#else
+            if ((actor->mv->rt_context_b == 2) || (actor->mv->rt_context_b == 0x13) || (actor->mv->rt_context_b == 0x10) || (actor->mv->rt_context_b == 0xA) || (actor->mv->rt_context_b == 0x34) || ((gCurrentPad->button & 0x10) && (actor->mv->rt_context_b == 0x16)) || (actor->mv->rt_context_b == 9) || (actor->mv->rt_context_b == 0x38) || (actor->mv->rt_context_b == 0x39) || (actor->mv->rt_context_b == 0x37) || (actor->mv->rt_context_b == 0x3B) || (actor->mv->rt_context_b == 0x12) || (actor->mv->rt_context_b == 0x15) || (actor->mv->rt_context_b == CONTEXT_B_GRENADE) || (actor->mv->rt_context_b == CONTEXT_B_BOMB)) {
+#endif
                 if ((actor->mv->rt_context_b == 0x10) || (actor->mv->rt_context_b == 0x14) || (actor->mv->rt_context_b == 0x3F)) {
                     lean = (gCurrentPad->stick_y / 2);
                 }
@@ -1361,7 +1443,11 @@ void actor_updatePlayer(Actor *actor) {
                         lean -= actor->mv->gunRecoil >> 8;
                     }
                 }
+#if VERSION >= VERSION_US
                 if ((actor->mv->rt_context_b != 9) && (actor->mv->rt_context_b != 0x38) && (actor->mv->rt_context_b != 0x39) && (actor->mv->rt_context_b != 0x37) && (actor->mv->rt_context_b != 0x3B) && (actor->mv->rt_context_b != 0x15) && (actor->mv->rt_context_b != CONTEXT_B_GRENADE) && (actor->mv->rt_context_b != CONTEXT_B_BOMB)) {
+#else
+                if ((actor->mv->rt_context_b != 9) && (actor->mv->rt_context_b != 0x38) && (actor->mv->rt_context_b != 0x39) && (actor->mv->rt_context_b != 0x37) && (actor->mv->rt_context_b != 0x3B) && (actor->mv->rt_context_b != 0x12) && (actor->mv->rt_context_b != 0x15) && (actor->mv->rt_context_b != CONTEXT_B_GRENADE) && (actor->mv->rt_context_b != CONTEXT_B_BOMB)) {
+#endif
                     actor->langle = (s32) ((actor->mv->aimYaw + 90.0f) * 182.04445f);
                     actor->angle = actor->langle;
                 }
@@ -1377,22 +1463,43 @@ void actor_updatePlayer(Actor *actor) {
             }
         }
     }
+#if VERSION >= VERSION_US
     if (!(actor->mv->transport & 0xF) && (actor->energy != 0) && (actor->stunned == 0) && (actor->shad == 0.0f) && ((gIsMultiplayer != 0) || ((actor->mv->rt_context_b == 9) && (actor->mv->matrix_physics == 0)) || (actor->mv->rt_context_b == 0x16) || (actor->mv->rt_context_b == 0x3B)) && ((actor->mv->weapon_status == WEAPON_STATUS_READY) || (actor->mv->weapon_status == WEAPON_STATUS_NONE))) {
+#else
+    if (!(actor->mv->transport & 0xF) && ((gIsMultiplayer != 0) || ((actor->mv->rt_context_b == 9) && (actor->mv->matrix_physics == 0)) || (actor->mv->rt_context_b == 0x16) || (actor->mv->rt_context_b == 0x3B))) {
+#endif
         s32 dirMask;
 
+#if VERSION >= VERSION_US
         dirMask = ((actor->mv->rt_context_b) && ((actor->mv->SniperState == 0) || (actor->mv->rt_context_b == 0x16)) && (actor->mv->GrenadeThrowState == 0)) ? 0xF : 3;
         if ((gCurrentPad->button & dirMask) != 0) {
             dirMask = (gCurrentPad->button & dirMask);
+#else
+        // debug keeps the button mask in the function-level `lockDiff`, not in dirMask
+        lockDiff = ((actor->mv->rt_context_b) && ((actor->mv->SniperState == 0) || (actor->mv->rt_context_b == 0x16)) && (actor->mv->GrenadeThrowState == 0)) ? 0xF : 3;
+        if ((gCurrentPad->button & lockDiff) != 0) {
+            dirMask = (gCurrentPad->button & lockDiff);
+#endif
+#if VERSION >= VERSION_US
             if ((actor->mv->SniperState == 0) && (actor->mv->AimState == 0)) {
+#else
+            if (actor->mv->SniperState == 0) {
+#endif
                 if (gCurrentPad->stick_y >= 6) {
                     dirMask |= 8;
                 } else if (gCurrentPad->stick_y < -5) {
                     dirMask |= 4;
                 }
             }
+#if VERSION >= VERSION_US
             dirAngle = gDirMaskAngles[dirMask];
             actor->mv->use_cam_butt = 2;
             if (dirAngle != 0xFFFF) {
+#else
+            deflect = gDirMaskAngles[dirMask]; // debug keeps the D-pad angle in `deflect`
+            actor->mv->use_cam_butt = 2;
+            if (deflect != 0xFFFF) {
+#endif
                 if ((actor->speedPercent == 0) || (actor->speedPercent >= 0x42)) {
                     actor->speedPercent = 0x41;
                 }
@@ -1403,7 +1510,11 @@ void actor_updatePlayer(Actor *actor) {
                     actor->mv->turn = 0;
                 }
                 actor->langle -= ((gCurrentPad->stick_x * gActorStepPercent) >> 4);
+#if VERSION >= VERSION_US
                 moveAngle = ((actor->langle + dirAngle) - actor->mv->pssd_waist_tilt) - gCameraYawAngle;
+#else
+                moveAngle = ((actor->langle + deflect) - actor->mv->pssd_waist_tilt) - gCameraYawAngle;
+#endif
                 moveSpeed = 34.0f;
                 if (actor->mv->SniperState != 0) {
                     actor->angle = moveAngle + gCameraYawAngle;
@@ -1429,7 +1540,9 @@ void actor_updatePlayer(Actor *actor) {
         gCurrentPad->stick_y = 0;
         gCurrentPad->button = 0;
         gActorPressedButtons = 0;
+#if VERSION >= VERSION_US
         padOverridden = 1;
+#endif
         actor->mv->door_walkf_time -= gFrameSteps;
         D_800cc2bc |= 0x40;
     }
@@ -1509,7 +1622,11 @@ void actor_updatePlayer(Actor *actor) {
                     }
                 }
             } else {
+#if VERSION >= VERSION_US
                 if ((gActorPressedButtons & 0x4000) && (gIsMultiplayer == 0) && (level != LEVEL_W1_TRAINING)) {
+#else
+                if (gActorPressedButtons & 0x4000) {
+#endif
                     if ((actor->CameraPtr != NULL) && (actor->CameraPtr->Mode != 0x100) && !(actor->mv->water_attribs & 1)) {
                         actor->mv->unk21 = 0;
                         actor->mv->unk22 = 0x76;
@@ -1540,7 +1657,11 @@ void actor_updatePlayer(Actor *actor) {
         steerDiv = 4.0f;
         steer = 0.0f;
         if ((actor->inwater != 0) && (actor->mv->unk21 == 0)) {
+#if VERSION >= VERSION_US
             if ((actor->stunned == 0) && (actor->animseq.uh != 0x262)) {
+#else
+            if (actor->stunned == 0) {
+#endif
                 steer = (gCurrentPad->stick_x / 2);
             }
         } else {
@@ -1665,9 +1786,13 @@ void actor_updatePlayer(Actor *actor) {
                                 turnStep = 0xC;
                                 actor->speed = 0.0f;
                                 if (actor->count5 >= 5) {
+#if VERSION >= VERSION_US
                                     if ((actor->mv->weapon_status != WEAPON_STATUS_DRAWING) && (actor->mv->weapon_status != WEAPON_STATUS_PUTTING_AWAY)) {
                                         actor->count5 = 4;
                                     }
+#else
+                                    actor->count5 = 4;
+#endif
                                 }
                             }
                         } else {
@@ -1681,7 +1806,18 @@ void actor_updatePlayer(Actor *actor) {
                 }
                 turnStep = ((turnStep * gActorStepPercent) / 100);
                 if (actor->lifting >= 0x64) {
+#if VERSION < VERSION_US
+                    switch (actor->character_type) {
+                    case MODEL_BEEHIVE:
+                        turnStep = (turnStep / 3);
+                        break;
+                    default:
+                        turnStep = ((turnStep * 2) / 3);
+                        break;
+                    }
+#else
                     turnStep = ((turnStep * 2) / 3);
+#endif
                 } else if (actor->slideState != 0) {
                     turnStep = 2;
                 }
@@ -1827,7 +1963,11 @@ void actor_updatePlayer(Actor *actor) {
                 if ((actor->shad == 0.0f) && (actor->yspd < 24.0f)) {
                     actor->reactionTimer = 0;
                     if (actor->reactionFlags & 0x20) {
+#if VERSION >= VERSION_US
                         actor->mv->bitten = 0xFA0;
+#else
+                        actor->mv->bitten = 0x1388;
+#endif
                     }
                 }
                 if (moveSpeed > 5.0f) {
@@ -1892,14 +2032,22 @@ void actor_updatePlayer(Actor *actor) {
     if ((actor->mv->ladder != 0) && (actor->stunned == 0)) {
         if ((actor->CameraPtr != NULL) && (actor->CameraPtr->Mode != 0x100)) {
             climbIndex = (actor->mv->ladder & ~0x80) - 1;
+#if VERSION >= VERSION_US
             climbSpeed = gCurrentPad->stick_y;
+#else
+            scratch = gCurrentPad->stick_y;
+#endif
             climbSpot = &zones[climbIndex];
             if ((actor->inwater != 0) && (actor->ypos < actor->waterHeight)) {
                 actor->mv->unk96 = 8;
             }
             if (actor->mv->unk96 != 0) {
                 actor->mv->unk96 -= 1;
+#if VERSION >= VERSION_US
                 climbSpeed = 60.0f;
+#else
+                scratch = 60.0f;
+#endif
             }
             actor->mv->swing_xvel = climbSpot->x;
             actor->mv->swing_zvel = climbSpot->z;
@@ -1912,7 +2060,11 @@ void actor_updatePlayer(Actor *actor) {
             actor->count3 = 1;
             actor->count2 = 1;
             actor->angle = (s32) (climbSpot->yaw * 182.04445f) - 0x4000;
+#if VERSION >= VERSION_US
             actor->yspd = climbSpeed * 0.14f;
+#else
+            actor->yspd = scratch * 0.14f;
+#endif
             if (actor->mv->ladderFromTop != 0) {
                 actor->yspd = 0.0f;
             }
@@ -1930,7 +2082,11 @@ void actor_updatePlayer(Actor *actor) {
         cutscene_applyObjectTrack(actor, 0, -1);
         actor_applyGravity(actor);
         actor_resolveCollisions(actor, dc_glbl_CharNum);
+#if VERSION >= VERSION_US
         if ((gPushedActorIndex != 0) && (actor->mv->pissed_up <= 0) && (actor->lifting == 0)) {
+#else
+        if ((gPushedActorIndex != 0) && (actor->lifting == 0)) {
+#endif
             heading = actor_getDirectionAngle(movement_obj[gPushedActorIndex].xpos - actor->xpos, actor->zpos - movement_obj[gPushedActorIndex].zpos, 0);
             
             if ((actor->shad == 0.0f) && (moveSpeed > 15.0f) && (((gPlayerMoveAngle - heading) - 0x4000) & 0x8000)) {
@@ -1982,6 +2138,17 @@ void actor_updatePlayer(Actor *actor) {
                         if (actor->speed > 5.0f) {
                             follow = 0.6f;
                         }
+#if VERSION < VERSION_US
+                    } else if (movement_obj[gPushedActorIndex].character_type == MODEL_MR_BIG_COG) {
+                        carry = 0;
+                        if (!((gPlayerMoveAngle - 0x5200) & 0xE000)) {
+                            movement_obj[gPushedActorIndex].scriptCmd = NULL;
+                            movement_obj[gPushedActorIndex].intelwalk = 3;
+                            actor->langle = actor->angle = 0x6200;
+                            pushAnim = 0x7A;
+                            carry = 1;
+                        }
+#endif
                     } else {
                         pushAnim = 0x18;
                     }
@@ -2007,7 +2174,9 @@ void actor_updatePlayer(Actor *actor) {
                     nudgeX = actor->stickspeed * pushScale;
                     if (movement_obj[gPushedActorIndex].character_type == MODEL_POO_BALL) {
                         nudgeX = actor->stickspeed * 0.6f;
+#if VERSION >= VERSION_US
                         actor->speed += 2.0f;
+#endif
                         pushAccel = 1.0f;
                         actor->mv->turn += 3;
                     }
@@ -2029,19 +2198,42 @@ void actor_updatePlayer(Actor *actor) {
     cutscene_applyObjectTrack(actor, 0, -1);
     startX = actor->xpos;
     startZ = actor->zpos;
+#if VERSION >= VERSION_US
     if (!(actor->noshove & 0x8000)) {
+#else
+    if ((actor->mv->unk6A != 1) && !(actor->noshove & 0x8000)) {
+#endif
         actor_clampToZoneSet(actor, actor->family);
         if (actor->mvmt_control & 0x100000) {
             probeTop = 30000.0f;
         } else {
             probeTop = actor->old_ypos;
         }
+#if VERSION >= VERSION_US
         if ((actor->waterHeight != -10000.0f) || ((actor->noshove & 2) == 0) || ((collision_getTriHeightAt(actor->xpos, actor->zpos, actor->floorTriVerts, actor->floorTri.v, &floorY) == 0))) {
             collision_findFloorEx(&actor->floorTriVerts, actor->floorTri.v, &floorY, &actor->waterHeight, &actor->floorMaterial, &actor->floorType, actor->xpos, actor->ypos, actor->zpos, probeTop, 0, actor, -10000.0f, actor->ypos, actor->noshove & 0x04000000);
             if (actor->waterHeight < actor->zoneWaterHeight) {
                 actor->waterHeight = actor->zoneWaterHeight;
             }
         }
+#else
+        if ((actor->waterHeight != -10000.0f) || ((actor->noshove & 2) == 0) || (actor->mv->unk6A == 2) || ((collision_getTriHeightAt(actor->xpos, actor->zpos, actor->floorTriVerts, actor->floorTri.v, &floorY) == 0))) {
+            collision_findFloorInRange(&actor->floorTriVerts, actor->floorTri.v, &floorY, &actor->waterHeight, &actor->floorMaterial, &actor->floorType, actor->xpos, actor->ypos, actor->zpos, probeTop, 0, actor, -10000.0f, actor->ypos);
+            actor->propNum = gFloorQueryProp;
+            if (actor->waterHeight < actor->zoneWaterHeight) {
+                actor->waterHeight = actor->zoneWaterHeight;
+            }
+            if (actor->mv->unk6A == 2) {
+                actor->mv->unk6A = 0;
+                if (actor->waterHeight <= actor->ypos) {
+                    actor->ygrav = 4.0f;
+                }
+            }
+        } else {
+            // matching: empty else. The debug ROM keeps this arm as a block of its own (the then-arm ends with a
+            // branch over it); whatever it held compiled to no code. Without it the branch is missing (2 instructions).
+        }
+#endif
         if (actor->ypos < floorY) {
             snapRange = 30.0f;
         } else {
@@ -2051,15 +2243,19 @@ void actor_updatePlayer(Actor *actor) {
 #if VERSION == VERSION_EU
             prevYspd = actor->yspd;
 #endif
+#if VERSION >= VERSION_US
             if (actor->noshove & 0x08000000) {
                 D_800CBDD3 = 1;
             }
             if (actor->mv->transport == 2) {
                 D_800CBDD4 = 1;
             }
+#endif
             collision_resolveActorWalls(actor->old_xpos, actor->old_ypos, actor->old_zpos, actor, 1, 1);
+#if VERSION >= VERSION_US
             D_800CBDD4 = 0;
             D_800CBDD3 = 0;
+#endif
 #if VERSION == VERSION_EU
             if (actor->stunned != 0 && actor->yspd == 0.0f && prevYspd < 0.0f && prevYspd > -20.0f) {
                 typedef s32 padA; // matching: a scope with a declaration (-g3) keeps the store before the branch
@@ -2074,7 +2270,11 @@ void actor_updatePlayer(Actor *actor) {
             scratch = -10000.0f;
             actor->mvmt_control |= 0x10000;
             if ((scratch != actor->waterHeight) || (floorY != scratch) || !(actor->noshove & 2) || (collision_getTriHeightAt(actor->xpos, actor->zpos, actor->floorTriVerts, actor->floorTri.v, &floorY) == 0)) {
+#if VERSION >= VERSION_US
                 collision_findFloorEx(&actor->floorTriVerts, actor->floorTri.v, &floorY, &actor->waterHeight, &actor->floorMaterial, &actor->floorType, actor->xpos, actor->ypos, actor->zpos, probeTop, 0, actor, scratch, actor->ypos, actor->noshove & 0x04000000);
+#else
+                collision_findFloorInRange(&actor->floorTriVerts, actor->floorTri.v, &floorY, &actor->waterHeight, &actor->floorMaterial, &actor->floorType, actor->xpos, actor->ypos, actor->zpos, probeTop, 0, actor, scratch, actor->ypos);
+#endif
                 if (actor->waterHeight < actor->zoneWaterHeight) {
                     actor->waterHeight = actor->zoneWaterHeight;
                 }
@@ -2096,20 +2296,30 @@ void actor_updatePlayer(Actor *actor) {
                             particle_spawnBreakup(actor, 0xFF, 1);
                             actor_kill(actor, 8);
                         } else if (actor->energy != 0) {
+#if VERSION >= VERSION_US
                             if (gIsMultiplayer == 0) {
                                 gEventParam = 0xFF0201D6;
                                 event_playSound1Range4000();
                             }
+#else
+                            gEventParam = 0xFF0201D6;
+                            event_playSound1Range4000();
+#endif
                             actor->energy -= 1;
                         }
                         actor->mv->camjolt = 0x14;
                         if (moveDelta >= 0x5E01) {} // matching: dead test the original evaluates
                     }
                 }
+#if VERSION >= VERSION_US
                 if (actor->speed > 30.0f) {
                     actor->speed *= 0.7f;
                     actor->norun = 0xC;
                 }
+#else
+                actor->speed *= 0.7f;
+                actor->norun = 0xC;
+#endif
                 if ((actor->energy != 0) && (sound_isActorSound2Playing(actor) == 0)) {
                     gEventParam = 0xFF08030A;
                     event_playSound2Range1800();
@@ -2118,9 +2328,16 @@ void actor_updatePlayer(Actor *actor) {
                 turnSize = actor->inwater;
                 if (turnSize == 0) {
                     if (actor->shad > 60.0f) {
-                        if ((moveDelta >= 0x5E01) && (moveDelta < 0xA200) && (turnSize != 0x64) /* matching: always true here, still emitted */ && (actor->speed > 14.0f)) {
+                        if ((moveDelta >= 0x5E01) && (moveDelta < 0xA200) && (turnSize != 0x64) /* matching: always true here, still emitted */ &&
+#if VERSION >= VERSION_US
+                            (actor->speed > 14.0f)) {
                             actor->speed = 14.0f;
+#else
+                            (actor->speed > 15.0f)) {
+                            actor->speed = 15.0f;
+#endif
                         }
+#if VERSION >= VERSION_US
                     } else if ((actor->mv->env_suit == 0) && (actor->mv->unk1B3 == 0) && (actor->lifting == 0) && (moveDelta >= 0x5E01) && (moveDelta < 0xA200) && (((scratch = actor->speed) > 10.0f) || ((actor->mv->duck_tilt == 0) && (scratch > 2.0f)))) {
                         if (scratch > 14.0f) {
                             actor->speed = 14.0f;
@@ -2131,6 +2348,16 @@ void actor_updatePlayer(Actor *actor) {
                                 actor->theta = (heading - 0x4000) * 0.005493164f;
                             }
                         }
+#else
+                    } else if ((actor->mv->env_suit == 0) && (actor->mv->unk1B3 == 0) && (moveDelta >= 0x5E01) && (moveDelta < 0xA200) && (((scratch = actor->speed) > 10.0f) || ((actor->mv->duck_tilt == 0) && (scratch > 2.0f)))) {
+                        if (scratch > 14.0f) {
+                            actor->speed = 14.0f;
+                        }
+                        pushAnim = 0x7A;
+                        if ((actor->count3 == 0) && (actor->count5 == 0)) {
+                            actor->theta = (heading - 0x4000) * 0.005493164f;
+                        }
+#endif
                     }
                 }
             }
@@ -2210,12 +2437,14 @@ void actor_updatePlayer(Actor *actor) {
                                 animSpeed = -(climbInput * 0.025f);
                             }
                         }
+#if VERSION >= VERSION_US
                         actor->floorMaterial &= ~0x1F;
                         if (level == LEVEL_W2_WARBOSS) {
                             actor->floorMaterial |= 9;
                         } else {
                             actor->floorMaterial |= 3;
                         }
+#endif
                         if ((climbTop - 80.0f) <= actor->ypos) {
                             if (!(actor->mv->ladder & 0x80)) {
                                 actor->ledgeState = 2;
@@ -2252,8 +2481,17 @@ void actor_updatePlayer(Actor *actor) {
         }
     }
     if ((actor->shad == 0.0f) && (actor->mv->transport != 2) && (actor->energy != 0) && ((actor->floorMaterial & 0x1F) == 0xE)) {
+#if VERSION < VERSION_US
+        CollisionHit ground;
+
+#endif
         actor_hitScripted(actor, 1, actor->langle, -1);
         actor->reactionFlags |= 0x80;
+#if VERSION < VERSION_US
+        particle_startActorEmitter(actor, 11, 0, 1, 0xFF, 1, "movement_man");
+        collision_initHitFromObject(&ground, actor);
+        particle_spawnGroundCluster((Vec3f *)&actor->xpos, &ground, 0xFF, 1); // xpos, ypos, zpos as one Vec3f
+#endif
     }
     if ((actor->floorY < -9000.0f) && (actor->yspd < -120.0f)) {
         actor->mv->over_edge += gFrameSteps;
@@ -2299,7 +2537,11 @@ void actor_updatePlayer(Actor *actor) {
                 actor->mv->camjolt = 0xC;
             }
         }
+#if VERSION >= VERSION_US
         if (actor->yspd < 5.0f) {
+#else
+        if ((actor->yspd < 5.0f) && (actor->mv->unk6A == 0)) {
+#endif
             if ((actor->waterHeight != -10000.0f) && (actor->ypos < (actor->waterHeight - 60.0f)) && (actor->inwater != 1)) {
                 f32 splashSpeed;
 
@@ -2342,14 +2584,20 @@ void actor_updatePlayer(Actor *actor) {
                 actor->wantspeed = 0.0f;
                 actor->count3 = 0;
                 actor->unkA9 = 0;
+#if VERSION >= VERSION_US
                 if ((actor->mv->ladder == 0) && (actor->energy != 0)) {
+#else
+                if (actor->mv->ladder == 0) {
+#endif
                     event_playAnim(0xD1, 2.0f, splashSpeed);
                     actor->norun = 0;
                 }
                 if (actor->energy == 0) {
                     actor->norun = 0xFF;
                     actor_kill(actor, 4);
+#if VERSION >= VERSION_US
                     actor->stunned = 0xFF;
+#endif
                 }
             }
         }
@@ -2374,7 +2622,11 @@ void actor_updatePlayer(Actor *actor) {
             }
         }
         if ((actor->animseq.uh == 0x36) || (actor->animseq.uh == 0x19D)) {
+#if VERSION >= VERSION_US
             if ((actor->speed > 8.0f) && (actor->norun == 0)) {
+#else
+            if (actor->speed > 8.0f) {
+#endif
                 actor->count5 = 0;
                 moveSpeed = actor->speed;
             }
@@ -2394,7 +2646,11 @@ void actor_updatePlayer(Actor *actor) {
     }
     if (actor->unk100 & 1) {
         if (actor->mv->rt_context_b == CONTEXT_B_NONE) {
-            if ((actor->mv->weapon_status != WEAPON_STATUS_DRAWING) && (actor->mv->weapon_status != WEAPON_STATUS_PUTTING_AWAY) && (actor->inwater == 0) && (actor->stunned == 0) && (D_800CC2B1 == 0) && ((actor->norun == 0) || (actor->animseq.uh == 0x279)) && (actor->mv->pissed_up <= 0) && (actor->shad == 0.0f) && (gCurrentPad->button & 0x2000)) {
+            if (
+#if VERSION >= VERSION_US
+                (actor->mv->weapon_status != WEAPON_STATUS_DRAWING) && (actor->mv->weapon_status != WEAPON_STATUS_PUTTING_AWAY) &&
+#endif
+                (actor->inwater == 0) && (actor->stunned == 0) && (D_800CC2B1 == 0) && ((actor->norun == 0) || (actor->animseq.uh == 0x279)) && (actor->mv->pissed_up <= 0) && (actor->shad == 0.0f) && (gCurrentPad->button & 0x2000)) {
                 actor->count3 = 0;
                 actor->count5 = 0;
                 actor->unk100 &= 0xFE;
@@ -2402,6 +2658,7 @@ void actor_updatePlayer(Actor *actor) {
             }
         }
     }
+#if VERSION >= VERSION_US
     if (((actor->fallStartY - actor->ypos) > 600.0f) && (actor->mv->death_State == 0)) {
         if ((actor->mv->weapon_status != WEAPON_STATUS_DRAWING) && (actor->mv->weapon_status != WEAPON_STATUS_PUTTING_AWAY) && (actor->waterHeight == -10000.0f)) {
             if ((actor->animseq.uh != 0x101) && (actor->inwater == 0)) {
@@ -2413,6 +2670,18 @@ void actor_updatePlayer(Actor *actor) {
                         actor_playSound(sound, actor);
                     }
                 }
+#else
+    if ((actor->fallStartY - actor->ypos) > 600.0f) {
+        if (actor->waterHeight == -10000.0f) {
+            if ((actor->animseq.uh != 0x101) && (actor->inwater == 0)) {
+                if (actor->animseq.uh != 0xCF) {
+                    if (actor->character_type == MODEL_WEASEL_PATTERNED_SHIRT) {
+                        actor_playSound((math_random() & 1) + 0x46C, actor);
+                    } else {
+                        actor_playSound((math_random() & 7) + 0x169, actor);
+                    }
+                }
+#endif
                 actor->mv->prop = 0;
                 actor_playAnim(actor, 0xCF, 1.0f, 2.0f, 0.0f, 0.0f, 0);
                 actor->count5 = 0xC8;
@@ -2429,7 +2698,11 @@ void actor_updatePlayer(Actor *actor) {
         dz = actor->zpos - actor->old_zpos;
         actor->mv->actual_speed = 2.0f * sqrtf((dx * dx) + (dz * dz));
         actor->mv->walk_attrib = 0;
+#if VERSION >= VERSION_US
         if ((actor->mv->bot != 0) || (padOverridden != 0)) {
+#else
+        if (actor->mv->bot != 0) {
+#endif
             *gCurrentPad = savedPad;
         }
         actor->mv->prevButtons = buttons;
