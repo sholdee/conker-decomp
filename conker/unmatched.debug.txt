@@ -29,9 +29,7 @@ game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
 game/Effects/Trail/TrackerTrail/trackertrail:trail_sampleTrackerTrail
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Rope/SwingRope/swingrope:rope_update
-game/Save/FrontEnd/frontend:save_checkMatchOver
 game/Save/FrontEnd/frontend:save_updateMenuPages
-game/Save/SaveData/savedata:save_writeSlot
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_project
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
@@ -60,7 +58,6 @@ game/Model/VertexColour/vertexcolour:.data
 game/Particle/QuadParticle/quadparticle:.data
 game/Rope/SwingRope/swingrope:.data
 game/Save/FrontEnd/frontend:.data
-game/Save/SaveData/savedata:.data
 game/Sprite/SpriteDraw/spritedraw:.data
 game/Swarm/SwarmCentre/swarmcentre:.data
 init/Boot/BootMain/bootmain:.data
