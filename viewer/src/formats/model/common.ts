@@ -164,7 +164,7 @@ export const renderModeSegment = (name: string): Segment => {
 
 /**
  * The minimum level of detail that every draw path sets with the prim colour: gDPSetPrimColor(gfx, 0xF2, 0, ...).
- * src: src/game/Texture/TextureLoad/textureload.c:texture_setTintColors (levels and world objects),
+ * src: src/game/Texture/TextureTint/texturetint.c:texture_setTintColors (levels and world objects),
  * src/game/Actor/ObjectUpdate/objectupdate.c:actor_emitModel, src/game/Attach/Attachment/attachment.c:attach_draw
  */
 const PRIM_MIN_LEVEL = 0xf2;

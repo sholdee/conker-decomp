@@ -19,8 +19,8 @@ export const LEVEL_SETUP_FUNCS: readonly string[] = ['NULL', 'level_setup01', 'l
 /** The texture scrolls each setup routine registers, by LevelHeader.setupCallback. */
 export const LEVEL_SETUP_SCROLLS: Record<number, readonly LevelScrollCall[]> = {
   1: [
-    { fn: 'level_setup01', src: 'src/game/Level/LevelSetupReset/levelsetupreset.c', which: 0, texture: 'D_800902E8', vram: 0x800902E8, doubled: 0, occurrence: -1, speedS: 0, speedT: -6 },
-    { fn: 'level_setup01', src: 'src/game/Level/LevelSetupReset/levelsetupreset.c', which: 1, texture: 'D_800902E8', vram: 0x800902E8, doubled: 0, occurrence: -1, speedS: 0, speedT: -6 },
+    { fn: 'level_setup01', src: 'src/game/Level/LevelSetupTraining/levelsetuptraining.c', which: 0, texture: 'D_800902E8', vram: 0x800902E8, doubled: 0, occurrence: -1, speedS: 0, speedT: -6 },
+    { fn: 'level_setup01', src: 'src/game/Level/LevelSetupTraining/levelsetuptraining.c', which: 1, texture: 'D_800902E8', vram: 0x800902E8, doubled: 0, occurrence: -1, speedS: 0, speedT: -6 },
   ],
   5: [
     { fn: 'level_setupBrontoCavern', src: 'src/game/Level/LevelSetupBrontoCavern/levelsetupbrontocavern.c', which: 0, texture: 'D_800902B8', vram: 0x800902B8, doubled: 1, occurrence: -1, speedS: 0, speedT: -8 },
@@ -61,8 +61,8 @@ export const LEVEL_SETUP_SCROLLS: Record<number, readonly LevelScrollCall[]> = {
     { fn: 'level_setupHauntedOuthouse', src: 'src/game/Level/LevelSetupHauntedOuthouse/levelsetuphauntedouthouse.c', which: 0, texture: 'D_8009031C', vram: 0x8009031C, doubled: 0, occurrence: -1, speedS: 8, speedT: 0 },
   ],
   36: [
-    { fn: 'level_setupBeeCavern', src: 'src/game/Level/LevelSetupReset/levelsetupreset.c', which: 0, texture: 'D_80090320', vram: 0x80090320, doubled: 0, occurrence: -1, speedS: 0, speedT: -8 },
-    { fn: 'level_setupBeeCavern', src: 'src/game/Level/LevelSetupReset/levelsetupreset.c', which: 1, texture: 'D_80090320', vram: 0x80090320, doubled: 0, occurrence: -1, speedS: 0, speedT: -8 },
+    { fn: 'level_setupBeeCavern', src: 'src/game/Level/LevelSetupTraining/levelsetuptraining.c', which: 0, texture: 'D_80090320', vram: 0x80090320, doubled: 0, occurrence: -1, speedS: 0, speedT: -8 },
+    { fn: 'level_setupBeeCavern', src: 'src/game/Level/LevelSetupTraining/levelsetuptraining.c', which: 1, texture: 'D_80090320', vram: 0x80090320, doubled: 0, occurrence: -1, speedS: 0, speedT: -8 },
   ],
 };
 
