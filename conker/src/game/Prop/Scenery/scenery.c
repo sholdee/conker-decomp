@@ -324,10 +324,10 @@ void prop_updateSinkingPlatform(WorldObject *platform) {
     s32 kind;
     RumbleParams fx;
 
-    step = 0x10;
     kind = (platform->moveData.word >> 16) & 0xFFFF;
     state = platform->task_flag & TASK_FLAG_STATE;
     travel = 0;
+    step = 0x10;
     if (kind == 0) {
         travel = 0x82;
     } else if (kind == 2) {
@@ -387,7 +387,9 @@ void prop_updateSinkingPlatform(WorldObject *platform) {
                 if (kind == 0) {
                     step = ((platform->y - bottom + 0x10) * step) / travel;
                     if (WORK(platform)->ringSpawned == 0) {
+#if VERSION >= VERSION_US
                         particle_spawnPlacementRing(platform, 0xFF, 0);
+#endif
                         WORK(platform)->ringSpawned = 1;
                     }
                 }
@@ -589,12 +591,18 @@ void prop_scatterPieces(Vec3f *origin, void *floor, u8 owner, s32 list) {
 #endif
     DebrisScatter config;
     AngleRange angles;
+#if VERSION >= VERSION_US
     s32 ids[1];
+#else
+    const s32 ids[1] = { 22 };
+#endif
     const f32 scales[1] = { 1.0f };
     f32 burstChance;
+#if VERSION >= VERSION_US
     u8 flags;
 
     ids[0] = id;
+#endif
     config.countBase = 9;
     config.countRange = 4;
     burstChance = 0.6500000358f;
@@ -617,12 +625,16 @@ void prop_scatterPieces(Vec3f *origin, void *floor, u8 owner, s32 list) {
     config.elasticityRange = 0.1640000045f;
     config.radiusScale = 10.0f;
     config.radius = 78.0f;
+#if VERSION >= VERSION_US
     if (lit != 0) {
         flags = 1;
     } else {
         flags = 0;
     }
     config.flags = flags;
+#else
+    config.flags = 0;
+#endif
     config.floorHitFn = 0xE;
     config.extraSize = 4;
     config.extraData = &burstChance;
