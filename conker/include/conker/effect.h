@@ -988,6 +988,9 @@ s32 math_isInWorldBounds(Vec3f *pos);
 void math_randomDrift(f32 *timer, f32 maxTime, f32 *target, f32 lo, f32 mid, f32 hi, f32 rate, f32 *value);
 extern const Vec3f gZeroVec3f; /* zero vector */
 extern const f32 gUnitCircleTable[102];
+#if VERSION == VERSION_DEBUG
+extern const f32 gScreenModeSizes[7][2]; /* debug: width and height of each screen mode (D_debug_80098AF8) */
+#endif
 
 /* game/Effects/ActorDamageFx/actordamagefx.c */
 s32 effect_getFootPos(Vec3f *pos, Actor *actor, CollisionHit *hit, u8 side);
