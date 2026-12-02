@@ -839,6 +839,7 @@ segments:
       - [0x1E24B0, c, game/Screen/Overlay/overlay]
       - [0x1E28A0, c, game/Effects/BoneFollower/bonefollower]
       - [0x1E3240, c, game/Particle/HitImpact/hitimpact]
+      - [0x1E5930, c, game/Particle/ViewBuffer/viewbuffer]
       - [0x1E5A60, c, game/Screen/FrameImage/frameimage]
       - [0x1E6540, c, game/Text/AmountText/amounttext]
       - [0x1E6D80, c, game/Effects/Trail/AnchoredTrail/anchoredtrail]

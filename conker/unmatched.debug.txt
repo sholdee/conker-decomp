@@ -105,7 +105,6 @@ game/Mp/MpGame/mpgame:mp_checkLineOfSight
 game/Mp/MpGame/mpgame:mp_takeOverPlayer
 game/Mp/MpGame/mpgame:mp_update
 game/Mp/MpGame/mpgame:mp_updatePickups
-game/Particle/HitImpact/hitimpact:particle_getGunAxes
 game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
 game/Particle/ModelParticle/modelparticle:particle_newModelParticleWithFloor
 game/Particle/SprayObjects/sprayobjects:particle_updateBomb
@@ -233,7 +232,6 @@ game/Particle/ActorEmitterData/actoremitterdata:.data
 game/Particle/BoneBurst/boneburst:.data
 game/Particle/ChannelParticle/channelparticle:.data
 game/Particle/FlickerParticle/flickerparticle:.data
-game/Particle/HitImpact/hitimpact:.data
 game/Particle/ModelParticle/modelparticle:.data
 game/Particle/QuadParticle/quadparticle:.data
 game/Particle/SpriteParticle/spriteparticle:.data
