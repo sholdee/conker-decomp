@@ -79,7 +79,6 @@ game/Effects/FollowEffects/followeffects:effect_updateTankSound
 game/Effects/LampParticle/lampparticle:light_spawnLampParticle
 game/Effects/ModelEffect/modeleffect:effect_drawModelEffect
 game/Effects/ObjectList/objectlist:effect_drawObjectGroup
-game/Effects/Sight/effects_sight:sight_drawLens
 game/Effects/Sight/effects_sight:sight_spawnBasicSight
 game/Effects/Sight/effects_sight:sight_spawnZoomSight
 game/Effects/StatCounter/statcounter:effect_showStatCounter
@@ -114,7 +113,6 @@ game/Particle/TwoSidedEmitter/twosidedemitter:particle_spawnSideEffect
 game/Player/FlyControl/flycontrol:player_updateFlying
 game/Prop/Scenery/scenery:prop_scatterPieces
 game/Prop/Scenery/scenery:prop_updateSinkingPlatform
-game/Rope/SwingRope/swingrope:rope_create
 game/Rope/SwingRope/swingrope:rope_placeRider
 game/Rope/SwingRope/swingrope:rope_riderMessage
 game/Rope/SwingRope/swingrope:rope_update
