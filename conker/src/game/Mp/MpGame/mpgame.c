@@ -298,8 +298,8 @@ s32 mp_update(void) {
     s32 i;
     s32 bit;
     s32 isNew;
-    s32 team;
     Actor *obj;
+    s32 team;
     s32 other;
     s32 type;
     s32 result;
@@ -389,10 +389,25 @@ s32 mp_update(void) {
             if (gMpGame->grenades != NULL) {
                 gMpGame->grenades[i] = obj->mv->numGrenades;
             }
+#if VERSION >= VERSION_US
             health[i] = player_getStat(i, 4);
             layers[i] = path_getLayerAt(obj->ypos);
+#else
+            other = attackers[i];
+            if (other & 0x80) {
+                other &= 0x7F;
+                teamScores[team] -= 10;
+                if (team != teams[other]) {
+                    teamScores[teams[other]] += 10;
+                }
+            }
+            layers[i] = path_getLayerAt(obj->ypos);
+            health[i] = player_getStat(i, 4);
+#endif
             if (health[i] == 0 || isNew || obj->snapTimer != 0) {
+            if (0) {} // matching: empty test; without it IDO allocates team and the loop registers differently (debug)
                 if (deathHandled[i] == 0) {
+#if VERSION >= VERSION_US
                     if (obj->pathNode != 0xFF) {
                         gMpGame->unk59C[i] = obj->pathNode;
                     } else {
@@ -400,11 +415,13 @@ s32 mp_update(void) {
                         if (!attackers) { // matching: an extra use of attackers steers IDO's register allocation
                         }
                     }
+#endif
                     deathHandled[i] = 1;
                     arr25C[i] = 0;
                     arr19C[i] = 0;
                     gMpGame->unk5C[i] = 1;
                     gMpGame->target[i] = -1;
+#if VERSION >= VERSION_US
                     teamScores[team]--;
                     if ((attackers[i] & 0x7F) < count) {
                         other = teams[attackers[i] & 0x7F];
@@ -412,6 +429,7 @@ s32 mp_update(void) {
                             teamScores[other]++;
                         }
                     }
+#endif
                     if (gMpGame->gameType != TASK_B9) {
                         gMpGame->itemOverride[i] = 0;
                         mp_releaseSlot(i, 1);
@@ -422,7 +440,11 @@ s32 mp_update(void) {
                 deathHandled[i] = 0;
             }
             flag = 1;
+#if VERSION >= VERSION_US
             if (arr31C[i] != 0 && gMpGame->gameType != TASK_B8) {
+#else
+            if (arr31C[i] != 0) {
+#endif
                 reset = 0;
                 if (arr19C[i] != 1 && aimTimes[i] < 30) {
                     type = obj->intelwalk;
@@ -458,9 +480,13 @@ s32 mp_update(void) {
                 if (gBotAimTimeLimits[gBotDifficulty] != -1 && aimTimes[i] >= gBotAimTimeLimits[gBotDifficulty]) {
                     reset = 1;
                 }
+#if VERSION >= VERSION_US
                 gMpGame->side[i] += (gMpGame->sideGoal[i] - gMpGame->side[i]) >> 2;
                 gMpGame->drop[i] += (gMpGame->dropGoal[i] - gMpGame->drop[i]) >> 2;
                 if (mp_aimBot(i, arr31C[i] - 2, bit, reset, gMpGame->side[i], gMpGame->drop[i]) && arr19C[i] != 1) {
+#else
+                if (mp_aimBot(i, arr31C[i] - 2, bit, reset, gMpGame->sideGoal[i], gMpGame->dropGoal[i]) && arr19C[i] != 1) {
+#endif
                     aimTimes[i] = 0;
                 }
                 if (attackTimers[i] == 0) {
@@ -499,11 +525,15 @@ s32 mp_update(void) {
     }
 
     gMpGame->seenMask = seenMask;
+#if VERSION >= VERSION_US
     if (gFrameTicks != 0) {
         gMpGame->ticks = gFrameTicks;
     } else {
         gMpGame->ticks = 1.0f;
     }
+#else
+    gMpGame->ticks = gFrameTicks;
+#endif
     if (gMpGame->zoneExitNode != NULL) {
         mp_assignZoneNodes();
     }

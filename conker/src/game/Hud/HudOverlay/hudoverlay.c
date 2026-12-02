@@ -201,12 +201,14 @@ Gfx *hud_drawTeamScores(Gfx *gfx, s32 unused, s32 alpha) {
     u8 flags;
     s8 started;
     s8 done;
-    s32 rowOffset;
     s32 t;
+    s32 s;
     f32 px;
     f32 py;
     f32 pz;
-    s32 s;
+#if VERSION >= VERSION_US
+    s32 rowOffset;
+#endif
 
     flags = 0;
     gMatchFlags &= ~0x10;
@@ -224,6 +226,7 @@ Gfx *hud_drawTeamScores(Gfx *gfx, s32 unused, s32 alpha) {
     nearTarget = 0;
     team = -1;
     for (i = 0; i < gPlayerCount; i++) {
+        if (0) {} // matching: empty test; without it IDO puts the spill of team in the mp_findNodeById delay slot (debug)
         obj = &movement_obj[i];
         sub = obj->mv;
         kind = sub->context_b & 0x7F;
@@ -275,8 +278,10 @@ Gfx *hud_drawTeamScores(Gfx *gfx, s32 unused, s32 alpha) {
             gDPSetTile(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 8, 0, G_TX_RENDERTILE, 0, G_TX_CLAMP, 5, 0, G_TX_CLAMP, 5, 0);
             gDPSetTileSize(gfx++, G_TX_RENDERTILE, 0, 0, 0x7C, 0x7C);
             gDPSetOtherMode(gfx++, 0x002C3F, 0x504244);
+#if VERSION >= VERSION_US
         } else {
             image = 0;
+#endif
         }
     }
     if ((gMatchHudFlags & 8) && (image != 0)) {
@@ -341,6 +346,7 @@ Gfx *hud_drawTeamScores(Gfx *gfx, s32 unused, s32 alpha) {
                 if (gMatchHudFlags & 0x4000) {
                     gfx = hud_texRectScaled(gfx, 0x220, 0xC, 0x250, 0x48, 0, 0x600, 0x540, 0x400, 0x400);
                 } else {
+#if VERSION >= VERSION_US
                     rowOffset = 0;
                     if (gMatchHudFlags & 1) {
                         t = 0x1A;
@@ -349,6 +355,14 @@ Gfx *hud_drawTeamScores(Gfx *gfx, s32 unused, s32 alpha) {
                         rowOffset = 0xB;
                     }
                     gfx = hud_texRectScaled(gfx, 0x238, (rowOffset + 3) << 2, 0x268, (rowOffset + 0xE) << 2, 0, 0x640, t << 5, 0x400, 0x400);
+#else
+                    if (gMatchHudFlags & 1) {
+                        t = 0x1A;
+                    } else {
+                        t = 0x26;
+                    }
+                    gfx = hud_texRectScaled(gfx, 0x238, 0xC, 0x268, 0x38, 0, 0x640, t << 5, 0x400, 0x400);
+#endif
                 }
             }
         }

@@ -64,10 +64,8 @@ game/Event/TimedEvent/timedevent:event_resolveSoundCommand
 game/Flare/Glow/glow:flare_buildGlowQuad
 game/Flare/Glow/glow:flare_sampleGlowDepths
 game/Flare/LensFlare/lensflare:flare_drawAll
-game/Hud/HudOverlay/hudoverlay:hud_drawTeamScores
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Lighting/PointLight/pointlight:light_pickLights
-game/Mp/MpGame/mpgame:mp_update
 game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
 game/Particle/ModelParticle/modelparticle:particle_newModelParticleWithFloor
 game/Particle/SprayObjects/sprayobjects:particle_updateBomb
@@ -158,7 +156,6 @@ game/Lighting/PlayerLight/playerlight:.data
 game/Math/MathUtil/mathutil:.data
 game/Math/RotateAroundY/rotatearoundy:.data
 game/Model/VertexColour/vertexcolour:.data
-game/Mp/MpGame/mpgame:.data
 game/Os/ContInit/continit:.data
 game/Particle/BoneBurst/boneburst:.data
 game/Particle/ModelParticle/modelparticle:.data
