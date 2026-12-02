@@ -947,7 +947,10 @@ function genParticles(): string {
   s += `export const BLOOD_BONE_POINTS: readonly (readonly number[])[] = [\n${blood.map((r) => `  [${[r[0], ...r.slice(2)].join(', ')}],`).join('\n')}\n];\n`;
   s += '\n';
   s += '/** gParticleModelIds (particlemodelids.c): the bank 09 model (US numbering) of each particle model (particle_loadModel). */\n';
-  s += `export const PARTICLE_MODEL_IDS = [${tbl('gParticleModelIds', 's32', 233).join(', ')}] as const;\n`;
+  // the debug build numbers the bank 09 models otherwise (particlemodelids.c): the viewer writes the US numbering, which EU shares
+  const modelIds = (v: VersionId) => table('gParticleModelIds', 's32', 233, v);
+  if (JSON.stringify(modelIds('eu')) !== JSON.stringify(modelIds('us'))) throw differIn(`${locateDef('gParticleModelIds')} (gParticleModelIds)`, ['eu']);
+  s += `export const PARTICLE_MODEL_IDS = [${modelIds('us').join(', ')}] as const;\n`;
   // gEffectAnimTextures (objectlist.c): `&D_<vram>` TextureDescs of texturetables.c, or NULL. The name gives the US VRAM.
   const anims = same('objectlist.c (gEffectAnimTextures)', (v) => {
     const m = part(locateDef('gEffectAnimTextures'), v, /^TextureDesc \*gEffectAnimTextures\[\] = \{([\s\S]*?)\};/m, 'gEffectAnimTextures', { strip: true });
