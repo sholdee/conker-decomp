@@ -348,6 +348,7 @@ void func_debug_1503FA64(void) {
                 && ((AllocatorFreeBlock *)block)->nextFree->prevFree != (AllocatorFreeBlock *)block) {
                 osSetIntMask(mask);
             }
+            // matching: the ROM makes the same test twice (the second one was likely meant for prevFree and the head)
             if ((((AllocatorFreeBlock *)block)->nextFree == NULL && gHeapFreeTail != (AllocatorFreeBlock *)block)
                 || (((AllocatorFreeBlock *)block)->nextFree == NULL && gHeapFreeTail != (AllocatorFreeBlock *)block)) {
                 osSetIntMask(mask);
