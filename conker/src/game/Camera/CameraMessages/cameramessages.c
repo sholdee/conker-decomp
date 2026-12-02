@@ -17,10 +17,13 @@ Camera *gSavedCameras; // saved cameras (one per view)
 #include "conker/sight.h"
 #include "conker/view.h"
 #include "conker/zone.h"
+#include "version.h"
 
 s32 gCameraCutsceneExitSkips = 0; // number of coming message-6 (leave cutscene mode) events to ignore (set by camera command 27 in game/Script/CameraCmd/cameracmd.c)
+#if VERSION >= VERSION_US
 s32 gSavedSniperStates[4] = { 0 }; // per view: SniperState saved over a camera switch
 s32 gSavedAimStates[4] = { 0 }; // per view: aim state saved over a camera switch
+#endif
 static Vec3f gCamShotFocusOffset = { 0.0f, 0.0f, -400.0f };
 
 /*
@@ -53,20 +56,28 @@ void camera_processMessages(Camera *cam) {
         switch (msg->type) {
         case 5:
             cam->CharContext = cam->mv->rt_context_b;
-            if (cam->CharContext == 0) {
+            // debug: case 0 has only the AimState and DoingAim stores, and there is no default
+            switch (cam->CharContext) {
+            case 0:
+#if VERSION >= VERSION_US
                 camera_popMode(cam, CAMERA_MODE_AIM);
                 cam->mv->AimState = 0;
                 cam->mv->SniperState = 0;
                 cam->SideHitsClear = 1;
                 cam->SHitsOffLastFrame = 2;
+#endif
                 cam->mv->AimState = 0;
                 cam->DoingAim = 0;
+#if VERSION >= VERSION_US
                 camera_leaveFirstPersonAim(cam);
                 gSavedSniperStates[cam->CNumber] = 0;
                 gSavedAimStates[cam->CNumber] = 0;
-            } else {
+                break;
+            default:
                 gSavedSniperStates[cam->CNumber] = cam->mv->SniperState;
                 gSavedAimStates[cam->CNumber] = cam->mv->AimState;
+#endif
+                break;
             }
             camera_stopEnvelope(cam);
             if (cam->AimTargetOn) {
@@ -82,7 +93,9 @@ void camera_processMessages(Camera *cam) {
         {
             f32 angle;
 
+#if VERSION >= VERSION_US
             cam->CharContext = cam->mv->rt_context_b;
+#endif
             if (gCameraCutsceneExitSkips != 0) {
                 gCameraCutsceneExitSkips--;
             } else if (cam->Mode == 0x40000) {
@@ -101,9 +114,21 @@ void camera_processMessages(Camera *cam) {
                     camera_global_Cameras[cam->CNumber] = gSavedCameras[msg->arg.index];
                     cam->PadPtr = gPadTable[cam->CNumber];
                     cam->CameraButtons = gButtonsPressed[cam->CNumber];
+#if VERSION >= VERSION_US
                     cam->CharContext = cam->mv->rt_context_b;
+#endif
                     cam->Snap = 1;
                     camera_runCommand(cam);
+#if VERSION == VERSION_DEBUG
+                    if (cam->Mode == 0x100) {
+                        cam->CameraButtons |= 0x10;
+                        cam->PadPtr->button |= 0x10;
+                        angle = cam->aim.targetYaw;
+                    } else {
+                        cam->mv->AimState = 0;
+                        cam->DoingAim = 0;
+                    }
+#else
                     if (gSavedAimStates[cam->CNumber] != 0) {
                         cam->CameraButtons |= 0x10;
                         cam->PadPtr->button |= 0x10;
@@ -127,6 +152,7 @@ void camera_processMessages(Camera *cam) {
                         cam->DoingAim = 0;
                         camera_leaveFirstPersonAim(cam);
                     }
+#endif
                     camera_moveFocus(cam);
                     if (cam->SpecialFlags & 2) {
                         angle = cam->CharPtr->theta - 180.0f;

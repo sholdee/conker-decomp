@@ -960,14 +960,18 @@ void particle_getGunAxes(Actor *obj, Vec3f *out, Vec3f *forward, Vec3f *axis1, V
 
     math_getActorAim(obj, forward, axis1, axis2, 0.8110000491f);
     if (obj->ob_matrix_ptr != NULL) {
-        dst = out;
         src = localPos;
+        dst = out;
         math_transformOffsets(&src, &dst, obj->ob_matrix_ptr + bone, 1);
     } else {
         f32 dz;
         f32 dx;
 
+#if VERSION >= VERSION_US
         if ((9.999999747e-05f < fabsf(forward->x)) || (9.999999747e-05f < fabsf(forward->z))) {
+#else
+        if (forward->x != 0.0f || forward->z != 0.0f) {
+#endif
             f32 inv;
             f32 z;
 
@@ -977,7 +981,7 @@ void particle_getGunAxes(Actor *obj, Vec3f *out, Vec3f *forward, Vec3f *axis1, V
             dx = -forward->x * inv;
         } else {
             dz = 1.0f;
-            dx = 0.0f;
+            dx = 0;
         }
         out->x = obj->xpos + (34.0f * dx);
         out->y = obj->ypos + 49.0f;
@@ -1025,41 +1029,3 @@ s32 particle_raySphereObjectMask(Vec3f *p0, Vec3f *p1, Actor *self, s8 filter, v
     return mask;
 }
 #endif
-
-/* Returns in *out the half of the double buffer slots[index] selected by gDrawBufferIndex, allocating the buffer
-   (2 * size bytes) on first use; *allocated (optional) is set when it was allocated now. The buffers hold
-   vertices of several types, so slots points to an array of buffer pointers of any type and out to a
-   pointer of any type. */
-void particle_getViewBuffer(void *slots, s16 index, s32 size, void *out, u8 *allocated) {
-    u8 dummy;
-
-    if (allocated == NULL) {
-        allocated = &dummy;
-    }
-    *allocated = 0;
-    if (((void **)slots)[index] == NULL) {
-#if VERSION >= VERSION_US
-        ((void **)slots)[index] = allocate_memory(size * 2, 1, 2, 1);
-#else
-        ((void **)slots)[index] = allocate_memory(size * 2, 1, 1, 1);
-#endif
-        if (((void **)slots)[index] == NULL) {
-            *(void **)out = NULL;
-            return;
-        }
-        *allocated = 1;
-    }
-    *(void **)out = (u8 *)((void **)slots)[index] + ((gDrawBufferIndex != 0) ? 0 : size);
-}
-
-/* Releases the four buffers of a particle_getViewBuffer slot array. */
-void particle_freeViewBuffers(void *slots) {
-    u8 i;
-
-    for (i = 0; i < 4; i++) {
-        // matching: the buffer addresses are read as integers and converted to pointers
-        if (((s32 *)slots)[i] != 0) {
-            heap_setTag((void *)((s32 *)slots)[i], 3);
-        }
-    }
-}
