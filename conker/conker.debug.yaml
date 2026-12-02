@@ -1228,6 +1228,7 @@ segments:
       - [0x22F9F0, .rodata, game/Model/ObjParts/objparts]
       - [0x22FA90, .rodata, game/Debug/TaskMenu/taskmenu]
       - [0x22FBE0, .rodata, game/Debug/DlCheck/dlcheck]
+      - [0x22FBF0, .rodata, debug_15041140]
       - [0x22FD30, .rodata, game/Text/FontDraw/fontdraw]
       - [0x22FE10, .rodata, game/Text/TextQueue/textqueue]
       - [0x22FEF0, .rodata, game/Collision/ActorWalls/actorwalls]
@@ -1646,6 +1647,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800A0910, name: game/Zone/ZoneTree/zonetree}
       - {start: 0x248510, type: .bss, vram: 0x800A0920, name: game/Debug/TaskMenu/taskmenu}
       - {start: 0x248510, type: .bss, vram: 0x800A09A0, name: game/Debug/DlCheck/dlcheck}
+      - {start: 0x248510, type: .bss, vram: 0x800A09F0, name: debug_15041140}
       - {start: 0x248510, type: .bss, vram: 0x800A0A10, name: game/Text/FontDraw/fontdraw}
       - {start: 0x248510, type: .bss, vram: 0x800A5EC0, name: game/Text/TextQueue/textqueue}
       - {start: 0x248510, type: .bss, vram: 0x800A5EE0, name: game/Collision/ActorWalls/actorwalls}
