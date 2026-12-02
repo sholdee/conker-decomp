@@ -151,7 +151,6 @@ init/Audio/AudioMgr/audiomgr:audio_updateBanks
 init/Audio/Tune/tune:func_1000E17C
 init/Audio/Tune/tune:music_updateChannel
 init/Boot/BootMain/bootmain:boot_entry
-init/Boot/HardwareCheck/hardwarecheck:func_1000390C
 init/Sched/Scheduler/scheduler:sched_threadMain
 libultra/audio/n_sndplayer:_n_handleEvent
 
