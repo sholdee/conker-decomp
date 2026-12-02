@@ -7,9 +7,6 @@
 # Functions (object:function): the build swaps each one for its asm (asm/debug/matchings/) in a
 # copy of the object's C file. A US function that DEBUG does not have is left out of that copy; a
 # function that only DEBUG has (func_debug_<address>) is added there.
-debugger/Debugger/CrashScreen/crashscreen:debugger_drawMainMenu
-debugger/Debugger/CrashScreen/crashscreen:debugger_drawRegisters
-debugger/Debugger/CrashScreen/crashscreen:func_debug_16000DB0
 game/Actor/KillRespawn/killrespawn:actor_updatePlayerStates
 game/Actor/ObjectSize/objectsize:actor_computeSize
 game/Beam/BoltChain/boltchain:beam_drawBolt
