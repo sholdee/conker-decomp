@@ -1664,8 +1664,62 @@ void event_spawnSmallQuadEdgeParticles(void) {
  * the top byte is a play chance out of 256 and bits 16-20 a count of random variants.
  * Returns 0 if nothing should play.
  */
+#if VERSION == VERSION_DEBUG
+/* Debug: the chance byte is rolled first, a table entry of 0 is not rejected. */
 s32 event_resolveSoundCommand(Actor *obj, s32 *command, s32 mode) {
-    u8 chance; /* debug keeps its math_random byte here */
+    u8 chance;
+    u32 cmd;
+    u32 sound;
+
+    cmd = *command;
+    sound = cmd & 0x7FFF;
+    chance = math_random() & 0xFF;
+    if (cmd & 0x200000) {
+        switch (mode) {
+        case 0:
+            if (sound_isActorSound2Playing(obj) != 0) {
+                return 0;
+            }
+            break;
+        case 1:
+            if (sound_isActorSound1Playing(obj) != 0) {
+                return 0;
+            }
+            break;
+        case 2:
+            if (mp3_getPlayState() == 1) {
+                return 0;
+            }
+            break;
+        }
+    }
+    if ((cmd & 0x7FFF) >= 2000) {
+        sound = gSpawnModelData[obj->modelTypeIndex][sound - 2000];
+        cmd &= 0xFF200000;
+        if (cmd != 0) {
+            cmd |= sound & 0xFFFFFF;
+        } else {
+            cmd |= sound;
+        }
+    }
+    if ((cmd >> 16) != 0) {
+        if ((cmd >> 24) >= chance) {
+            u8 variants = (cmd >> 16) & 0x1F;
+
+            cmd &= 0x7FFF;
+            if (variants) {
+                cmd = sound_pickVariant(cmd, variants);
+            }
+        } else {
+            return 0;
+        }
+    }
+    *command = cmd;
+    return 1;
+}
+#else
+s32 event_resolveSoundCommand(Actor *obj, s32 *command, s32 mode) {
+    u8 chance; /* not used here: the debug body above keeps its math_random byte in it */
     u32 cmd;
     s32 pad[3]; // matching: stack layout (pad[3] / inner pad)
     u32 id;
@@ -1725,6 +1779,7 @@ s32 event_resolveSoundCommand(Actor *obj, s32 *command, s32 mode) {
     *command = cmd;
     return 1;
 }
+#endif
 
 void event_playSound2Range1800(void) {
     if (event_resolveSoundCommand(gCurrentActor, &gEventParam, 0) != 0) {
