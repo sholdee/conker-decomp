@@ -4,6 +4,7 @@
 #include "conker/light.h"
 #include "conker/music.h"
 #include "conker/view.h"
+#include "version.h"
 
 void music_initLevelViewState() {
     s32 i;
@@ -43,6 +44,8 @@ void music_initLevelViewState() {
         }
     }
 
+#if VERSION >= VERSION_US
+    /* debug does not reset the FOV and clip changes */
     for (i = 0; i <= gScreenLayout; i++) {
         gFovChanges[i].x = -1.0f;
     }
@@ -52,4 +55,5 @@ void music_initLevelViewState() {
         gViewClips[i].near = -1.0f;
     }
     gClipChangePending = 0;
+#endif
 }

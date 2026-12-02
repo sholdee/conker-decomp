@@ -2,14 +2,17 @@
 // is splashes (motion trails) and steam particles of effect kind 0. docs/formats/runtime.md, "Particles".
 //
 // src: src/game/Effects/BloodSpray/bloodspray.c (gBloodBonePoints, blood_sprayFromBone)
-// src: src/game/Effects/Blood/blood.c (blood_spray, blood_spawnTrail, blood_updateTrail, gBloodTrailEmitters)
+// src: src/game/Effects/Blood/blood.c (blood_spray, blood_spawnTrail, blood_updateTrail, gBloodTrailEmitters,
+//      blood_startShortTrail, blood_emitTrailSpray, blood_scatterDecals)
+// src: src/game/Math/MathUtil/mathutil.c:math_dirFromBinAngleXZ
 
 import { BLOOD_BONE_POINTS } from '../../gen/particles.ts';
-import type { BloodTrail, Vec3 } from './objects.ts';
+import type { BloodTrail, PointRef, Vec3 } from './objects.ts';
 import { emitDebrisDrop } from './blooddebris.ts';
 import { transformOffset } from './dust.ts';
 import { dirFromBinAngles } from './splash.ts';
-import { spawnSplash, spawnSteamParticle } from './steam.ts';
+import { spawnKindEmitter, spawnSplash, spawnSteamParticle } from './steam.ts';
+import { newFloorHit, probeFloor } from './collision.ts';
 import type { ParticleWorld } from './world.ts';
 
 const f = Math.fround;
@@ -74,7 +77,7 @@ export function bloodSpray(w: ParticleWorld, from: Vec3, to: Vec3, radius: numbe
 export const BLOOD_TRAIL = { LIFETIME: 1, SKIP_FRAME: 2, CALLBACK: 4 } as const;
 
 /** BloodTrailDesc (include/effects.h): what blood_spawnTrail copies into the trail. */
-export type BloodTrailDesc = Pick<BloodTrail, 'point' | 'radius' | 'rate' | 'lifetime' | 'flags' | 'emitter' | 'callback'>;
+export type BloodTrailDesc = Pick<BloodTrail, 'point' | 'follow' | 'radius' | 'rate' | 'lifetime' | 'flags' | 'emitter' | 'callback'>;
 
 /**
  * blood_spawnTrail: a blood trail (type 0x2A) that follows `desc.point` (the same array: it sees every move of the
@@ -104,10 +107,12 @@ export function spawnBloodTrail(w: ParticleWorld, desc: BloodTrailDesc, owner: n
  * in [-radius, radius] on each axis, with the move (previous minus current). Then the point becomes the previous one,
  * and with flag 1 the lifetime counts down (the trail ends below 0). The random numbers for each drop: the fraction, the
  * x, y and z offsets, then the emitter's. The owner callback (flag 4, effect_isBloodTrailOwnerActive) and the emitters
- * other than 1 (blood_emitDebrisDrop) are counted, not run. Returns true when the trail ends.
+ * other than 1 (blood_emitDebrisDrop) and 5 (blood_emitTrailSpray) are counted, not run. Returns true when the trail ends.
  */
 export function updateBloodTrail(w: ParticleWorld, t: BloodTrail): boolean {
-  const pos: Vec3 = [t.point[0], t.point[1], t.point[2]];
+  // A followed pointer is read in effect_updateObjects: this frame's position (a point the host no longer knows stays).
+  const at = t.follow ? (w.host.point?.(t.follow) ?? t.previous) : t.point;
+  const pos: Vec3 = [f(at[0]), f(at[1]), f(at[2])];
   if (t.flags & BLOOD_TRAIL.CALLBACK && t.callback !== -1) w.notPorted(`gBloodTrailCallbacks[${t.callback}]`);
   if (t.flags & BLOOD_TRAIL.SKIP_FRAME) t.flags &= ~BLOOD_TRAIL.SKIP_FRAME;
   else {
@@ -128,6 +133,7 @@ export function updateBloodTrail(w: ParticleWorld, t: BloodTrail): boolean {
       const y = f(f(f(pos[1] + f(dy * fraction)) + t.radius) - f(ry * diameter));
       const z = f(f(f(pos[2] + f(dz * fraction)) + t.radius) - f(w.randomFloat() * diameter));
       if (t.emitter === 1) emitDebrisDrop(w, x, y, z, dx, dy, dz, t);
+      else if (t.emitter === 5) emitTrailSpray(w, [x, y, z], [dx, dy, dz], t);
       else if (t.emitter !== 0) w.notPorted(`gBloodTrailEmitters[${t.emitter}]`);
       t.accumulator = f(t.accumulator - 1);
     }
@@ -141,3 +147,57 @@ export function updateBloodTrail(w: ParticleWorld, t: BloodTrail): boolean {
 }
 
 const s16 = (x: number) => (x << 16) >> 16;
+
+/**
+ * blood_emitTrailSpray (gBloodTrailEmitters[5]): a steam particle of kind 0 at `pos` moving against the move `dir` at
+ * 0.247 to 0.359 of it, falling by 0.04 to 0.31, 25 to 40 ticks, alpha 155 to 255, size 129 to 248, lit, in the trail's
+ * owner and list. The random numbers: the speed, then the gravity, the life, the alpha and the size (left to right).
+ */
+export function emitTrailSpray(w: ParticleWorld, pos: Vec3, dir: Vec3, t: BloodTrail): void {
+  const speed = f(f(f(w.randomFloat() * 112) + 247) * f(0.001));
+  const vel: Vec3 = [f(-dir[0] * speed), f(-dir[1] * speed), f(-dir[2] * speed)];
+  const gravity = f(f(w.randomFloat() * f(0.2700000107)) + f(-0.3100000024));
+  const life = (w.random() & 0xf) + 25;
+  const alpha = ((w.random() >>> 0) % 101) + 155;
+  const size = f(f(w.randomFloat() * 119) + 129);
+  spawnSteamParticle(w, pos, vel, 0, gravity, life, alpha, size, 0, 1, 1, 1, null, 1, 0, t.owner, t.list);
+}
+
+/**
+ * blood_startShortTrail(x, y, z, lifetime, owner, list): a blood trail that follows the point for `lifetime` ticks,
+ * radius 10.3, rate 0.5009, spraying through emitter 5 (blood_emitTrailSpray); its callback is -1 (none). The cutscene
+ * command 0x21 (unk4 0) starts one on the dispatcher's `pos` for its span, in list 0.
+ */
+export function startShortTrail(w: ParticleWorld, follow: PointRef, now: Vec3, lifetime: number, owner: number, list: number): BloodTrail {
+  return spawnBloodTrail(w, { point: now, follow, radius: f(10.30000019), rate: f(0.5008999705), lifetime: s16(lifetime), flags: BLOOD_TRAIL.LIFETIME | BLOOD_TRAIL.CALLBACK, emitter: 5, callback: -1 }, owner, list);
+}
+
+/**
+ * blood_scatterDecals(actor, radius, owner, list): (108 to 413) / 1000000 times the area pi * radius^2 blood marks, less
+ * one, rounded up: each at a random binary angle and distance within `radius` of the actor (math_dirFromBinAngleXZ:
+ * x = d * sin, z = d * cos) where the floor probe from the actor's y + 500 down to its y - 5000 finds a floor that is
+ * not collision set 3 (one CollisionHit for the whole call): a kind 0 mark (particle_spawnKindEmitter) of half size 10
+ * to 30, alpha 100 to 200, 400 to 600 ticks, render mode 2, lit. The C starts the probe from the actor's own floor
+ * triangle (collision_initHitFromObject), which the stage does not have: the playback starts from none. The random
+ * numbers: the count; for each point its angle and distance, then on a floor the size, alpha and lifetime and the mark's.
+ */
+export function scatterDecals(w: ParticleWorld, at: Vec3, radius: number, owner: number, list: number): void {
+  radius = f(radius);
+  const area = f(f(f(3.141592741) * radius) * radius);
+  let count = f(f(f(f(w.randomFloat() * 305) + 108) * f(9.999999975e-7)) * area);
+  const hit = newFloorHit();
+  while (count > 1) {
+    const angle = w.random() & 0xff;
+    const dist = f(w.randomFloat() * radius);
+    const x = f(f(dist * w.cosBin((angle - 0x40) & 0xff)) + at[0]);
+    const z = f(f(dist * w.cosBin(angle)) + at[2]);
+    const probe: Vec3 = [x, f(at[1] + 500), z];
+    if (probeFloor(w.host, probe, f(at[1] - 5000), hit) && hit.source !== 3) {
+      const size = f(f(w.randomFloat() * 20) + 10);
+      const alpha = ((w.random() >>> 0) % 101) + 100;
+      const lifetime = ((w.random() >>> 0) % 201) + 400;
+      spawnKindEmitter(w, 0, size, alpha, hit.tri, [x, hit.height, z], lifetime, 1, 1, owner, list);
+    }
+    count = f(count - 1);
+  }
+}
