@@ -2390,15 +2390,22 @@ void actor_applyHit(Actor *attacker, Actor *victim, const HitReaction *base, con
         event_runTimedEvents(victim, 800.0f, 1);
         gCurrentActor = savedActor;
         dc_glbl_CharNum = savedIdx;
+#if VERSION >= VERSION_US
         victim->noshove &= 0xFEFF7FFF;
+#endif
         victim->mv->ladder = 0;
+#if VERSION >= VERSION_US
         victim->mv->grabState = 0;
+#endif
         if (victim->mv->rope != 0) {
             rope_release(victim);
         }
         victim->mv->side = 0;
         tmp = victim->attach_char;
+#if VERSION >= VERSION_US
         victim->ledgeState = 0;
+#endif
+
         if (tmp != 0) {
             Actor *other;
 
@@ -2409,8 +2416,10 @@ void actor_applyHit(Actor *attacker, Actor *victim, const HitReaction *base, con
 #if VERSION == VERSION_EU
                 /* EU: also for reactions with flag 2, and in multiplayer when the victim moves faster than 110 */
                 (base[index].flags & 2) || ((gIsMultiplayer != 0) && ((victim->yspd > 30.0f) || (victim->speed > 110.0f)))) {
-#else
+#elif VERSION == VERSION_US
                 ((gIsMultiplayer != 0) && (victim->yspd > 30.0f))) {
+#else
+                (gIsMultiplayer != 0)) {
 #endif
                 if (v) {} // matching: extra use of v before it is reused
                 v = 0;
@@ -2454,24 +2463,42 @@ void actor_applyHit(Actor *attacker, Actor *victim, const HitReaction *base, con
 
         msg.a = attacker;
         msg.b = attacker->unique_id;
+#if VERSION >= VERSION_US
         effect_sendEventToTypeRange(0, 0x68, (s32)&msg, MSG_02);
+#else
+        /* debug hands the message, as an int, to effect_broadcastActorEvent, which wants an actor */
+        effect_broadcastActorEvent((s32)&msg, MSG_02);
+#endif
         msg.a = victim;
         msg.b = victim->unique_id;
+#if VERSION >= VERSION_US
         effect_sendEventToTypeRange(0, 0x68, (s32)&msg, MSG_02);
+#else
+        effect_broadcastActorEvent((s32)&msg, MSG_02);
+#endif
     }
     if (base[index].sound != 0) {
         gEventParam = base[index].sound;
+#if VERSION >= VERSION_US
         if (event_resolveSoundCommand(victim, &gEventParam, 0) != 0) {
             sound_playActorUntracked(gEventParam, victim, 0x6D60, 0x12C, 0x708);
         }
+#else
+        event_playSound2Range1800();
+#endif
     } else {
         if (hit[index].sound != 0) {
             gEventParam = hit[index].sound;
+#if VERSION >= VERSION_US
             if (event_resolveSoundCommand(victim, &gEventParam, 0) != 0) {
                 sound_playActorUntracked(gEventParam, victim, 0x6D60, 0x12C, 0x708);
             }
+#else
+            event_playSound2Range1800();
+#endif
         }
     }
+
     attacker->ivehitit = 60;
     if ((gIsMultiplayer == 0) || (victim->type != ACTOR_TYPE_PLAYER)) {
         victim->scriptTimer = 0;
