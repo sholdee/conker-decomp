@@ -263,6 +263,14 @@ s32 func_15142A5C(Actor *actor) {
 /* The zero vector. */
 const Vec3f gZeroVec3f = { 0.0f, 0.0f, 0.0f };
 
+#if VERSION == VERSION_DEBUG
+/* Width and height of each screen mode (D_debug_80098AF8). */
+const f32 gScreenModeSizes[7][2] = {
+    { 160.0f, 120.0f }, { 292.0f, 216.0f }, { 400.0f, 300.0f }, { 456.0f, 342.0f },
+    { 512.0f, 384.0f }, { 600.0f, 450.0f }, { 640.0f, 480.0f },
+};
+#endif
+
 /* Falloff curve sampled at 100 steps, read by math_circleHalfChord; close to sqrt(1 - (i / 100)^2). */
 const f32 gUnitCircleTable[102] = {
     1.0f, 0.99995f, 0.9998f, 0.99955f, 0.9992f, 0.998749f, 0.998198f, 0.997547f,

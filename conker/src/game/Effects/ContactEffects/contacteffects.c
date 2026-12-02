@@ -169,13 +169,14 @@ void effect_hitReactBloodSpray(Actor *self, Actor *other, u8 *result) {
     Vec3f pos;
     s16 facingYaw;
     SplashSpraySpec burst;
-    CollisionHit ground;
 
     facingYaw = (self->langle >> 8) - 0x40; // unk7A is a u16 angle; >> 8 makes it a byte angle
     pos.x = other->xpos;
     pos.y = other->ypos + 270.0;
     pos.z = other->zpos;
+#if VERSION >= VERSION_US
     {
+        CollisionHit ground;
         s32 kind;
         s32 profile;
 
@@ -217,6 +218,39 @@ void effect_hitReactBloodSpray(Actor *self, Actor *other, u8 *result) {
             }
         }
     }
+#else
+    {
+        CollisionHit ground;
+
+        collision_initHitFromObject(&ground, other);
+        burst.spray.pos = pos;
+        burst.spray.scaleBase = 6.699999809f;
+        burst.spray.scaleRange = 2.329999924f;
+        burst.spray.sizeBase = 0.6800000072f;
+        burst.spray.sizeRange = 0.0f;
+        burst.spray.speedBase = 4.400000095f;
+        burst.spray.countBase = 15;
+        burst.spray.countRange = 12;
+        burst.angles.yawBase = facingYaw - 0x40;
+        burst.angles.yawRange = 0x80;
+        burst.angles.pitchBase = -0xA0;
+        burst.angles.pitchRange = 0x20;
+        burst.spray.itemCountBase = 3;
+        burst.spray.itemCountRange = 1;
+        burst.spray.lifeBase = 31;
+        burst.spray.lifeRange = 19;
+        burst.spray.alphaBase = 155;
+        burst.spray.alphaRange = 100;
+        burst.spray.fadeStart = 16;
+        burst.spray.fadeRate = 15;
+        burst.spray.material = 0;
+        burst.spray.speedRange = 5.300000191f;
+        burst.spray.burstChance = 0.5f;
+        burst.spray.kind = 0;
+        particle_spawnSplashSprayAtAngles(&burst.angles, &burst.spray, &ground, 0xFF, 1);
+        blood_attachBleedDrip(other, 0xFF, 1);
+    }
+#endif
 }
 
 void effect_hitReactJointImpactAndDrip(Actor *self, Actor *other, u8 *result) {
