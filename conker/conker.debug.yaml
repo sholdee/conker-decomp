@@ -1243,7 +1243,7 @@ segments:
       - [0x230CE0, .rodata, game/Event/TimedEvent/timedevent]
       - [0x2313C0, .rodata, game/Script/ObjScript/objscript]
       - [0x2314B0, .rodata, game_22B560]
-      - [0x23256C, .rodata, game/Actor/ObjectSize/objectsize]
+      - [0x232640, .rodata, game/Actor/ObjectSize/objectsize]
       - [0x232760, .rodata, game/Actor/KillRespawn/killrespawn]
       - [0x232970, .rodata, game/Face/Expression/expression]
       - [0x232980, .rodata, game/Anim/IdleAnim/idleanim]
