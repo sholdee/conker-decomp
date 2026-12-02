@@ -7,7 +7,6 @@ debug_1503FD50
 debug_15041140
 debug_1508DC90
 game/Audio/Mp3Voice/mp3voice
-game/Camera/CameraMessages/cameramessages
 
 # Functions (object:function): the build swaps each one for its asm (asm/debug/matchings/) in a
 # copy of the object's C file. A US function that DEBUG does not have is left out of that copy; a
@@ -24,12 +23,9 @@ game/Actor/ActorMotion/actormotion:actor_remove
 game/Actor/KillRespawn/killrespawn:actor_updatePlayerStates
 game/Actor/Movement/movement:actor_updatePlayer
 game/Actor/ObjectSize/objectsize:actor_computeSize
-game/Anim/VertexMorph/vertexmorph:anim_morphVertices
 game/Beam/BoltChain/boltchain:beam_drawBolt
 game/Camera/AimCamera/aimcamera:camera_updateAim
-game/Camera/CameraOcclusion/cameraocclusion:camera_checkOcclusion
 game/Camera/CameraOcclusion/cameraocclusion:camera_collide
-game/Camera/CameraOcclusion/cameraocclusion:camera_keepOutsideCircle
 game/Camera/CameraOcclusion/cameraocclusion:camera_updateFloorHeights
 game/Camera/CameraViews/cameraviews:camera_resetView
 game/Camera/ViewMatrix/viewmatrix:camera_buildViewMatrix
@@ -54,7 +50,6 @@ game/Effects/ContactEffects/contacteffects:effect_hitReactBloodSpray
 game/Effects/ContactEffects/contacteffects:effect_spawnHitSplash
 game/Effects/FollowEffects/followeffects:effect_drawRibbonTrail
 game/Effects/FollowEffects/followeffects:effect_updateTankSound
-game/Effects/LampParticle/lampparticle:light_spawnLampParticle
 game/Effects/ModelEffect/modeleffect:effect_drawModelEffect
 game/Effects/ObjectList/objectlist:effect_drawObjectGroup
 game/Effects/Sight/effects_sight:sight_spawnBasicSight
@@ -62,7 +57,6 @@ game/Effects/Sight/effects_sight:sight_spawnZoomSight
 game/Effects/StatCounter/statcounter:effect_showStatCounter
 game/Effects/StatCounter/statcounter:effect_updateStatCounter
 game/Effects/StatCounter/statcounter:func_151BEEE0
-game/Effects/Trail/CharacterTrail/charactertrail:trail_updateTrailGlow
 game/Effects/Trail/LevelStream/levelstream:trail_drawStream
 game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
 game/Effects/Trail/TrackerTrail/trackertrail:trail_sampleTrackerTrail
@@ -74,11 +68,8 @@ game/Flare/Glow/glow:flare_sampleGlowDepths
 game/Flare/LensFlare/lensflare:flare_drawAll
 game/Hud/HudOverlay/hudoverlay:hud_drawTeamScores
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
-game/Level/LevelSetupReset/levelsetupreset:level_setEffectDetail
 game/Lighting/PointLight/pointlight:light_pickLights
-game/Model/Reflection/reflection:model_drawAttachmentReflections
 game/Mp/MpGame/mpgame:mp_update
-game/Particle/HitImpact/hitimpact:particle_getGunAxes
 game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
 game/Particle/ModelParticle/modelparticle:particle_newModelParticleWithFloor
 game/Particle/SprayObjects/sprayobjects:particle_updateBomb
@@ -108,9 +99,6 @@ game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_project
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateMember
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
-game/Text/FontDraw/fontdraw:text_drawString
-game/Text/TextQueue/textqueue:text_drawQueue
-game/Texture/TextureUse/textureuse:texture_emitBindings
 game/View/Projection/projection:view_buildWorldDisplayList
 game/Zone/ZoneState/zonestate:zone_updateActor
 init/Audio/Tune/tune:music_updateChannel
@@ -136,7 +124,6 @@ game/Camera/AimCamera/aimcamera:.data
 game/Camera/CameraCommands/cameracommands:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
 game/Camera/CameraViews/cameraviews:.data
-game/Camera/CameraWobble/camerawobble:.data
 game/Camera/ViewMatrix/viewmatrix:.data
 game/Camera/camera_camera:.data
 game/Collision/Floor/floor:.data
@@ -154,16 +141,13 @@ game/Effects/CharacterFlameThrower/characterflamethrower:.data
 game/Effects/ColourFrameBuffer/colourframebuffer:.data
 game/Effects/ContactEffects/contacteffects:.data
 game/Effects/FollowEffects/followeffects:.data
-game/Effects/LampParticle/lampparticle:.data
 game/Effects/ModelEffect/modeleffect:.data
 game/Effects/ObjectList/objectlist:.data
 game/Effects/ParticleCallbacks/particlecallbacks:.data
 game/Effects/Sight/effects_sight:.data
 game/Effects/StatCounter/statcounter:.data
 game/Effects/Trail/AnchoredTrail/anchoredtrail:.data
-game/Effects/Trail/CharacterTrail/charactertrail:.data
 game/Effects/Trail/LevelStream/levelstream:.data
-game/Effects/Trail/MatrixTrail/matrixtrail:.data
 game/Effects/Trail/TrackerTrail/trackertrail:.data
 game/Env/Sky/sky:.data
 game/Event/TimedEvent/timedevent:.data
@@ -177,7 +161,6 @@ game/Hud/HudOverlay/hudoverlay:.data
 game/Hud/PlayerOverlay/playeroverlay:.data
 game/Level/LevelHookUBend/levelhookubend:.data
 game/Level/LevelModels/levelmodels:.data
-game/Level/LevelSetupReset/levelsetupreset:.data
 game/Level/ObjectTables/objecttables:.data
 game/Level/SpawnTable/spawntable:.data
 game/Lighting/PlayerLight/playerlight:.data
@@ -185,17 +168,11 @@ game/Math/MathUtil/mathutil:.data
 game/Math/MtxRotScaleF/mtxrotscalef:.data
 game/Math/RotateAroundY/rotatearoundy:.data
 game/Math/SinCos/sincos:.data
-game/Model/Reflection/reflection:.data
 game/Model/VertexColour/vertexcolour:.data
 game/Mp/MpGame/mpgame:.data
 game/Mp/Race/race:.data
 game/Os/ContInit/continit:.data
-game/Particle/ActorEmitter/actoremitter:.data
-game/Particle/ActorEmitterData/actoremitterdata:.data
 game/Particle/BoneBurst/boneburst:.data
-game/Particle/ChannelParticle/channelparticle:.data
-game/Particle/FlickerParticle/flickerparticle:.data
-game/Particle/HitImpact/hitimpact:.data
 game/Particle/ModelParticle/modelparticle:.data
 game/Particle/QuadParticle/quadparticle:.data
 game/Particle/SpriteParticle/spriteparticle:.data
@@ -220,14 +197,12 @@ game/Sprite/LevelSprites/levelsprites:.data
 game/Sprite/SpriteDraw/spritedraw:.data
 game/Sprite/SpriteRoutines/spriteroutines:.data
 game/Swarm/SwarmCentre/swarmcentre:.data
-game/Text/FontDraw/fontdraw:.data
 game/Text/TextQueue/textqueue:.data
-game/Texture/TextureUse/textureuse:.data
+game/Texture/TextureLoad/textureload:.data
 game/View/Projection/projection:.data
 game/View/Views/views:.data
 game/Zone/CodeTree/codetree:.data
 game/Zone/ZoneState/zonestate:.data
-game_22B560:.data
 game_data_800D9920:.data
 init/Audio/AudioMgr/audiomgr:.data
 init/Audio/DynamicSound/dynamicsound:.data
@@ -245,6 +220,5 @@ init/Sched/SchedInit/schedinit:.data
 init/Sched/Scheduler/scheduler:.data
 libultra/audio/n_sndplayer:.data
 libultra/io/leointerrupt:.data
-libultra/io/pfsisplug:.data
 libultra/os/initialize:.data
 libultra/os/timerintr:.data
