@@ -699,7 +699,7 @@ void func_debug_16000DB0(void) {
     u32 debuggerCopy;
     u32 debuggerEnd;
     u32 codeOffset;
-    u32 *slot;
+    s32 *slot;
     u32 pageOffset;
 
     debugger_setTextColor(0, 0, 255);
