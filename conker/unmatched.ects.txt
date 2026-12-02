@@ -2048,10 +2048,8 @@ game/Particle/HitImpact/hitimpact:particle_attachTwinEmitters
 game/Particle/HitImpact/hitimpact:particle_castGunRay
 game/Particle/HitImpact/hitimpact:particle_countShot
 game/Particle/HitImpact/hitimpact:particle_detachObjEmitters
-game/Particle/HitImpact/hitimpact:particle_freeViewBuffers
 game/Particle/HitImpact/hitimpact:particle_getBonePoint
 game/Particle/HitImpact/hitimpact:particle_getGunAxes
-game/Particle/HitImpact/hitimpact:particle_getViewBuffer
 game/Particle/HitImpact/hitimpact:particle_intersectAimPlane
 game/Particle/HitImpact/hitimpact:particle_onPointEmitterMsg
 game/Particle/HitImpact/hitimpact:particle_runAttackAlongDir
