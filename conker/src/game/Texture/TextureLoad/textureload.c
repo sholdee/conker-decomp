@@ -22,15 +22,11 @@ u8 gTexLoadCooldown;       // set to 5 when texture_getAddress loads a texture; 
 s32 gTexLastFreed;      // last texture id freed by texture_updateAging (-1 while it runs, -2 after)
 
 #include "conker/boot.h"
-#include "conker/camera.h"
 #include "conker/collision.h"
-#include "conker/game.h"
 #include "conker/heap.h"
 #include "conker/level.h"
-#include "conker/math.h"
 #include "conker/rom.h"
 #include "conker/texture.h"
-#include "conker/view.h"
 #include "version.h"
 
 #define GFX_OPCODE(gfx) (*(s8 *)(gfx))
