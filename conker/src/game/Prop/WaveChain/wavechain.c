@@ -88,9 +88,12 @@ void prop_updateWaveChains(void) {
 #if VERSION == VERSION_EU
                 /* 5/6 of US, presumably for PAL's 50 Hz */
                 gWaveChainPresets[gWaveChainPresetIds[chain]].soundTimer = (math_random() & 0x3F) + 150;
-#else
+#elif VERSION >= VERSION_US
                 gWaveChainPresets[gWaveChainPresetIds[chain]].soundTimer = (math_random() & 0x3F) + 180;
+#else
+                gWaveChainPresets[gWaveChainPresetIds[chain]].soundTimer = 60;
 #endif
+#if VERSION >= VERSION_US
                 if (gWaveChainPresetIds[chain] == 2 || gWaveChainPresetIds[chain] == 3) {
                     sound_playAt((math_random() & 8) + 0x507, 0x5DC0, 0, 0, 0,
                                   movement_obj[lastActor - 1].xpos, movement_obj[lastActor - 1].ypos,
@@ -100,10 +103,19 @@ void prop_updateWaveChains(void) {
                                   movement_obj[lastActor - 1].xpos, movement_obj[lastActor - 1].ypos,
                                   movement_obj[lastActor - 1].zpos, 300, 800);
                 }
+#else
+                sound_playAt(15, 0x5DC0, 0, 0, 0,
+                              movement_obj[lastActor - 1].xpos, movement_obj[lastActor - 1].ypos,
+                              movement_obj[lastActor - 1].zpos, 300, 800);
+#endif
             } else if (!falling) {
                 // matching: the duplicated test is in the original (it emits a second lbu/beqz)
                 if (gWaveChainPresets[gWaveChainPresetIds[chain]].soundTimer != 0 && gWaveChainPresets[gWaveChainPresetIds[chain]].soundTimer != 0) {
+#if VERSION >= VERSION_US
                     gWaveChainPresets[gWaveChainPresetIds[chain]].soundTimer -= gFrameTicks;
+#else
+                    gWaveChainPresets[gWaveChainPresetIds[chain]].soundTimer--;
+#endif
                 }
             }
         }

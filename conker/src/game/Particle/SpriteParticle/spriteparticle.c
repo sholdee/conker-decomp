@@ -301,7 +301,11 @@ Gfx *particle_drawSpriteParticle(Gfx *gfx, SpriteParticle *p, s16 viewIdx) {
                 gDPPipeSync(gfx++);
                 needSync = FALSE;
             }
+#if VERSION >= VERSION_US
             gDPSetPrimDepth(gfx++, (s32)((depth * scale * gViews[viewIdx].viewports[gDrawBufferIndex].vp.vscale[2] + gViews[viewIdx].viewports[gDrawBufferIndex].vp.vtrans[2]) * 32.0f), 0);
+#else
+            gDPSetPrimDepth(gfx++, depth * scale * 16352.0f + 16352.0f, 0);
+#endif
             tex = &gEffectTextures[p->head.desc.texture];
             texW = tex->width;
             texH = tex->height;

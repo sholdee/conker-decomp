@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { ParticleWorld } from '../src/runtime/particles/world.ts';
 import type { ModelParticle, ParticleHost } from '../src/runtime/particles/objects.ts';
-import { MAX_MODEL_PARTICLES, MODEL, cutsceneDebrisBurst, modelParticleMatrix, spawnDebrisBurst, type DebrisBurst } from '../src/runtime/particles/model.ts';
+import { MAX_MODEL_PARTICLES, MODEL, cutsceneDebrisBurst, cutsceneTrackEffect, modelParticleMatrix, spawnDebrisBurst, type DebrisBurst } from '../src/runtime/particles/model.ts';
 import { modelParticleMaterials } from '../src/render/modelparticles3d.ts';
 import { GM } from '../src/n64/gbi.ts';
 import type { DlMaterial } from '../src/n64/dl.ts';
@@ -184,5 +184,25 @@ describe.skipIf(!hasRom('us'))('0x5F case 14 in the cutscene playback', () => {
       expect(Math.hypot(p.pos[0] - pos[0], p.pos[1] - pos[1], p.pos[2] - pos[2])).toBeLessThan(18 + 1.4);
     }
     expect(play.at(tick).unportedSpawns().map((u) => u.fn)).not.toContain('cutscene_spawnDebrisBurst');
+  });
+});
+
+describe('cutscene_spawnTrackEffect', () => {
+  it("places the particle model by the track's state and copies it every frame, for the span", () => {
+    let x = 10;
+    const state = () => ({ x, y: 20, z: 30, pitch: 45, yaw: 90, roll: 0, unk18: 15, unk1C: 5 });
+    const w = new ParticleWorld({ actorBones: () => undefined, floorUnder: () => null, trackState: (t) => (t === 4 ? state() : undefined) });
+    const p = cutsceneTrackEffect(w, 4, state(), 201, 6, 0, 1)!;
+    expect([p.model, p.type, p.list, p.flags, p.updateFn, p.matrixFn, p.lifetime, p.sizeXZ, p.sizeY, p.rot, p.pos, p.track]).toEqual([
+      201, 0x19, 1, 0x980, 0x15, 2, 6, Math.fround(15 * Math.fround(0.1)), Math.fround(5 * Math.fround(0.1)), [45, 90, 0], [10, 20, 30], 4,
+    ]);
+    x = 50;
+    w.step(2);
+    expect(p.pos).toEqual([50, 20, 30]);
+    w.step(2);
+    w.step(2);
+    expect(p.dead).toBe(false);
+    w.step(2);
+    expect(p.dead).toBe(true);
   });
 });
