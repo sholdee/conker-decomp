@@ -173,6 +173,7 @@ game/Level/LevelSetupHarbour/levelsetupharbour
 game/Level/LevelSetupLab/levelsetuplab
 game/Level/LevelSetupReset/levelsetupreset
 game/Level/LevelSetupThroneRoom/levelsetupthroneroom
+game/Level/LevelSetupTraining/levelsetuptraining
 game/Level/LevelSetupW3HauntedHouse/levelsetupw3hauntedhouse
 game/Level/PipeBurstSetup/pipeburstsetup
 game/Level/SpawnTable/spawntable
@@ -202,11 +203,12 @@ game/Script/TaskCmd/taskcmd
 game/Sprite/LevelSprites/levelsprites
 game/Sprite/TexQuad/texquad
 game/Text/FontDraw/fontdraw
+game/Text/MsgRing/msgring
 game/Text/TextBoxCreate/textboxcreate
 game/Text/TextInit/textinit
 game/Text/TextQueue/textqueue
 game/Texture/TextureLoad/textureload
-game/Texture/TextureUse/textureuse
+game/Texture/TextureTint/texturetint
 game/Weapon/ForwardShot/forwardshot
 game/Weapon/GunShot/gunshot
 init/Audio/AdpcmLoad/adpcmload
@@ -692,6 +694,7 @@ game/Collision/HitSphere/hitsphere:collision_findHitSphereTarget
 game/Collision/HitSphere/hitsphere:collision_rayHitSpheres
 game/Collision/HitSphere/hitsphere:collision_testPointHitSpheres
 game/Collision/MapBackground/mapbackground:collision_initMapBackground
+game/Collision/MapSettings/mapsettings:collision_loadMapSettings
 game/Collision/Probe/probe:collision_addTriggerNode
 game/Collision/Probe/probe:collision_checkPlayerInVolume
 game/Collision/Probe/probe:collision_initHitFromObject
@@ -706,7 +709,6 @@ game/Collision/QuadTree/quadtree:collision_buildQuadTree
 game/Collision/QuadTree/quadtree:collision_buildVertexRuns
 game/Collision/QuadTree/quadtree:collision_collectBoxTris
 game/Collision/QuadTree/quadtree:collision_initTriArena
-game/Collision/QuadTree/quadtree:collision_loadMapSettings
 game/Collision/QuadTree/quadtree:collision_loadQuadNodeBitmap
 game/Collision/QuadTree/quadtree:collision_writeLeafTris
 game/Collision/RayCast/raycast:collision_applyRayHit

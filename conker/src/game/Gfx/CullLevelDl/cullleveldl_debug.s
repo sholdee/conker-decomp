@@ -741,3 +741,9 @@ glabel gfx_clipCodePoint
     /* B2394 150A50E4 00000000 */  nop
     /* B2398 150A50E8 00000000 */  nop
     /* B239C 150A50EC 00000000 */  nop
+
+.section .rodata
+
+glabel D_8009F690
+    .word 0x3DCCCCCD /* 0.1f */
+    .balign 16

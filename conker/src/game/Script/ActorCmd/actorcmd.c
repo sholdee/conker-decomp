@@ -117,7 +117,11 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         break;
     case ACTOR_CMD_DROP_LIFTED_OBJECT:
         gCurrentActor = obj;
+#if VERSION >= VERSION_US
         actor_dropLiftedObject(gCurrentActor);
+#else
+        event_dropHeldObject();
+#endif
         break;
     case ACTOR_CMD_SET_TASK_ATTRIB_BIT_3:
         obj->task_attrib |= 8;
@@ -188,6 +192,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         obj->scriptTimer = 0;
         break;
     case ACTOR_CMD_PRESS_BUTTONS: {
+#if VERSION >= VERSION_US
         s32 buttons;
 
         buttons = cmd->a[0].w;
@@ -206,6 +211,19 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
                 break;
             }
         }
+#else
+        if (obj->mv != NULL) {
+            obj->mv->pressedButtons = cmd->a[0].w;
+            obj->mv->pressedButtonsTimer = 0;
+            switch (cmd->a[0].w) {
+            case 4:
+            case 0x2000:
+                obj->mv->buttons = cmd->a[0].w;
+                obj->mv->buttonsTimer = 2;
+                break;
+            }
+        }
+#endif
     }
         break;
     case ACTOR_CMD_SET_TEXT_ANCHOR:
@@ -243,6 +261,7 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
     }
         break;
     case ACTOR_CMD_SET_LIVES: {
+#if VERSION >= VERSION_US
         s32 value;
 
         value = cmd->a[0].w;
@@ -252,6 +271,11 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         if (OBJ_INDEX(obj) >= 0 && OBJ_INDEX(obj) < gPlayerCount) {
             player_setStat(OBJ_INDEX(obj), 2, value);
         }
+#else
+        if (OBJ_INDEX(obj) >= 0 && OBJ_INDEX(obj) < gPlayerCount) {
+            player_setStat(OBJ_INDEX(obj), 2, cmd->a[0].w);
+        }
+#endif
         break;
     }
     case ACTOR_CMD_ADD_LIVES:
@@ -635,7 +659,11 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         obj->forced_lod = cmd->a[0].w;
         break;
     case ACTOR_CMD_SET_DEFAULT_EXPRESSION:
+#if VERSION >= VERSION_US
         face_setDefaultExpression(obj, cmd->a[0].w);
+#else
+        face_requestExpression(obj, 0, 0, 0, 0);
+#endif
         break;
     case ACTOR_CMD_CREATE_PART_SET: {
         s32 setId;
@@ -783,9 +811,11 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
         s32 hi;
         s32 pad1;
         s32 pad2;
+#if VERSION >= VERSION_US /* debug's frame is 12 bytes smaller */
         s32 pad3;
         s32 pad4;
         s32 pad5;
+#endif
 
         /* Place the object at a random distance in [a[2], a[3]) from (a[0], a[1]), at a random angle (degrees)
          * between the bounds a[4] / a[5], which are XOR-swapped into order first. */
@@ -860,9 +890,11 @@ s32 script_actorCommand(s32 objId, s32 opcode, ScriptCmd *cmd) {
             particle_attachBloodStrip(obj, 0xFF, 1);
             text_spawnAmount(obj, 0xFF, 1);
             break;
+#if VERSION >= VERSION_US
         case 5:
             actor_playAnim(obj, 0x16, 1.0f, 0.0f, 0.0f, 0.0f, 0);
             break;
+#endif
         }
         break;
     case ACTOR_CMD_SET_MATRIX_PHYSICS:
@@ -1309,9 +1341,9 @@ s32 script_actorQuery(s32 objId, s32 opcode, ScriptCmd *cmd) {
 
         /* Resolve the cmd->a[0].w node ids in cmd->a[1..].w (dropping unknown ones), then pick one from the
          * object position with path_getNextNode / path_search. */
+        count = 0;
         nAvoid = 0;
         ret = cmd->a[0].w;
-        count = 0;
         for (i = 0; i < ret; i++) {
             nodes[count] = mp_findNodeById(cmd->a[1 + i].w);
             if (nodes[count] != 0xFF) {
@@ -1320,12 +1352,22 @@ s32 script_actorQuery(s32 objId, s32 opcode, ScriptCmd *cmd) {
         }
         ret = -1;
         if (count != 0) {
+#if VERSION >= VERSION_US
             found = path_getNextNode(obj->xpos, obj->ypos, obj->zpos, count, nAvoid, nodes, (u8 *)&nAvoid);
             foundNode = found;
             gPathGoalReached = 0xFF;
             if ((u8)found != 0xFF) {
                 path_search(foundNode, count, nAvoid, nodes, (u8 *)&nAvoid);
             }
+#else
+            if (obj->pathNode == 0xFF) {
+                obj->pathNode = path_getNextNode(obj->xpos, obj->ypos, obj->zpos, count, nAvoid, nodes, (u8 *)&nAvoid);
+            }
+            gPathGoalReached = 0xFF;
+            if (obj->pathNode != 0xFF) {
+                path_search(obj->pathNode, count, nAvoid, nodes, (u8 *)&nAvoid);
+            }
+#endif
             if (gPathGoalReached != 0xFF) {
                 ret = gPathNodes[gPathGoalReached].id;
             }
@@ -1333,12 +1375,19 @@ s32 script_actorQuery(s32 objId, s32 opcode, ScriptCmd *cmd) {
         return ret;
     }
     case ACTOR_QUERY_DISTANCE_TO_NODE: {
+#if VERSION >= VERSION_US
         s32 id;
+#endif
         f32 x;
         f32 y;
         f32 z;
+#if VERSION >= VERSION_US
         id = mp_findNodeById(cmd->a[0].w);
         if (mp_getNodePos(id, &x, &y, &z) != 0) {
+#else
+        ret = mp_findNodeById(cmd->a[0].w);
+        if (mp_getNodePos(ret, &x, &y, &z) != 0) {
+#endif
             x -= obj->xpos;
             z -= obj->zpos;
             ret = sqrtf(x * x + z * z);
