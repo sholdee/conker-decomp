@@ -184,7 +184,6 @@ game/Gfx/CullDl/culldl:.data
 game/Gfx/CullLevelDl/cullleveldl:.data
 game/Hud/HudOverlay/hudoverlay:.data
 game/Hud/PlayerOverlay/playeroverlay:.data
-game/Level/LevelHookUBend/levelhookubend:.data
 game/Level/LevelSetupReset/levelsetupreset:.data
 game/Level/ObjectTables/objecttables:.data
 game/Level/SpawnTable/spawntable:.data
