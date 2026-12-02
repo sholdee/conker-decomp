@@ -52,7 +52,6 @@ game/Effects/Sight/effects_sight:sight_spawnZoomSight
 game/Effects/Trail/LevelStream/levelstream:trail_drawStream
 game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
 game/Effects/Trail/TrackerTrail/trackertrail:trail_sampleTrackerTrail
-game/Env/Sky/sky:env_drawSkybox
 game/Event/TimedEvent/timedevent:event_fireTankGun
 game/Event/TimedEvent/timedevent:event_resolveSoundCommand
 game/Flare/Glow/glow:flare_buildGlowQuad
@@ -66,8 +65,6 @@ game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
 game/Particle/ModelParticle/modelparticle:particle_newModelParticleWithFloor
 game/Particle/SprayObjects/sprayobjects:particle_updateBomb
 game/Particle/TwoSidedEmitter/twosidedemitter:particle_spawnSideEffect
-game/Prop/Scenery/scenery:prop_scatterPieces
-game/Prop/Scenery/scenery:prop_updateSinkingPlatform
 game/Rope/SwingRope/swingrope:rope_placeRider
 game/Rope/SwingRope/swingrope:rope_riderMessage
 game/Rope/SwingRope/swingrope:rope_update
@@ -78,10 +75,6 @@ game/Save/FrontEnd/frontend:save_recordHit
 game/Save/FrontEnd/frontend:save_updateListPage
 game/Save/FrontEnd/frontend:save_updateMenuPages
 game/Save/SaveData/savedata:save_writeSlot
-game/Script/ActorCmd/actorcmd:script_actorCommand
-game/Script/ActorCmd/actorcmd:script_actorQuery
-game/Script/MiscCmd/misccmd:script_miscCommand
-game/Script/TaskCmd/taskcmd:script_taskCommand
 game/Shadow/BlobShadow/blobshadow:shadow_drawBlob
 game/Shadow/BlobShadow/blobshadow:shadow_updateBlob
 game/Shadow/RealTimeShadow/realtimeshadow:shadow_gatherLevelFaces
@@ -89,7 +82,6 @@ game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_project
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateMember
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
-game/View/Projection/projection:view_buildWorldDisplayList
 game/Zone/ZoneState/zonestate:zone_updateActor
 init/Audio/Tune/tune:music_updateChannel
 init/Boot/BootMain/bootmain:boot_entry
@@ -158,15 +150,11 @@ game/Particle/QuadParticle/quadparticle:.data
 game/Particle/SpriteParticle/spriteparticle:.data
 game/Particle/TwoSidedEmitter/twosidedemitter:.data
 game/Player/FlyControl/flycontrol:.data
-game/Prop/PropUpdates/propupdates:.data
-game/Prop/Scenery/scenery:.data
-game/Prop/WaveChain/wavechain:.data
 game/Rope/SwingRope/swingrope:.data
 game/Save/FrontEnd/frontend:.data
 game/Save/SaveData/savedata:.data
 game/Screen/Mosaic/mosaic:.data
 game/Screen/ViewEffects/vieweffects:.data
-game/Script/ActorCmd/actorcmd:.data
 game/Script/MiscCmd/misccmd:.data
 game/Script/TaskCmd/taskcmd:.data
 game/Script/TaskSet/taskset:.data
@@ -178,9 +166,7 @@ game/Sprite/SpriteRoutines/spriteroutines:.data
 game/Swarm/SwarmCentre/swarmcentre:.data
 game/Text/TextQueue/textqueue:.data
 game/Texture/TextureLoad/textureload:.data
-game/View/Projection/projection:.data
 game/View/Views/views:.data
-game/Zone/CodeTree/codetree:.data
 game/Zone/ZoneState/zonestate:.data
 game_data_800D9920:.data
 init/Audio/AudioMgr/audiomgr:.data
