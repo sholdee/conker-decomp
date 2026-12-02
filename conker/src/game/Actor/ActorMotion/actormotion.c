@@ -1478,13 +1478,15 @@ void actor_attachToHost(Actor *actor, s32 hostIdx) {
 void actor_checkGrab(Actor *actor) {
     s32 i;
     s32 mask;
-    ActorCtl *movement;
     Actor *player;
 
     mask = gCollidedActors;
     for (i = 0; i < gPlayerCount; i++) {
         player = &movement_obj[i];
-        if (((1 << i) & mask) && (player->lifting == 0) && (player->norun == 0) &&
+        if (((1 << i) & mask) && (player->lifting == 0) &&
+#if VERSION >= VERSION_US
+            (player->norun == 0) &&
+#endif
             (player->type == ACTOR_TYPE_PLAYER) && (player->stunned == 0) && (player->playernumber != 0xFF)) {
             break;
         }
@@ -1492,16 +1494,24 @@ void actor_checkGrab(Actor *actor) {
     if (i != gPlayerCount) {
         player = &movement_obj[i];
         if (player->lifting == 0) {
+            ActorCtl *movement; /* debug declares it but does not use it */
+
+#if VERSION >= VERSION_US
             movement = player->mv;
-            if ((movement->jump_on_char == 0) && (player->energy != 0) && (actor->carried == 0) &&
+#endif
+            if (
+#if VERSION >= VERSION_US
+                (movement->jump_on_char == 0) &&
+#endif
+                (player->energy != 0) && (actor->carried == 0) &&
                 ((actor->stunned != 0) || (actor->task_attrib & 0x1000) || (actor->character_type == MODEL_MONEY_BAG)) &&
                 (actor->shad == 0.0f) && (player->shad == 0.0f) && (actor->task_attrib & 8) &&
-                (movement->GrenadeThrowState == 0) &&
+                (player->mv->GrenadeThrowState == 0) &&
                 ((actor->character_type != MODEL_FLAG_RED) || (player->team == 0)) &&
                 ((actor->character_type != MODEL_FLAG_GREEN) || (player->team != 0))) {
                 player->lifting = dc_glbl_CharNum + 100;
                 player->speed = 0.0f;
-                movement->unk18 = 0;
+                player->mv->unk18 = 0;
                 actor_attachToHost(actor, i);
             }
         }
@@ -2380,15 +2390,21 @@ void actor_applyHit(Actor *attacker, Actor *victim, const HitReaction *base, con
         event_runTimedEvents(victim, 800.0f, 1);
         gCurrentActor = savedActor;
         dc_glbl_CharNum = savedIdx;
+#if VERSION >= VERSION_US
         victim->noshove &= 0xFEFF7FFF;
+#endif
         victim->mv->ladder = 0;
+#if VERSION >= VERSION_US
         victim->mv->grabState = 0;
+#endif
         if (victim->mv->rope != 0) {
             rope_release(victim);
         }
         victim->mv->side = 0;
         tmp = victim->attach_char;
+#if VERSION >= VERSION_US
         victim->ledgeState = 0;
+#endif
         if (tmp != 0) {
             Actor *other;
 
@@ -2399,8 +2415,10 @@ void actor_applyHit(Actor *attacker, Actor *victim, const HitReaction *base, con
 #if VERSION == VERSION_EU
                 /* EU: also for reactions with flag 2, and in multiplayer when the victim moves faster than 110 */
                 (base[index].flags & 2) || ((gIsMultiplayer != 0) && ((victim->yspd > 30.0f) || (victim->speed > 110.0f)))) {
-#else
+#elif VERSION == VERSION_US
                 ((gIsMultiplayer != 0) && (victim->yspd > 30.0f))) {
+#else
+                (gIsMultiplayer != 0)) {
 #endif
                 if (v) {} // matching: extra use of v before it is reused
                 v = 0;
@@ -2444,22 +2462,39 @@ void actor_applyHit(Actor *attacker, Actor *victim, const HitReaction *base, con
 
         msg.a = attacker;
         msg.b = attacker->unique_id;
+#if VERSION >= VERSION_US
         effect_sendEventToTypeRange(0, 0x68, (s32)&msg, MSG_02);
+#else
+        /* debug hands the message, as an int, to effect_broadcastActorEvent, which wants an actor */
+        effect_broadcastActorEvent((s32)&msg, MSG_02);
+#endif
         msg.a = victim;
         msg.b = victim->unique_id;
+#if VERSION >= VERSION_US
         effect_sendEventToTypeRange(0, 0x68, (s32)&msg, MSG_02);
+#else
+        effect_broadcastActorEvent((s32)&msg, MSG_02);
+#endif
     }
     if (base[index].sound != 0) {
         gEventParam = base[index].sound;
+#if VERSION >= VERSION_US
         if (event_resolveSoundCommand(victim, &gEventParam, 0) != 0) {
             sound_playActorUntracked(gEventParam, victim, 0x6D60, 0x12C, 0x708);
         }
+#else
+        event_playSound2Range1800();
+#endif
     } else {
         if (hit[index].sound != 0) {
             gEventParam = hit[index].sound;
+#if VERSION >= VERSION_US
             if (event_resolveSoundCommand(victim, &gEventParam, 0) != 0) {
                 sound_playActorUntracked(gEventParam, victim, 0x6D60, 0x12C, 0x708);
             }
+#else
+            event_playSound2Range1800();
+#endif
         }
     }
     attacker->ivehitit = 60;

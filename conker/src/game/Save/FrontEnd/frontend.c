@@ -380,7 +380,9 @@ void save_updatePauseMenu(void) {
     s8 stickX;
     s8 stickY;
     u8 blocked;
+#if VERSION >= VERSION_US
     volatile u8 reducedMenu; // matching: IDO must keep this in its stack slot (a register copy mismatches)
+#endif
     s32 i;
     s32 menuY;
     s32 numOptions;
@@ -388,13 +390,16 @@ void save_updatePauseMenu(void) {
     s32 textY;
     OSContPad *cont;
     s32 seconds;
+#if VERSION >= VERSION_US
     s32 timerY;
     u32 dmaBuf[8];
     u32 romAddr;
     s32 pad; // matching: unused stack slot keeps the frame size
+#endif
 
     gFrontEndFade = 0;
     sfx = 0;
+#if VERSION >= VERSION_US
     blocked = 0;
     reducedMenu = D_8008FDB8;
     if (level == LEVEL_WFRONTEND_HELL) {
@@ -412,18 +417,37 @@ void save_updatePauseMenu(void) {
         gPauseInputDelay--;
     }
     if ((gPaused == 0) && (gPauseRequested == 0) && (blocked == 0) && (gPauseInputDelay == 0)) {
+#else
+    blocked = D_8008FDB8;
+    if ((level == LEVEL_WFRONTEND_HELL) || ((level == LEVEL_W5_THRONE_ROOM) && (gCutsceneIds[0] == 1))) {
+        blocked = 1;
+    }
+    if (screen_areViewsCovered() != 0) {
+        blocked = 1;
+    }
+    if ((gPaused == 0) && (gPauseRequested == 0) && (blocked == 0)) {
+#endif
         for (i = 0; (i <= gScreenLayout) && (gPauseRequested == 0); i++) {
             if ((gMenuButtonsPressed[i] & START_BUTTON) && !(gEliminatedPlayers & (1 << i))) {
                 gPauseRequested = 1;
+#if VERSION >= VERSION_US
                 gRumbleStopRequest = 1;
+#endif
                 gPausingPlayer = i;
                 gPauseCursor = 0;
                 D_8008FEF4 = gMenuPads[i].stick_y;
+#if VERSION >= VERSION_US
                 gPauseInputDelay = 10;
+#endif
+
             }
         }
     }
+#if VERSION >= VERSION_US
     if ((gPaused == 0) && (gCurrentTaskId != 0xC7)) {
+#else
+    if (gPaused == 0) {
+#endif
         D_800E0A99 += gFrameTicks;
 #if VERSION == VERSION_EU
         if (D_800E0A99 >= 50) { /* EU counts 50 frames a second, presumably for PAL's 50 Hz */
@@ -436,6 +460,10 @@ void save_updatePauseMenu(void) {
         }
     }
     if ((gIsMultiplayer != 0) && (gPauseRequested == 0) && (gSettings[3] >= 3)) {
+#if VERSION == VERSION_DEBUG
+        s32 timerY;
+
+#endif
         timerY = 198;
         if (gScreenLayout > 0) timerY = 100; // matching: on one line (-g3 line order schedules the gMatchTimeLeft load)
         if (gMatchTimeLeft > 0) {
@@ -451,12 +479,15 @@ void save_updatePauseMenu(void) {
         text_setColor(0xFF, 0xFF, 0xFF, 0xFF);
         text_printAt(135, timerY, 0x80, "%d:%02d", seconds / 60, seconds % 60);
     }
+#if VERSION >= VERSION_US
     if (gUnpauseDelay > 0) {
         gUnpauseDelay--;
         if (gUnpauseDelay < 2) {
             gPauseRequested = 0;
         }
-    } else if (gPaused != 0) {
+    } else
+#endif
+    if (gPaused != 0) {
         if (gIsMultiplayer != 0) {
             menuY = -36;
             numOptions = 3;
@@ -465,9 +496,12 @@ void save_updatePauseMenu(void) {
             numOptions = 2;
         }
         gFrontEndButtons = gMenuButtonsPressed[gPausingPlayer];
+#if VERSION >= VERSION_US
         if (gPauseInputDelay != 0) {
             gFrontEndButtons = 0;
         }
+#endif
+
         cont = &gMenuPads[gPausingPlayer];
         stickX = cont->stick_x;
         stickY = cont->stick_y;
@@ -495,11 +529,14 @@ void save_updatePauseMenu(void) {
         D_8008FEF4 = stickX & 0xFF; // matching: the masked temp fixes the t-register rotation
         D_800E0A85 = stickY;
         text_setColor(0xFF, 0xFF, 0xFF, gMenuFadeInAlpha);
+#if VERSION >= VERSION_US
         if (reducedMenu != 0) {
             textY = menuY + 115;
             gPauseCursor = 0;
             text_printAt(148, textY, 1, "#", 0xD);
-        } else {
+        } else
+#endif
+        {
             textY = menuY + 115;
             text_printAt(148, textY, 1, "#", 0x1A);
             if (gPauseCursor < numOptions) {
@@ -514,7 +551,10 @@ void save_updatePauseMenu(void) {
         }
         text_setPosition(83, textY);
         if (gPauseCursor < numOptions) {
-            if (reducedMenu == 0) {
+#if VERSION >= VERSION_US
+            if (reducedMenu == 0)
+#endif
+            {
                 i = 1;
                 if (numOptions == 3) {
                     text_setPosition(83, menuY + 99);
@@ -525,12 +565,20 @@ void save_updatePauseMenu(void) {
                 text_print("#", (i == gPauseCursor) + 0xE);
             }
             if (gFrontEndButtons & START_BUTTON) {
+#if VERSION >= VERSION_US
                 gUnpauseDelay = 5;
                 gPauseInputDelay = 10;
+#else
+                gPauseRequested = 0;
+#endif
             } else if ((gPauseCursor == 0) || (gFrontEndButtons & B_BUTTON)) {
                 if (gFrontEndButtons & (A_BUTTON | B_BUTTON)) {
+#if VERSION >= VERSION_US
                     gUnpauseDelay = 5;
                     gPauseInputDelay = 10;
+#else
+                    gPauseRequested = 0;
+#endif
                 }
             } else if (gFrontEndButtons & A_BUTTON) {
                 gPauseConfirm = 0;
@@ -560,6 +608,7 @@ void save_updatePauseMenu(void) {
                     gPauseCursor = 0;
                     gDefaultCharacters[0] = 0;
                 } else {
+#if VERSION >= VERSION_US
                     u32 *aligned;
 
                     /* ROM integrity check: if 8 decoded bytes read from cart don't match, DMA 0x100 bytes over RAM */
@@ -578,6 +627,7 @@ void save_updatePauseMenu(void) {
                         osPiStartDma(&gRomIoMesg, 0, 0, math_random() & 0xFFFF, (void *)((math_random() & 0xFFFFE) + 0x80300000), 0x100, gMessageQueue);
                         osRecvMesg(gMessageQueue, NULL, OS_MESG_BLOCK);
                     }
+#endif
                     gPauseCursor -= 2;
                 }
                 sfx = 0x500; /* confirm */
@@ -3246,12 +3296,15 @@ void save_updateResultsScreen(void) {
     s8 n;
     s8 cur;
     s8 unused2;
+#if VERSION >= VERSION_US
     s32 j;
+#endif
 
     if (D_8008FD80 == 1) {
         idx = gModeEntries[gMenuState->selection].resultCue;
         param = gModeResultCues[idx].cutscene;
         if (gMenuState->selection == 0) {
+#if VERSION >= VERSION_US
             count = 1;
             for (i = 0; i < D_8008FD88; i++) {
                 if (gRoster[i] >= 0 && gPlayerRanks[gRosterTeams[i]] == 1) {
@@ -3261,6 +3314,11 @@ void save_updateResultsScreen(void) {
             if (count) {
                 param = gModeResultCues[idx].altCutscene;
             }
+#else
+            if (gPlayerRanks[gRosterTeams[0]] != 1) {
+                param = gModeResultCues[idx].altCutscene;
+            }
+#endif
         } else if (gPlayerRanks[0] != 1) {
             param = gModeResultCues[idx].altCutscene;
         }
@@ -3286,15 +3344,27 @@ void save_updateResultsScreen(void) {
             }
             if (gModeEntries[gMenuState->selection].teamSetup < 0) {
                 if (gMenuState->selection == 11 || gMenuState->selection == 12) {
+#if VERSION >= VERSION_US
                     y = 0x48;
+#else
+                    y = 0x40;
+#endif
                     for (i = 0; i < D_8008FD88; i++) {
                         if (gRoster[i] >= 0) {
                             count = gPlayerRanks[i];
+#if VERSION >= VERSION_US
                             text_printAt(88, y, 0x81, "       : %s", gTextStrings[count + 0x5D]);
                             hud_printRaceTime(0x8A, y, gRaceTotalTimes[i], 0x80);
                             hud_printRaceTime(0xBC, y, gBestLapTimes[i], 0x80);
                             text_printAt(168, y, 0x80, "(");
                             text_printAt(214, y, 0x80, ")");
+#else
+                            text_printAt(116, y, 0x81, "       : %s", gTextStrings[count + 0x5D]);
+                            hud_printRaceTime(0xA6, y, gRaceTotalTimes[i], 0x80);
+                            hud_printRaceTime(0xD8, y, gBestLapTimes[i], 0x80);
+                            text_printAt(196, y, 0x80, "(");
+                            text_printAt(242, y, 0x80, ")");
+#endif
                             y += 0x12;
                         }
                     }
@@ -3332,7 +3402,9 @@ void save_updateResultsScreen(void) {
             cur = gMenuPads[0].stick_x;
             if ((D_8008FF3C >= -30 && cur < -30) || (D_8008FF3C < 31 && cur >= 31)) {
                 gPauseCursor = 1 - gPauseCursor;
+#if VERSION >= VERSION_US
                 sound_play(0x62D, 0x4650, 0x40, 0, 0);
+#endif
             }
             D_8008FF3C = cur;
             text_printAt(83, 180, 1, "#", (gPauseCursor == 0) + 0x21);
@@ -3359,6 +3431,7 @@ void save_updateResultsScreen(void) {
                 }
                 gFrontEndState = 7;
                 if (gPauseCursor == 0) {
+#if VERSION >= VERSION_US
                     if (D_8008FD70 != 0) {
                         for (j = D_8008FD70; j < 0x10 - D_8008FD70; j++) {
                             i = j + D_8008FD70;
@@ -3367,6 +3440,7 @@ void save_updateResultsScreen(void) {
                         }
                         D_8008FD70 = 0;
                     }
+#endif
                     gPendingTransition = save_setupMatch;
                 } else {
                     gMenuState->page = 4;
