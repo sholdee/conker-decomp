@@ -1752,6 +1752,7 @@ s32 func_debug_1600898C(void) {
                 && ((AllocatorFreeBlock *)block)->nextFree->prevFree != (AllocatorFreeBlock *)block) {
                 errors |= 4;
             }
+            /* the original repeats the test: the code tests it twice */
             if ((((AllocatorFreeBlock *)block)->nextFree == NULL && gHeapFreeTail != (AllocatorFreeBlock *)block)
                 || (((AllocatorFreeBlock *)block)->nextFree == NULL && gHeapFreeTail != (AllocatorFreeBlock *)block)) {
                 errors |= 8;
