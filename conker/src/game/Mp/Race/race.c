@@ -3,8 +3,8 @@
 
 /* This file's .bss, defined before the headers declare the globals: IDO lays out .bss in the order
  * it first sees each name (see init/Sched/SchedInit/schedinit.c). */
-#if VERSION == VERSION_DEBUG
-/* debug's file includes its header first, so the globals that it declares come before the statics in .bss */
+#if VERSION <= VERSION_DEBUG
+/* debug and ECTS lay out the globals before the statics: their file saw these declarations first */
 #include "conker/mp.h"
 #endif
 static s8 D_800D2390;  // camera target mode of the racers (1..3)
@@ -33,7 +33,6 @@ s8 gRacersUpdated;
 #include "conker/text.h"
 #include "conker/view.h"
 #include "conker/zone.h"
-#include "version.h"
 
 /* This file's .data. */
 Racer *gRacers = NULL; // per-racer state of the race mode
