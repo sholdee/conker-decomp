@@ -234,7 +234,8 @@ change the layout. It writes two tables, which hold addresses, names and grades 
 Where an older build proves a split but no US evidence pins its US address, the owner's rule picks the
 address (the code between the candidates decides if it points one way, otherwise the lower address). The
 tool's `CHOSEN` table then adds "US address chosen, not proven" to that row's note (quadtree | mapsettings,
-0x15002F40).
+0x15002F40; probe | lookatmtx, 0x15047390, where the debug `.rodata` pins the split and the code is flush in
+every build).
 
 The tool uses these facts:
 
