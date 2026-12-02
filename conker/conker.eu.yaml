@@ -483,6 +483,7 @@ segments:
       - [0x6EDC0, c, game/Text/FixedFont/fixedfont]
       - [0x6F0E0, c, game/Text/FontDraw/fontdraw]
       - [0x70850, c, game/Text/TextQueue/textqueue]
+      - [0x71500, c, game/Text/MsgRing/msgring]
       - [0x71890, c, game/Math/MtxBuild/mtxbuild]
       - [0x71DC0, c, game/Math/MtxTranslate/mtxtranslate]
       - [0x71E70, c, game/Collision/ActorWalls/actorwalls]

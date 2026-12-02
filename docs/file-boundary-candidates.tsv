@@ -95,7 +95,6 @@ split	0x15012F90	game/Env/VtxColourSetup/vtxcoloursetup	game/Env/VtxColourSetup/
 split	0x15013000	game/Level/ZoneSpawn/zonespawn	game/Level/ZoneSpawn/zonespawn	level_resetScreenCopy	level_spawnZones	ects	ects: 8 zero bytes before 0x15010F50	yes	yes	silent	flush	
 split	0x15017930	game/Zone/ZoneBounds/zonebounds	game/Zone/ZoneBounds/zonebounds	zone_reloadSectionTasks	zone_computeAllBounds	ects	ects: 4 zero bytes before 0x150157A0	yes	yes (2 places: 0x15017930,0x15017B20)	silent	flush	
 split	0x1501B640	game/Lighting/PlayerLight/playerlight	game/Lighting/PlayerLight/playerlight	light_easePlayerLight	light_updatePlayerLight	ects	ects: 8 zero bytes before 0x15019200	yes	yes	silent	flush	
-split	0x15043A00	game/Text/TextQueue/textqueue	game/Text/TextQueue/textqueue	text_drawQueue	text_ringInit	debug	debug: 4 zero bytes before 0x15044110	yes	yes	silent	flush	
 split	0x15044ED0	game/Collision/Probe/probe	game/Collision/Probe/probe	func_15044E88	collision_probeCeilingSet0	ects	ects: 4 zero bytes before 0x15041FF0	yes	yes	order differs	flush	
 split	0x1509E730	game/Script/MusicCmd/musiccmd	game/Script/MusicCmd/musiccmd	script_streamQuery	script_musicCommand	ects	ects: 8 zero bytes before 0x15099A90	yes	yes	silent	flush	
 split	0x1509EFF0	game/Script/ObjectCmd/objectcmd	game/Script/ObjectCmd/objectcmd	script_worldObjectQuery	script_playSound	ects	ects: 12 zero bytes before 0x1509A2F0	yes	yes	silent	flush	

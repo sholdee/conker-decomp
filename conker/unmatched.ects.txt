@@ -202,6 +202,7 @@ game/Script/TaskCmd/taskcmd
 game/Sprite/LevelSprites/levelsprites
 game/Sprite/TexQuad/texquad
 game/Text/FontDraw/fontdraw
+game/Text/MsgRing/msgring
 game/Text/TextBoxCreate/textboxcreate
 game/Text/TextInit/textinit
 game/Text/TextQueue/textqueue
