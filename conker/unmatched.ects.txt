@@ -141,12 +141,10 @@ game/Effects/PushableActor/pushableactor
 game/Effects/RaySpinner/rayspinner
 game/Effects/SegmentTrail/segmenttrail
 game/Effects/Sfx/effects_sfx_w1_bee_cavern
-game/Effects/Sight/SightBeam/sightbeam
 game/Effects/SplashBurst/splashburst
 game/Effects/StatCounter/statcounter
 game/Effects/TaskGroundFx/taskgroundfx
 game/Effects/TintedObject/tintedobject
-game/Effects/Trail/CharacterTrail/charactertrail
 game/Effects/Trail/FallingTrail/fallingtrail
 game/Effects/Trail/MotionTrail/motiontrail
 game/Effects/Trail/RibbonTrail/ribbontrail
@@ -203,7 +201,6 @@ game/Script/MusicCmd/musiccmd
 game/Script/TaskCmd/taskcmd
 game/Sprite/LevelSprites/levelsprites
 game/Sprite/TexQuad/texquad
-game/Swarm/SwarmReset/swarmreset
 game/Text/FontDraw/fontdraw
 game/Text/TextBoxCreate/textboxcreate
 game/Text/TextInit/textinit
@@ -632,7 +629,6 @@ game/Camera/CameraOcclusion/cameraocclusion:func_ects_1511C188
 game/Camera/CameraOcclusion/cameraocclusion:func_ects_1511C24C
 game/Camera/CameraPoses/cameraposes:camera_updatePoseEye
 game/Camera/CameraWobble/camerawobble:camera_createWobble
-game/Camera/CameraWobble/camerawobble:camera_updateWobble
 game/Camera/FreeFlyCamera/freeflycamera:camera_updateFreeFly
 game/Camera/LevelCamSetup01/levelcamsetup01:camera_levelSetupCogLand
 game/Camera/LevelCamSetup10/levelcamsetup10:camera_levelSetupTank
@@ -686,6 +682,7 @@ game/Camera/camera_camera:camera_updateYaw
 game/Camera/camera_camera:func_ects_15119038
 game/Collision/ActorWalls/actorwalls:collision_resolveActorWalls
 game/Collision/ActorWalls/actorwalls:collision_setProbeHeights
+game/Collision/ActorWalls/actorwalls:func_15044370
 game/Collision/ActorWalls/actorwalls:func_ects_150405DC
 game/Collision/Floor/floor:collision_findFloorCore
 game/Collision/Floor/floor:collision_getPropSurfaceHeight
@@ -765,7 +762,6 @@ game/Cutscene/Sequence/sequence:cutscene_cacheSegment
 game/Cutscene/Sequence/sequence:cutscene_canSkip
 game/Cutscene/Sequence/sequence:cutscene_checkEnd
 game/Cutscene/Sequence/sequence:cutscene_evalTracks
-game/Cutscene/Sequence/sequence:cutscene_freeScene
 game/Cutscene/Sequence/sequence:cutscene_getHeadAngles
 game/Cutscene/Sequence/sequence:cutscene_getLookTarget
 game/Cutscene/Sequence/sequence:cutscene_getTrackPos
@@ -1254,6 +1250,23 @@ game/Effects/RingEffect/ringeffect:effect_ringEmitDarkParticle
 game/Effects/RingEffect/ringeffect:effect_ringHitActors
 game/Effects/RingEffect/ringeffect:effect_updateRingEffect
 game/Effects/RotatingZone/rotatingzone:effect_levelHookPooCabin
+game/Effects/Sight/SightBeam/sightbeam:func_ects_151B4FEC
+game/Effects/Sight/SightBeam/sightbeam:sight_breakBeam
+game/Effects/Sight/SightBeam/sightbeam:sight_buildBeamQuad
+game/Effects/Sight/SightBeam/sightbeam:sight_doesBeamHitActor
+game/Effects/Sight/SightBeam/sightbeam:sight_explodeAtActor
+game/Effects/Sight/SightBeam/sightbeam:sight_handleBeamMessage
+game/Effects/Sight/SightBeam/sightbeam:sight_hideBoneGlowWithExpression
+game/Effects/Sight/SightBeam/sightbeam:sight_notifyActorMoved
+game/Effects/Sight/SightBeam/sightbeam:sight_onBeamSound
+game/Effects/Sight/SightBeam/sightbeam:sight_placeBeam
+game/Effects/Sight/SightBeam/sightbeam:sight_sendBeamCommand
+game/Effects/Sight/SightBeam/sightbeam:sight_spawnBeam
+game/Effects/Sight/SightBeam/sightbeam:sight_spawnEmitter
+game/Effects/Sight/SightBeam/sightbeam:sight_spawnExtension
+game/Effects/Sight/SightBeam/sightbeam:sight_spawnFloorImpact
+game/Effects/Sight/SightBeam/sightbeam:sight_updateBeam
+game/Effects/Sight/SightBeam/sightbeam:sight_updateStatusLight
 game/Effects/Sight/effects_sight:sight_drawLens
 game/Effects/Sight/effects_sight:sight_flashSprites
 game/Effects/Sight/effects_sight:sight_getSpriteValue
@@ -1289,7 +1302,6 @@ game/Effects/SurfaceHandlers/surfacehandlers:effect_runSurfaceHandler
 game/Effects/SwayObject/swayobject:effect_getLegBonePoint
 game/Effects/SwayObject/swayobject:effect_levelHookW3HauntedHouse
 game/Effects/SwayObject/swayobject:effect_spawnLegImpactBurst
-game/Effects/SwingingLamp/swinginglamp:light_drawLampLitModel
 game/Effects/SwingingLamp/swinginglamp:light_spawnSwingingLamps
 game/Effects/SwingingLamp/swinginglamp:light_updateLampLight
 game/Effects/TimedEffect/timedeffect:effect_defaultDestroyTimedEffect
@@ -1347,6 +1359,16 @@ game/Effects/Trail/BoneTrail/bonetrail:trail_updateBoneEmitter
 game/Effects/Trail/BoneTrail/bonetrail:trail_updateBurstParticle
 game/Effects/Trail/BoneTrail/bonetrail:trail_updateBurstParticleTint
 game/Effects/Trail/BoneTrail/bonetrail:trail_updateRetryTask
+game/Effects/Trail/CharacterTrail/charactertrail:trail_characterTrailSoundCallback
+game/Effects/Trail/CharacterTrail/charactertrail:trail_drawCharacterTrail
+game/Effects/Trail/CharacterTrail/charactertrail:trail_getCharacterTrailEnds
+game/Effects/Trail/CharacterTrail/charactertrail:trail_onCharacterTrailMessage
+game/Effects/Trail/CharacterTrail/charactertrail:trail_spawnCharacterTrail
+game/Effects/Trail/CharacterTrail/charactertrail:trail_stopCharacterTrailFx
+game/Effects/Trail/CharacterTrail/charactertrail:trail_throwSparks
+game/Effects/Trail/CharacterTrail/charactertrail:trail_trimCharacterTrail
+game/Effects/Trail/CharacterTrail/charactertrail:trail_updateCharacterTrail
+game/Effects/Trail/CharacterTrail/charactertrail:trail_updateTrailGlow
 game/Effects/Trail/LevelStream/levelstream:func_ects_151B9700
 game/Effects/Trail/LevelStream/levelstream:func_ects_151B9818
 game/Effects/Trail/LevelStream/levelstream:func_ects_151B9884
@@ -1755,10 +1777,7 @@ game/Level/ZoneSpawn/zonespawn:level_spawnStreamZone
 game/Level/ZoneSpawn/zonespawn:level_spawnZoneAreaEffect
 game/Level/ZoneSpawn/zonespawn:level_spawnZoneBeam
 game/Level/ZoneSpawn/zonespawn:level_spawnZoneEffect
-game/Lighting/AmbientZone/ambientzone:func_1515F2B8
-game/Lighting/AmbientZone/ambientzone:func_1515FB94
 game/Lighting/AmbientZone/ambientzone:func_1515FBC4
-game/Lighting/AmbientZone/ambientzone:func_1515FC34
 game/Lighting/AmbientZone/ambientzone:light_killActorInZone
 game/Lighting/AmbientZone/ambientzone:light_newRegionNode
 game/Lighting/AmbientZone/ambientzone:light_runHandlerZone
@@ -2721,8 +2740,6 @@ game/Swarm/SwarmActor/swarmactor:swarm_drawFlying
 game/Swarm/SwarmActor/swarmactor:swarm_spawnAwayFromPlayer
 game/Swarm/SwarmActor/swarmactor:swarm_spawnRing
 game/Swarm/SwarmActor/swarmactor:swarm_updateFlight
-game/Swarm/SwarmActor/swarmactor:swarm_updateHoverer
-game/Swarm/SwarmActor/swarmactor:swarm_updatePercher
 game/Swarm/SwarmCentre/swarmcentre:swarm_createSwarm
 game/Swarm/SwarmCentre/swarmcentre:swarm_doNothing
 game/Swarm/SwarmCentre/swarmcentre:swarm_drawMember
@@ -3075,6 +3092,7 @@ game/Effects/QuadEffect/quadeffect:.data
 game/Effects/Rain/rain:.data
 game/Effects/RingEffect/ringeffect:.data
 game/Effects/RotatingZone/rotatingzone:.data
+game/Effects/Sight/SightBeam/sightbeam:.data
 game/Effects/Sight/effects_sight:.data
 game/Effects/StageEffect/stageeffect:.data
 game/Effects/SurfaceHandlers/surfacehandlers:.data
@@ -3082,6 +3100,7 @@ game/Effects/SwayObject/swayobject:.data
 game/Effects/SwingingLamp/swinginglamp:.data
 game/Effects/Trail/AnchoredTrail/anchoredtrail:.data
 game/Effects/Trail/BoneTrail/bonetrail:.data
+game/Effects/Trail/CharacterTrail/charactertrail:.data
 game/Effects/Trail/LevelStream/levelstream:.data
 game/Effects/Trail/MatrixTrail/matrixtrail:.data
 game/Effects/Trail/PissTrail/pisstrail:.data
@@ -3207,6 +3226,7 @@ game/Sprite/SpriteRoutines/spriteroutines:.data
 game/Swarm/ModelSlots/modelslots:.data
 game/Swarm/SwarmActor/swarmactor:.data
 game/Swarm/SwarmCentre/swarmcentre:.data
+game/Swarm/SwarmReset/swarmreset:.data
 game/Text/AmountText/amounttext:.data
 game/Text/ContextText/contexttext:.data
 game/Text/TextBox/textbox:.data
