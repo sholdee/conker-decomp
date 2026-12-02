@@ -1696,7 +1696,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800B4700, name: init/Audio/SeqPlayer/seqplayer}
       - {start: 0x248510, type: .bss, vram: 0x800B6180, name: init/Audio/AudioMgr/audiomgr}
       - {start: 0x248510, type: .bss, vram: 0x800B95B0, name: init/Audio/Tune/tune}
-      - {start: 0x248510, type: .bss, vram: 0x800B9D10, name: init/Audio/DynamicSound/dynamicsound}
+      - {start: 0x248510, type: .bss, vram: 0x800B9CF0, name: init/Audio/DynamicSound/dynamicsound}
       - {start: 0x248510, type: .bss, vram: 0x800BA4D0, name: init/Audio/MixSelector/mixselector}
       - {start: 0x248510, type: .bss, vram: 0x800BA500, name: init/Audio/Mp3Stream/mp3stream}
       - {start: 0x248510, type: .bss, vram: 0x800BA560, name: game/View/Projection/projection}
@@ -1769,11 +1769,11 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800C1720, name: libultra/io/siacs}
       - {start: 0x248510, type: .bss, vram: 0x800C1740, name: init/Audio/OutputMode/outputmode}
       - {start: 0x248510, type: bss, vram: 0x800C1750, name: bss_800C1750}
-      - {start: 0x248510, type: .bss, vram: 0x800C1800, name: game/Audio/Mp3Decoder/mp3decoder}
+      - {start: 0x248510, type: .bss, vram: 0x800C1800, name: libultra/audio/n_sndplayer}
       - {start: 0x248510, type: .bss, vram: 0x800C1870, name: libultra/audio/osc}
       - {start: 0x248510, type: .bss, vram: 0x800C1880, name: libultra/audio/n_csplayer}
       - {start: 0x248510, type: .bss, vram: 0x800C18C0, name: libultra/audio/n_synthesizer}
-      - {start: 0x248510, type: .bss, vram: 0x800C18D0, name: libultra/audio/n_sndplayer}
+      - {start: 0x248510, type: .bss, vram: 0x800C18D0, name: game/Audio/Mp3Decoder/mp3decoder}
       - {start: 0x248510, type: .bss, vram: 0x800C2250, name: game/Audio/Mp3Frame/mp3frame}
   - name:  debugger
     type:  code
