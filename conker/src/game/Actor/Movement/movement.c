@@ -28,7 +28,7 @@ u8 gActorUpdateParity;
 u16 gPlayerMoveAngle;
 u16 gSavedFrameStep; // frame step of the actor being updated
 s32 gCameraYawAngle;
-s32 D_800CC2BC;
+s32 debug_conker;
 OSContPad *gCurrentPad; // the current player's controller input
 s32 gActorPressedButtons;
 f32 gHitPointX;
@@ -56,7 +56,7 @@ s16 gWaistTiltTarget;
 f32 gWaistTiltDamping;
 u8 gActorUpdateParity;
 u16 gSavedFrameStep; // frame step of the actor being updated
-s32 D_800CC2BC;
+s32 debug_conker;
 f32 gHitPointX;
 f32 gHitPointY;
 f32 gHitPointZ;
@@ -142,7 +142,7 @@ void actor_updateAll(void) {
     gActorFrameCount += 1;
     gActorClock += gFrameSteps;
     dc_glbl_CharNum = 0;
-    D_800CC2BC = 0;
+    debug_conker = 0;
     collision_trySpawnRecords(level, 0, 0);
     gActorUpdateParity ^= 1;
 
@@ -824,7 +824,7 @@ void actor_updateWalkAnim(Actor *obj, s32 pushAnim, f32 moveSpeed) {
 #endif
             obj->count2 = 1;
             obj->unk100 &= 0xF3;
-            D_800CC2BC |= 0x80;
+            debug_conker |= 0x80;
             speed = 1.0f;
             start = 0.0f;
             blend = 4.0f;
@@ -1129,7 +1129,7 @@ void actor_updatePlayer(Actor *actor) {
     padOverridden = 0;
     savedPad = *gCurrentPad;
 #endif
-    D_800CC2BC = 1;
+    debug_conker = 1;
     actor->mv->unk1B3 = 0;
     if (actor->mv->bot != 0) {
         if (actor->stunned == 0) {
@@ -1159,7 +1159,7 @@ void actor_updatePlayer(Actor *actor) {
 #if VERSION >= VERSION_US
         padOverridden = 1;
 #endif
-        D_800CC2BC |= 2;
+        debug_conker |= 2;
     }
     if ((actor->stunned != 0) && (actor->energy != 0) && ((((actor->mv->break_stun & 1) != 0) && (gActorPressedButtons & 0x8000)) || ((actor->mv->break_stun & 2) && (actor_getStickDeflection(gCurrentPad) > 15.0f)))) {
         actor->reactionTimer = 0;
@@ -1198,7 +1198,7 @@ void actor_updatePlayer(Actor *actor) {
         gCurrentPad->stick_y = 0;
         gCurrentPad->button = 0;
         gActorPressedButtons = 0;
-        D_800CC2BC |= 4;
+        debug_conker |= 4;
     }
     anim_updateIdleTimer(actor);
     actor_applyTaskAttrib(actor);
@@ -1236,7 +1236,7 @@ void actor_updatePlayer(Actor *actor) {
             f32 pitchInput;
 
             mode = actor->mv->rt_context_b;
-            D_800CC2BC |= 0x10;
+            debug_conker |= 0x10;
             moveAngle = actor_getDirectionAngle(gCurrentPad->stick_x, gCurrentPad->stick_y, 0);
             moveSpeed = actor_getStickDeflection(gCurrentPad);
             physics = actor->mv->transport;
@@ -1472,12 +1472,12 @@ void actor_updatePlayer(Actor *actor) {
                     actor->angle = actor->langle;
                 }
             } else if ((actor->mv->rt_context_b != 0x14) && (actor->mv->rt_context_b != 0x3F)) {
-                D_800CC2BC |= 0x100;
+                debug_conker |= 0x100;
                 gCurrentPad->button &= ~0x2000;
                 gActorPressedButtons &= ~0x2000;
             }
             if (actor->mv->rt_context_b != 9) {
-                D_800CC2BC |= 0x200;
+                debug_conker |= 0x200;
                 gCurrentPad->button &= ~0x8000;
                 gActorPressedButtons &= ~0x8000;
             }
