@@ -1012,7 +1012,8 @@ segments:
       - {start: 0x21DA40, type: .data, name: init/Sched/Scheduler/scheduler, linker_section_order: .rodata}
       - {start: 0x21DA60, type: .data, name: game/Hud/PlayerOverlay/playeroverlay, linker_section_order: .rodata}
       - {start: 0x21DAA0, type: .data, name: game/Sprite/SpriteDraw/spritedraw, linker_section_order: .rodata}
-      - {start: 0x21DAE0, type: .data, name: game/Script/TaskSet/taskset, linker_section_order: .rodata}  # also holds: game/Script/CmdTables/cmdtables
+      - {start: 0x21DAE0, type: .data, name: game/Script/TaskSet/taskset, linker_section_order: .rodata}
+      - [0x21DB00, rodata]  # cmdtables' debug data: its C does not build for debug yet (gTaskManifest is longer in US)
       - {start: 0x21EBC0, type: .data, name: game/Script/TimerCmd/timercmd, linker_section_order: .rodata}
       - [0x21EBE0, rodata]
       - {start: 0x21EBF0, type: .data, name: game/Anim/BoneMtxState/bonemtxstate, linker_section_order: .rodata}
@@ -1422,7 +1423,8 @@ segments:
       - [0x239F20, .rodata, game/Texture/UvWobble/uvwobble]
       - [0x239F30, .rodata, game/Texture/TextureLoad/textureload]
       - [0x239F80, .rodata, game/Shadow/BlobShadow/blobshadow]
-      - [0x239FB0, .rodata, game/Collision/Floor/floor]  # also holds: game/Env/Sky/sky
+      - [0x239FB0, .rodata, game/Collision/Floor/floor]
+      - [0x239FE0, .rodata, game/Env/Sky/sky]
       - [0x23A170, .rodata, game/Gfx/Turret/turret]
       - [0x23A180, .rodata, game/Gfx/WorldObject/worldobject]
       - [0x23A190, .rodata, game/Prop/ShakeSink/shakesink]
@@ -1607,8 +1609,9 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800984C0, name: game/Zone/CodeTree/codetree}
       - {start: 0x248510, type: .bss, vram: 0x800984D0, name: game/Game/MainLoop/mainloop}
       - {start: 0x248510, type: .bss, vram: 0x80098510, name: game/View/Views/views}
-      - {start: 0x248510, type: .bss, vram: 0x800985B0, name: game/Lighting/PlayerLight/playerlight}
-      - {start: 0x248510, type: .bss, vram: 0x80098608, name: game/Cont/PadRead/padread}
+      - {start: 0x248510, type: bss, vram: 0x800985B0, name: bss_800985B0}
+      - {start: 0x248510, type: .bss, vram: 0x80098600, name: game/Lighting/PlayerLight/playerlight}
+      - {start: 0x248510, type: .bss, vram: 0x80098620, name: game/Cont/PadRead/padread}
       - {start: 0x248510, type: .bss, vram: 0x800988B0, name: init/Cont/Motor/motor}
       - {start: 0x248510, type: .bss, vram: 0x800988C8, name: game/Game/LevelChange/levelchange}
       - {start: 0x248510, type: bss, vram: 0x800989F8, name: bss_800989F8}
