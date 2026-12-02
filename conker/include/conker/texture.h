@@ -9,8 +9,8 @@
  * Subsystem "texture": prototypes of the non-static functions and declarations of the globals
  * that these files define, grouped by file in address order:
  *   game/Texture/UvWobble/uvwobble.c
+ *   game/Texture/TextureTint/texturetint.c
  *   game/Texture/TextureLoad/textureload.c
- *   game/Texture/TextureUse/textureuse.c
  *   game/Texture/TextureTables/texturetables.c
  */
 
@@ -36,7 +36,7 @@ s32 texture_findTexVerts(Gfx *dl, s32 tex, Vtx **outVtx, s32 skip);
 UvWobble *texture_addUvWobble(s32 tex, s32 disabled, s32 rate, s32 amplitude);
 void texture_updateUvWobbles(void);
 
-/* game/Texture/TextureLoad/textureload.c */
+/* game/Texture/TextureTint/texturetint.c */
 extern u16 gTintWavePhases[4][3];
 extern u8 gTintWaveSteps[4][3];
 extern u8 gTintWaveAmps[4][3];
@@ -49,6 +49,8 @@ extern const u8 gTintPresetAmps[7][3];
 extern const u8 gTintPresetTargets[7][3];
 void texture_updateTint(s32 slot);
 Gfx *texture_setTintColors(Gfx *gfx, s32 primAlpha, s32 envAlpha, s32 slot);
+
+/* game/Texture/TextureLoad/textureload.c */
 s32 texture_resolveDl(Gfx *dl, s32 strict, u32 countUse, s32 lifetime, s16 **usedOut);
 s32 texture_getAddress(s32 index, s32 *sizeOut, s32 lifetime, s32 countUse); /* texture address of a texture id */
 s32 texture_getRomAddress(s32 index);
@@ -58,7 +60,7 @@ void texture_setLifetime(s32 index, s32 lifetime);
 void texture_releaseList(s16 *list);
 void texture_releaseId(s32 id);
 
-/* game/Texture/TextureUse/textureuse.c */
+/* game/Texture/TextureLoad/textureload.c: use counts and bindings */
 extern s32 gTexAgeFirst;
 extern s32 gTexAgeLast;
 extern u8 gTexAgeThrottle;

@@ -480,8 +480,8 @@ s32 effect_updateTankSound(SoundRecord *chan, s32 *active, u32 *volume, s32 *pan
             state = 2;
         }
         // matching: emits no code; the extra reads of state raise its uopt register priority
-        // above sound's, which puts state in v1 and sound in t0. This is the US device (four
-        // reads) widened to five for debug; five reads keep US's bytes too.
+        // above sound's, which puts state in v1 and sound in t0. Debug needs five reads; US
+        // matches with four or five.
         if (state + state + state + state + state) {}
         if ((state ^ prevState) & 0x7F) {
             if ((((state ^ prevState) & 0x7F) & 2) && (state & 2)) {
