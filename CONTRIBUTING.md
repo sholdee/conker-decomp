@@ -274,7 +274,8 @@ builds byte-identically from the first day:
   block under a test that is true for debug and not for US (`< VERSION_US`, `<= VERSION_DEBUG`,
   `== VERSION_DEBUG`). No build would compile or check that code. A `#if VERSION >= VERSION_US` (or
   EU-only) guard with no `#else`, which only hides US code or names that debug's headers lack, is fine,
-  and so is a version `#if` on the definition's head. `tools/listcheck.py` checks this (`--bodies conker`
+  and so is a version `#if` on the definition's head (but not a second, debug-only definition under it).
+  `tools/listcheck.py` checks this (`--bodies conker`
   runs it alone). To match an object or a function for a version, make its source build both versions' bytes,
   then remove its line. A hand-written file whose code differs in a version has that version's own file,
   `src/<path>_<v>.s`, with its own proof (see "Hand-written assembly").

@@ -38,7 +38,9 @@ or #elif that is true for v only (`#if VERSION < VERSION_US`, `<= VERSION_DEBUG`
 #else that only v reaches (`#if VERSION >= VERSION_US ... #else`). These pass: a guard that is false for v
 and has no #else, which only hides US code or names that v's headers lack (`#if VERSION >= VERSION_US`, an
 EU-only #if); a branch that v and US both read (the #else of `#if VERSION == VERSION_EU`, US code that the
-EU build checks); and a conditional around the definition's head (a declaration, not the body). The function's
+EU build checks); and a conditional around the definition's head (a declaration, not the body). But v's own
+code under such a head conditional fails too, line by line: a whole second definition for v, or statements
+before the head conditional's #endif. The function's
 v form goes into C when its line is removed. BODY_VERSIONS names the lists that are read (debug).
 
 Plain Python with no third-party module: CI runs it from the base branch, outside the toolchain image.
@@ -388,8 +390,9 @@ def body_version_ifs(text, ver, values, where=""):
     reaches (`#if VERSION >= VERSION_US ... #else`). A guard that is false for the version and has no #else
     (`#if VERSION >= VERSION_US` around US-only code) passes, and so does a branch that both read (the #else
     of `#if VERSION == VERSION_EU`). Every definition that the version or US compiles is read; a conditional
-    around a definition's head is not in the body. A plain #elif in a version chain is read as #else, as
-    devicecheck.py reads it."""
+    around a definition's head is not in the body, but the version's own code under it is: a second
+    definition for the version, or statements before the head conditional's #endif (line by line, below). A
+    plain #elif in a version chain is read as #else, as devicecheck.py reads it."""
     import devicecheck  # noqa: E402  (next to this script, plain Python)
     both = (values[f"VERSION_{ver.upper()}"], values["VERSION_US"])
     plain = unmatched.blank_comments(text)
@@ -398,7 +401,7 @@ def body_version_ifs(text, ver, values, where=""):
     for version in both:
         for name, _st, en, _act, brace in unmatched.functions_in(text, version, values):
             defs[brace] = (name, en)
-    out = []
+    out, spans = [], []   # spans: the lines of the conditionals reported
     for brace, (name, en) in sorted(defs.items()):
         first, last = plain.count("\n", 0, brace), plain.count("\n", 0, en)   # 0-based lines of { and }
         # per conditional opened in the body: None (not a version test), or [its line, its directive, the
@@ -431,8 +434,24 @@ def body_version_ifs(text, ver, values, where=""):
                         c[2][i] = c[3]
             elif word == "endif" and stack:
                 c = stack.pop()
-                if c and c[2][0] >= 0 and c[2][0] != c[2][1] and (name, c[0], c[1]) not in out:
-                    out.append((name, c[0], c[1]))   # once: two definitions (a head under #if) share a body
+                if c and c[2][0] >= 0 and c[2][0] != c[2][1]:
+                    spans.append((c[0], at))
+                    if (name, c[0], c[1]) not in out:
+                        out.append((name, c[0], c[1]))   # once: two definitions (a head under #if) share a body
+    # Code that the version reads and US does not, outside those conditionals: a whole second definition
+    # for the version (`#if VERSION >= VERSION_US f() {...} #else f() {...} #endif`), or statements between
+    # its opening brace and the #endif of a conditional around the head. Line by line, as the preprocessor
+    # reads each version: a line after the version's opening brace that it keeps and US blanks.
+    _, unread_v, _ = devicecheck.preprocess(plain, both[0], values, where)
+    _, unread_us, _ = devicecheck.preprocess(plain, both[1], values, where)
+    for name, _st, en, _act, brace in unmatched.functions_in(text, both[0], values):
+        first, last = plain.count("\n", 0, brace) + 2, plain.count("\n", 0, en) + 1   # 1-based
+        for k in range(first, last + 1):
+            line = lines[k - 1].strip()
+            if (k in unread_us and k not in unread_v and line and not line.startswith("#")
+                    and not any(a <= k <= b for a, b in spans)):
+                out.append((name, k, f"{line[:60]} (read by {ver} only, under no #if in the body)"))
+                break
     return out
 
 
@@ -477,8 +496,8 @@ def main():
         bad = listed_bodies(Path(sys.argv[2]))
         if bad:
             print("\n".join(bad))
-            sys.exit(f"FAIL: {len(bad)} version conditionals in the bodies of listed functions (listcheck.py --bodies)")
-        print("listcheck.py --bodies: no listed function has a version conditional that its version reads unlike US")
+            sys.exit(f"FAIL: {len(bad)} places in the bodies of listed functions with code that only their version reads")
+        print("listcheck.py --bodies: no listed function has code in its body that only its version reads")
         return
     if len(sys.argv) != 3:
         sys.exit(__doc__)
@@ -627,7 +646,7 @@ def main():
     # branch's VERSION_<V> values
     import devicecheck  # noqa: E402
     body_bad = listed_bodies(head, devicecheck.version_values(base))
-    print(f"listed function bodies: {len(body_bad)} version conditionals that only the listed version reads")
+    print(f"listed function bodies: {len(body_bad)} places with code that only the listed version reads")
     bad += body_bad
     if bad:
         print("\n".join(bad))

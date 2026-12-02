@@ -297,6 +297,38 @@ class Bodies(unittest.TestCase):
     def test_body_of_a_head_split(self):
         self.assertBad("x;", listed=("game/X/x:f_split_head",), body2="#if VERSION <= VERSION_DEBUG\n    x = 0;\n#endif")
 
+    def test_second_definition_for_debug(self):
+        # the head conditional holds two whole definitions: debug's is debug-only code
+        body = "return x;\n}\n#else\nint f_two(int a) {\n    return a - 1;\n}\n#endif\n"
+        text = ("#if VERSION >= VERSION_US\nint f_two(int a) {\n    return a + 1;\n}\n#else\n"
+                "int f_two(int a) {\n    return a - 1;\n}\n#endif\n")
+        bad = self.with_extra(text, "game/X/x:f_two")
+        self.assertEqual(len(bad), 1, bad)
+        self.assertIn("src/game/X/x.c:", bad[0])
+        self.assertIn("return a - 1; (read by debug only, under no #if in the body)", bad[0])
+        # a definition that only debug has, written in C under a debug test
+        bad = self.with_extra("#if VERSION == VERSION_DEBUG\nint f_two(int a) {\n    return a;\n}\n#endif\n",
+                              "game/X/x:f_two")
+        self.assertEqual(len(bad), 1, bad)
+
+    def test_statements_before_the_head_endif(self):
+        text = ("int f_two(int a,\n#if VERSION >= VERSION_US\n    int b) {\n#else\n    int c) {\n    a = c;\n"
+                "#endif\n    return a;\n}\n")
+        bad = self.with_extra(text, "game/X/x:f_two")
+        self.assertEqual(len(bad), 1, bad)
+        self.assertIn("a = c;", bad[0])
+
+    def with_extra(self, text, line):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "include").mkdir()
+            (root / "include" / "version.h").write_text(VERSION_H)
+            (root / "src" / "game" / "X").mkdir(parents=True)
+            (root / "src" / "game" / "X" / "x.c").write_text(
+                BODY_C.replace("{BODY}", "x;").replace("{BODY2}", "x;") + text)
+            (root / "unmatched.debug.txt").write_text("# debug\n" + line + "\n")
+            return listcheck.listed_bodies(root)
+
     def test_only_listed_functions_are_read(self):
         # f_other's #else counts once f_other is listed
         bad = self.assertBad("x += 1;", listed=("game/X/x:f_listed", "game/X/x:f_other"))
