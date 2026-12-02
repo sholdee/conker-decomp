@@ -8,7 +8,6 @@
 // the label D_debug_800732C0) and of dlcheck. The target is the label at the address (a case label .Ldebug_<addr>
 // of a C function is defined by its object, tools/rodata_extern.py), or, for a case label of a listed function
 // (whose labels are local to its asm), the function and the label's offset in it.
-rom:0x21DA00 reloc:MIPS_32 symbol:D_debug_80069384  // game/Math/RotateAroundY/rotatearoundy.data.s.o
 rom:0x21F50C reloc:MIPS_32 symbol:music_updateSeq1  // game/Level/ObjectTables/objecttables.data.s.o
 rom:0x21F5FC reloc:MIPS_32 symbol:music_updateSeq16  // game/Level/ObjectTables/objecttables.data.s.o
 rom:0x21F62C reloc:MIPS_32 symbol:music_updateSeq19  // game/Level/ObjectTables/objecttables.data.s.o
