@@ -39,10 +39,8 @@ game/Effects/Blood/blood:blood_spawnZombieGore
 game/Effects/Blood/blood:blood_startBleeding
 game/Effects/CharacterFlameThrower/characterflamethrower:flamethrower_drawFlame
 game/Effects/ColourFrameBuffer/colourframebuffer:colourfb_drawScreenEffects
-game/Effects/ContactEffects/contacteffects:effect_hitReactBloodSpray
 game/Effects/ContactEffects/contacteffects:effect_spawnHitSplash
 game/Effects/FollowEffects/followeffects:effect_drawRibbonTrail
-game/Effects/FollowEffects/followeffects:effect_updateTankSound
 game/Effects/Sight/effects_sight:sight_spawnBasicSight
 game/Effects/Sight/effects_sight:sight_spawnZoomSight
 game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
@@ -95,7 +93,6 @@ game/Collision/Floor/floor:.data
 game/Collision/Probe/probe:.data
 game/Collision/Spawn/spawn:.data
 game/Cont/PadRead/padread:.data
-game/Cont/Rumble/rumble:.data
 game/Cutscene/Sequence/sequence:.data
 game/Debug/DlCheck/dlcheck:.data
 game/Debug/TaskMenu/taskmenu:.data
@@ -123,7 +120,6 @@ game/Hud/PlayerOverlay/playeroverlay:.data
 game/Level/ObjectTables/objecttables:.data
 game/Level/SpawnTable/spawntable:.data
 game/Lighting/PlayerLight/playerlight:.data
-game/Math/MathUtil/mathutil:.data
 game/Math/RotateAroundY/rotatearoundy:.data
 game/Model/VertexColour/vertexcolour:.data
 game/Mp/MpGame/mpgame:.data
@@ -147,13 +143,10 @@ game/Sprite/SpriteDraw/spritedraw:.data
 game/Sprite/SpriteRoutines/spriteroutines:.data
 game/Swarm/SwarmCentre/swarmcentre:.data
 game/Text/TextQueue/textqueue:.data
-game/Texture/TextureLoad/textureload:.data
 game/View/Views/views:.data
 game/Zone/ZoneState/zonestate:.data
-game_data_800D9920:.data
 init/Boot/BootMain/bootmain:.data
 init/Cont/Motor/motor:.data
-init/Os/DevMgr/devmgr:.data
 init/Sched/SchedInit/schedinit:.data
 init/Sched/Scheduler/scheduler:.data
 libultra/io/leointerrupt:.data

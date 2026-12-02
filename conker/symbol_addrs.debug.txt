@@ -5998,6 +5998,7 @@ D_8002AE18 = 0x8000C1DC;
 D_8002AE1F = 0x8000C1E3;
 gFaultTextPos = 0x8000C1F8;
 osClockRate = 0x8000C200;
+__osShutdown = 0x8000C208;
 __OSGlobalIntMask = 0x8000C20C;
 osDiskExist = 0x8000C210;
 __osPiAccessQueueEnabled = 0x8000C250;
