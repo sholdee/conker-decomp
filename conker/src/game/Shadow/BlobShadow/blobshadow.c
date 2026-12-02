@@ -7,6 +7,7 @@
 #include "conker/effect.h"
 #include "conker/game.h"
 #include "conker/math.h"
+#include "conker/mp.h"
 #include "conker/shadow.h"
 #include "conker/texture.h"
 
@@ -143,9 +144,11 @@ void shadow_updateBlob(Shadow *shadow) {
             break;
         case 1:
             prop = shadow->owner;
+#if VERSION != VERSION_DEBUG
             if (prop->inactive == 1) {
                 return;
             }
+#endif
             tri = prop->shadow->floorTri;
             if (collision_getTriHeightAt(prop->x, prop->z, 0, tri, &floorY) == 0) {
                 collision_findFloorInRange(0, tri, &floorY, 0, 0, 0, prop->x, prop->y, prop->z, prop->y,
@@ -158,6 +161,36 @@ void shadow_updateBlob(Shadow *shadow) {
             scale = (prop->shadowSize * 4) * prop->xScale;
             angle = 0;
             break;
+#if VERSION == VERSION_DEBUG
+        case 2: {
+            Struct_debug_800AC4B4 *rec;
+            s32 width;
+            s32 whole;
+            s32 frac;
+            void *owner;
+
+            owner = shadow->owner;
+            if (owner == NULL) {
+                return;
+            }
+            rec = owner;
+            if (rec->group == 0) {
+                return;
+            }
+            triPtrs = rec->floorTri;
+            tri = NULL;
+            floorY = rec->floorY;
+            x = rec->x;
+            ownerY = rec->y;
+            z = rec->z;
+            width = D_debug_8005FA00[rec->group - 1].unk0->width;
+            whole = rec->unk16 >> 5;
+            frac = rec->unk16 & 0x1F;
+            angle = 0;
+            scale = width * 145 / 64 * whole + ((width * 145 / 64 * frac) >> 5);
+            break;
+        }
+#endif
     }
     shadow->x = x;
     shadow->z = z;
@@ -165,7 +198,9 @@ void shadow_updateBlob(Shadow *shadow) {
     if (floorY > ownerY) {
         return;
     }
+#if VERSION != VERSION_DEBUG
 onFloor: // matching: an unused label splits the block, so the call setup stays after the floorY > ownerY branch
+#endif
     if (shadow_getTriSlopes(triPtrs, tri, &slopeX, &slopeZ)) {
         height = ownerY - floorY;
         if (scale == 0.0f) {
@@ -249,6 +284,7 @@ Gfx *shadow_drawBlob(Gfx *gfx, Shadow *shadow, s16 view) {
     s32 alpha;
     s32 ownerAlpha;
     s32 tex;
+    WorldObject *prop;
 
     if (shadow->visible) {
         math_mtxTranslate(&shadow->mtx[gDrawBufferIndex], shadow->x, shadow->floorY, shadow->z);
@@ -267,12 +303,18 @@ Gfx *shadow_drawBlob(Gfx *gfx, Shadow *shadow, s16 view) {
             case 0:
                 ownerAlpha = actor_getAlpha(shadow->owner, view);
                 break;
-            case 1: {
-                WorldObject *prop = shadow->owner;
-
+            case 1:
+                prop = shadow->owner;
                 ownerAlpha = (prop->alpha * prop->dst_fade_alpha[view] + 0xFF) >> 8;
                 break;
-            }
+#if VERSION == VERSION_DEBUG
+            case 3: // matching: the ROM holds two copies of ownerAlpha = 0xFF (the branches at 15114A7C and 15114A88); merging the labels gives one copy
+                ownerAlpha = 0xFF;
+                break;
+            case 2:
+                ownerAlpha = 0xFF;
+                break;
+#endif
         }
         alpha = (alpha * ownerAlpha + 0xFF) >> 8;
         if (alpha != gCachedPrimA) {
