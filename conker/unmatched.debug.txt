@@ -27,7 +27,6 @@ game/Camera/CameraOcclusion/cameraocclusion:camera_collide
 game/Camera/CameraOcclusion/cameraocclusion:camera_updateFloorHeights
 game/Camera/CameraViews/cameraviews:camera_resetView
 game/Camera/ViewMatrix/viewmatrix:camera_buildViewMatrix
-game/Camera/camera_camera:camera_stepDistancePreset
 game/Collision/Floor/floor:collision_findFloorCore
 game/Collision/MapSettings/mapsettings:collision_loadMapSettings
 game/Collision/Spawn/spawn:collision_spawnObject
@@ -102,7 +101,6 @@ game/Camera/CameraCommands/cameracommands:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
 game/Camera/CameraViews/cameraviews:.data
 game/Camera/ViewMatrix/viewmatrix:.data
-game/Camera/camera_camera:.data
 game/Collision/Floor/floor:.data
 game/Collision/Probe/probe:.data
 game/Collision/Spawn/spawn:.data
