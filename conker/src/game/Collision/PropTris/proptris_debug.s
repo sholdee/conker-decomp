@@ -428,3 +428,9 @@ glabel D_150A4AF4
     /* B1314 150A4064 03008025 */   or        $s0, $t8, $zero
     /* B1318 150A4068 09428C7F */  j          .Ldebug_150A31FC
     /* B131C 150A406C 00000000 */   nop
+
+.section .rodata
+
+glabel gPropTrisDegToRad
+    .word 0x3C8EFA35 /* 0.017453292f (pi/180) */
+    .balign 16
