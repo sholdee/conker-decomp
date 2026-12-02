@@ -50,7 +50,7 @@
 # - tools/accounting_doc.py --check (ACCOUNTING.md's generated debug tables) runs from the trusted checkout in the
 #   toolchain container with `--network none`, on the committed blobs.
 # - Build outputs contain game data, so they are never uploaded. The one upload is the objdiff progress
-#   report of US, EU and ECTS (`<version>_report`, report.json alone; decomp.fun and bytematch.dev read it), only
+#   report of US, EU, debug and ECTS (`<version>_report`, report.json alone; decomp.fun and bytematch.dev read it), only
 #   for a push to master, as the job's last step. objdiff-cli (a pinned release, sha256-checked on the host)
 #   writes it inside the toolchain container with `--network none`, after the sha1 checks, from the project
 #   that the trusted tools/objdiff_config.py writes. The trusted tools/objdiff_report_check.py then reads it
@@ -322,7 +322,7 @@ jobs:
           echo "${OUTER_SHA1}  test/build/conker.${VERSION}.z64" | sha1sum --check
 
       - name: Generate and check the objdiff progress report
-        if: matrix.version == 'us' || matrix.version == 'eu' || matrix.version == 'ects'
+        if: matrix.version == 'us' || matrix.version == 'eu' || matrix.version == 'debug' || matrix.version == 'ects'
         # After the sha1 checks: the build matches the ROM, so its objects are objdiff's targets
         # (tools/objdiff_config.py). The report holds no code bytes; the trusted check below makes sure.
         env:
@@ -474,7 +474,7 @@ jobs:
 
       # The last step, so that only a run whose every check passed uploads. Pushes to master only.
       - name: Upload the progress report
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master' && (matrix.version == 'us' || matrix.version == 'eu' || matrix.version == 'ects') && hashFiles('trusted/tools/objdiff_config.py') != '' && hashFiles('trusted/tools/objdiff_report_check.py') != ''
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master' && (matrix.version == 'us' || matrix.version == 'eu' || matrix.version == 'debug' || matrix.version == 'ects') && hashFiles('trusted/tools/objdiff_config.py') != '' && hashFiles('trusted/tools/objdiff_report_check.py') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.version }}_report
