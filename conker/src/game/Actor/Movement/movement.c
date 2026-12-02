@@ -121,8 +121,6 @@ void actor_updateAll(void) {
     s32 tickResult;
     OSContPad noPad;
     s32 j;
-    f32 step;
-    f32 maxStep;
 
     D_800BE9EC = 0;
     gActorFrameCount += 1;
@@ -160,7 +158,6 @@ void actor_updateAll(void) {
         gSavedFrameStep = 0;
         tickResult = 0;
         if (gIsMultiplayer == 0 || (tickResult = actor_interleaveUpdate(obj)) != 0) {
-            maxStep = 2.0f;
             if (i < gPlayerCount) {
                 obj->mv->being_sniped -= gFrameTicks;
                 if (obj->mv->being_sniped < 0) {
@@ -195,7 +192,8 @@ void actor_updateAll(void) {
             obj->old_zpos = obj->zpos;
             gFloorMaterialClass = (obj->floorMaterial >> 28) & 7;
             {
-                typedef s32 padA; // matching: a scope with a declaration (-g3) keeps the step code in its block (maxStep's spill slot needs step at function level)
+                f32 step;
+                f32 maxStep = 2.0f;
 
                 step = gFrameDelta;
                 if (gIsMultiplayer != 0 && (gMatchFlags & 0x100)) {
