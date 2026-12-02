@@ -431,8 +431,11 @@ same object.)
 | Assets and padding (not counted) | 17,968 | 17,924 |
 | Data that no object owns (the six pieces of section "EU") | 1,168 | 1,168 |
 | Debug-only data that no object owns (the three pieces below) | - | 48 |
-| Unnamed data slices that no object has yet (below) | 0 | 16,488 |
+| Unnamed data slices that no object has yet (below) | 0 | 13,184 |
 | Shift test (`--levels`: attract mode and levels 4 and 28; init and game code moved, in debug the debugger code too) | PASS | PASS |
+
+`tools/accounting.py --version debug` checks the last two totals: each must be the sum of the Size column of its
+table below.
 
 `tools/progress.py` on master does not set the debug assets and padding aside yet. It counts them as asm, so its
 debug data figure is 25.49%. Draft pull request #240 adds the debug rows; the figure is then 26.35%.
@@ -505,16 +508,10 @@ code reaches each one; each becomes a slice of that object:
 
 | Slice | Size | Before | After | Owner (by its references) |
 |---|---:|---|---|---|
-| `.data` 0xBFB0 | 0x84 | allocator | exceptasm | exceptasm's `.data` (`__osException`'s ring, read by `debugger_drawRegisters`) |
-| `.data` 0x21AB30 | 0x10 | taskmenu | dlcheck | debug_1503FD50 (`func_debug_1503FD50`, `func_debug_1503FE0C`) |
 | `.rodata` 0x21DB00 | 0x10C0 | taskset | timercmd | cmdtables: its C does not build debug's data yet (`gTaskManifest` is longer in US) |
-| `.rodata` 0x21F1F0 | 0x10 | flaglights | bonebeamparticle | raybeam: `particle_stopObjEffect` copies it as a local's initial value |
-| `.rodata` 0x21F2C0 | 0xBD0 | segmentemitter | mixselector | 0x10 debug_151074B0 `.data`, 0x220 audiomgr `.data` (`audio_*`), 0x9A0 tune `.data` (`music_*`) |
 | `.rodata` 0x227140 | 0x1820 | hudoverlay | random | texturetables: its C does not build debug's asset ids yet |
 | `.rodata` 0x234D50 | 0x30 | debug_1508DC90 | playeroverlay | scheduler: `sched_threadMain` (`"CPU LOCKUP"` and its jump table) |
-| `.rodata` 0x2396CC | 0x14 | clock | soundpan | debug_151074B0: `func_debug_151074E8` reads its floats |
 | `.rodata` 0x23AA70 | 0x3B0 | modelparticle | blood | particlemodelids: debug's model ids differ |
-| `.bss` 0x8000D2B0 | 0x60 | leodiskinit | bootmain | bootmain (with the split of the debug entry stub) |
 | `.bss` 0x80097E50 | 0x670 | spawntable | codetree_debug | schedinit's thread half (its queue half is at 0x800AD128) |
 | `.bss` 0x800985B0 | 0x50 | views | playerlight | views: `view_initLayouts`, `view_setupView` |
 

@@ -188,6 +188,14 @@ a person finds a form that the stage missed, add it as a rule (tools/idiom/READM
   emit a debug block marker that the assembler won't schedule across. This fixed many "one
   instruction moved up/down" residues (an early `lui`/`lwc1`/reload, a delay-slot fill, float
   zero stores out of order). Try it before reshaping expressions.
+- **A list walk whose loop end is `move`, label, `bnel`.** The ROM ends the loop with `move a0,s0`, a
+  label, then `bnel s0,zero` with the loop's first load in the delay slot, and the skips are
+  `beql ...; move a0,s0`. The C has `bnez s0` with the `move` in its delay slot and plain `beq; nop`. The
+  loop is `while (p != NULL) { T *next = p->next; ...; p = next; }`: `next` is declared in the loop body, the
+  skips are if/else (not `continue`), and `p = next;` is the last statement. The body's block marker
+  (`.endb` in the `cc -S` text) lies between `p = next` and the loop branch, and as1 does not move an
+  instruction over it. A `for (; p != NULL; p = next)` with `next` declared outside the loop cannot match.
+  It landed colourfb_drawScreenEffects (debug), and particle_startActorEmitter's debug loop has the same form.
 - **Look at the compiler's own view.** `cc -K` keeps IDO's intermediate files (e.g. the binasm
   before the assembler's scheduling pass) — compare pre- and post-scheduling order to tell a
   code-generation difference from a scheduling one. Offline compiles don't count as checks.

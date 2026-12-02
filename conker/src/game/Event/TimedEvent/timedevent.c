@@ -2988,7 +2988,7 @@ void func_15071A64(s32 cmd) {
 #endif
         collision_initHitFromObject(&hit.ground, gCurrentActor);
         math_transformOffset(&D_80099BBC, &hit.pos, &gCurrentActor->ob_matrix_ptr[15]);
-        particle_spawnSmallSplashAndDrops(&hit.pos.x, &hit.ground, 0, 0xFF, 1);
+        particle_spawnSmallSplashAndDrops(&hit.pos, &hit.ground, 0, 0xFF, 1);
     }
 }
 
@@ -3005,9 +3005,9 @@ void func_15071B18(s32 cmd) {
         collision_initHitFromObject(&collision, gCurrentActor);
         if (math_random() & 1) {
             if (math_random() & 1) {
-                particle_spawnSplashAndDrops(&point.x, &collision, 0, 0xFF, 1);
+                particle_spawnSplashAndDrops(&point, &collision, 0, 0xFF, 1);
             } else {
-                particle_spawnSmallSplashAndDrops(&point.x, &collision, 0, 0xFF, 1);
+                particle_spawnSmallSplashAndDrops(&point, &collision, 0, 0xFF, 1);
             }
         }
         if (math_random() & 1) {

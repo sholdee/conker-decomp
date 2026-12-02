@@ -3,16 +3,24 @@
 #include "structs.h"
 
 /* This file's .bss, in address order, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c). */
+#if VERSION == VERSION_DEBUG
+OSViMode D_debug_80098510; /* not referenced: D_debug_8005B5EC[1] points to it */
+#endif
 s32 gScreenWidth;              // the screen width
 s32 gScreenHeight;              // the screen height
 RenderView *gViews;      // the views
 Vp *gViewports;              // one viewport per view
 u8 gViewPlayers[5];            // the player of each view
 u8 D_800BE635;
+#if VERSION == VERSION_DEBUG
+f32 gTwoPlayerWidthScale;              // the width scale of the two-player layout
+#endif
 s32 gLayoutViewWidths[6];           // the view width of each screen layout
 s32 gLayoutViewHeights[6];           // the view height of each screen layout
 s16 gLayoutViewCentres[4][5][2];     // the centre (x, y) of each view, by screen layout
+#if VERSION != VERSION_DEBUG
 f32 gTwoPlayerWidthScale;              // the width scale of the two-player layout
+#endif
 
 #include <math.h>
 #include "conker/boot.h"
@@ -32,7 +40,21 @@ s32 gScreenLayout = 0;
 /* The view being drawn. Callers that take an s16 view read its low half. */
 s32 gCurrentView = 0;
 /* The frustumSlopeX value of each screen layout's views. */
-static f32 gLayoutFrustumSlopesX[6] = { 1.659999967f, 0.8299999833f, 1.679999948f, 1.679999948f, 1.659999967f, 0.0f };
+static f32 gLayoutFrustumSlopesX[] = { 1.659999967f, 0.8299999833f, 1.679999948f, 1.679999948f, 1.659999967f,
+#if VERSION != VERSION_DEBUG
+    0.0f,
+#endif
+};
+#if VERSION == VERSION_DEBUG
+/* The VI mode that debug_1501C2D0's screen modes edit, and the VI mode per player count (all four are it). */
+OSViMode D_debug_8005B58C = {
+    0,
+    { 0x3116, 0x124, 0x03E52239, 0x20D, 0xC15, 0x0C150C15, 0x008C02D5, 0x200, 0 },
+    { { 0x248, 0x400, 0x003D01E8, 0x000E0204, 2 }, { 0x248, 0x400, 0x003D01E8, 0x000E0204, 2 } },
+};
+OSViMode *D_debug_8005B5DC[4] = { &D_debug_8005B58C, &D_debug_8005B58C, &D_debug_8005B58C, &D_debug_8005B58C };
+OSViMode *D_debug_8005B5EC[5] = { NULL, &D_debug_80098510, NULL, NULL, NULL }; /* not referenced */
+#endif
 
 /* A one-command display list that sets the other modes (high and low words). */
 #define RENDER_MODE(hi, lo) { gsDPSetOtherMode(hi, lo), gsSPEndDisplayList() }

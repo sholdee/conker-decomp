@@ -1,7 +1,13 @@
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
-/* This file's .bss. */
+/* This file's .bss, defined before the headers declare the globals: IDO lays out .bss in the order
+ * it first sees each name (see init/Sched/SchedInit/schedinit.c). */
+#if VERSION <= VERSION_DEBUG
+/* debug and ECTS have gViewMtxBuffers first: their file saw its declaration before these definitions */
+#include "conker/camera.h"
+#endif
 CamOffset *gCameraShakeTables[4]; // camera shake tables: one CamOffset delta per frame
 s32 gCameraShakeLengths[4];        // their lengths in frames
 Mtx *gViewMtxBuffers[2];       // per framebuffer: one view matrix per view
@@ -36,24 +42,40 @@ void camera_buildViewMatrix(Camera *camera) {
     Vec3f at;
     Vec3f prevEye;
     Vec3f prevTarget;
+#if VERSION >= VERSION_US
     f32 shakeScale;
+#else
+    // matching: two unused words of debug's frame, where US has shakeScale. They may be more saved copies like
+    // prevEye and prevTarget: IDO removes the dead store of a scalar, but not of a struct.
+    f32 pad7C;
+    f32 pad78;
+#endif
     Vec3f dir;
     f32 stiffness;
     f32 damping;
+#if VERSION >= VERSION_US
     f32 dirZ;
     f32 dirY;
     f32 dirX;
     MtxF dirMtx;
     f32 yaw;
+#else
+    Vec3f aimDir;
+#endif
 
+#if VERSION >= VERSION_US
     shakeScale = gViews[camera->CNumber].perspScale;
     shakeScale = (1.0f - shakeScale) * 0.5f + shakeScale;
+#endif
     if (camera->mv->death_State != 0) {
         camera->XZOffsetTget = 0.0f;
         camera->YOffsetTget = 0.0f;
+#if VERSION >= VERSION_US
         camera->aim.offset.x = 0.0f;
         camera->aim.offset.z = 0.0f;
+#endif
     }
+#if VERSION >= VERSION_US
     if (camera->Snap != 0) {
         camera->OffsetXZVel = 0.0f;
         camera->OffsetYVel = 0.0f;
@@ -63,15 +85,26 @@ void camera_buildViewMatrix(Camera *camera) {
         math_springTo(&camera->XZOffset, camera->XZOffsetTget, &camera->OffsetXZVel, 4.0f, 6.0f, camera->SpringTime);
         math_springTo(&camera->YOffset, camera->YOffsetTget, &camera->OffsetYVel, 4.0f, 6.0f, camera->SpringTime);
     } else {
+#else
+    if (camera->Mode != 0x100) {
+#endif
         math_springTo(&camera->XZOffset, camera->XZOffsetTget, &camera->OffsetXZVel, 0.75f, 1.1f, camera->SpringTime);
         math_springTo(&camera->YOffset, camera->YOffsetTget, &camera->OffsetYVel, 0.75f, 1.1f, camera->SpringTime);
     }
+#if VERSION == VERSION_DEBUG
+    math_springTo(&camera->XZOffset, camera->XZOffsetTget, &camera->OffsetXZVel, 0.75f, 1.1f, camera->SpringTime);
+    math_springTo(&camera->YOffset, camera->YOffsetTget, &camera->OffsetYVel, 0.75f, 1.1f, camera->SpringTime);
+#endif
     camera->savedTarget = camera->target;
     camera->savedEye = camera->eye;
     if ((camera->Mode & 0x40000) || (camera->Mode & 0x20)) {
         eye = camera->eye;
         at = camera->focus;
+#if VERSION >= VERSION_US
     } else if (camera->mv->SniperState != 0) {
+#else
+    } else if (camera->mv->SniperState) {
+#endif
         eye = camera->eye;
         at = camera->target;
         camera_updatePitch(camera);
@@ -146,10 +179,17 @@ void camera_buildViewMatrix(Camera *camera) {
             camera->DeltaY -= camera->DeltaY * 0.08f;
             camera->DeltaZ -= camera->DeltaZ * 0.08f;
         }
+#if VERSION >= VERSION_US
         camera->Roll += camera->DeltaRoll * shakeScale;
         math_mtxRotateRPY(&rotMtx, -camera->DeltaPitch * shakeScale, camera->DeltaYaw * shakeScale, camera->DeltaRoll * shakeScale);
+#else
+        camera->Roll += camera->DeltaRoll * gViews[camera->CNumber].perspScale;
+        math_mtxRotateRPY(&rotMtx, -camera->DeltaPitch * gViews[camera->CNumber].perspScale,
+                      camera->DeltaYaw * gViews[camera->CNumber].perspScale, camera->DeltaRoll * gViews[camera->CNumber].perspScale);
+#endif
         guMtxCatL(VIEW_MTX(camera->CNumber), &rotMtx, VIEW_MTX(camera->CNumber));
         if (camera->mv != NULL) {
+#if VERSION >= VERSION_US
             yaw = math_vec3Heading(&camera->mv->aimDir) - 180.0f;
             math_mtxRotateRPYF(dirMtx,
                           -math_atan2(camera->mv->aimDir.y,
@@ -162,55 +202,77 @@ void camera_buildViewMatrix(Camera *camera) {
             camera->mv->aimDir.x = dirX;
             camera->mv->aimDir.y = dirY;
             camera->mv->aimDir.z = dirZ;
+#else
+            camera->mv->aimPitch -= camera->DeltaPitch * gViews[camera->CNumber].perspScale;
+            camera->mv->aimYaw += camera->DeltaYaw * gViews[camera->CNumber].perspScale;
+            guMtxXFML(&rotMtx, camera->mv->aimDir.x, camera->mv->aimDir.y, camera->mv->aimDir.z, &camera->mv->aimDir.x,
+                      &camera->mv->aimDir.y, &camera->mv->aimDir.z);
+#endif
         }
-        if (camera->mv->SniperState != 0) {
-            math_mtxRotateRPY(&rotMtx, gCameraOffsets[camera->CNumber].rot.x, gCameraOffsets[camera->CNumber].rot.y,
-                          gCameraOffsets[camera->CNumber].rot.z);
-            math_mtxTranslate(&transMtx, gCameraOffsets[camera->CNumber].pos.x, gCameraOffsets[camera->CNumber].pos.y,
-                          gCameraOffsets[camera->CNumber].pos.z);
-            guMtxCatL(&rotMtx, &transMtx, &rotMtx);
-            guMtxCatL(VIEW_MTX(camera->CNumber), &rotMtx, VIEW_MTX(camera->CNumber));
-            return;
-        }
-        if (((camera->Mode & 0x80) || camera->CharPtr->unk102 != 0) && camera->CharMoved != 0) {
-            swayTarget = camera->CharPtr->lean_angle * 0.25f;
-        } else if ((camera->SpecialFlags & 0x80) && camera->Mode != 0x40) {
-            swayTarget = camera->CharPtr->lean_angle * 0.5f;
-        } else {
-            swayTarget = 0.0f;
-        }
-        if (!(camera->Mode & 0x40000)) {
-            if ((camera->SpecialFlags & 0x80) || camera->CharPtr->unk102 != 0) {
-                stiffness = 2.0f;
-                damping = 4.0f;
-            } else {
-                stiffness = 4.0f;
-                damping = 8.0f;
-            }
-            math_springTo(&camera->Roll, swayTarget, &camera->RollVel, stiffness, damping, camera->SpringTime);
-        }
-        camera_emptyViewMatrixHook(camera);
-        if (camera->Mode != 0x8000) {
-            if (camera->Mode == 1) {
-                camera->CameraPitch -= camera->ClampYAngle;
-                camera->CameraPitchRad = camera->CameraPitch * 0.0174532924f; // pi/180
-            }
-            math_mtxRotateRPY(&rotMtx,
-                          gCameraOffsets[camera->CNumber].rot.x + (camera->ClampYAngle + camera->APitchAngle + camera->AddOnPitch),
-                          gCameraOffsets[camera->CNumber].rot.y + camera->YawAngle,
-                          camera->Roll + gViewEnvelopes[camera->CNumber].output[3] * 0.5f +
-                              gCameraOffsets[camera->CNumber].rot.z);
-            if (camera->Mode == 0x40000) {
-                math_mtxRotateRPY(&rotMtx, 0.0f, 0.0f, camera->Roll);
-            }
-        }
+#if VERSION == VERSION_DEBUG
+        math_mtxTranslate(&rotMtx, -camera->DeltaX * gViews[camera->CNumber].perspScale, -camera->DeltaY * gViews[camera->CNumber].perspScale,
+                      -camera->DeltaZ * gViews[camera->CNumber].perspScale);
         guMtxCatL(VIEW_MTX(camera->CNumber), &rotMtx, VIEW_MTX(camera->CNumber));
-        camera_applyBreathing(camera);
-        if (!(camera->Mode & 0x40000)) {
-            math_mtxTranslate(&transMtx, gViewEnvelopes[camera->CNumber].output[0] + gCameraOffsets[camera->CNumber].pos.x,
-                          gViewEnvelopes[camera->CNumber].output[1] + gCameraOffsets[camera->CNumber].pos.y,
-                          gViewEnvelopes[camera->CNumber].output[2] + gCameraOffsets[camera->CNumber].pos.z);
-            guMtxCatL(VIEW_MTX(camera->CNumber), &transMtx, VIEW_MTX(camera->CNumber));
+        if (camera->mv != NULL) {
+            guMtxXFML(&rotMtx, camera->mv->aimTarget.x, camera->mv->aimTarget.y, camera->mv->aimTarget.z, &camera->mv->aimTarget.x,
+                      &camera->mv->aimTarget.y, &camera->mv->aimTarget.z);
+            guMtxXFML(&rotMtx, camera->mv->aimEye.x, camera->mv->aimEye.y, camera->mv->aimEye.z, &camera->mv->aimEye.x,
+                      &camera->mv->aimEye.y, &camera->mv->aimEye.z);
+            math_dirTowards(&camera->mv->aimEye, &camera->mv->aimTarget, &aimDir);
+            camera->mv->aimDir = aimDir;
+        }
+        if (!(camera->Mode & 0x80000)) // debug tests the mode again (the function returned above for this mode)
+#endif
+        {
+            if (camera->mv->SniperState != 0) {
+                math_mtxRotateRPY(&rotMtx, gCameraOffsets[camera->CNumber].rot.x, gCameraOffsets[camera->CNumber].rot.y,
+                              gCameraOffsets[camera->CNumber].rot.z);
+                math_mtxTranslate(&transMtx, gCameraOffsets[camera->CNumber].pos.x, gCameraOffsets[camera->CNumber].pos.y,
+                              gCameraOffsets[camera->CNumber].pos.z);
+                guMtxCatL(&rotMtx, &transMtx, &rotMtx);
+                guMtxCatL(VIEW_MTX(camera->CNumber), &rotMtx, VIEW_MTX(camera->CNumber));
+                return;
+            }
+            if (((camera->Mode & 0x80) || camera->CharPtr->unk102 != 0) && camera->CharMoved != 0) {
+                swayTarget = camera->CharPtr->lean_angle * 0.25f;
+            } else if ((camera->SpecialFlags & 0x80) && camera->Mode != 0x40) {
+                swayTarget = camera->CharPtr->lean_angle * 0.5f;
+            } else {
+                swayTarget = 0.0f;
+            }
+            if (!(camera->Mode & 0x40000)) {
+                if ((camera->SpecialFlags & 0x80) || camera->CharPtr->unk102 != 0) {
+                    stiffness = 2.0f;
+                    damping = 4.0f;
+                } else {
+                    stiffness = 4.0f;
+                    damping = 8.0f;
+                }
+                math_springTo(&camera->Roll, swayTarget, &camera->RollVel, stiffness, damping, camera->SpringTime);
+            }
+            camera_emptyViewMatrixHook(camera);
+            if (camera->Mode != 0x8000) {
+                if (camera->Mode == 1) {
+                    camera->CameraPitch -= camera->ClampYAngle;
+                    camera->CameraPitchRad = camera->CameraPitch * 0.0174532924f; // pi/180
+                }
+                math_mtxRotateRPY(&rotMtx,
+                              gCameraOffsets[camera->CNumber].rot.x + (camera->ClampYAngle + camera->APitchAngle + camera->AddOnPitch),
+                              gCameraOffsets[camera->CNumber].rot.y + camera->YawAngle,
+                              camera->Roll + gViewEnvelopes[camera->CNumber].output[3] * 0.5f +
+                                  gCameraOffsets[camera->CNumber].rot.z);
+                if (camera->Mode == 0x40000) {
+                    math_mtxRotateRPY(&rotMtx, 0.0f, 0.0f, camera->Roll);
+                }
+            }
+            guMtxCatL(VIEW_MTX(camera->CNumber), &rotMtx, VIEW_MTX(camera->CNumber));
+            camera_applyBreathing(camera);
+            if (!(camera->Mode & 0x40000)) {
+                math_mtxTranslate(&transMtx, gViewEnvelopes[camera->CNumber].output[0] + gCameraOffsets[camera->CNumber].pos.x,
+                              gViewEnvelopes[camera->CNumber].output[1] + gCameraOffsets[camera->CNumber].pos.y,
+                              gViewEnvelopes[camera->CNumber].output[2] + gCameraOffsets[camera->CNumber].pos.z);
+                guMtxCatL(VIEW_MTX(camera->CNumber), &transMtx, VIEW_MTX(camera->CNumber));
+            }
         }
     }
 }

@@ -39,7 +39,11 @@ f32 gCameraTransitionHeight; // camera transition height
 /* Camera distance presets, indexed by Camera.DistIndex: { tripod magnitude, height }. */
 const f32 gCameraDistancePresets[4][2] = {
     { 267.0f, 100.0f },
+#if VERSION >= VERSION_US
     { 247.0f, 100.0f },
+#else
+    { 267.0f, 100.0f },
+#endif
     { 370.0f, 185.0f },
     { 530.0f, 400.0f },
 };
@@ -296,9 +300,15 @@ void camera_readOrbitButtons(Camera *camera) {
 
 /* C-up steps to the previous allowed distance preset (with a 20-frame cooldown). */
 void camera_stepDistancePreset(Camera *camera) {
+#if VERSION >= VERSION_US
     s32 cycle;
+#endif
 
+#if VERSION >= VERSION_US
     if ((camera->mv->death_State == 4) && (camera->Mode != 0x40) && (camera->DoingRail == 0)) {
+#else
+    if ((camera->mv->death_State == 4) && (camera->Mode != 0x40)) {
+#endif
         camera->CentreBiasTarget = 999.0f;
         camera->DistIndex = 1;
         camera_loadDistancePreset(camera);
@@ -313,6 +323,7 @@ void camera_stepDistancePreset(Camera *camera) {
         }
     } else if ((camera->AvailableModes & 4) && (camera->CameraButtons & U_CBUTTONS) && (camera->Motion != 4) &&
                ((camera->cmdRunning == 0) || (camera->cmd.type == 4)) &&
+#if VERSION >= VERSION_US
                ((camera->CharPtr->inwater != 1) || (camera->DistIndex != 1))) {
         // matching: the loop flag (not an if around for (;;)) keeps the constant 1 in a1
         cycle = camera->DistIndex != 1;
@@ -329,6 +340,20 @@ void camera_stepDistancePreset(Camera *camera) {
             cycle = TRUE;
         }
     }
+#else
+               ((camera->CharPtr->inwater == 0) || (camera->DistIndex != 1))) {
+        if (camera->DistIndex != 1) {
+            do {
+                if (--camera->DistIndex <= 0) {
+                    camera->DistIndex = 3;
+                }
+            } while (!((1 << camera->DistIndex) & camera->DistMask));
+            camera_loadDistancePreset(camera);
+            camera_setDistSpeeds(camera);
+            camera->ZoomCounter = 20;
+        }
+    }
+#endif
 }
 
 /* Updates the status bits taken from the player state, and bit 1 (eye at or below unk360), starting
