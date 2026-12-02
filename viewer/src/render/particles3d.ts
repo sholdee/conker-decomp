@@ -472,7 +472,7 @@ export class ParticleLayer {
       else if (o.kind === 'tracer') this.tracer(o, eye, use, vertex, index);
       else if (o.kind === 'timed') this.screenFlash(o, camera, use, vertex, index);
       else if (o.kind === 'stream') this.stream(o, back, use, vertex, index);
-      else this.quadParticle(o, back, lit, use, vertex, index);
+      else this.quadParticle(o, back, lit, use, vertex, index, w.delta);
     }
     if (run) this.geometry.addGroup((run as Batch).start, index.length - (run as Batch).start, this.list.length - 1);
     this.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -914,7 +914,7 @@ export class ParticleLayer {
    * flag 0x40000 (else 4), env colour mode envMode with 0x80000 (else 5), lit with 0x100000 (lights picked at pos), two
    * cycles with 0x20000000. The other vertex functions are not ported.
    */
-  private quadParticle(q: QuadParticle, back: THREE.Vector3, lit: LitColour, use: (m: THREE.ShaderMaterial) => void, vertex: VertexFn, index: number[]) {
+  private quadParticle(q: QuadParticle, back: THREE.Vector3, lit: LitColour, use: (m: THREE.ShaderMaterial) => void, vertex: VertexFn, index: number[], delta: number) {
     const d = q.def;
     if (d.flags & QUAD_PARTICLE.VIEWPORT_MASK && !(d.viewportMask & 1)) return;
     if ((q.vertexFn !== SQUASH.VERTEX && q.vertexFn !== DRIP.VERTEX) || d.texture === 0xff) return;
@@ -924,8 +924,8 @@ export class ParticleLayer {
     const len = Math.hypot(back.x, back.z) || 1;
     const sinA = Math.fround(back.x / len);
     const cosA = Math.fround(back.z / len);
-    // vertex function 14 particle_buildSquashQuad, 13 particle_buildDripQuad (gFrameDelta of the 2-tick frame: 1)
-    const vtx = q.vertexFn === DRIP.VERTEX ? dripQuad(q, sinA, cosA, 1) : squashQuad(q, sinA, cosA);
+    // vertex function 14 particle_buildSquashQuad, 13 particle_buildDripQuad (with the frame's gFrameDelta)
+    const vtx = q.vertexFn === DRIP.VERTEX ? dripQuad(q, sinA, cosA, delta) : squashQuad(q, sinA, cosA);
     const frame = Math.min(entry.frameCount - 1, Math.max(0, d.frame >> 16));
     const r = EFFECT_RENDER_MODES[d.renderModes & 0xff] ?? EFFECT_RENDER_MODES[0];
     const h = (QUAD_OTHER_MODE_H | (d.flags & QUAD_PARTICLE.TWO_CYCLE ? 0x100000 : 0)) >>> 0;

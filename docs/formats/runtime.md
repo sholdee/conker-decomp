@@ -981,7 +981,9 @@ not list those.
   the zone's `inactive` byte (gameplay only).
 - `drips.ts`: the drip emitters (`drips.c`, tables of `dripdata.c` in `gen.ts`: `DROP_KINDS`, `DRIP_EMITTER_KINDS`).
   `particle_newDripEmitter` (US) first sends `MSG_0E` about its actor (`particle_sendDripMsg`: the timed effects, then the
-  objects of type 0x20), which destroys the actor's other drip emitters and retry tasks; then it makes an object of type
+  objects of type 0x20), which destroys the actor's other drip emitters and retry tasks (the debug ROM's sends no
+  message, and its handlers do not take `MSG_0E`, so an older emitter of the actor stays; the playback runs the US form
+  for every version); then it makes an object of type
   0x20 with the link (actor, timer, flag 1: the timer counts down, kind) and the effect kind of the context
   (`particle_getContextEffectKind`: `level_getEffectKind`, 2 in W1 Bull Paddock, Poo Cabin and U-Bend, 6 in W2 Tank
   Tunnel, else 5). `particle_updateDripEmitter` runs in `effect_updateObjects`, after `actor_updateObjects`, so it reads
