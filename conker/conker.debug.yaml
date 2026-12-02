@@ -1638,7 +1638,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800988B0, name: init/Cont/Motor/motor}
       - {start: 0x248510, type: .bss, vram: 0x80098AB0, name: init/Cont/MotorInit/motorinit}
       # init/Boot/ScreenInit/screeninit: no bss in this version (0x10 bytes in US)
-      - {start: 0x248510, type: bss, vram: 0x80098AF0, name: bss_80098AF0}  # gScreenScaleX/Y (screeninit's .bss in US) and the screen mode bytes; debug_1501C2D0 (debug's screen setup) sets them
+      - {start: 0x248510, type: .bss, vram: 0x80098AF0, name: debug_1501C2D0}
       - {start: 0x248510, type: .bss, vram: 0x80098B00, name: game/Game/LevelChange/levelchange}
       - {start: 0x248510, type: .bss, vram: 0x80098C40, name: game/Cutscene/GfxTask/gfxtask}
       - {start: 0x248510, type: .bss, vram: 0x8009D680, name: game/Cutscene/Sequence/sequence}
