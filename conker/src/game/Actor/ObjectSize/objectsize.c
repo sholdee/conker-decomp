@@ -114,11 +114,7 @@ void actor_computeSize(Actor *obj, s16 *outHeight, s16 *outWidth, s16 *outDepth)
             ext = obj->mv;
             if (ext != NULL && ext->duck_tilt != 0) {
                 width = depth = 60.0f;
-#if VERSION == VERSION_DEBUG
                 height = 80.0; // matching: double literal un-CSEs the constant
-#else
-                height = 80.0f;
-#endif
             } else if (ext != NULL && ext->env_suit != 0) {
                 width = depth = 70.0f;
                 height = 300.0f;
