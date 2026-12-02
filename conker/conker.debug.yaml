@@ -1164,7 +1164,9 @@ segments:
       - {start: 0x226C80, type: .data, name: game/Particle/HitImpact/hitimpact, linker_section_order: .rodata}
       - {start: 0x226CB0, type: .data, name: game/Effects/Trail/AnchoredTrail/anchoredtrail, linker_section_order: .rodata}
       - {start: 0x226CD0, type: .data, name: game/Particle/Steam/steam, linker_section_order: .rodata}
-      - {start: 0x226D70, type: .data, name: game/Save/FrontEnd/frontend, linker_section_order: .rodata}  # also holds: game/Hud/HudOverlay/hudoverlay, game/Texture/TextureTables/texturetables
+      - {start: 0x226D70, type: .data, name: game/Save/FrontEnd/frontend, linker_section_order: .rodata}
+      - {start: 0x226FB0, type: .data, name: game/Hud/HudOverlay/hudoverlay, linker_section_order: .rodata}
+      - [0x227140, rodata]  # texturetables' debug data (US size 0x1820): its C does not build debug's asset ids yet
       - {start: 0x228960, type: .data, name: game/Math/Random/random, linker_section_order: .rodata}
       - {start: 0x228970, type: .data, name: libultra/io/siacs, linker_section_order: .rodata}
       - {start: 0x228980, type: .data, name: libultra/audio/n_sndplayer, linker_section_order: .rodata}
@@ -1578,7 +1580,8 @@ segments:
       - [0x2424B0, .rodata, game/Particle/Steam/steam]
       - [0x2426A0, .rodata, game/Particle/ColorEmitter/coloremitter]
       - [0x2426F0, .rodata, game/Particle/SmallDebris/smalldebris]
-      - [0x242710, .rodata, game/Save/FrontEnd/frontend]  # also holds: game/Hud/HudOverlay/hudoverlay, libultra/gu/libm_vals2
+      - [0x242710, .rodata, game/Save/FrontEnd/frontend]
+      - [0x242C50, .rodata, game/Hud/HudOverlay/hudoverlay]
       - [0x242E50, .rodata, libultra/gu/libm_vals]
       - [0x242E60, rodata]  # 0x10 bytes that no US object has
       - [0x242E70, .rodata, libultra/audio/n_sndplayer]
