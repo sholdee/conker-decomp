@@ -493,11 +493,13 @@ bytes stay extracted and are documented here). No instruction of the linked debu
 `lui` with an `addiu`, `ori`, load or store on the same register, also through an `addu` index), and no aligned
 word of the debug binary points into them:
 
+<!-- generated: tools/accounting_doc.py debug-pieces -->
 | Piece (debug) | Size | Before | After | Bytes |
 |---|---:|---|---|---|
 | `.rodata` 0x236750 | 0x10 | quadinview | mtxrotaterpy | `ffffffff 07c007c0 ffffffff 07c007c0` |
-| `.bss` 0x800ADE00 | 0x10 | misccmd | taskcmd (starts at 0x800ADE10) | - |
+| `.bss` 0x800ADE00 | 0x10 | misccmd | taskcmd | - |
 | `.bss` 0x800B4590 | 0x10 | game_data_800D9920 | materialscroll | - |
+<!-- end generated: debug-pieces -->
 
 The last one is the 16 bytes by which debug's block of `game_data_800D9920` is longer than US's (0x40, US 0x30).
 The four variables of that block are at their US offsets, and the debug yaml gives the block its US size, so the
@@ -506,11 +508,19 @@ C builds it. The extra bytes are a slice of their own after it.
 These unnamed slices of `conker.debug.yaml` have no line in the list. The last column names the object whose
 code reaches each one; each becomes a slice of that object:
 
+`tools/accounting_doc.py` writes this table, the table of debug pieces above and their two totals in the summary
+table from the debug yaml (sizes, neighbours) and `tools/debug_slices.tsv` (which table each unnamed slice is in,
+and the last column). Do not edit them by hand. A change that gives a slice its object removes the slice's row from
+`tools/debug_slices.tsv` and runs the script; after a merge, run it again. The gate's US job runs the base branch's
+script with `--check`.
+
+<!-- generated: tools/accounting_doc.py debug-slices -->
 | Slice | Size | Before | After | Owner (by its references) |
 |---|---:|---|---|---|
 | `.rodata` 0x227140 | 0x1820 | hudoverlay | random | texturetables: its C does not build debug's asset ids yet |
-| `.rodata` 0x234D50 | 0x30 | debug_1508DC90 | playeroverlay | scheduler: `sched_threadMain` (`"CPU LOCKUP"` and its jump table) |
+| `.rodata` 0x234D50 | 0x30 | rotatearoundy | playeroverlay | scheduler: `sched_threadMain` (`"CPU LOCKUP"` and its jump table) |
 | `.bss` 0x80097E50 | 0x670 | spawntable | codetree_debug | schedinit's thread half (its queue half is at 0x800AD128) |
+<!-- end generated: debug-slices -->
 
 The shift test on `b5836db87` (`--version debug --levels`, variants base, init, game and debugger, emulator modes 0
 and 2) passes. The base ROM matches the debug ROM. The pad files are the first C files that the list does not name:
