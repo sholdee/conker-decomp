@@ -40,6 +40,10 @@
 #include "conker/zone.h"
 #include "version.h"
 
+#if VERSION == VERSION_DEBUG
+void func_debug_15016E40(s32 levelId);
+void func_debug_15017488(void);
+#endif
 
 void game_startMatch(s16 arg0, s16 arg1, s16 arg2) {
 
@@ -75,7 +79,9 @@ void game_loadLevel(void) {
     s32 i;
     s32 resource;
     s32 slot;
+#if VERSION >= VERSION_US
     s32 value;
+#endif
     s32 j;
     s32 count;
 
@@ -83,6 +89,7 @@ void game_loadLevel(void) {
         gLevelLoadState = 1;
     }
     heap_freeTaggedBlocks();
+#if VERSION >= VERSION_US
     collision_loadMapSettings(gNextLevel);
     switch (gNextLevel) {
     case LEVEL_WMP_HEIST:
@@ -119,11 +126,14 @@ void game_loadLevel(void) {
     }
     boot_reinitPaging(value);
     gRumbleSuppressed = 0;
+#endif
     level_setEffectDetail();
+#if VERSION >= VERSION_US
     particle_resetModelList();
     gGlowCount = 0;
     gPendingTrailPairTask = NULL;
     effect_clearHomingEffects();
+#endif
     gReleaseRawBanksPending = 1;
     resource = gPlayerSpawnPoints[0];
     slot = actor_resumeAtCheckpoint(&resource);
@@ -138,6 +148,7 @@ void game_loadLevel(void) {
     gFrameDeltaHistoryCount = 0;
     gFrameRateDivider = 0;
     game_clearLevelPointers();
+#if VERSION >= VERSION_US
     if (gClearToWhite != 0) {
         boot_clearFramebuffers(0xFF, 0xFF, 0xFF);
         gClearToWhite = 0;
@@ -149,6 +160,15 @@ void game_loadLevel(void) {
         player_setStat(0, 5, 3);
     }
     collision_setFloorReach(level);
+#else
+    if (gClearToWhite != 0) {
+        func_debug_1501C534(0xFF, 0xFF, 0xFF);
+        gClearToWhite = 0;
+    } else {
+        func_debug_1501C534(0, 0, 0);
+    }
+    collision_loadMapSettings(level);
+#endif
     cont_stopAllRumble();
     gfx_allocDisplayLists();
     actor_clearAll();
@@ -175,7 +195,11 @@ void game_loadLevel(void) {
     level_buildCollisionTris(level);
     level_buildCollisionQuadTrees();
     func_150039B0(level);
+#if VERSION >= VERSION_US
     player_loadLinkGroups(level);
+#else
+    func_debug_15016E40(level);
+#endif
     level_prepareObjects(level);
     game_resetCutscenes(level);
     music_startLevelMusic();
@@ -228,6 +252,11 @@ void game_loadLevel(void) {
     if (slot != 0) {
         actor_startSpawnCutscene(resource, slot - 1);
     }
+#if VERSION == VERSION_DEBUG
+    if (gFrontEndState != 0) {
+        func_debug_151E7224();
+    }
+#endif
     func_151E562C();
     if ((D_800E0B99 != 0) || (gLevelOpeningMode == 2)) {
         s32 enabled = 1;
@@ -243,7 +272,11 @@ void game_loadLevel(void) {
         }
         D_800E0B99 = 0;
     }
+#if VERSION >= VERSION_US
     player_resetHudBlocks();
+#else
+    func_debug_15017488();
+#endif
     cutscene_loadMicrocodes();
     for (i = 0; i < 25; i++) {
         if ((movement_obj[i].type != ACTOR_TYPE_NONE) && (movement_obj[i].playernumber != 0xFF)) {
@@ -256,7 +289,9 @@ void game_loadLevel(void) {
     }
     script_autoSave();
     gNextLevel = level;
+#if VERSION >= VERSION_US
     cont_killAllRumble();
+#endif
 }
 
 void game_clearLevelPointers(void) {
