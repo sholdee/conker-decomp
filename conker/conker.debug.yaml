@@ -351,7 +351,7 @@ segments:
       - [0x4D000, asm, debug_1503FD50]  # only DEBUG has this code
       - [0x4D5B0, c, game/Debug/DlCheck/dlcheck]
       - [0x4DEC0, c, game/Debug/PixelMarker/pixelmarker]
-      - [0x4E3F0, asm, debug_15041140]  # only DEBUG has this code
+      - [0x4E3F0, c, debug_15041140]  # only DEBUG has this code
       - [0x4ED60, c, game/Text/FixedFont/fixedfont]
       - [0x4F080, c, game/Text/FontDraw/fontdraw]
       - [0x50790, c, game/Text/TextQueue/textqueue]
