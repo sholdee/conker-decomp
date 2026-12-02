@@ -1362,13 +1362,15 @@ enum ZoneQuery {
     ZONE_QUERY_CUTSCENE_PLAYING = 9,       // data2 != 0 and gCutsceneStates[0] == 1
     ZONE_QUERY_GET_POSITION_XZ = 10,       // (x << 16) | (z & 0xFFFF)
     ZONE_QUERY_FIND_ACTOR_OF_TYPE = 11,    // listpos | 0x2000 of the first actor of type a[0] inside, 0 when none
-    ZONE_QUERY_FIND_ACTOR_ID_OF_TYPE = 12, // as 11, its unique_id
-    ZONE_QUERY_IS_BEHIND_GATE = 13,        // object or camera a[0] is behind a ZONE_AREA_GATE zone
-    ZONE_QUERY_GET_Y = 14,                 // y
-    ZONE_QUERY_HAS_ACTOR = 15,             // zone_findActorInZone finds an actor
-    ZONE_QUERY_HAS_ACTOR_OR_CAMERA = 16,   // an actor or a player camera is inside (a[1] != 0: that camera also in zone a[0])
-    ZONE_QUERY_GET_PARAM = 17,             // subTypeData, data1, data2 or data3 by a[0] (0-3)
-    ZONE_QUERY_GET_YAW = 18                // yaw (degrees)
+#if VERSION >= VERSION_US
+    ZONE_QUERY_FIND_ACTOR_ID_OF_TYPE = 12, // as 11, its unique_id (debug does not have it)
+#endif
+    ZONE_QUERY_IS_BEHIND_GATE,             // 13 (debug 12): object or camera a[0] is behind a ZONE_AREA_GATE zone
+    ZONE_QUERY_GET_Y,                      // 14: y
+    ZONE_QUERY_HAS_ACTOR,                  // 15: zone_findActorInZone finds an actor
+    ZONE_QUERY_HAS_ACTOR_OR_CAMERA,        // 16: an actor or a player camera is inside (a[1] != 0: that camera also in zone a[0]; debug: any camera inside unless its player is pissing)
+    ZONE_QUERY_GET_PARAM,                  // 17: subTypeData, data1, data2 or data3 by a[0] (0-3)
+    ZONE_QUERY_GET_YAW                     // 18: yaw (degrees)
 };
 
 /* game/Script/ScriptInterp/scriptinterp.s */

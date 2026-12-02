@@ -257,7 +257,7 @@ export function assetRuntime(ex: Explorer, mesh: DlResult, images: (DecodedImage
     slots.push({
       segment: seg, name: `segment ${seg}`, source: 'none',
       note: world
-        ? 'world objects: texture_emitBindings (src/game/Texture/TextureUse/textureuse.c) binds what the behaviour adds (textureanim.c, pendulum.c); the behaviour comes from the level spawn data, or the segment keeps the level bind'
+        ? 'world objects: texture_emitBindings (src/game/Texture/TextureLoad/textureload.c) binds what the behaviour adds (textureanim.c, pendulum.c); the behaviour comes from the level spawn data, or the segment keeps the level bind'
         : 'bank 9 effect and HUD models: bound from particle parameters (src/game/Particle/ModelParticle/modelparticle.c, segment and segment + 1 for the palette) or by the HUD (src/game/Hud/HudOverlay/hudoverlay.c segments 6, 7; src/game/Hud/PlayerOverlay/playeroverlay.c 6, 7, 10, 11); not ported',
       choices: [],
     });
