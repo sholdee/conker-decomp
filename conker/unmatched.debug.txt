@@ -81,9 +81,6 @@ game/Effects/ObjectList/objectlist:effect_drawObjectGroup
 game/Effects/Sight/effects_sight:sight_drawLens
 game/Effects/Sight/effects_sight:sight_spawnBasicSight
 game/Effects/Sight/effects_sight:sight_spawnZoomSight
-game/Effects/StatCounter/statcounter:effect_showStatCounter
-game/Effects/StatCounter/statcounter:effect_updateStatCounter
-game/Effects/StatCounter/statcounter:func_151BEEE0
 game/Effects/Trail/CharacterTrail/charactertrail:trail_updateTrailGlow
 game/Effects/Trail/LevelStream/levelstream:trail_drawStream
 game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
