@@ -249,10 +249,18 @@ s32 trail_followMatrixTrail(MatrixTrail *trail) {
     f32 stepY;
     f32 stepZ;
     f32 stepWidth;
+#if VERSION < VERSION_US
+    Actor *owner;
+#endif
 
     data = trail->head.userData;
     points = trail->head.items;
+#if VERSION < VERSION_US
+    owner = data->owner;
+    if (owner->type == ACTOR_TYPE_NONE) {
+#else
     if (data->owner->type == ACTOR_TYPE_NONE) {
+#endif
         return 0;
     }
     if (data->owner->unique_id != data->ownerId) {
@@ -304,10 +312,12 @@ s32 trail_followMatrixTrail(MatrixTrail *trail) {
         stepY = dy * invCount;
         stepZ = dz * invCount;
         stepWidth = dw * invCount;
+#if VERSION >= VERSION_US
         // matching: dead expressions shift IDO's TU-wide state so trail_drawMatrixTrail compiles as in the ROM
         dx * time;
         dy * time;
         dz * time;
+#endif
         do {
             MatrixTrailPoint *point;
 

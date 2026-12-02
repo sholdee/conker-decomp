@@ -1,4 +1,5 @@
 #include <ultra64.h>
+#include "version.h"
 #include "conker/actor.h"
 #include "conker/camera.h"
 #include "conker/collision.h"
@@ -7,15 +8,16 @@
 #include "conker/save.h"
 #include "conker/screen.h"
 
-/* matching: not in actor.h, as game/Effects/TintedObject/tintedobject.c was compiled with an s32 return (definition: game/Actor/Movement/movement.c) */
-void actor_seatRider(Actor *mount, f32 height, s32 baseMtx, s32 attachFlags, s32 hideRider, s32 mountWalk, s32 immune,
+/* matching: not in actor.h: game/Actor/Movement/movement.c defines it as void, but this file was compiled with an s32
+   return, as game/Effects/TintedObject/tintedobject.c was (the debug build's register choice after the calls needs it) */
+s32 actor_seatRider(Actor *mount, f32 height, s32 baseMtx, s32 attachFlags, s32 hideRider, s32 mountWalk, s32 immune,
                    s32 hitRoute, s32 force, s32 soundCmd);
 
 /* Action (intelwalk) started by a jump (1) or run (2) press; +2 when gIsMultiplayer is set, +4 for id 0x21. */
 static const u8 gMountActionWalks[8] = { 0x06, 0x01, 0x21, 0x22, 0x11, 0x11, 0x00, 0x00 };
-/* Three 2-entry tables indexed by isType21: at 0 the mount's riding intelwalk, at 2 the mountWalk and at 4 the
-   baseMtx / mtxIndex for actor_seatRider and actor_startRiderJump; the last two bytes are not read here. */
-static const u8 gMountSeatParams[8] = { 0x10, 0x0C, 0x0A, 0x0D, 0x01, 0x19, 0x9C, 0xBE };
+/* Three 2-entry tables indexed by isType21: [0] the mount's riding intelwalk, [1] the mountWalk and [2] the
+   baseMtx / mtxIndex for actor_seatRider and actor_startRiderJump; [3] is not read here. */
+static const u8 gMountSeatParams[4][2] = { { 0x10, 0x0C }, { 0x0A, 0x0D }, { 0x01, 0x19 }, { 0x9C, 0xBE } };
 
 /*
  * Per-frame control update: picks an action (unk232) from the button word gActorPressedButtons, sets the
@@ -23,16 +25,18 @@ static const u8 gMountSeatParams[8] = { 0x10, 0x0C, 0x0A, 0x0D, 0x01, 0x19, 0x9C
  * with id 0x21 use their own tables and a random wandering heading.
  */
 void actor_updateMount(Actor *obj) {
-    ActorCtl *ctl;
+    s16 turn;
+    s16 v; // matching: one s16 for both the control index and the 3/4 anim value merges their registers
     u16 heading;
     u16 prevFacing;
     u8 isType21;
     u8 action;
-    s16 turn;
-    s16 v; // matching: one s16 for both the control index and the 3/4 anim value merges their registers
+#if VERSION >= VERSION_US
+    ActorCtl *ctl;
+#endif
 
-    isType21 = 0;
     prevFacing = obj->langle;
+    isType21 = 0;
     if (obj->character_type == MODEL_BULL) {
         isType21 = 1;
     }
@@ -67,7 +71,11 @@ void actor_updateMount(Actor *obj) {
         obj->norun = 180;
         obj->intelwalk = gMountActionWalks[action - 1];
         obj->scriptCmd = NULL;
+#if VERSION >= VERSION_US
         if ((obj->intelwalk == 0x22) && (obj->taskint[0] == 0)) {
+#else
+        if (obj->intelwalk == 0x22) {
+#endif
             obj->mv->shotsfired++;
         }
     }
@@ -127,21 +135,22 @@ control_done:
     if ((gIsMultiplayer == 0) || (dc_glbl_CharNum >= gPlayerCount) || (obj->mv->death_State == 0)) {
         actor_updateCommon(obj);
     }
-    if ((movement_obj[0].mv->jump_on_char != 0) && ((obj->intelwalk != gMountSeatParams[isType21]) || (obj->stunned != 0))) {
+#if VERSION >= VERSION_US
+    if ((movement_obj[0].mv->jump_on_char != 0) && ((obj->intelwalk != gMountSeatParams[0][isType21]) || (obj->stunned != 0))) {
         movement_obj[0].mv->jump_on_char = 0;
         movement_obj[0].norun = 0;
         movement_obj[0].count5 = 0;
         movement_obj[0].imune = 0;
         obj->intelwalk = 0x11;
     }
-    if (gIsMultiplayer == 0) {
-        /* gMountSeatParams holds three 2-entry tables indexed by isType21 */
-        // matching: (&table[i])[n] adds n after i; table[i + n] folds n into the address
-        if (obj->intelwalk == gMountSeatParams[isType21]) {
-            actor_seatRider(obj, 156.0f, (&gMountSeatParams[isType21])[4], 4, 0, (&gMountSeatParams[isType21])[2], 0xFF, 0, 0, 0);
+    if (gIsMultiplayer == 0)
+#endif
+    {
+        if (obj->intelwalk == gMountSeatParams[0][isType21]) {
+            actor_seatRider(obj, 156.0f, gMountSeatParams[2][isType21], 4, 0, gMountSeatParams[1][isType21], 0xFF, 0, 0, 0);
         } else if ((gCollidedActors & 1) && (movement_obj[obj->owner].attach_char == 0) && (obj->task_attrib & 0x400)) {
             obj->owner = 0;
-            actor_startRiderJump(obj, 50.0f, 3.0f, gMountSeatParams[isType21], (&gMountSeatParams[isType21])[4]);
+            actor_startRiderJump(obj, 50.0f, 3.0f, gMountSeatParams[0][isType21], gMountSeatParams[2][isType21]);
         }
     }
     turn = 0;
@@ -162,10 +171,12 @@ control_done:
         obj->taskint[0] += ((s16)((prevFacing - obj->langle) * 4) - (s16)obj->taskint[0]) / 8;
         obj->taskint[1] += (-turn - obj->taskint[1]) / 8;
     }
+#if VERSION >= VERSION_US
     if ((gIsMultiplayer != 0) && (gCollidedActors != 0)) {
         ctl = obj->mv;
         if ((ctl != NULL) && (ctl->on_fire != 0)) {
             actor_igniteTouching(obj);
         }
     }
+#endif
 }

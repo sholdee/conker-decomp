@@ -13,6 +13,7 @@ static f32 gChainAnchor[3]; /* chain anchor position */
 #include "conker/game.h"
 #include "conker/heap.h"
 #include "conker/math.h"
+#include "version.h"
 
 /* The bone chain tables (bone_updateChain). */
 static const f32 gChainLinkLengths[4] = { 52.26f, 55.3f, 50.0f, 26.0f }; /* link lengths */
@@ -24,13 +25,22 @@ static const f32 gChainLiftWeights[5] = { 0.4f, 5.6f, -0.6f, -0.64f, 1.0f }; /* 
 static const f32 gChainLiftWeights1B[5] = { -0.4f, 0.0f, 0.0f, 0.0f, 0.0f }; /* per-joint lift weights for animations 0x1B and 0x18B */
 static const f32 gChainLiftWeights80B0[5] = { 0.16f, 0.66f, -0.62f, -0.42f, 0.98f }; /* per-joint lift weights for objects 0x80 and 0xB0 */
 /* Animations that pose the bone chain themselves (bone_updateChainPoseFlags). */
-static const u16 gChainPosingAnims[90] = {
+static const u16 gChainPosingAnims[] = {
     0xCE, 0xE9, 0xB, 0x30, 0xF0, 0xF1, 0xF2, 0x58, 0x59, 0x13, 7, 0x28, 0x24, 0x2C, 0x2D,
     0xF6, 0x61, 0x70, 0xA2, 0x8C, 0xA3, 0x52, 0xAE, 0xB9, 0xD0, 0xD4, 0xC2, 0x104, 0x107, 0x12F,
     0x18A, 0x128, 0x19E, 0x1BD, 0x1B6, 0x1B5, 0x1B4, 0x1B3, 0x1BE, 0x1BF, 0x1C0, 0x1C1, 0x1C2, 0x1C3, 0x1C4,
     0x1C5, 0x1C6, 0x1C7, 0x1C8, 0x1C9, 0x1CA, 0x1B9, 0x1BA, 0x1BB, 0x1BC, 0x1CB, 0x1CC, 0x208, 0x1FE, 0x1FF,
-    0x211, 0x212, 0x218, 0x21D, 0x21F, 0x1F2, 0x1E9, 0x1E6, 0x201, 0x202, 0x1E5, 0x1E7, 0x200, 0x205, 0x1CD,
-    0x1CE, 0x1CF, 0x1D0, 0x321, 0x322, 0x31C, 0x31D, 0x169, 0x2FD, 0x2FF, 0x2FE, 0x2FC, 0x300, 0xF5, 0x27,
+    0x211, 0x212, 0x218, 0x21D,
+#if VERSION >= VERSION_US
+    0x21F,
+#else
+    0x220,
+#endif
+    0x1F2, 0x1E9, 0x1E6, 0x201, 0x202, 0x1E5, 0x1E7, 0x200, 0x205, 0x1CD,
+    0x1CE, 0x1CF, 0x1D0, 0x321, 0x322, 0x31C, 0x31D, 0x169, 0x2FD, 0x2FF, 0x2FE, 0x2FC, 0x300, 0xF5,
+#if VERSION >= VERSION_US
+    0x27,
+#endif
 };
 static const u16 gChainPosingAnimsBit1[3] = { 0xE9, 0x48, 0x4B };
 
@@ -56,7 +66,7 @@ void bone_updateChainPoseFlags(Actor *obj) {
                 return;
             }
         }
-        for (i = 0; i < 90; i++) {
+        for (i = 0; i < (s32)(sizeof(gChainPosingAnims) / sizeof(gChainPosingAnims[0])); i++) {
             if (obj->animseq.uh == gChainPosingAnims[i]) {
                 obj->animFlags |= 1;
                 return;
@@ -273,10 +283,12 @@ void bone_updateChain(s32 objIndex) {
         speed = obj->speed;
         speed = CLAMP(speed, 0.0f, 30.0f);
         bob = 60.0f - (speed + speed);
+#if VERSION >= VERSION_US
         if (gCutsceneStates[0] == 1 && gCutsceneChainBobScale < 100) {
             bob *= gCutsceneChainBobScale;
             bob *= 0.01f;
         }
+#endif
         if (obj->character_type == MODEL_SHC_SOLDIER_VARIANT || obj->character_type == MODEL_SHC_SERGEANT_VARIANT) {
             liftWeights = gChainLiftWeights80B0;
         } else if (anim == 0x1B || anim == 0x18B) {
@@ -288,9 +300,11 @@ void bone_updateChain(s32 objIndex) {
         } else {
             liftWeights = gChainLiftWeights;
         }
+#if VERSION >= VERSION_US
         if (obj->mv->rt_context_b == 0x3B && cam != NULL && cam->Mode == 0x100 && cam->CameraPitch > -17.0f) {
             bob = 0; // matching: an int 0 (0.0f allocates differently)
         }
+#endif
         offsets[0][1] += bob * liftWeights[0];
         offsets[1][1] += bob * liftWeights[1];
         offsets[2][1] += bob * liftWeights[2];

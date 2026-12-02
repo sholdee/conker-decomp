@@ -1060,11 +1060,11 @@ u8 *event_spawnProjectile(f32 yaw, f32 speed, f32 yVelocity, f32 gravity, u8 cou
     }
     switch (kind) {
     case 1:
-        actor_runHitHandler(obj, 1, NULL);
+        actor_runHitHandler(obj, ACTOR_HIT_BLOOD_DRIP, NULL);
         effect_attach(effect_newCharacterWatcher(obj, 1, 0), obj, 0x13);
         break;
     case 15:
-        actor_runHitHandler(obj, 13, NULL);
+        actor_runHitHandler(obj, ACTOR_HIT_WAVE_TRAIL, NULL);
         break;
     case 13:
         sound_playActorSound2(567, obj, 30000, 500, 2000);
@@ -1072,10 +1072,10 @@ u8 *event_spawnProjectile(f32 yaw, f32 speed, f32 yVelocity, f32 gravity, u8 cou
     case 5:
     case 9:
     case 10:
-        actor_runHitHandler(obj, 12, NULL);
+        actor_runHitHandler(obj, ACTOR_HIT_RIBBON, NULL);
         break;
     case 0:
-        actor_runHitHandler(obj, 8, NULL);
+        actor_runHitHandler(obj, ACTOR_HIT_TRAILS, NULL);
         effect_attach(effect_newCharacterWatcher(obj, 1, 0), obj, 0x13);
         break;
     }
@@ -4007,7 +4007,7 @@ void event_spawnThrownItem(void) {
                     gSpawnPaths[obj->listpos][1].y = 980;
                     gSpawnPaths[obj->listpos][1].z = movement_obj[0].zpos;
                     obj->unique_id = 0xFF - slot;
-                    actor_runHitHandler(obj, 0xC, NULL);
+                    actor_runHitHandler(obj, ACTOR_HIT_RIBBON, NULL);
                     beam_spawnMuzzleBurst(gCurrentActor, math_random() & 1, math_random() & 3, 0xFF, 1);
                 } else if (spawnId == 0xA) {
                     state = 0xE;

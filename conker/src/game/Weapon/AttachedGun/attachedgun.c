@@ -13,7 +13,9 @@
 const Vec3f gAttachedGunMuzzle = { 9.574001f, -124.071396f, 91.0238f };
 
 /* Muzzle-relative points in the gun's attachment space. */
+#if VERSION >= VERSION_US
 const Vec3f gAttachedGunShotStart = { 9.679999f, -7.0199966f, 24.842f };
+#endif
 const Vec3f gAttachedGunDirParticleFrom = { 1.4242005f, -6.4357996f, 24.477999f };
 const Vec3f gAttachedGunDirParticleTo = { -14.875598f, -6.4357996f, 24.477999f };
 const Vec3f gAttachedGunFlashPoints[2][6] = { /* two random sets of flash points */
@@ -238,14 +240,10 @@ void weapon_getShotAxes(Actor *obj, Vec3f *direction, Vec3f *axis0, Vec3f *axis1
  * Finds where a shot starts. With `*valid` set, the points come from the gun's bone (weapon_getGunMuzzlePoints),
  * which can fail and clear `*valid`; otherwise the start is beside `obj`, to the right of `direction`.
  */
+#if VERSION >= VERSION_US
 void weapon_findShotStart(u8 *valid, Vec3f *points, Vec3f *position, Vec3f *hit, Vec3f *normal,
                    Vec3f *direction, Vec3f *axis0, Vec3f *axis1, Vec3f *output0, Vec3f *output1,
-/* debug's head (it has no endpoint): tools/unmatched.py declares the listed debug function from it */
-#if VERSION >= VERSION_US
                    Vec3f **value0, Vec3f **value1, Vec3f *endpoint, Actor *obj, ModelAttachment *gun) {
-#else
-                   Vec3f **value0, Vec3f **value1, Actor *obj, ModelAttachment *gun) {
-#endif
     if (*valid) {
         *valid = weapon_getGunMuzzlePoints(points, position, hit, normal, endpoint, obj, gun);
     }
@@ -274,6 +272,57 @@ void weapon_findShotStart(u8 *valid, Vec3f *points, Vec3f *position, Vec3f *hit,
     }
     particle_intersectAimPlane(obj, position, direction, axis0, axis1, output0, output1, value0, value1, endpoint);
 }
+#else
+/* Debug has no endpoint and no weapon_getGunMuzzlePoints: it transforms the gun's points here. */
+void weapon_findShotStart(u8 *valid, Vec3f *points, Vec3f *position, Vec3f *hit, Vec3f *normal,
+                   Vec3f *direction, Vec3f *axis0, Vec3f *axis1, Vec3f *output0, Vec3f *output1,
+                   Vec3f **value0, Vec3f **value1, Actor *obj, ModelAttachment *gun) {
+    if (*valid) {
+        u8 i;
+        const Vec3f *src[9];
+        Vec3f *dst[9];
+        u8 set;
+
+        set = math_random() & 1;
+        src[0] = &gAttachedGunMuzzle;
+        src[1] = &gAttachedGunDirParticleFrom;
+        src[2] = &gAttachedGunDirParticleTo;
+        for (i = 0; i < 6; i++) {
+            src[i + 3] = &gAttachedGunFlashPoints[set][i];
+            dst[i + 3] = &points[i];
+        }
+        dst[0] = position;
+        dst[1] = hit;
+        dst[2] = normal;
+        if (math_transformAttachmentOffsets(obj, gun, 0, src, dst, 9)) {
+            normal->x -= hit->x;
+            normal->y -= hit->y;
+            normal->z -= hit->z;
+        } else {
+            *valid = FALSE;
+        }
+    }
+    if (!*valid) {
+        f32 sideZ;
+        f32 sideX;
+
+        if (direction->x != 0 || direction->z != 0) {
+            f32 invLength;
+
+            invLength = 1.0f / sqrtf((direction->x * direction->x) + (direction->z * direction->z));
+            sideZ = direction->z * invLength;
+            sideX = -direction->x * invLength;
+        } else {
+            sideZ = 1.0f;
+            sideX = 0.0f;
+        }
+        position->x = obj->xpos + (34.0f * sideX);
+        position->y = obj->ypos + 49.0f;
+        position->z = obj->zpos + (34.0f * sideZ);
+    }
+    particle_intersectAimPlane(obj, position, direction, axis0, axis1, output0, output1, value0, value1, NULL);
+}
+#endif
 
 /* Spawns six muzzle-flash particles at `position`, one per entry of `points`. */
 void weapon_spawnMuzzleFlashes(Vec3f *position, Vec3f *points, u8 fxOwner, s32 fxList) {
