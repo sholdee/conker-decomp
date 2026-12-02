@@ -1,11 +1,10 @@
 #include <ultra64.h>
-#include "structs.h"
 #include "conker/text.h"
 #include "libc/string.h"
 
 /*
  * Ring buffer of length-prefixed messages (MsgRing):
- *   unk0 = buffer, unk4 = capacity, unk8 = read offset, unkC = write offset.
+ *   buffer, capacity, readOffset, writeOffset (equal when the ring is empty).
  */
 
 /** Initialise a ring buffer over `buffer` of `capacity` bytes. */

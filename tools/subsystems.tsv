@@ -636,11 +636,11 @@ src/game/Text/ContextText/contexttext.c	text	object text slots and text queueing
 src/game/Text/FixedFont/fixedfont.c	text	font glyph lookup and string drawing
 src/game/Text/FontDraw/fontdraw.c	text	glyph sprites, icon glyphs
 src/game/Text/FontLoad/fontload.c	text	font loading from ROM and glyph unpacking
+src/game/Text/MsgRing/msgring.c	text	ring buffer of length-prefixed messages (MsgRing)
 src/game/Text/TextBox/textbox.c	text	text box drawing and logic
 src/game/Text/TextBoxCreate/textboxcreate.c	text	text box creation
 src/game/Text/TextInit/textinit.c	text	text box config table setup
 src/game/Text/TextQueue/textqueue.c	text	queued HUD text lines and icons, formatting
-src/game/Text/MsgRing/msgring.c	text	ring buffer of length-prefixed messages (MsgRing)
 src/game/Texture/TextureLoad/textureload.c	texture	texture loading and display-list texture resolution; releases id lists and references
 src/game/Texture/TextureTables/texturetables.c	texture	data-only unit: shared texture tables (asset id lists, texture descriptors, the effect texture table D_80090B60)
 src/game/Texture/TextureUse/textureuse.c	texture	texture use counts and aging
