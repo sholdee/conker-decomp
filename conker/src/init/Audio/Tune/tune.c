@@ -227,17 +227,11 @@ static MusicInfo gMusicInfo[150] = {
     /* 145 */ { 18000, 0x01, NULL, 0 },
 #if VERSION == VERSION_DEBUG
     /* 146 */ { 18000, 0x00, NULL, 0 },
-#else
-    /* 146 */ { 28000, 0x10, NULL, 0 },
-#endif
-#if VERSION == VERSION_DEBUG
     /* 147 */ { 18000, 0x00, NULL, 0 },
-#else
-    /* 147 */ { 32767, 0x10, music_updateSeq147, 0 },
-#endif
-#if VERSION == VERSION_DEBUG
     /* 148 */ { 18000, 0x00, NULL, 0 },
 #else
+    /* 146 */ { 28000, 0x10, NULL, 0 },
+    /* 147 */ { 32767, 0x10, music_updateSeq147, 0 },
     /* 148 */ { 18000, 0x03, NULL, 0 },
 #endif
     /* 149 */ { 18000, 0x00, NULL, 0 },
