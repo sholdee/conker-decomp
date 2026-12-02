@@ -211,3 +211,11 @@ glabel collision_findPropsInBox
     /* B3064 150A5DB4 00000000 */   nop
     /* B3068 150A5DB8 00000000 */  nop
     /* B306C 150A5DBC 00000000 */  nop
+
+.section .bss
+
+glabel gSurfSetA
+    /* 800AE410 */ .space 0x50
+glabel gSurfSetB
+    /* 800AE460 */ .space 0x10
+    .balign 16

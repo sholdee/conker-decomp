@@ -1234,8 +1234,8 @@ glabel collision_findLedge
     /* B8C2C 150AB97C 46002984 */  sqrt.s     $f6, $f5
     /* B8C30 150AB980 46123032 */  c.eq.s     $f6, $f18
     /* B8C34 150AB984 4501FCC6 */  bc1t       func_150AB6F0
-    /* B8C38 150AB988 3C018008 */   lui       $at, %hi(D_debug_800787A4)
-    /* B8C3C 150AB98C C42287A4 */  lwc1       $f2, %lo(D_debug_800787A4)($at)
+    /* B8C38 150AB988 3C018008 */   lui       $at, %hi(gWallCollideDegToRad + 0x4)
+    /* B8C3C 150AB98C C42287A4 */  lwc1       $f2, %lo(gWallCollideDegToRad + 0x4)($at)
     /* B8C40 150AB990 4606A043 */  div.s      $f1, $f20, $f6
     /* B8C44 150AB994 46020836 */  c.ole.s    $f1, $f2
     /* B8C48 150AB998 4501FCC1 */  bc1t       func_150AB6F0
@@ -1549,3 +1549,16 @@ glabel collision_findLedge
 glabel func_debug_150ABE08
     /* B90B8 150ABE08 0942ADCC */  j          func_debug_150AB730
     /* B90BC 150ABE0C 00000000 */   nop
+
+.section .rodata
+
+glabel gWallCollideDegToRad
+    .word 0x3C8EFA35 /* 0.017453292f (pi/180) */
+    .word 0x3F666666 /* 0.9f; collision_findLedge reads it as gWallCollideDegToRad + 4 */
+glabel D_8009F6F8
+    .word 0x47AFC800 /* 90000.0f */
+glabel D_8009F6FC
+    .word 0x43DC8000 /* 441.0f */
+glabel gWallCollideRadToDeg
+    .word 0x42652EE1 /* 57.29578f (180/pi) */
+    .balign 16
