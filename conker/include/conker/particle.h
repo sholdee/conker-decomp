@@ -3089,12 +3089,8 @@ void particle_spawnKindMark(u8 kind, f32 size, s16 alpha, CollisionTri *surface,
 void particle_startKindEffect(u8 kind, f32 size, f32 scaleX, s16 lifetime, Vec3f *pos, CollisionTri *tri, u8 alpha, u8 arg7,
                    u8 owner, s32 list);
 void particle_spawnKindPlainSprite(Vec3f *pos, f32 size, u8 alpha, s16 lifetime, u8 kind, u8 owner, s32 list);
-/* (Vec3f *pos, CollisionHit *ground, u8 kind, u8 owner, s32 list); declared without a prototype: game/Effects/ContactEffects/contacteffects.c
-   passes the kind unnarrowed */
-void particle_spawnSplashAndDrops();
-/* (Vec3f *pos, CollisionHit *ground, u8 kind, u8 owner, s32 list); declared without a prototype: game/Effects/ContactEffects/contacteffects.c
-   passes the kind unnarrowed */
-void particle_spawnSmallSplashAndDrops();
+void particle_spawnSplashAndDrops(Vec3f *pos, CollisionHit *ground, u8 kind, u8 owner, s32 list);
+void particle_spawnSmallSplashAndDrops(Vec3f *pos, CollisionHit *ground, u8 kind, u8 owner, s32 list);
 extern const u8 gKindSpriteTextures[13]; // texture id per effect kind
 extern const u8 gKindPlainTextures[13]; // plain sprite texture id per effect kind
 extern const u8 gKindSplashTextures[13]; // particle texture id per effect kind
