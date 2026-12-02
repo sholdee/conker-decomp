@@ -3860,13 +3860,24 @@ s32 save_checkMatchOver(void) {
     s32 team;
     s32 hits;
     s16 winScore;
+#if VERSION >= VERSION_US
     s16 score;
     s16 other;
+#else
+    s8 score;
+    s8 other;
+#endif
     s8 liveTeams;
     s32 gameOver;
+#if VERSION >= VERSION_US
     s32 teamStats[16];
+#else
+    s32 teamStats[12]; /* no shots-fired totals (the last tie-break) */
+#endif
     s32 statBase;
+#if VERSION >= VERSION_US
     s32 *pj;
+#endif
 
     gameOver = 0;
     if (gMatchResult != 0) {
@@ -3912,18 +3923,26 @@ s32 save_checkMatchOver(void) {
                         gPlayerRanks[i] = gEliminationRanks[i];
                     } else {
                         gPlayerRanks[i] = 1;
+#if VERSION >= VERSION_US
                         score = gMenuState->score[i];
                         if (score >= winScore) {
                             score += 1000;
                         }
                         score -= gPlayerDeaths[i];
+#else
+                        score = gMenuState->score[i] - gPlayerDeaths[i];
+#endif
                         for (j = 0; j < gPlayerCount; j++) {
                             if (j != i && gEliminationRanks[j] == -1 && gDefaultCharacters[j] != 10) {
+#if VERSION >= VERSION_US
                                 other = gMenuState->score[j];
                                 if (other >= winScore) {
                                     other += 1000;
                                 }
                                 other -= gPlayerDeaths[j];
+#else
+                                other = gMenuState->score[j] - gPlayerDeaths[j];
+#endif
                                 if (score < other) {
                                     gPlayerRanks[i]++;
                                 } else if (score == other) {
@@ -3945,7 +3964,11 @@ s32 save_checkMatchOver(void) {
         return gameOver;
     }
 
+#if VERSION >= VERSION_US
     for (k = 0; k < 16; k++) {
+#else
+    for (k = 0; k < 12; k++) {
+#endif
         teamStats[k] = 0;
     }
     k = 0; // matching: k is 0 here; teamStats[i + k] below shares CSE temps like the target
@@ -3954,7 +3977,9 @@ s32 save_checkMatchOver(void) {
         teamStats[team] += gMenuState->score[i];
         teamStats[team + 4] += player_getStat(i, 3) * 6 + player_getStat(i, 4);
         teamStats[team + 8] = player_getStat(team, 6);
+#if VERSION >= VERSION_US
         teamStats[team + 12] += movement_obj[i].mv->shotsfired;
+#endif
     }
     statBase = 8;
     team = -1;
@@ -3984,19 +4009,24 @@ s32 save_checkMatchOver(void) {
     for (i = 0; i < gTeamCount; i++) {
         if (gEliminationRanks[i] != -1) {
             gPlayerRanks[i] = gEliminationRanks[i];
-            continue;
-        }
-        gPlayerRanks[i] = 1;
-        for (j = 0; j < gTeamCount; j++) {
-            if (j != i && gEliminationRanks[j] == -1) {
-                if (teamStats[i + statBase] < teamStats[j + statBase]) {
-                    gPlayerRanks[i]++;
-                } else if (teamStats[i + statBase] == teamStats[j + statBase]) {
-                    if (teamStats[i + k] < teamStats[j + k]) {
+#if VERSION >= VERSION_US
+            continue; /* US leaves the body here (its else is then redundant); debug has the plain if/else. Each ROM's address registers (gEliminationRanks, gScreenLayout, gDefaultCharacters) need its form. */
+#endif
+        } else {
+            gPlayerRanks[i] = 1;
+            for (j = 0; j < gTeamCount; j++) {
+                if (j != i && gEliminationRanks[j] == -1) {
+                    if (teamStats[i + statBase] < teamStats[j + statBase]) {
                         gPlayerRanks[i]++;
-                    } else if (teamStats[i + k] == teamStats[j + k]) {
-                        if (teamStats[j + 12] < teamStats[i + 12]) {
+                    } else if (teamStats[i + statBase] == teamStats[j + statBase]) {
+                        if (teamStats[i + k] < teamStats[j + k]) {
                             gPlayerRanks[i]++;
+#if VERSION >= VERSION_US
+                        } else if (teamStats[i + k] == teamStats[j + k]) {
+                            if (teamStats[j + 12] < teamStats[i + 12]) {
+                                gPlayerRanks[i]++;
+                            }
+#endif
                         }
                     }
                 }

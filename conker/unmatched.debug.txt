@@ -60,7 +60,6 @@ game/Particle/TwoSidedEmitter/twosidedemitter:particle_spawnSideEffect
 game/Rope/SwingRope/swingrope:rope_placeRider
 game/Rope/SwingRope/swingrope:rope_riderMessage
 game/Rope/SwingRope/swingrope:rope_update
-game/Save/FrontEnd/frontend:save_checkMatchOver
 game/Save/FrontEnd/frontend:save_updateMenuPages
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_project
