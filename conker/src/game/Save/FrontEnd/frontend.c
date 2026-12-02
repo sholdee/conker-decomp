@@ -11,6 +11,62 @@
  * IDO lays out .bss in first-declaration order, and an extern there would count. None is static,
  * though some are used only here: IDO places statics after all the globals.
  */
+#if VERSION == VERSION_DEBUG
+/* The debug build defines the same variables in another order, plus two of its own; its lap and race times are s16[2]. */
+s8 gTeamCount;
+s8 gTeamSize;
+u8 gLastAttackers[16];
+u16 D_800E0BCC;
+s8 gPartnerSlots[2];
+s8 gBotDifficulty;
+u8 D_debug_800C146D; /* nothing in the debug ROM reads it */
+u8 gDemoSpawnPoint;
+s8 D_800E0BD2;
+s8 gTextBankId;
+s8 D_800E0A86;
+s32 gTextBank;
+u8 **gTextStrings;
+u8 D_800E0BDC;
+s8 gSettings[0x1C];
+s8 gRosterTeams[16];
+s16 gBestLapTimes[2];
+s16 gRaceTotalTimes[2];
+s8 gMatchResult;
+void (*gPendingTransition)(void);
+u8 D_800E0A8C;
+s32 gFrontEndTimer;
+u8 gMenuBrightness;
+u8 gMenuPageFade;
+s8 gMenuPendingPage;
+u8 gMenuTune;
+u8 gPausingPlayer;
+s8 D_800E0A99;
+s16 gTeamScores[4];
+s32 D_debug_800C14D8; /* set to 31 by save_initMenu; nothing else in the ROM reads it */
+u8 D_800E0AA8;
+s8 gNextEliminationRank;
+s8 D_800E0AAA;
+s8 gEliminationRanks[16];
+s8 gPlayerRanks[16];
+s16 gPlayerDeaths[16];
+MenuState gMenuStateData;
+u8 **gTextBank2Strings;
+u8 D_800E0B8C;
+s8 gPlayerCharacters[4];
+s16 gFrontEndButtons;
+Actor *gMenuCharacters[4];
+s8 gTeamColorIds[4];
+s16 gCreditsLine;
+s16 D_800E0A82;
+s8 D_800E0A84;
+u8 gFrontEndState;
+s8 D_800E0A85;
+u8 gPrevFrontEndState;
+u8 gFrontEndFade;
+u8 gMenuPulse;
+u8 gMenuPulseFalling;
+u8 D_800E0B99;
+#else
 s16 gCreditsLine;
 s16 D_800E0A82;
 s8 D_800E0A84;
@@ -57,9 +113,6 @@ s8 gTextBankId;
 s32 gTextBank; // the loaded text bank; an integer as in the original (save_loadTextBank converts it to a pointer at each use)
 u8 **gTextStrings; // text strings of the current language ([8 + n]: player names)
 u8 D_800E0BDC;
-#if VERSION == VERSION_DEBUG
-s32 D_debug_800C14D8; /* set to 31 by save_initMenu; nothing else in the ROM reads it */
-#endif
 /*
  * Settings record (option values, see save_drawOptionMenu): SETTING_COUNT entries used here, 0x1C saved to EEPROM by game/Save/SaveData/savedata.c.
  * Defaults and valid [min, max] ranges are gSettingDefaults/gSettingMins/gSettingMaxes.
@@ -74,6 +127,7 @@ s32 gRaceTotalTimes[2];
 s16 gRaceTotalTimes[2];
 #endif
 s8 gMatchResult;
+#endif
 
 #include <math.h>
 #include "conker/actor.h"
@@ -139,7 +193,11 @@ struct ModeCue {
 
 /* menu 1: maps the stop displayedStop to its menu 1 order (save_initMenu) */
 static const u8 D_800AB570[10] = { 0, 5, 3, 1, 4, 6, 2, 7, 8, 9 };
+#if VERSION >= VERSION_US
 static const MenuCharacterType gMenuCharacterTypes[22] = {
+#else
+static const MenuCharacterType gMenuCharacterTypes[23] = {
+#endif
     { 0.07f, 0, 128, 4 },
     { 0.08f, 0, 176, 37 },
     { 0.07f, 0, 117, 3 },
@@ -162,7 +220,15 @@ static const MenuCharacterType gMenuCharacterTypes[22] = {
     { 0.07f, 0, 160, 34 },
     { 0.07f, 0, 178, 39 },
     { 0.07f, 0, 180, 40 },
+#if VERSION == VERSION_DEBUG
+    { 0.0036704722f, -125, 0, 0 }, /* ECTS and debug have a 23rd row that no code reads; its values differ */
+#elif VERSION == VERSION_ECTS
+    { 8.6611954e-07f, 119, 0, 0 },
+#endif
 };
+#if VERSION < VERSION_US
+static const u8 D_debug_800847D4[5] = { 4, 1, 2, 1, 1 }; /* unreferenced in ECTS and debug */
+#endif
 /* team colours (RGB) */
 const u8 gTeamColorsRGB[10][3] = {
     { 0xFF, 0x37, 0x37 },
@@ -213,16 +279,30 @@ static const TeamSetup gTeamSetups[5] = {
     { 4, 0, 8, 2, 0, 4, 1, 0, { 0, 1, 2, 3 } },
     { 2, 4, 8, 2, 4, 4, 2, 0, { 0, 1, -1, -1 } },
     { 2, 0, 12, 8, 0, 12, 8, 2, { 9, 5, -1, -1 } },
+#if VERSION >= VERSION_US
     { 2, 0, 12, 8, 0, 4, 2, 0, { 4, 5, -1, -1 } },
+#else
+    { 2, 0, 12, 8, 0, 8, 2, 0, { 4, 5, -1, -1 } },
+#endif
     { 2, 0, 12, 8, 0, 8, 2, 2, { 7, 8, -1, -1 } },
 };
 /* team size limits per player count (row: D_8008FEE4) */
 static const s8 gPlayerCountLimits[2][4] = {
+#if VERSION >= VERSION_US
     { 10, 8, 4, 4 },
+#else
+    { 12, 8, 4, 4 },
+#endif
     { 8, 4, 4, 4 },
 };
 /* per mode: option mask and flags */
+#if VERSION == VERSION_DEBUG
+static const s32 gModeOptionFlags[10] = { 0x3001C, 0x3404C, 0x36008, 0x7000C, 0x3004C, 0x50008, 0x3000C, 0x70008, 0x90084, 0x90084 };
+#elif VERSION == VERSION_ECTS
+static const s32 gModeOptionFlags[10] = { 0x3001C, 0x3404C, 0x36008, 0x7000C, 0x3004C, 0x50008, 0x3000C, 0x70008, 0xB0084, 0xB0084 };
+#else
 static const s32 gModeOptionFlags[10] = { 0x3001C, 0x3404C, 0x36008, 0x7000C, 0x3004C, 0x50008, 0x3000C, 0x70008, 0x10084, 0x10084 };
+#endif
 /* per mode: gMatchHudFlags */
 static const s16 gModeHudFlags[10] = { 0x15, 0xC14, 0x1C, 0x4014, 0xC14, 0x54, 0x114, 0xA014, 0x94, 0x94 };
 /* per mode: gMatchFlags */
@@ -250,7 +330,9 @@ static const struct ModeCue gModeResultCues[6] = {
 s8 D_8008FD70 = 0;
 u8 gFrontEndFadeStep = 8;
 s32 gMatchTimeLeft = 1000;
+#if VERSION >= VERSION_US
 s8 D_8008FD7C = 0;
+#endif
 u8 D_8008FD80 = 0;
 s8 D_8008FD84[4] = { 0 };
 s8 D_8008FD88 = 1;
@@ -322,8 +404,10 @@ s8 D_8008FEC4[32] = {
     0, 2, 11, 4, 0, 2, 11, 4, 0, 2, 11, 4, 4, 5, 0, 11, 6, 7, 8, 10, 7, 8, 9, 14, 13, 12, 11, 11, 0, 0, 0, 0,
 };
 s8 D_8008FEE4[8] = { 0, 0, 0, 0, 0, 1, 0, 1 }; /* per team preset: row of gPlayerCountLimits */
+#if VERSION >= VERSION_US
 s8 gPauseInputDelay = 0;
 s8 gUnpauseDelay = 0;
+#endif
 
 /* Resets every setting to its default. */
 void save_resetSettings(void) {

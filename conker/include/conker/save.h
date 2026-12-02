@@ -226,7 +226,11 @@ extern u8 **gTextStrings; // text strings of the current language ([8 + n]: play
 extern u8 D_800E0BDC;
 extern s8 gSettings[0x1C];
 extern s8 gRosterTeams[16]; /* team of each gRoster entry */
+#if VERSION == VERSION_DEBUG
+extern s16 gBestLapTimes[2];
+#else
 extern s16 gBestLapTimes[4];
+#endif
 #if VERSION >= VERSION_US
 extern s32 gRaceTotalTimes[2];
 #else
