@@ -97,7 +97,6 @@ game/Collision/Probe/probe:.data
 game/Collision/Spawn/spawn:.data
 game/Cont/PadRead/padread:.data
 game/Cont/Rumble/rumble:.data
-game/Cutscene/Sequence/sequence:.data
 game/Debug/DlCheck/dlcheck:.data
 game/Debug/TaskMenu/taskmenu:.data
 game/Effects/ActorAttachments/actorattachments:.data
