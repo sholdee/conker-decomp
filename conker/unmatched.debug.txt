@@ -195,7 +195,6 @@ game/Effects/CharacterFlameThrower/characterflamethrower:.data
 game/Effects/ColourFrameBuffer/colourframebuffer:.data
 game/Effects/ContactEffects/contacteffects:.data
 game/Effects/FollowEffects/followeffects:.data
-game/Effects/LampParticle/lampparticle:.data
 game/Effects/ModelEffect/modeleffect:.data
 game/Effects/ObjectList/objectlist:.data
 game/Effects/ParticleCallbacks/particlecallbacks:.data
