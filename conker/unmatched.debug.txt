@@ -7,7 +7,6 @@ debug_1503FD50
 debug_15041140
 debug_1508DC90
 game/Audio/Mp3Voice/mp3voice
-game/Camera/CameraMessages/cameramessages
 
 # Functions (object:function): the build swaps each one for its asm (asm/debug/matchings/) in a
 # copy of the object's C file. A US function that DEBUG does not have is left out of that copy; a
@@ -26,9 +25,7 @@ game/Actor/Movement/movement:actor_updatePlayer
 game/Actor/ObjectSize/objectsize:actor_computeSize
 game/Beam/BoltChain/boltchain:beam_drawBolt
 game/Camera/AimCamera/aimcamera:camera_updateAim
-game/Camera/CameraOcclusion/cameraocclusion:camera_checkOcclusion
 game/Camera/CameraOcclusion/cameraocclusion:camera_collide
-game/Camera/CameraOcclusion/cameraocclusion:camera_keepOutsideCircle
 game/Camera/CameraOcclusion/cameraocclusion:camera_updateFloorHeights
 game/Camera/CameraViews/cameraviews:camera_resetView
 game/Camera/ViewMatrix/viewmatrix:camera_buildViewMatrix
@@ -127,7 +124,6 @@ game/Camera/AimCamera/aimcamera:.data
 game/Camera/CameraCommands/cameracommands:.data
 game/Camera/CameraOcclusion/cameraocclusion:.data
 game/Camera/CameraViews/cameraviews:.data
-game/Camera/CameraWobble/camerawobble:.data
 game/Camera/ViewMatrix/viewmatrix:.data
 game/Camera/camera_camera:.data
 game/Collision/Floor/floor:.data
