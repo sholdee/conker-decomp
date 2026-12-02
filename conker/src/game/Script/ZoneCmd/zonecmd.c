@@ -5,6 +5,7 @@
 #include "conker/script.h"
 #include "conker/sight.h"
 #include "conker/zone.h"
+#include "version.h"
 
 /* Applies command `opcode` with the parameters in `cmd` to zone `zone` (an index into zones).
  * Returns 1 for commands 0-2 and 0 otherwise. */
@@ -112,16 +113,22 @@ s32 script_zoneQuery(s32 zone, s32 opcode, ScriptCmd *cmd) {
             return (x << 16) | (z & 0xFFFF);
         }
     case ZONE_QUERY_FIND_ACTOR_OF_TYPE:
+#if VERSION >= VERSION_US
     case ZONE_QUERY_FIND_ACTOR_ID_OF_TYPE:
+#endif
         {
             s32 i;
 
             for (i = 0; i < 25; i++) {
                 if (movement_obj[i].type == cmd->a[0].w && zone_isActorOutsideId(i, zone) == 0) {
+#if VERSION >= VERSION_US
                     if (opcode == ZONE_QUERY_FIND_ACTOR_OF_TYPE) {
                         return movement_obj[i].listpos | 0x2000;
                     }
                     return movement_obj[i].unique_id;
+#else
+                    return movement_obj[i].listpos | 0x2000;
+#endif
                 }
             }
             return 0;
@@ -155,6 +162,7 @@ s32 script_zoneQuery(s32 zone, s32 opcode, ScriptCmd *cmd) {
         }
         return 1;
     case ZONE_QUERY_HAS_ACTOR_OR_CAMERA:
+#if VERSION >= VERSION_US
         if (zone_findActorInZone(zone) == -1) {
             s32 i;
 
@@ -175,7 +183,28 @@ s32 script_zoneQuery(s32 zone, s32 opcode, ScriptCmd *cmd) {
             return 0;
         }
         return 1;
+#else
+        if (zone_findActorInZone(zone) == -1) {
+            s32 outside;
+            s32 i;
+            s32 inside = 0;
+
+            for (i = 0; i < gHumanCount; i++) {
+                outside = zone_isCameraOutsideId(i, zone);
+                if (outside == 0) {
+                    if (gScriptCmdWordCount == 2) {
+                        inside = 1;
+                    } else if (movement_obj[i].mv->rt_context_b != CONTEXT_B_PISS) {
+                        inside = 1;
+                    }
+                }
+            }
+            return inside;
+        }
+        return 1;
+#endif
     case ZONE_QUERY_GET_PARAM:
+#if VERSION >= VERSION_US
         {
             s32 which;
 
@@ -191,6 +220,18 @@ s32 script_zoneQuery(s32 zone, s32 opcode, ScriptCmd *cmd) {
             }
             break;
         }
+#else
+        if (cmd->a[0].w == 0) {
+            return zones[zone].subTypeData;
+        } else if (cmd->a[0].w == 1) {
+            return zones[zone].data1;
+        } else if (cmd->a[0].w == 2) {
+            return zones[zone].data2;
+        } else if (cmd->a[0].w == 3) {
+            return zones[zone].data3;
+        }
+        break;
+#endif
     case ZONE_QUERY_GET_YAW:
         return zones[zone].yaw;
     }

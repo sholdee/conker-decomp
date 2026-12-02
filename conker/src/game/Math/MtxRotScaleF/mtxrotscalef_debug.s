@@ -87,3 +87,9 @@ glabel math_mtxRotScaleF
     /* B64A8 150A91F8 E4910028 */   swc1      $f17, 0x28($a0)
   glabel D_debug_150A91FC
     /* B64AC 150A91FC 00000000 */  nop
+
+.section .rodata
+
+glabel gRotScaleFDegToRad
+    .word 0x3C8EFA35 /* 0.017453292f (pi/180) */
+    .balign 16
