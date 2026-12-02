@@ -1,16 +1,18 @@
 #include <ultra64.h>
 
 #include "version.h"
+
+/* This file's .bss, before the headers: after them, the .bss order would change with the number of declarations in them. */
+/* Display-list checker state. */
+static s32 gDlCheckSegments[16]; // segment base table, mirrored from G_MW_SEGMENT moveword commands (-1 = unset)
+static u8 gDlCheckDrawn;      // set once something is drawn, cleared by G_RDPPIPESYNC
+static u8 gDlCheckDepth;      // current G_DL nesting depth
+
 #include "conker/boot.h"
 #include "conker/collision.h"
 #include "conker/debug.h"
 #include "conker/game.h"
 #include "conker/level.h"
-
-/* Display-list checker state. */
-static s32 gDlCheckSegments[16]; // segment base table, mirrored from G_MW_SEGMENT moveword commands (-1 = unset)
-static u8 gDlCheckDrawn;      // set once something is drawn, cleared by G_RDPPIPESYNC
-static u8 gDlCheckDepth;      // current G_DL nesting depth
 
 #define DL_NONE debug_cmdDefault  /* opcodes without their own handler */
 #define DL_RSP1X debug_cmdTri4 /* opcodes 0x10-0x1F */
@@ -545,15 +547,20 @@ void debug_dumpDlRange(Gfx *start, Gfx *from, Gfx *to) {
                 break;
             case G_DL:
                 stack[depth] = gfx + 1;
+                w0 = gfx->words.w0;
                 w1 = gfx->words.w1;
                 // matching: the empty ifs in this function look like compiled-out debug
-                // prints; removing them moves code
-                if (inRange) {
+                // prints; removing them moves code. This one also reads w0, which G_DL
+                // uses nowhere else: the dead read keeps w0's register busy in this case,
+                // and only then does IDO give w1 and segment the ROM's registers
+                if (inRange && w0) {
                 }
                 depth++;
+                segment = (w1 >> 24) & 0xF;
                 if (inRange) {
                 }
-                segment = (w1 >> 24) & 0xF;
+#if VERSION >= VERSION_US
+                /* US steps over a display list whose segment has no base yet */
                 if (gDlCheckSegments[segment] != -1) {
                     w1 &= 0xFFFFFF;
                     w1 += gDlCheckSegments[segment];
@@ -562,14 +569,19 @@ void debug_dumpDlRange(Gfx *start, Gfx *from, Gfx *to) {
                     gfx++;
                     depth--;
                 }
+#else
+                w1 &= 0xFFFFFF;
+                w1 += gDlCheckSegments[segment];
+                gfx = (Gfx *)(w1 | 0x80000000);
+#endif
                 break;
             case G_MOVEWORD:
                 w0 = gfx->words.w0;
-                data = gfx->words.w1;
+                segment = gfx->words.w1; /* the new base, when the word is a segment's */
                 if ((w0 & 0xFFFF) == (w0 >> 16)) {
                 }
                 if (((w0 >> 16) & 0xFF) == G_MW_SEGMENT) {
-                    gDlCheckSegments[(s32)(w0 & 0xFFFF) >> 2] = data;
+                    gDlCheckSegments[(s32)(w0 & 0xFFFF) >> 2] = segment;
                 }
                 gfx++;
                 break;
@@ -583,7 +595,8 @@ void debug_dumpDlRange(Gfx *start, Gfx *from, Gfx *to) {
                 gfx++;
                 break;
             case G_MTX:
-                mtx = (gDlCheckSegments[(gfx->words.w1 >> 24) & 0xF] + (gfx->words.w1 & 0xFFFFFF)) | 0x80000000;
+                data = gfx->words.w1;
+                mtx = (gDlCheckSegments[(data >> 24) & 0xF] + (data & 0xFFFFFF)) | 0x80000000;
                 if (mtx == 0) {
                 }
                 gfx++;
