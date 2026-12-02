@@ -95,7 +95,6 @@ game/Event/TimedEvent/timedevent:event_resolveSoundCommand
 game/Flare/Glow/glow:flare_buildGlowQuad
 game/Flare/Glow/glow:flare_sampleGlowDepths
 game/Flare/LensFlare/lensflare:flare_drawAll
-game/Game/LevelStart/levelstart:game_loadLevel
 game/Game/MainLoop/mainloop:game_processMessage
 game/Hud/HudOverlay/hudoverlay:hud_drawTeamScores
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
