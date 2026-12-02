@@ -45,7 +45,6 @@ game/Effects/FollowEffects/followeffects:effect_drawRibbonTrail
 game/Effects/FollowEffects/followeffects:effect_updateTankSound
 game/Effects/Sight/effects_sight:sight_spawnBasicSight
 game/Effects/Sight/effects_sight:sight_spawnZoomSight
-game/Effects/Trail/LevelStream/levelstream:trail_drawStream
 game/Effects/Trail/LevelStream/levelstream:trail_drawWaveRibbon
 game/Effects/Trail/TrackerTrail/trackertrail:trail_sampleTrackerTrail
 game/Event/TimedEvent/timedevent:event_fireTankGun
@@ -58,7 +57,6 @@ game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 game/Lighting/PointLight/pointlight:light_pickLights
 game/Mp/MpGame/mpgame:mp_update
 game/Particle/ModelParticle/modelparticle:particle_drawModelParticle
-game/Particle/ModelParticle/modelparticle:particle_newModelParticleWithFloor
 game/Particle/TwoSidedEmitter/twosidedemitter:particle_spawnSideEffect
 game/Rope/SwingRope/swingrope:rope_placeRider
 game/Rope/SwingRope/swingrope:rope_riderMessage
@@ -70,9 +68,6 @@ game/Save/FrontEnd/frontend:save_recordHit
 game/Save/FrontEnd/frontend:save_updateListPage
 game/Save/FrontEnd/frontend:save_updateMenuPages
 game/Save/SaveData/savedata:save_writeSlot
-game/Shadow/BlobShadow/blobshadow:shadow_drawBlob
-game/Shadow/BlobShadow/blobshadow:shadow_updateBlob
-game/Shadow/RealTimeShadow/realtimeshadow:shadow_gatherLevelFaces
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_project
 game/Swarm/SwarmCentre/swarmcentre:swarm_updateSwarm
@@ -147,7 +142,6 @@ game/Screen/ViewEffects/vieweffects:.data
 game/Script/MiscCmd/misccmd:.data
 game/Script/TaskCmd/taskcmd:.data
 game/Script/TaskSet/taskset:.data
-game/Shadow/BlobShadow/blobshadow:.data
 game/Shadow/RealTimeShadow/realtimeshadow:.data
 game/Sprite/LevelSprites/levelsprites:.data
 game/Sprite/SpriteDraw/spritedraw:.data
