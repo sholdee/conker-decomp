@@ -40,6 +40,15 @@ the debug entry stub entrypoint_debug.s, 0x10001000..0x10001050 of bootmain, mov
 line in a segment list fails (it could mean something else to splat's YAML loader). There is no limit to raise: shared code that has to go
 back to asm needs the maintainer (CONTRIBUTING.md, "Versions").
 
+Hand-written bytes that are data: a row of tools/listcheck_reclass.tsv (the trusted copy, beside this script;
+version, rom_start, rom_end, from, to, reason) lets a range of a base hasm entry (`from`) leave the code when the
+change puts it in the named entry `OBJECT:.SECTION` of the version's yaml (a .data entry that now starts there)
+and no code entry of the change has it. The range then counts as data, not as lost code: the segment's code
+bytes, `from`'s bytes and the shared code bytes go down by its size. The build (its ROM checksum) proves the
+bytes. A row whose bytes are that data in the base already (after its change landed) changes nothing, and so does
+a row whose bytes are still `from`'s hasm in the base and in the change (the row landed before its change). Any
+other row fails; a range without a row fails as before.
+
 Listed function bodies (also alone, on one tree: --bodies CODE_DIR, which reads CODE_DIR/include/version.h;
 the comparison reads the base's): a function that conker/unmatched.<v>.txt lists (OBJECT:FUNCTION) is that
 ROM's asm in v's build, so its C body holds no code for v only, which no build would compile or check. A
@@ -186,6 +195,99 @@ def code_entries(text, label):
 
 def shared(code, listed):
     return {n: (size, typ) for n, (_, size, typ) in code.items() if typ in ("c", "hasm") and n not in listed}
+
+
+# tools/listcheck_reclass.tsv (the trusted copy beside this script): ranges of hand-written "code" that a change
+# proves to be an object's data. Columns: version, rom_start, rom_end (hex, end exclusive), from (the hasm entry
+# of the base that held the bytes), to (OBJECT:SECTION, the entry that holds them in the change), reason.
+RECLASS = Path(__file__).resolve().parent / "listcheck_reclass.tsv"
+RECLASS_COLS = ["version", "rom_start", "rom_end", "from", "to", "reason"]
+
+
+def reclass_rows(path=None):
+    """[(version, start, end, from, to object, to section, reason)] of a listcheck_reclass.tsv (none if absent).
+    A row that is not in the column form stops the check."""
+    path = path or RECLASS
+    if not path.exists():
+        return []
+    rows = []
+    lines = read(path).splitlines()
+    if not lines or lines[0].split("\t") != RECLASS_COLS:
+        sys.exit(f"{path.name}: the first line must be the header {chr(9).join(RECLASS_COLS)!r}")
+    for k, line in enumerate(lines[1:], 2):
+        if not line.strip() or line.startswith("#"):
+            continue
+        f = line.split("\t")
+        if len(f) != 6 or not all(f) or not re.fullmatch(HEX, f[1]) or not re.fullmatch(HEX, f[2]) \
+                or f[4].count(":") != 1 or not f[4].split(":")[1].startswith("."):
+            sys.exit(f"{path.name}:{k}: not version, 0xSTART, 0xEND, hasm object, OBJECT:.SECTION, reason")
+        lo, hi = int(f[1], 16), int(f[2], 16)
+        if lo >= hi:
+            sys.exit(f"{path.name}:{k}: an empty range")
+        obj, sec = f[4].split(":")
+        rows.append((f[0], lo, hi, f[3], obj, sec, f[5]))
+    return rows
+
+
+def seg_entries(text, label):
+    """[(start, end, type, name)] of every non-.bss entry of the code segments of a yaml: each one ends where the
+    next entry of any type, or the segment, starts."""
+    segs, end = segments(text, label)
+    starts = sorted(s[1] for s in segs if s[1] is not None) + [end]
+    out = []
+    for name, start, subs in segs:
+        if name not in CODE_SEGS or start is None:
+            continue
+        nxt = min([x for x in starts if x > start] or [start])
+        subs = [x for x in subs if x[1] not in ("bss", ".bss")]
+        for i, (a, typ, n) in enumerate(subs):
+            out.append((a, subs[i + 1][0] if i + 1 < len(subs) else nxt, typ, n))
+    return out
+
+
+def reclassed(ver, rows, b_code, base_text, head_text, bad):
+    """The merged ranges of the version's rows of listcheck_reclass.tsv that hold: in the base the bytes are hasm
+    code of the row's `from` entry, in the change no code entry has them and the row's OBJECT:SECTION entry holds
+    them. Two kinds of row are a no-op (they pass and move nothing): a row whose bytes are that data (and no code)
+    in the base and in the change already (the row stays after its change lands), and a row whose bytes are hasm
+    code of `from` in the base and in the change (the row lands before its change, as on master, where a push is
+    its own base). Any other row is a failure (and moves nothing)."""
+    out = []
+    h_ents = seg_entries(head_text, "conker.yaml")
+    b_ents = seg_entries(base_text, "base conker.yaml")
+    holds = lambda ents: (not any(t in ("c", "hasm", "asm") and s < hi and lo < e for s, e, t, _ in ents)
+                          and any(t == sec and n == obj and s <= lo and hi <= e for s, e, t, n in ents))
+    for v, lo, hi, frm, obj, sec, _ in rows:
+        if v != ver:
+            continue
+        what = f"{ver}: listcheck_reclass.tsv 0x{lo:X}-0x{hi:X}"
+        if holds(b_ents) and holds(h_ents):
+            continue   # the base has the row's change already: data on both sides, nothing to count
+        pending = lambda ents: any(t == "hasm" and n == frm and s <= lo and hi <= e for s, e, t, n in ents)
+        if pending(b_ents) and pending(h_ents):
+            continue   # the row is ahead of its change: `from`'s hasm on both sides, nothing to count
+        a, size, typ = b_code.get(frm, (0, 0, None))
+        if typ != "hasm" or not (a <= lo and hi <= a + size):
+            bad.append(f"{what}: not hasm code of {frm} in the base")
+            continue
+        if any(t in ("c", "hasm", "asm") and s < hi and lo < e for s, e, t, _ in h_ents):
+            bad.append(f"{what}: still code in the change")
+            continue
+        if not any(t == sec and n == obj and s <= lo and hi <= e for s, e, t, n in h_ents):
+            bad.append(f"{what}: not in the {sec} entry of {obj} in the change")
+            continue
+        out.append((lo, hi))
+    return merged(out)
+
+
+def seg_of(text, label, addr):
+    """The code segment whose ROM range holds addr."""
+    segs, end = segments(text, label)
+    starts = sorted(s[1] for s in segs if s[1] is not None) + [end]
+    for name, start, _ in segs:
+        if name in CODE_SEGS and start is not None and start <= addr < min([x for x in starts if x > start] or [start]):
+            return name
+    return None
 
 
 def moves(base, head):
@@ -634,6 +736,7 @@ def main():
     base, head = Path(sys.argv[1]), Path(sys.argv[2])
     bad = []
     us_moved, bu, hu = moves(base, head)
+    rows = reclass_rows()
     vers = sorted({p.name.split(".")[1] for d in (base, head) for p in d.glob("unmatched.*.txt")})
     for ver in vers:
         bl, by = base / f"unmatched.{ver}.txt", base / f"conker.{ver}.yaml"
@@ -654,6 +757,12 @@ def main():
         b_code = code_entries(read(by), f"base {by.name}")
         # the code of a version is fixed by its ROM: its segments keep their code bytes
         b_tot, h_tot = code_bytes(read(by), f"base {by.name}"), code_bytes(read(hy), hy.name)
+        # hand-written bytes that listcheck_reclass.tsv names as data, where its row holds: not code in the change
+        rc = reclassed(ver, rows, b_code, read(by), read(hy), bad)
+        for lo, hi in rc:
+            sg = seg_of(read(by), f"base {by.name}", lo)
+            if sg in b_tot:
+                b_tot[sg] -= hi - lo
         if b_tot != h_tot:
             bad.append(f"{ver}: the code segments' bytes change: {h_tot} (base {b_tot})")
         # a move counts in this version only if the new name is new to its yaml too
@@ -724,15 +833,16 @@ def main():
         own_hasm = merged((a, a + size) for n, (a, size, t) in h_code.items()
                           if t == "hasm" and n in h_sh and own_file(head, n, ver, hu))
         to_hasm = intersect(listed_function_rom(base, ver, func_addrs(base, ver), bf, b_code), own_hasm)
+        # the base's code range of each shared object, without the reclassed bytes
+        b_rng = {n: outside([(b_code[n][0], b_code[n][0] + size)], rc) for n, (size, _) in b_sh.items()}
         for n, (size, typ) in sorted(b_sh.items()):
             m = moved.get(n, n)
-            kept = not outside(outside([(b_code[n][0], b_code[n][0] + size)], h_cover[typ]),
-                               to_hasm if typ == "c" else [])
+            kept = not outside(outside(b_rng[n], h_cover[typ]), to_hasm if typ == "c" else [])
             if m not in h_sh:
                 if not kept:
                     bad.append(f"{ver}: {n} is no longer built from the shared source")
                 continue
-            if h_sh[m][0] < size and not kept:
+            if h_sh[m][0] < sum(b - a for a, b in b_rng[n]) and not kept:
                 bad.append(f"{ver}: {n} shares {h_sh[m][0]} code bytes, the base {size}")
             if h_sh[m][1] != typ and not (bu.get(n, (0, 0, None))[2] == typ and hu.get(m, (0, 0, None))[2] == h_sh[m][1]):
                 bad.append(f"{ver}: {n} changes from {typ} to {h_sh[m][1]}, but the US yaml does not")
@@ -740,8 +850,7 @@ def main():
         # code in the change. The one way between them is an object whose type the US yaml changes too (above).
         for n, (size, typ) in sorted(b_sh.items()):
             m = moved.get(n, n)
-            lo = b_code[n][0]
-            lost = outside([(lo, lo + size)], h_cover[typ])
+            lost = outside(b_rng[n], h_cover[typ])
             if typ == "c":
                 lost = outside(lost, to_hasm)
             if m in h_sh and h_sh[m][1] != typ and bu.get(n, (0, 0, None))[2] == typ \
@@ -778,7 +887,7 @@ def main():
                 ids = set(re.findall(r"[A-Za-z_]\w*", line.split("/*", 1)[0]))
                 if line not in old_lines and (ids & fnames or any(re.fullmatch(r"func_\w+", x) for x in ids)):
                     bad.append(f"{ver}: undefined_syms.{ver}.txt adds a line that names a function: {line.strip()[:80]}")
-        bt = sum(x[0] for x in b_sh.values()) - sum(v for k, v in bfs.items() if k[0] in b_sh)
+        bt = sum(sum(b - a for a, b in r) for r in b_rng.values()) - sum(v for k, v in bfs.items() if k[0] in b_sh)
         ht = sum(x[0] for x in h_sh.values()) - sum(v for k, v in hfs.items() if k[0] in h_sh)
         nb, nh = len(bw) + sum(map(len, bf.values())) + len(bd), len(hw) + sum(map(len, hf.values())) + len(hd)
         print(f"{ver}: shared objects {len(h_sh)} (base {len(b_sh)}), shared code bytes {ht:,d} (base {bt:,d}), "
