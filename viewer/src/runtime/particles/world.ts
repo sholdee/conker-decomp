@@ -18,6 +18,8 @@
 // src: src/game/Effects/Blood/blood.c:blood_updateTrail (type 0x2A)
 // src: src/game/Particle/StyleParticle/styleparticle.c (particle_updateSpriteEmitter: types 0x11, 0x66;
 //      particle_updateStyleParticle: types 0x12, 0x67)
+// src: src/game/Beam/Tracer/tracer.c:beam_updateTracer (type 0x0B)
+// src: src/game/Sprite/ScreenSprite/screensprite.c:sprite_updateScreenSprite (types 0x5D, 0x57)
 // src: src/game/Effects/ObjectList/objectlist.c:effect_updateBillboard (types 5, 0x42);
 //      src/game/Particle/FallingParticle/fallingparticle.c:particle_updateFallingEmitter (type 7)
 
@@ -37,6 +39,8 @@ import { updateBloodTrail } from './blood.ts';
 import { updateSpriteEmitter, updateStyleParticle } from './style.ts';
 import { updateBillboard, updateFallingEmitter } from './billboard.ts';
 import type { BoneTrail } from './afterimage.ts';
+import { updateTracer } from './tracer.ts';
+import { updateScreenSprite } from './screensprite.ts';
 
 /** OBJ_TYPE_COUNT in US and EU: effect_updateObjects walks types 0 to 100. */
 export const OBJECT_TYPES = 101;
@@ -231,6 +235,12 @@ export class ParticleWorld {
         return;
       case 'fallingEmitter':
         if (updateFallingEmitter(this, o)) this.destroy(o);
+        return;
+      case 'tracer':
+        if (updateTracer(this, o)) this.destroy(o);
+        return;
+      case 'screenSprite':
+        if (updateScreenSprite(this, o)) this.destroy(o);
         return;
     }
   }
