@@ -37,13 +37,9 @@ game/Collision/Floor/floor:.data
 game/Debug/DlCheck/dlcheck:.data
 game/Effects/Blood/blood:.data
 game/Effects/CharacterFlameThrower/characterflamethrower:.data
-game/Effects/ParticleCallbacks/particlecallbacks:.data
 game/Effects/Trail/LevelStream/levelstream:.data
 game/Effects/Trail/TrackerTrail/trackertrail:.data
 game/Hud/PlayerOverlay/playeroverlay:.data
-game/Math/RotateAroundY/rotatearoundy:.data
-game/Model/VertexColour/vertexcolour:.data
-game/Particle/QuadParticle/quadparticle:.data
 game/Rope/SwingRope/swingrope:.data
 game/Save/FrontEnd/frontend:.data
 game/Sprite/SpriteDraw/spritedraw:.data

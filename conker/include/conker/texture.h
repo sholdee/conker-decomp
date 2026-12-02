@@ -114,6 +114,8 @@ extern s32 D_80090320;
 extern s32 D_80090324[5];
 extern s32 D_80090338[8];
 extern TextureDesc D_80090388;
+extern TextureDesc D_80090394; /* debug: game/Math/RotateAroundY/rotatearoundy's .data points to it */
+extern TextureDesc D_800903A0; /* debug: the same */
 extern Texture gFlareTexture; /* flare sprite texture */
 extern TextureDesc D_800903BC;
 extern TextureDesc D_800903C8;
