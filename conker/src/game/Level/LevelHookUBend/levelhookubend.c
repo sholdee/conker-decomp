@@ -17,7 +17,8 @@
 SteamParticle *particle_spawnKindSprite(s32 kind, f32 *pos, f32 *vel, f32 size, f32 scaleRate, f32 drag, f32 gravity, s16 lifetime,
                              u8 alpha, s16 fadeFrames, s16 fadeStep, u8 spin, u8 owner, s32 list);
 
-/* This file's .data: the current values, targets and easing velocities of three channels. */
+/* This file's .data: the current values, targets and easing velocities of three channels (level_hookUBend, US only). */
+#if VERSION >= VERSION_US
 static f32 gUBendValue0 = 255.0f;
 static f32 gUBendValue1 = 255.0f;
 static f32 gUBendValue2 = 255.0f;
@@ -27,7 +28,8 @@ static f32 gUBendTarget2 = 255.0f;
 static f32 gUBendVelocity0 = 0.0f;
 static f32 gUBendVelocity1 = 0.0f;
 static f32 gUBendVelocity2 = 0.0f;
-static s32 D_800888E4[7] = { 0 }; /* not referenced */
+#endif
+static s32 D_800888E4[4] = { 0 }; /* not referenced; 13 to 16 bytes give both .data sizes (US 0x40, debug 0x10) */
 
 #if VERSION >= VERSION_US
 /* Picks targets for three channels (255, or one of them 64 per flags 0x4043-0x4045 while 0x403D is
