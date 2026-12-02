@@ -364,7 +364,9 @@ Gfx *model_drawAttachmentReflections(Gfx *gfx, ModelAttachment *att, s32 red, s3
 
         alpha = (entry->alpha * att->alpha) >> 8;
 
+#if VERSION >= VERSION_US
         gDPPipeSync(gfx++);
+#endif
         gSPSegment(gfx++, 3, entry->mtx);
         gDPSetEnvColor(gfx++, red, green, blue, alpha);
 
