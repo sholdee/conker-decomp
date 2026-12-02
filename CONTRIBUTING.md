@@ -200,7 +200,8 @@ build made from your ROM.
 
 The C must read like the code that Rare wrote, so the number of matching devices may only go down.
 `tools/devicecheck.py` counts them in `conker/src` and `conker/include` and compares each count with
-its limit in `tools/devices_max.txt`:
+its limit in `tools/devices_max.txt`. Each limit is the count plus the approved devices of the class that
+are not in the code yet, which `tools/devices_pending.tsv` lists (the ledger, below):
 
 | Class | What it counts |
 |---|---|
@@ -225,15 +226,21 @@ python3 tools/devicecheck.py --list byte_pun     # every site of one class (--li
 ```
 
 The rules:
-- If your change removes devices, lower each limit that went down to the new count, in the same
-  change. CI fails if a count is below the base branch's limit and your `tools/devices_max.txt` does
-  not give the new count.
+- Each limit of your `tools/devices_max.txt` is exactly the count of its class plus the pending devices of
+  that class in your `tools/devices_pending.tsv`. If your change removes devices, lower each limit that went
+  down, in the same change.
 - If your change needs a new device, its count goes up, and so does `matching_comments`, because the
-  device needs its comment. First open a pull request that only raises those limits and says why.
-  When it is merged, your change can pass. CI reads the limits from the base branch, so the higher
-  limit must be on the base branch first. CI also fails if your limit file sets a limit below the
-  count, or raises a limit in a change that removes devices. Raising the warning limit works in the
-  same way.
+  device needs its comment. First open a pull request (the raise) that only adds rows to
+  `tools/devices_pending.tsv` and raises the limits by the same counts, and says why. A row is
+  `FUNCTION<TAB>OBJECT<TAB>CLASS<TAB>COUNT<TAB>VERDICT`: the function and object that will get the devices,
+  the class, how many, and where the devices were approved. The raise can merge at any time before your
+  change: the limits stay exact on the base branch, because its rows count. Your change then adds the devices,
+  removes their rows, and keeps the limits.
+- CI reads the limits and the ledger from the base branch: a count may go above the base's count only by the
+  rows of the base's ledger that your change removes. So a device without a merged row fails, and so does a
+  raise in the change that uses it. CI also fails a raise (new rows) that changes devices or removes other rows.
+  The reviewer checks that the rows that a change removes are the ones for its devices. Raising the warning
+  limit works as before: a pull request that raises it, merged before the change that needs it.
 - An unused pad local always has a `matching:` comment, so `pad_uncommented` stays at 0.
 
 ## Versions
@@ -259,8 +266,8 @@ builds byte-identically from the first day:
   for another version may use a device class that US code already has: an unused pad local, a scope block,
   a same-line form or a statement order. Give each device a `matching:` comment that says what it forces.
   A clear fake (a dummy assignment, a no-op expression, an unused label, `if (0) {}`, `volatile`) needs the
-  maintainer's approval. Each wave raises the limits in one pull request that lists its devices. That pull
-  request is merged before the changes that use the devices.
+  maintainer's approval. Each wave raises the limits in one pull request that adds a ledger row for each device (see
+  "Matching devices"). That pull request is merged before the changes that use the devices.
 - **The not-yet-matched list.** `conker/unmatched.<v>.txt` lists what the shared source does not build for
   that version yet, one line each, sorted between comment lines (`tools/unmatched.py`). An `OBJECT` line
   (a yaml name) takes the whole object, with its `.data`, `.rodata` and `.bss`, from that version's ROM asm;

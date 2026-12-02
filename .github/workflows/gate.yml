@@ -351,15 +351,20 @@ jobs:
 
       - name: Check the matching-device counts (trusted limits)
         if: matrix.version == 'us'  # it reads only the shared source: once is enough
-        # The trusted checker and limits bound each count; the change's own committed limit file must give
-        # every count that went down (tools/devicecheck.py, CONTRIBUTING.md "Matching devices").
+        # The trusted checker, limits and ledger of pending devices bound each count: a change adds a device only
+        # by removing a row of the base's ledger. The change's own committed limit file must give each count plus
+        # its own ledger's pending devices (tools/devicecheck.py, CONTRIBUTING.md "Matching devices").
         run: |
           if [ -f trusted/tools/devicecheck.py ] && [ -f trusted/tools/devices_max.txt ]; then
             if ! git -C test show HEAD:tools/devices_max.txt > "$RUNNER_TEMP/devices_max.committed.txt"; then
               cp trusted/tools/devices_max.txt "$RUNNER_TEMP/devices_max.committed.txt"
             fi
+            # the committed ledger (none: an empty one); the base's is next to its limit file
+            git -C test show HEAD:tools/devices_pending.tsv > "$RUNNER_TEMP/devices_pending.committed.tsv" 2>/dev/null \
+              || : > "$RUNNER_TEMP/devices_pending.committed.tsv"
             python3 -I trusted/tools/devicecheck.py test/conker "$RUNNER_TEMP/devices_max.committed.txt" \
-              --base trusted/tools/devices_max.txt
+              --pending "$RUNNER_TEMP/devices_pending.committed.tsv" \
+              --base trusted/tools/devices_max.txt --base-pending trusted/tools/devices_pending.tsv
           else
             echo "::notice::The base branch has no device limits yet; this check starts after it merges."
           fi

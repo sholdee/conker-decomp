@@ -1,7 +1,7 @@
 # The most matching devices of each class that the C code may have (tools/devicecheck.py; CONTRIBUTING.md,
-# "Matching devices"). A change that removes devices lowers the limit in the same change. A higher limit is
-# a pull request of its own, merged before the change that needs it. The git log of this file has the
-# earlier limits.
+# "Matching devices"): each is the count plus the pending devices of tools/devices_pending.tsv. A change that
+# removes devices lowers the limit in the same change. A higher limit is a pull request of its own that adds the
+# ledger rows, merged before the change that needs it. The git log of this file has the earlier limits.
 matching_comments 1822
 raw_offset 10
 byte_pun 78

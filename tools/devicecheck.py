@@ -1,16 +1,27 @@
 #!/usr/bin/env python3
 """Count the matching devices in the C code and fail if a count is above its limit (a ratchet).
 
-    devicecheck.py [CODE_DIR [LIMIT_FILE]] [--base BASE_LIMIT_FILE] [--list [CLASS]]
+    devicecheck.py [CODE_DIR [LIMIT_FILE]] [--pending PENDING_FILE]
+                   [--base BASE_LIMIT_FILE [--base-pending BASE_PENDING_FILE]] [--list [CLASS]]
 
 CODE_DIR is the code tree (default: conker/ next to tools/). LIMIT_FILE has one line `CLASS COUNT`
-for each class (default: tools/devices_max.txt). The check fails:
-- if a count is above the base limit (BASE_LIMIT_FILE, or LIMIT_FILE when --base is not given),
-- if a count is below the base limit and LIMIT_FILE does not give the new count: a change that
-  removes devices lowers the limit in the same change.
-CI passes the base branch's limit file as --base and the change's own file as LIMIT_FILE. So a change
-can lower a limit, but a higher limit must be merged on its own first (CONTRIBUTING.md, "Matching
-devices"). --list prints every site of CLASS (default: all classes) as `conker/file:line: class`.
+for each class (default: tools/devices_max.txt). PENDING_FILE (default: devices_pending.tsv next to
+LIMIT_FILE, if there is one) is the ledger of approved devices that are not in the code yet, one row
+`FUNCTION<TAB>OBJECT<TAB>CLASS<TAB>COUNT<TAB>VERDICT` each: the function and object that will get
+them, the class, how many, and where they were approved. Each limit is the count plus the pending
+devices of its class, exactly. The check fails:
+- if a limit of LIMIT_FILE is not the count plus the class's pending devices of PENDING_FILE: a change
+  that removes devices lowers the limit in the same change, and so does one that drops a ledger row;
+- if a count is above what the base allows: the base limit (BASE_LIMIT_FILE, or LIMIT_FILE when --base is
+  not given) less the base's pending devices (BASE_PENDING_FILE; default: devices_pending.tsv next to
+  BASE_LIMIT_FILE), plus the devices of the base's ledger rows that the change removes. So a change can add
+  a device only by taking a row of the base's ledger;
+- if a change adds ledger rows (a raise: it raises the limits by their counts) and also changes a count
+  or removes a row: a raise is a pull request of its own.
+CI passes the base branch's files as --base and --base-pending and the change's own as LIMIT_FILE and
+--pending. So a change can lower a limit, but a higher limit and its ledger rows must be merged on their own
+first; the change that adds the devices then removes the rows, and the limit stays (CONTRIBUTING.md,
+"Matching devices"). --list prints every site of CLASS (default: all classes) as `conker/file:line: class`.
 
 What is read: every .c and .h file under CODE_DIR/src and CODE_DIR/include, libultra's sources
 (src/libultra) too. Not read: include/2.0L, the SDK's headers, whose typedefs and macros are the
@@ -785,12 +796,85 @@ def read_limits(path):
     return limits
 
 
+def read_pending(path):
+    """The rows of a ledger of pending devices, as (function, object, class, count, verdict) tuples. No file is
+    an empty ledger. A row in another form, an unknown class, a count that is not positive or a row twice exits."""
+    rows = []
+    if path is None or not Path(path).exists():
+        return rows
+    for number, line in enumerate(Path(path).read_text().splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        f = line.split("\t")
+        if (len(f) != 5 or not re.fullmatch(r"[A-Za-z_]\w*", f[0]) or not f[1].strip() or f[2] not in CLASSES
+                or not re.fullmatch(r"[1-9]\d*", f[3]) or not f[4].strip()):
+            sys.exit(f"FAIL: {path}:{number}: expected FUNCTION<TAB>OBJECT<TAB>CLASS<TAB>COUNT<TAB>VERDICT (CLASS one "
+                     f"of {', '.join(CLASSES)}; COUNT above 0), found {line!r}.")
+        row = (f[0], f[1], f[2], int(f[3]), f[4])
+        if row in rows:
+            sys.exit(f"FAIL: {path}:{number}: this row is in the ledger twice.")
+        rows.append(row)
+    return rows
+
+
+def by_class(rows):
+    out = {c: 0 for c in CLASSES}
+    for row in rows:
+        out[row[2]] += row[3]
+    return out
+
+
+def limit_problems(counts, own, base, own_rows, base_rows):
+    """(failures, notes) of the counts against the change's limits and ledger (own, own_rows) and the base's
+    (base, base_rows); see the docstring."""
+    failures, notes = [], []
+    failures += [f"{name}: tools/devices_max.txt in this change names a class that does not exist."
+                 for name in own if name not in CLASSES]
+    pending, base_pending = by_class(own_rows), by_class(base_rows)
+    taken = by_class([r for r in base_rows if r not in own_rows])    # the base's rows that the change removes
+    added = [r for r in own_rows if r not in base_rows]
+    for cls in CLASSES:
+        n, limit, mine = counts[cls], base.get(cls), own.get(cls)
+        if limit is None:
+            failures.append(f"{cls}: the limit file has no limit for this class.")
+            continue
+        if mine is None:
+            failures.append(f"{cls}: tools/devices_max.txt in this change has no limit for this class.")
+            continue
+        allowed = limit - base_pending[cls] + taken[cls]
+        if n > allowed:
+            failures.append(
+                f"{cls}: {n - allowed} above what the base allows ({allowed}: its limit {limit}, less its "
+                f"{base_pending[cls]} pending, plus the {taken[cls]} of the ledger rows that this change removes). Remove "
+                "the new device, or merge its ledger row and the raised limit in a pull request of their own first, "
+                "and remove the row here (CONTRIBUTING.md, \"Matching devices\").")
+        if mine != n + pending[cls]:
+            failures.append(
+                f"{cls}: tools/devices_max.txt in this change gives {mine}, but the count {n} plus the "
+                f"{pending[cls]} pending in tools/devices_pending.tsv is {n + pending[cls]}. Set {cls} to "
+                f"{n + pending[cls]} in tools/devices_max.txt"
+                + (" (a raise adds its devices to tools/devices_pending.tsv, one row each)." if mine > n + pending[cls] else "."))
+    if added:
+        changed = [c for c in CLASSES if c in base and counts[c] != base[c] - base_pending[c]]
+        if changed or any(taken.values()):
+            failures.append("this change adds rows to tools/devices_pending.tsv (a raise) and also changes the "
+                            + (f"devices of {', '.join(changed)}" if changed else "ledger's other rows")
+                            + ". A raise must be a pull request of its own.")
+        else:
+            raised = ", ".join(f"{c} +{v}" for c, v in by_class(added).items() if v)
+            notes.append(f"NOTE: this change adds {len(added)} ledger rows and raises the limits ({raised}). That is "
+                         "allowed only in a pull request that changes nothing else (CONTRIBUTING.md, \"Matching devices\").")
+    return failures, notes
+
+
 def main():
     tools = Path(__file__).resolve().parent
     ap = argparse.ArgumentParser(usage=__doc__.split("\n\n")[1].strip())
     ap.add_argument("code_dir", nargs="?", default=str(tools.parent / "conker"))
     ap.add_argument("limit_file", nargs="?", default=str(tools / "devices_max.txt"))
     ap.add_argument("--base", help="the base branch's limit file (CI); default: LIMIT_FILE")
+    ap.add_argument("--pending", help="the change's ledger of pending devices; default: devices_pending.tsv next to LIMIT_FILE")
+    ap.add_argument("--base-pending", help="the base branch's ledger (CI); default: devices_pending.tsv next to --base")
     ap.add_argument("--list", nargs="?", const="all", metavar="CLASS", help="print the sites of CLASS or of all")
     args = ap.parse_args()
     if args.list and args.list != "all" and args.list not in CLASSES:
@@ -809,32 +893,20 @@ def main():
         sdk[cls] += rel.startswith(SDK_PATHS)
     own = read_limits(args.limit_file)
     base = read_limits(args.base) if args.base else own
-    failures = [f"{name}: tools/devices_max.txt in this change names a class that does not exist."
-                for name in own if name not in CLASSES]
-    removed = any(cls in base and counts[cls] < base[cls] for cls in CLASSES)
+    own_pending = args.pending or str(Path(args.limit_file).with_name("devices_pending.tsv"))
+    if args.base:
+        base_pending = args.base_pending or str(Path(args.base).with_name("devices_pending.tsv"))
+    else:
+        base_pending = own_pending
+    own_rows, base_rows = read_pending(own_pending), read_pending(base_pending)
+    pending = by_class(base_rows)
     for cls in CLASSES:
-        n, limit = counts[cls], base.get(cls)
-        print(f"{cls:18} {n:5}  (limit {'none' if limit is None else limit}; {sdk[cls]} in SDK code)")
-        if limit is None:
-            failures.append(f"{cls}: the limit file has no limit for this class.")
-        elif n > limit:
-            failures.append(f"{cls}: {n - limit} above the limit {limit}. Remove the new device, or raise the "
-                            "limit in a pull request of its own first (CONTRIBUTING.md, \"Matching devices\").")
-        elif n < limit and own.get(cls) != n:
-            failures.append(f"{cls}: {limit - n} below the limit {limit}. Lower {cls} to {n} in "
-                            "tools/devices_max.txt in this change.")
-        mine = own.get(cls)
-        if limit is not None and mine is None:
-            failures.append(f"{cls}: tools/devices_max.txt in this change has no limit for this class.")
-        elif mine is not None and mine < n:
-            failures.append(f"{cls}: tools/devices_max.txt in this change sets {mine}, below the count {n}.")
-        elif limit is not None and mine is not None and mine > limit:
-            if removed:
-                failures.append(f"{cls}: this change removes devices and also raises the limit to {mine}. "
-                                "Raising a limit must be a pull request of its own.")
-            else:
-                print(f"NOTE: {cls}: this change raises the limit from {limit} to {mine}. That is allowed only "
-                      "in a pull request that changes nothing else (CONTRIBUTING.md, \"Matching devices\").")
+        limit = base.get(cls)
+        print(f"{cls:18} {counts[cls]:5}  (limit {'none' if limit is None else limit}; {pending[cls]} pending; "
+              f"{sdk[cls]} in SDK code)")
+    failures, notes = limit_problems(counts, own, base, own_rows, base_rows)
+    for note in notes:
+        print(note)
     if failures:
         sys.exit("FAIL:\n  " + "\n  ".join(failures))
 

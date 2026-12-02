@@ -1,0 +1,6 @@
+# Approved matching devices that are not in the code yet (tools/devicecheck.py; CONTRIBUTING.md, "Matching
+# devices"). Each limit of tools/devices_max.txt is the count of its class plus the pending devices of that
+# class here, exactly. A raise is a pull request of its own: it adds one row for each function that will get
+# devices and raises the limits by the same counts. The change that adds the devices removes the rows and
+# keeps the limits. The git log of this file has the earlier rows.
+# FUNCTION	OBJECT	CLASS	COUNT	VERDICT (where the device was approved: a review, an issue or a pull request)
