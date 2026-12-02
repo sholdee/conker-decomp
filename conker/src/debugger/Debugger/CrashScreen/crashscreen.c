@@ -543,7 +543,10 @@ void func_debug_16000DB0(void) {
     s32 page;
     u32 physical;
     u32 debuggerCopy;
-    s32 pad[4]; // matching: the ROM's frame (0x68) holds 16 more bytes of locals than the code uses
+    u32 debuggerEnd;
+    u32 codeOffset;
+    u32 *slot;
+    u32 pageOffset;
 
     debugger_setTextColor(0, 0, 255);
     debugger_printText(65, "         ");
@@ -564,16 +567,20 @@ void func_debug_16000DB0(void) {
                 debugger_printValue(pos + 12, PRINT_FLOAT, *(u32 *)address);
             }
         } else if (address >= 0x15000000 && address <= 0x15400000) {
-            page = (address - 0x15000000) >> 12;
+            codeOffset = address - 0x15000000;
+            page = codeOffset >> 12;
             if (page >= 0 && page < 0x214) {
                 debugger_printText(pos + 12, "                    ");
-                physical = gPageSlots[page * 2];
+                slot = &gPageSlots[page * 2];
+                physical = *slot;
                 if (physical == 0) {
                     debugger_printText(pos + 12, "   page not loaded   ");
                 } else {
+                    pageOffset = address & 0xFFF;
                     physical |= 0x80000000;
-                    physical += address & 0xFFF;
-                    if (physical >= debuggerCopy && physical <= debuggerCopy + (D_1A33F0 - &debugger_us_ROM_START)) {
+                    physical += pageOffset;
+                    debuggerEnd = debuggerCopy + (D_1A33F0 - &debugger_us_ROM_START);
+                    if (physical >= debuggerCopy && physical <= debuggerEnd) {
                         debugger_printText(pos + 12, "   page corrupted  ");
                     } else if (physical > 0x80000000 && physical < 0x807F0000) {
                         debugger_printValue(pos + 12, PRINT_HEX, physical);
