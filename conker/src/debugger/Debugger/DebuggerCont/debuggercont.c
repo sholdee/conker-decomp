@@ -6,6 +6,7 @@
 #include "conker/actor.h"
 #include "conker/audio.h"
 #include "conker/game.h"
+#include "conker/heap.h"
 #include "conker/music.h"
 #include "conker/zone.h"
 #include "version.h"
@@ -1706,4 +1707,71 @@ s32 func_debug_16008954(u32 addr) {
     }
     return 0;
 }
+
+#if VERSION == VERSION_DEBUG
+/* Debug: walks the heap blocks, adding them up with func_debug_16008BC0, and checks the links of the block list
+ * and the free list. Returns -1 if a block address is bad (func_debug_16008954), else a bit per failed check:
+ * 1 next block's prev, 2 free list order, 4 next free block's prev, 8 free list tail, 0x10 block size, 0x20 heap end,
+ * 0x80 a block of unknown type. Also keeps the most bytes in use (D_debug_1600FF78) and the smallest largest free
+ * block (D_debug_1600B3C8). */
+s32 func_debug_1600898C(void) {
+    AllocatorBlock *block;
+    AllocatorFreeBlock *freeBlock;
+    s32 errors;
+
+    D_debug_1600FF70 = 0;
+    D_debug_1600FF74 = 0;
+    D_debug_1600FF7C = 0;
+    block = gHeapFirstBlock;
+    errors = 0;
+    freeBlock = gHeapFreeHead;
+    do {
+        if (func_debug_16008954((u32)block)) {
+            return -1;
+        }
+        errors |= func_debug_16008BC0(block) << 7;
+        if (block->next != NULL && func_debug_16008954((u32)block->next)) {
+            return -1;
+        }
+        if (block->next != NULL && block->next->prev != block) {
+            errors |= 1;
+        }
+        if ((block->taggedSize >> 24) == 0) {
+            if (func_debug_16008954((u32)block)) {
+                return -1;
+            }
+            if (&freeBlock->header != block) {
+                errors |= 2;
+            }
+            freeBlock = ((AllocatorFreeBlock *)block)->nextFree;
+            if (((AllocatorFreeBlock *)block)->nextFree != NULL
+                && func_debug_16008954((u32)((AllocatorFreeBlock *)block)->nextFree)) {
+                return -1;
+            }
+            if (((AllocatorFreeBlock *)block)->nextFree != NULL
+                && ((AllocatorFreeBlock *)block)->nextFree->prevFree != (AllocatorFreeBlock *)block) {
+                errors |= 4;
+            }
+            if ((((AllocatorFreeBlock *)block)->nextFree == NULL && gHeapFreeTail != (AllocatorFreeBlock *)block)
+                || (((AllocatorFreeBlock *)block)->nextFree == NULL && gHeapFreeTail != (AllocatorFreeBlock *)block)) {
+                errors |= 8;
+            }
+        }
+        if (block->next != NULL
+            && (block->taggedSize & 0xFFFFFF) + sizeof(AllocatorBlock) != (u8 *)block->next - (u8 *)block) {
+            errors |= 0x10;
+        } else if (gHeapEnd < (u32)block + (block->taggedSize & 0xFFFFFF) + sizeof(AllocatorBlock)) {
+            errors |= 0x20;
+        }
+        block = block->next;
+    } while (block != NULL);
+    if (D_debug_1600FF78 < D_debug_1600FF74 - D_debug_1600FF70) {
+        D_debug_1600FF78 = D_debug_1600FF74 - D_debug_1600FF70;
+    }
+    if (D_debug_1600FF7C < D_debug_1600B3C8) {
+        D_debug_1600B3C8 = D_debug_1600FF7C;
+    }
+    return errors;
+}
+#endif
 #endif
