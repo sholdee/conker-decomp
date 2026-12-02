@@ -119,7 +119,6 @@ game/Script/MiscCmd/misccmd:script_miscCommand
 game/Script/TaskCmd/taskcmd:script_taskCommand
 game/Script/ZoneCmd/zonecmd:script_zoneQuery
 game/Shadow/BlobShadow/blobshadow:shadow_drawBlob
-game/Shadow/BlobShadow/blobshadow:shadow_updateBlob
 game/Shadow/RealTimeShadow/realtimeshadow:shadow_gatherLevelFaces
 game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 game/Sprite/SpriteDraw/spritedraw:sprite_project

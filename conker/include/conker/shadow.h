@@ -3,6 +3,7 @@
 
 #include <ultra64.h>
 #include "structs.h"
+#include "version.h"
 
 /*
  * Subsystem "shadow": prototypes of the non-static functions and declarations of the globals
@@ -29,6 +30,31 @@ typedef struct ShadowVtx {
     s16 *model;
     s32 unk10;
 } ShadowVtx; /* size 0x14 */
+
+#if VERSION == VERSION_DEBUG
+/* A record of the debug-only table that debug_15016E40 loads (*D_debug_800AC4B4, 0x24 bytes each); a blob shadow
+ * of owner type 2 follows one. */
+typedef struct Struct_debug_800AC4B4 {
+    /* 0x00 */ s16 x;
+    /* 0x02 */ s16 y;
+    /* 0x04 */ s16 z;
+    /* 0x06 */ u8 type;        /* 1-based index into D_debug_8005FA00; 0: none */
+    /* 0x07 */ u8 pad7[5];
+    /* 0x0C */ Vec3s **triPtrs;
+    /* 0x10 */ s32 floorY;
+    /* 0x14 */ u16 unk14;
+    /* 0x16 */ u8 scale;       /* 3.5 fixed point */
+    /* 0x17 */ u8 pad17[0xD];
+} Struct_debug_800AC4B4; /* size 0x24 */
+
+/* An entry of the debug-only table D_debug_8005FA00 (0x14 bytes each). */
+typedef struct Struct_debug_8005FA00 {
+    /* 0x00 */ TextureDesc *tex;
+    /* 0x04 */ u8 pad4[0x10];
+} Struct_debug_8005FA00; /* size 0x14 */
+
+extern Struct_debug_8005FA00 D_debug_8005FA00[];
+#endif
 
 /* game/Shadow/BlobShadow/blobshadow.c */
 extern Gfx gBlobShadowSetupDl[]; /* render setup (object type table gObjectTypes) */
