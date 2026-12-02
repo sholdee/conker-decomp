@@ -5,7 +5,6 @@
 # Whole objects (yaml names): their code and data are the ROM's asm.
 debug_1503FD50
 debug_15041140
-debug_1508DC90
 game/Audio/Mp3Voice/mp3voice
 
 # Functions (object:function): the build swaps each one for its asm (asm/debug/matchings/) in a
@@ -165,7 +164,6 @@ game/Math/MathUtil/mathutil:.data
 game/Math/RotateAroundY/rotatearoundy:.data
 game/Model/VertexColour/vertexcolour:.data
 game/Mp/MpGame/mpgame:.data
-game/Mp/Race/race:.data
 game/Os/ContInit/continit:.data
 game/Particle/BoneBurst/boneburst:.data
 game/Particle/ModelParticle/modelparticle:.data
