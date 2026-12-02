@@ -103,10 +103,23 @@ void debugger_readTlb(void);
 /* debugger/Debugger/DebuggerCont/debuggercont.c (debug only) */
 void func_debug_16003620(void *addr, s32 type, s32 y, s32 showName);
 void func_debug_16008210(void);
+s32 func_debug_16008954(u32 addr);
+s32 func_debug_1600898C(void);
 extern s32 D_debug_1600AE2C[]; /* the struct sizes, by type */
 #endif
 
 /* The debugger font: a rodata slice after the .data of debugger/Debugger/DebuggerPrintf/debuggerprintf (an asset) */
 extern const u8 D_16003CE0[]; // 8x8 font from ' '
+
+#if VERSION == VERSION_DEBUG
+/* debug_16008BC0.c (debug only) */
+s32 func_debug_16008BC0(AllocatorBlock *block);
+/* debugger/Debugger/DebuggerCont/debuggercont.c's .bss: the heap walk's totals */
+extern s32 D_debug_1600FF70; // free bytes
+extern s32 D_debug_1600FF74; // all bytes
+extern s32 D_debug_1600FF78; // the most bytes in use so far
+extern s32 D_debug_1600FF7C; // the largest free block
+extern s32 D_debug_1600B3C8; // crashscreen's .data: the smallest largest free block seen
+#endif
 
 #endif

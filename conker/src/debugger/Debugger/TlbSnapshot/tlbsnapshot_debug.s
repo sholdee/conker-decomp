@@ -14,7 +14,6 @@ glabel debugger_readTlb
     /* 252CF4 1600A7E4 3C041601 */  lui        $a0, %hi(D_debug_1600A9F8)
     /* 252CF8 1600A7E8 2484A9F8 */  addiu      $a0, $a0, %lo(D_debug_1600A9F8)
     /* 252CFC 1600A7EC 3C051601 */  lui        $a1, %hi(D_debug_1600AA78)
-  glabel D_debug_1600A7F0
     /* 252D00 1600A7F0 24A5AA78 */  addiu      $a1, $a1, %lo(D_debug_1600AA78)
     /* 252D04 1600A7F4 3C061601 */  lui        $a2, %hi(D_debug_1600AAF8)
     /* 252D08 1600A7F8 24C6AAF8 */  addiu      $a2, $a2, %lo(D_debug_1600AAF8)

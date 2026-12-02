@@ -38,7 +38,7 @@ void func_debug_1501C2D0(s32 keepViews, s32 arg1) {
         gFramebuffers[0] = heap_alloc(size, 255, 3, 1, 0);
         gFramebuffers[1] = heap_alloc(size, 255, 3, 1, 0);
         gZBuffer = allocate_memory(size, 255, 3, 0);
-        func_debug_1501C534(0, 0, 0);
+        boot_clearFramebuffers(0, 0, 0);
         gScreenScaleX = gScreenWidth / 292.0f;
         gScreenScaleY = gScreenHeight / 216.0f;
         xScale = D_debug_8005C6CC[D_debug_80098AF8][0];
@@ -68,8 +68,9 @@ void func_debug_1501C2D0(s32 keepViews, s32 arg1) {
     }
 }
 
-/* Fills both framebuffers with one colour (the RGBA16 of red, green and blue), as boot_clearFramebuffers does. */
-void func_debug_1501C534(s32 red, s32 green, s32 blue) {
+/* Debug's boot_clearFramebuffers (US: init/Boot/ScreenInit/screeninit.c, after boot_initScreen as here): fills both
+ * framebuffers with one colour (the RGBA16 of red, green and blue), without the US form's null checks. */
+void boot_clearFramebuffers(s32 red, s32 green, s32 blue) {
     u16 *pixels;
     u32 byteCount;
     s32 count;
