@@ -1764,11 +1764,9 @@ segments:
       - {start: 0x248510, type: bss, vram: 0x800C1650, name: bss_800C1650}
       - {start: 0x248510, type: .bss, vram: 0x800C1660, name: game/Os/ContInit/continit}
       - {start: 0x248510, type: .bss, vram: 0x800C16E0, name: libultra/io/pfsisplug}
-      - {start: 0x248510, type: bss, vram: 0x800C16F0, name: bss_800C16F0}
-      - {start: 0x248510, type: .bss, vram: 0x800C1700, name: game/Audio/Mp3Player/mp3player}
       - {start: 0x248510, type: .bss, vram: 0x800C1720, name: libultra/io/siacs}
       - {start: 0x248510, type: .bss, vram: 0x800C1740, name: init/Audio/OutputMode/outputmode}
-      - {start: 0x248510, type: bss, vram: 0x800C1750, name: bss_800C1750}
+      - {start: 0x248510, type: .bss, vram: 0x800C1750, name: game/Audio/Mp3Player/mp3player}
       - {start: 0x248510, type: .bss, vram: 0x800C1800, name: libultra/audio/n_sndplayer}
       - {start: 0x248510, type: .bss, vram: 0x800C1870, name: libultra/audio/osc}
       - {start: 0x248510, type: .bss, vram: 0x800C1880, name: libultra/audio/n_csplayer}
