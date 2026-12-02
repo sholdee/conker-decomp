@@ -217,7 +217,6 @@ game_22B560:.data
 game_data_800D9920:.data
 init/Audio/AudioMgr/audiomgr:.data
 init/Audio/DynamicSound/dynamicsound:.data
-init/Audio/MixSelector/mixselector:.data
 init/Boot/BootMain/bootmain:.data
 init/Boot/Exception/exceptasm:.data
 init/Boot/FaultDebugger/faultdebugger:.data
