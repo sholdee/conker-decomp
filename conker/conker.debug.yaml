@@ -654,8 +654,8 @@ segments:
       - [0x11E9C0, c, game/Prop/FrustumTest/frustumtest]
       - [0x11EB50, c, game/View/Projection/projection]
       - [0x11FA10, c, game/Texture/UvWobble/uvwobble]
-      - [0x1205C0, c, game/Texture/TextureLoad/textureload]
-      - [0x1211C8, c, game/Texture/TextureUse/textureuse]
+      - [0x1205C0, c, game/Texture/TextureTint/texturetint]
+      - [0x120910, c, game/Texture/TextureLoad/textureload]
       - [0x121360, c, game/Shadow/BlobShadow/blobshadow]
       - [0x122160, c, game/Collision/Floor/floor]
       - [0x123A10, c, game/Env/Sky/sky]
@@ -1425,7 +1425,7 @@ segments:
       - [0x239930, .rodata, game/Level/ObjectTables/objecttables]
       - [0x239E80, .rodata, game/View/Projection/projection]
       - [0x239F20, .rodata, game/Texture/UvWobble/uvwobble]
-      - [0x239F30, .rodata, game/Texture/TextureLoad/textureload]
+      - [0x239F30, .rodata, game/Texture/TextureTint/texturetint]
       - [0x239F80, .rodata, game/Shadow/BlobShadow/blobshadow]
       - [0x239FB0, .rodata, game/Collision/Floor/floor]  # also holds: game/Env/Sky/sky
       - [0x23A170, .rodata, game/Gfx/Turret/turret]
@@ -1706,8 +1706,8 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800BA500, name: init/Audio/Mp3Stream/mp3stream}
       - {start: 0x248510, type: .bss, vram: 0x800BA560, name: game/View/Projection/projection}
       - {start: 0x248510, type: .bss, vram: 0x800BA8A0, name: game/Texture/UvWobble/uvwobble}
-      - {start: 0x248510, type: .bss, vram: 0x800BA8B0, name: game/Texture/TextureLoad/textureload}
-      - {start: 0x248510, type: .bss, vram: 0x800BA910, name: game/Texture/TextureUse/textureuse}
+      - {start: 0x248510, type: .bss, vram: 0x800BA8B0, name: game/Texture/TextureTint/texturetint}
+      - {start: 0x248510, type: .bss, vram: 0x800BA910, name: game/Texture/TextureLoad/textureload}
       - {start: 0x248510, type: .bss, vram: 0x800BC800, name: game/Collision/Floor/floor}
       - {start: 0x248510, type: .bss, vram: 0x800BC8D0, name: game/Env/Sky/sky}
       - {start: 0x248510, type: .bss, vram: 0x800BC910, name: game/Gfx/Turret/turret}
