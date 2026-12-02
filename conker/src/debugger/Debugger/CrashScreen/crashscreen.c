@@ -135,6 +135,7 @@ static char *gDebuggerLockupReasons[] = {
     "WETCHARACTER MATRIX INDEX ORA",
     "CHARACTERNODE MATRIX INDEX ORA",
     "CHARACTER FIRE CONKER MATRIX",
+#if VERSION != VERSION_DEBUG /* debug's list ends here */
     "ABI LIST ERROR (see Mike)",
     "AUDIO CACHE DMA NOT DONE (Mike)",
     "AUDIO CACHE DMA START FAILED (Mike)",
@@ -144,6 +145,7 @@ static char *gDebuggerLockupReasons[] = {
     "MALLOC FREE MISMATCH",
     "CHAREFFECT CORRUPTION",
     "GFX LIST CHECK (Andy)",
+#endif
     NULL,
 };
 
@@ -191,6 +193,45 @@ static s32 gDebuggerFbWidth = 292; /* framebuffer width in pixels */
 u32 gTlbEntryLo0[32] = { 0 };
 u32 gTlbEntryLo1[32] = { 0 };
 u32 gTlbEntryHi[32] = { 0 };
+#if VERSION == VERSION_DEBUG /* debug's debugger_readTlb does not read PageMask */
+static u32 D_debug_1600AB78[16] = { 0 }; /* not referenced */
+
+/* debug's other screens (defined below), by their names in its main menu */
+void func_debug_16000DB0(void); /* MEMORY */
+s32 func_debug_160010D0(void);
+void func_debug_16001208(void); /* STRUCTS */
+s32 func_debug_1600129C(void);
+void func_debug_16001510(void); /* MOVEOBJ */
+s32 func_debug_16001624(void);
+void func_debug_16001728(void); /* MUSIC */
+s32 func_debug_16001834(void);
+void func_debug_1600193C(void); /* SOUND EMITTERS */
+s32 func_debug_16001A40(void);
+void func_debug_16001B48(void); /* ZONES */
+s32 func_debug_16001C54(void);
+void func_debug_16001D5C(void); /* OBJECTS */
+s32 func_debug_16001E60(void);
+void func_debug_16001F68(void); /* CAMERAS */
+s32 func_debug_16002078(void);
+void func_debug_16002504(void); /* MEMMAP */
+s32 func_debug_16002524(void);
+void func_debug_16002554(void); /* SOAKTEST */
+s32 func_debug_160025C0(void);
+void func_debug_160025F0(void); /* TASK WS */
+s32 func_debug_16002734(void);
+
+static u8 gDebuggerScreen = SCREEN_PRESS_BUTTON; /* current screen */
+static void (*gDebuggerDrawFuncs[15])(void) = {
+    debugger_drawPrompt,   debugger_drawMainMenu, debugger_drawRegisters, func_debug_16000DB0, func_debug_16001208,
+    func_debug_16001510,   func_debug_16001728,   func_debug_1600193C,    func_debug_16001B48, func_debug_16001D5C,
+    func_debug_16001F68,   debugger_drawStack,    func_debug_16002504,    func_debug_16002554, func_debug_160025F0,
+};
+static s32 (*gDebuggerInputFuncs[15])(void) = {
+    debugger_inputPrompt,  debugger_inputMainMenu, debugger_inputRegisters, func_debug_160010D0, func_debug_1600129C,
+    func_debug_16001624,   func_debug_16001834,    func_debug_16001A40,     func_debug_16001C54, func_debug_16001E60,
+    func_debug_16002078,   debugger_inputStack,    func_debug_16002524,     func_debug_160025C0, func_debug_16002734,
+};
+#else
 u32 gTlbPageMask[32] = { 0 };
 static u32 D_16003AAC[17] = { 0 }; /* not referenced */
 
@@ -199,6 +240,7 @@ static u8 gDebuggerScreen = SCREEN_PRESS_BUTTON; /* current screen */
 static void (*gDebuggerDrawFuncs[4])(void) = { debugger_drawPrompt, debugger_drawMainMenu, debugger_drawRegisters, debugger_drawStack };
 static s32 (*gDebuggerInputFuncs[4])(void) = { debugger_inputPrompt, debugger_inputMainMenu, debugger_inputRegisters, debugger_inputStack };
 static u32 D_16003B18 = 0x80500000; /* not referenced */
+#endif
 static s8 gDebuggerMenuSelection = 0; /* selected main menu entry */
 
 /* SCREEN_PRESS_BUTTON: draw "PRESS BUTTON". */
@@ -206,12 +248,21 @@ void debugger_drawPrompt(void) {
     debugger_printText(278, "PRESS BUTTON");
 }
 
+#if VERSION == VERSION_DEBUG
+static char *gDebuggerMenuEntries[13] = {
+    "REGISTERS", "MEMORY", "STRUCTS", "MOVEOBJ", "MUSIC", "SOUND EMITTERS", "ZONES",
+    "OBJECTS",   "CAMERAS", "STACK",  "MEMMAP",  "SOAKTEST", "TASK WS",
+};
+#else
 static char *gDebuggerMenuEntries[2] = { "REGISTERS", "STACK" };
+#endif
 static s8 gDebuggerRegPage = 0; /* register page */
 #if VERSION <= VERSION_DEBUG
 static s8 D_debug_1600AC70 = 0; /* the first TLB entry that debug's TLB page shows */
 #endif
+#if VERSION != VERSION_DEBUG
 static s32 D_16003B2C = 0; /* not referenced */
+#endif
 
 /* SCREEN_PRESS_BUTTON input: A or B opens the main menu. */
 s32 debugger_inputPrompt(void) {
