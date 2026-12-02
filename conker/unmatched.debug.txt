@@ -106,7 +106,6 @@ game/Save/FrontEnd/frontend:save_updateListPage
 game/Save/FrontEnd/frontend:save_updateMenuPages
 game/Save/SaveData/savedata:save_writeSlot
 game/Screen/Mosaic/mosaic:screen_updateMosaic
-game/Script/ZoneCmd/zonecmd:script_zoneQuery
 game/Shadow/BlobShadow/blobshadow:shadow_drawBlob
 game/Shadow/BlobShadow/blobshadow:shadow_updateBlob
 game/Shadow/RealTimeShadow/realtimeshadow:shadow_gatherLevelFaces
@@ -219,7 +218,6 @@ game/Screen/ViewEffects/vieweffects:.data
 game/Script/MiscCmd/misccmd:.data
 game/Script/TaskCmd/taskcmd:.data
 game/Script/TaskSet/taskset:.data
-game/Script/ZoneCmd/zonecmd:.data
 game/Shadow/BlobShadow/blobshadow:.data
 game/Shadow/RealTimeShadow/realtimeshadow:.data
 game/Sprite/LevelSprites/levelsprites:.data
