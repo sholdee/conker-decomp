@@ -522,13 +522,20 @@ const SYMBOLS = [
   'gPartSets',
 ];
 
-/** Parses the initializer of a function-pointer table `name[] = { f, g, NULL, ... };` from a C file. */
+/**
+ * Parses the initializer of a function-pointer table `name[] = { f, g, NULL, ... };` from a C file. A version can have
+ * a shorter table that is the start of the US one (the debug ROM has no entry for a handler that US added at the end):
+ * the indexes it has mean the same, so the generator writes the US table. Any other difference throws.
+ */
 function parseFnTable(file: string, name: string): string[] {
-  return same(`${file} (${name})`, (v) => {
+  const tables = Object.fromEntries(VERSION_IDS.map((v) => {
     const m = part(file, v, new RegExp(`\\b${name}\\s*\\[[^\\]]*\\][^=;\\n]*=\\s*\\{([\\s\\S]*?)\\};`), name);
     const body = m[1].replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-    return body.split(',').map((s) => s.trim()).filter(Boolean).map((s) => (s === 'NULL' || s === '0' ? '' : s));
-  });
+    return [v, body.split(',').map((s) => s.trim()).filter(Boolean).map((s) => (s === 'NULL' || s === '0' ? '' : s))];
+  })) as Record<VersionId, string[]>;
+  const differ = VERSION_IDS.filter((v) => tables[v].length > tables.us.length || tables[v].some((fn, i) => fn !== tables.us[i]));
+  if (differ.length) throw differIn(`${file} (${name})`, differ);
+  return tables.us;
 }
 
 // Handler tables that animation data indexes (anim tables of bank 0F: states, timed events, hit reactions, scripts).
