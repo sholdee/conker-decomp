@@ -7,6 +7,7 @@
 #include "conker/texture.h"
 #include "conker/trail.h"
 #include "libc/string.h"
+#include "version.h"
 
 /* One sample in the trail's ring buffer. */
 typedef struct TrackerTrailPoint {
@@ -36,6 +37,9 @@ s32 trail_sampleTrackerTrail(TrackerTrail *actor) {
         {
             TrackerTrailPoint *newest;
             f32 speed;
+#if VERSION != VERSION_DEBUG
+            f32 wrapped;
+#endif
 
             newest = &points[actor->head.end];
             newest->position = actor->head.tmpl.pos;
@@ -44,13 +48,28 @@ s32 trail_sampleTrackerTrail(TrackerTrail *actor) {
             if (speed == 0.0f) {
                 newest->invSpeed = 1.0f;
             } else {
+#if VERSION == VERSION_DEBUG
+                /* Debug has this local, US has `wrapped` above. Both are byte-neutral in this function, but uopt
+                 * carries state from one function of the file to the next: with the other version's local (or with
+                 * none), trail_drawTrackerTrail loses vtx reloads. */
+                f32 inv;
+
+                inv = 1.0f / speed;
+                newest->invSpeed = inv;
+#else
                 newest->invSpeed = 1.0f / speed;
+#endif
             }
             newest->width = 100.0f;
             newest->texture = state->texture;
             newest->alpha = 255;
             state->texture += newest->length * 21.85000038f;
+#if VERSION == VERSION_DEBUG
             state->texture = math_wrapFloat(state->texture, 8192.0f, 0.0f);
+#else
+            wrapped = math_wrapFloat(state->texture, 8192.0f, 0.0f);
+            state->texture = wrapped;
+#endif
             if (speed) {
                 newest->normal.x = -motion->delta.z * newest->invSpeed;
                 newest->normal.z = motion->delta.x * newest->invSpeed;
@@ -71,7 +90,6 @@ s32 trail_sampleTrackerTrail(TrackerTrail *actor) {
                 actor->head.count--;
             }
             if (actor->head.count >= 3) {
-                s16 unused; // matching: unused, but it reserves the target's stack slot
                 s16 middleIndex;
                 s16 olderIndex;
 
@@ -107,11 +125,13 @@ s32 trail_sampleTrackerTrail(TrackerTrail *actor) {
                         prevDir.x = (older->position.x - middle->position.x) * middleInvSpeed;
                         prevDir.z = (older->position.z - middle->position.z) * middleInvSpeed;
                         normal.x = -(nextZ - prevDir.z);
-                        // matching: as two statements; one expression changes trail_drawTrackerTrail's vtx reloads
-                        normal.z = nextX;
-                        normal.z -= prevDir.x;
+                        normal.z = nextX - prevDir.x;
                         lengthSq = normal.x * normal.x + normal.z * normal.z;
+#if VERSION == VERSION_DEBUG
+                        if (lengthSq) {
+#else
                         if (lengthSq > 9.999999747e-05f) {
+#endif
                             f32 invLength;
 
                             invLength = 1.0f / sqrtf(lengthSq);

@@ -1816,7 +1816,7 @@ segments:
       - [0x2510D0, c, debug_16008BC0]  # only DEBUG has this code
       - [0x251170, c, debugger/Debugger/DebuggerPrintf/debuggerprintf]
       - [0x252CF0, hasm, debugger/Debugger/TlbSnapshot/tlbsnapshot_debug]
-      - {start: 0x252D80, type: .data, name: debugger/Debugger/CrashScreen/crashscreen, linker_section_order: .rodata}
+      - {start: 0x252D70, type: .data, name: debugger/Debugger/CrashScreen/crashscreen, linker_section_order: .rodata}
       - {start: 0x253310, type: .data, name: debugger/Debugger/DebuggerCont/debuggercont, linker_section_order: .rodata}
       - {start: 0x253890, type: .data, name: debug_16008210, linker_section_order: .rodata}
       - {start: 0x2538E0, type: .data, name: debugger/Debugger/DebuggerPrintf/debuggerprintf, linker_section_order: .rodata}

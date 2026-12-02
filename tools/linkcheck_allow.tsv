@@ -158,7 +158,7 @@ build/debug/asm/debug/data/game/Beam/BoltChain/boltchain.data.s.o	.data	0x14	0x8
 build/debug/src/game/Aim/AimUpdate/aimupdate.c.o	.data	0x88	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
 build/debug/src/game/Player/SpawnPoint/spawnpoint.c.o	.rodata	0x38	0x15050202	byte table or packed constant
 build/debug/src/game/Effects/BloodSpray/bloodspray.c.o	.rodata	0x1C0	0x16000000	byte table / constant (high byte 0x15/0x16 is data)
-build/debug/asm/debug/data/game/Effects/CharacterFlameThrower/characterflamethrower.data.s.o	.data	0x30	0x15161700	byte table or packed constant
+build/debug/src/game/Effects/CharacterFlameThrower/characterflamethrower.c.o	.data	0x30	0x15161700	byte table or packed constant
 build/debug/src/game/Event/TimedEvent/timedevent.c.o	.rodata	0x8	0x10003004	byte table or packed constant
 build/debug/src/game/Event/TimedEvent/timedevent.c.o	.rodata	0x58	0x1000150B	byte table or packed constant
 build/debug/src/game/Particle/QuadParticle/quadparticle.c.o	.data	0x25C	0x80008000	render flag constant
