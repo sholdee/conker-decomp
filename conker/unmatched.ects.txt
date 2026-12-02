@@ -1370,7 +1370,6 @@ game/Effects/Trail/CharacterTrail/charactertrail:trail_stopCharacterTrailFx
 game/Effects/Trail/CharacterTrail/charactertrail:trail_throwSparks
 game/Effects/Trail/CharacterTrail/charactertrail:trail_trimCharacterTrail
 game/Effects/Trail/CharacterTrail/charactertrail:trail_updateCharacterTrail
-game/Effects/Trail/CharacterTrail/charactertrail:trail_updateTrailGlow
 game/Effects/Trail/LevelStream/levelstream:func_ects_151B9700
 game/Effects/Trail/LevelStream/levelstream:func_ects_151B9818
 game/Effects/Trail/LevelStream/levelstream:func_ects_151B9884
