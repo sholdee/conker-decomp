@@ -241,7 +241,8 @@ change the layout. It writes two tables, which hold addresses, names and grades 
 Where an older build proves a split but no US evidence pins its US address, the owner's rule picks the
 address (the code between the candidates decides if it points one way, otherwise the lower address). The
 tool's `CHOSEN` table then adds "US address chosen, not proven" to that row's note (quadtree | mapsettings,
-0x15002F40).
+0x15002F40; probe | lookatmtx, 0x15047390, where the debug `.rodata` pins the split and the code is flush in
+every build).
 
 The tool uses these facts:
 
@@ -370,11 +371,13 @@ gap is not ruled out.
 | `.rodata` 0x22CFF0, `"%d\n"` | 0x10 | timercmd `gTimerUnitWraps[6]` | bonemtxstate `.data` | `[unit]`, not bounded in the code; indices 10 to 15 would reach the gap. The task scripts of all four ROMs use units 1 to 4 |
 | `.rodata` 0x22D630, zeros | 0x10 | delayedburst `gLineEmitterStarted` (u8) | launcher `gLauncherBone` (u8) | byte loads and stores |
 | `.bss` 0x800D9A30 | 0x10 | emissionsource `gEmissionSourceZones[2]` | boneburst `gHauntedHouseHiddenZone` | `[0]`, `[1]`, `[random & 1]` |
-| `.bss` 0x800D9A60 | 0x40 (debug 0x30) | castbeam `gLastBeamDir` (Vec3f) | areaspray `gSprayAreas[3]` | fields; `[0]` to `[2]` |
+| `.bss` 0x800D9A60 | 0x40 | castbeam `gLastBeamDir` (Vec3f) | areaspray `gSprayAreas[3]` | fields; `[0]` to `[2]` |
 | `.bss` 0x800E09E0 | 0x20 | bonefollower `gAnchorSets[20]` | rumble `gRumbleSuppressed` (debug: steam) | `[anchorSet]`; every template (US, EU, debug) and ownerspark use sets 0 to 19 |
 
-The debug build has the same gaps between the same neighbours, with two differences. The castbeam gap is
-0x30 bytes. Debug's rumble has no `.bss`, so the gap after bonefollower ends at steam.
+The debug build has the same gaps with the same sizes, with two differences in the neighbours. Debug's
+boneburst has no `.bss` (`gHauntedHouseHiddenZone` has only US users), so the gap after emissionsource is
+followed by castbeam itself. This is chosen, not proven: no code reads those 0x10 bytes, so they could also be an
+unused boneburst `.bss`. Debug's rumble has no `.bss`, so the gap after bonefollower ends at steam.
 
 `conker/unmatched.eu.txt` is empty: follower, seqevents and scheduler were the last objects, and their data is
 in source with them. EU's data is 256 bytes longer than the US data, and all of it is in source.
@@ -426,8 +429,9 @@ same object.)
 | Data in source | 518,136 | 140,776 |
 | Data of the 135 `OBJECT:.data` lines and the 2 listed objects with data | - | 388,048 |
 | Assets and padding (not counted) | 17,968 | 17,924 |
-| Data that no object owns (the six pieces of section "EU") | 1,168 | 1,152 |
-| Unnamed data slices that no object has yet (below) | 0 | 4,308 |
+| Data that no object owns (the six pieces of section "EU") | 1,168 | 1,168 |
+| Debug-only data that no object owns (the three pieces below) | - | 48 |
+| Unnamed data slices that no object has yet (below) | 0 | 16,504 |
 | Shift test (`--levels`: attract mode and levels 4 and 28; init and game code moved, in debug the debugger code too) | PASS | PASS |
 
 `tools/progress.py` on master does not set the debug assets and padding aside yet. It counts them as asm, so its
@@ -479,28 +483,41 @@ Which rule applies to these lists decides whether they go into C or stay extract
 
 Section "EU" describes the six data pieces that no object owns. The debug positions are `.bss` 0x80015370
 (0x400), `.rodata` 0x21EBE0 (`"%d\n"`, 0x10), `.rodata` 0x21F190 (0x10), and `.bss` 0x800B4680 (0x10),
-0x800B46B0 (0x30) and 0x800C13C0 (0x20).
+0x800B46A0 (0x40) and 0x800C13C0 (0x20).
 
-These 15 unnamed slices of `conker.debug.yaml` have no US twin and no line in the list. Each one needs an owner
-object, or the same evidence as the six pieces above:
+Three more debug pieces have no US twin and no reference (owner decision, 2026-12-02: unreferenced debug-only
+bytes stay extracted and are documented here). No instruction of the linked debug build reaches them (every
+`lui` with an `addiu`, `ori`, load or store on the same register, also through an `addu` index), and no aligned
+word of the debug binary points into them:
 
-| Slice | Size | Before | After |
-|---|---:|---|---|
-| `.data` 0xBFB0 | 0x84 | allocator | exceptasm |
-| `.data` 0x21AB30 | 0x10 | taskmenu | dlcheck |
-| `.rodata` 0x21F1F0 | 0x10 | flaglights | bonebeamparticle |
-| `.rodata` 0x21F2C0 | 0xBD0 | segmentemitter | mixselector (the audiomgr code reads it) |
-| `.rodata` 0x228AB0 | 0xA0 | n_env | n_drvrNew |
-| `.rodata` 0x234D50 | 0x30 | rotatearoundy | playeroverlay |
-| `.rodata` 0x236750 | 0x10 | quadinview | mtxrotaterpy |
-| `.rodata` 0x242E60 | 0x10 | libm_vals | n_sndplayer |
-| `.bss` 0x8000D2B0 | 0x60 | leodiskinit | bootmain |
-| `.bss` 0x800989F8 | 0xB8 | levelchange | motorinit |
-| `.bss` 0x80098B00 | 0x140 | pagesetup | gfxtask |
-| `.bss` 0x800ADB68 | 0x48 | spritedraw | cameracmd |
-| `.bss` 0x800C1650 | 0x10 | hudoverlay | continit |
-| `.bss` 0x800C16F0 | 0x10 | pfsisplug | mp3player |
-| `.bss` 0x800C1750 | 0xB0 | outputmode | mp3decoder |
+| Piece (debug) | Size | Before | After | Bytes |
+|---|---:|---|---|---|
+| `.rodata` 0x236750 | 0x10 | quadinview | mtxrotaterpy | `ffffffff 07c007c0 ffffffff 07c007c0` |
+| `.bss` 0x800ADE00 | 0x10 | misccmd | taskcmd (starts at 0x800ADE10) | - |
+| `.bss` 0x800B4590 | 0x10 | game_data_800D9920 | materialscroll | - |
+
+The last one is the 16 bytes by which debug's block of `game_data_800D9920` is longer than US's (0x40, US 0x30).
+The four variables of that block are at their US offsets, and the debug yaml gives the block its US size, so the
+C builds it. The extra bytes are a slice of their own after it.
+
+These unnamed slices of `conker.debug.yaml` have no line in the list. The last column names the object whose
+code reaches each one; each becomes a slice of that object:
+
+| Slice | Size | Before | After | Owner (by its references) |
+|---|---:|---|---|---|
+| `.data` 0xBFB0 | 0x84 | allocator | exceptasm | exceptasm's `.data` (`__osException`'s ring, read by `debugger_drawRegisters`) |
+| `.data` 0x21AB30 | 0x10 | taskmenu | dlcheck | debug_1503FD50 (`func_debug_1503FD50`, `func_debug_1503FE0C`) |
+| `.rodata` 0x21DB00 | 0x10C0 | taskset | timercmd | cmdtables: its C does not build debug's data yet (`gTaskManifest` is longer in US) |
+| `.rodata` 0x21F1F0 | 0x10 | flaglights | bonebeamparticle | raybeam: `particle_stopObjEffect` copies it as a local's initial value |
+| `.rodata` 0x21F2C0 | 0xBD0 | segmentemitter | mixselector | 0x10 debug_151074B0 `.data`, 0x220 audiomgr `.data` (`audio_*`), 0x9A0 tune `.data` (`music_*`) |
+| `.rodata` 0x227140 | 0x1820 | hudoverlay | random | texturetables: its C does not build debug's asset ids yet |
+| `.rodata` 0x234D50 | 0x30 | debug_1508DC90 | playeroverlay | scheduler: `sched_threadMain` (`"CPU LOCKUP"` and its jump table) |
+| `.rodata` 0x2396CC | 0x14 | clock | soundpan | debug_151074B0: `func_debug_151074E8` reads its floats |
+| `.rodata` 0x23AA70 | 0x3B0 | modelparticle | blood | particlemodelids: debug's model ids differ |
+| `.bss` 0x8000D2B0 | 0x60 | leodiskinit | bootmain | bootmain (with the split of the debug entry stub) |
+| `.bss` 0x80097E50 | 0x670 | spawntable | codetree_debug | schedinit's thread half (its queue half is at 0x800AD128) |
+| `.bss` 0x80098AF0 | 0x10 | motorinit | levelchange (`gScreenScaleX`/`Y`, screeninit's `.bss` in US, and the screen mode bytes; debug_1501C2D0, debug's screen setup, sets them) |
+| `.bss` 0x800985B0 | 0x50 | views | playerlight | views: `view_initLayouts`, `view_setupView` |
 
 The shift test on `b5836db87` (`--version debug --levels`, variants base, init, game and debugger, emulator modes 0
 and 2) passes. The base ROM matches the debug ROM. The pad files are the first C files that the list does not name:
