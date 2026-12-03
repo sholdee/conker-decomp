@@ -1426,6 +1426,104 @@ def p_zero_literal(T, ctx):
         yield Variant("zero-literal.float-to-int", site(T, n), [(n.s, n.e, "0")], f"`{n.parent.text}` with the literal 0")
 
 
+FLOAT_TYPE = re.compile(r"^\s*(?:(?:static|register|const|extern)\s+)*(?:f32|f64|float|double)\b")
+FLOAT_TEXT = re.compile(r"(?<![\w.])(?:\d+\.\d*|\.\d+)(?:[eE][-+]?\d+)?[fF]?(?![\w.])|(?<![\w.])\d+[fF](?!\w)"
+                        r"|\(\s*(?:f32|f64|float|double)\s*\)")
+
+
+def _float_names(T):
+    """The names that a float declaration of the function declares (locals, parameters, arrays and pointers too)."""
+    names = set()
+    for d in T.by["declaration"] + T.by["parameter_declaration"]:
+        m = FLOAT_TYPE.match(d.text)
+        if m:
+            names |= set(re.findall(r"[A-Za-z_]\w*", re.sub(r"=[^,;]*", "", d.text[m.end():])))
+    return names
+
+
+def _op(n):
+    """The operator of a binary expression node (with two operand nodes), else None."""
+    if n is None or n.kind != "binary_expression" or len(n.kids) != 2:
+        return None
+    return n.t.text[n.kids[0].e:n.kids[1].s].strip()
+
+
+def _shift_sites(T, op):
+    """(node, operand, power) of the binary expressions `x * 2^k` (op "*", also `2^k * x`) or `x << k` (op "<<"),
+    for k from 1 to 8. A site is skipped when the operand has no name (a constant), when the factor has a suffix
+    (`x * 4U` is unsigned, `x << 2` is not), or when the text shows a float operand (a float literal, a float cast,
+    a float local or parameter). A float field, global or call result is not seen: its variant does not compile."""
+    floats = _float_names(T)
+    for n in T.by["binary_expression"]:
+        if _op(n) != op:
+            continue
+        a, lit = n.kids
+        if op == "*" and a.kind == "number_literal" and lit.kind != "number_literal":
+            a, lit = lit, a
+        v = _int_literal(lit.text) if lit.kind == "number_literal" else None
+        if v is None or v <= 0 or (op == "*" and (v & (v - 1) or not re.match(r"^(?:0[xX][0-9a-fA-F]+|\d+)$", lit.text.strip()))):
+            continue
+        k = v.bit_length() - 1 if op == "*" else v
+        if not 1 <= k <= 8 or not any(i.kind == "identifier" for i in T.nodes if a.s <= i.s and i.e <= a.e):
+            continue
+        names = set(re.findall(r"[A-Za-z_]\w*", re.sub(r"\b0[xX][0-9a-fA-F]+\w*", "", a.text)))
+        if op == "*" and (FLOAT_TEXT.search(a.text) or names & floats):
+            continue
+        yield n, a, k
+
+
+SHIFT_SAFE = ("<", ">", "<=", ">=", "==", "!=", "&", "^", "|", "&&", "||")
+
+
+def _shift_variants(T, rule, sites):
+    """One variant per expression text of a line: every copy of it on the line changes together (a macro argument
+    is copied into its expansion, and the source has it once). Then one variant for the whole line, when it has
+    more than one such expression (the four corners of a rectangle)."""
+    groups = collections.OrderedDict()
+    for n, rep in sites:
+        groups.setdefault((T.lineno(n.s), re.sub(r"\s+", " ", n.text)), []).append((n, rep))
+    lines = collections.OrderedDict()
+    for (ln, tx), g in groups.items():
+        rep = g[0][1]
+        yield Variant(rule, f"L{ln}:{g[0][0].kids[0].e}", [(n.s, n.e, r) for n, r in g],
+                      f"`{tx[:40]}` -> `{rep[:40]}`" + (f" ({len(g)} copies)" if len(g) > 1 else ""))
+        lines.setdefault(ln, []).extend(g)
+    for ln, g in lines.items():
+        outer = [(n, r) for n, r in g if not any(m is not n and m.s <= n.s and n.e <= m.e for m, _ in g)]
+        if len({re.sub(r"\s+", " ", n.text) for n, _ in outer}) > 1:
+            yield Variant(rule, f"L{ln}.line", [(n.s, n.e, r) for n, r in outer], f"all {len(outer)} on line {ln}")
+
+
+@prule("mul-shift.to-shift", "regalloc reorder insdel",
+       "notes hud_drawMultiplayerHud round 3 (FB4): the tank rectangle has `y << 2`; with `y * 4` it shares the "
+       "expression of the bar block above it, and the registers and order of the loop's set-up change. A multiply by "
+       "a power of two and a shift give the same instructions, but not the same expression",
+       default=False)
+def p_mul_to_shift(T, ctx):
+    sites = []
+    for n, a, k in _shift_sites(T, "*"):
+        p = n.parent
+        op = _op(p)
+        safe = p is None or p.kind in ("parenthesized_expression", "argument_list", "init_declarator", "expression_statement",
+                                       "return_statement", "conditional_expression", "comma_expression") \
+            or (p.kind == "assignment_expression" and p.kids and p.kids[0] is not n) \
+            or (p.kind == "subscript_expression" and p.kids and p.kids[0] is not n) \
+            or op in SHIFT_SAFE or (op in ("<<", ">>") and p.kids[0] is n)
+        sites.append((n, f"{a.text} << {k}" if safe else f"({a.text} << {k})"))
+    yield from _shift_variants(T, "mul-shift.to-shift", sites)
+
+
+@prule("mul-shift.to-mul", "regalloc reorder insdel",
+       "notes hud_drawMultiplayerHud round 3 (FB4); the inverse of mul-shift.to-shift",
+       default=False)
+def p_shift_to_mul(T, ctx):
+    sites = []
+    for n, a, k in _shift_sites(T, "<<"):
+        x = f"({a.text})" if a.kind == "binary_expression" and _op(a) not in ("*", "/", "%") else a.text
+        sites.append((n, f"{x} * {1 << k}"))
+    yield from _shift_variants(T, "mul-shift.to-mul", sites)
+
+
 @prule("truthy.add-ne0", "regalloc insdel branch", "cookbook 'Plain truthiness' (inverse: the asm has the extra move)",
        default=False)
 def p_truthy_add(T, ctx):

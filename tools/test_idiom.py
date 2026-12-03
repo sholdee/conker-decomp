@@ -4,7 +4,7 @@
     python3 tools/test_idiom.py
 
 They need no build, no ROM, no container and no ast-grep: the procedural rules read the recorded node queries
-of tools/idiom/testdata/listwalk.c and groups.c (testdata/*.nodes.json, written with the pinned ast-grep). Where
+of tools/idiom/testdata/listwalk.c, groups.c and shifts.c (testdata/*.nodes.json, written with the pinned ast-grep). Where
 the pinned ast-grep is installed, more tests run it on the same files: the recordings are still what it gives,
 and a declarative rule gives its fix. The fixtures are made-up C, not game code.
 """
@@ -24,6 +24,8 @@ SRC = (DATA / "listwalk.c").read_text()
 NODES = [tuple(n) for n in json.loads((DATA / "listwalk.nodes.json").read_text())]
 GSRC = (DATA / "groups.c").read_text()
 GNODES = [tuple(n) for n in json.loads((DATA / "groups.nodes.json").read_text())]
+SSRC = (DATA / "shifts.c").read_text()
+SNODES = [tuple(n) for n in json.loads((DATA / "shifts.nodes.json").read_text())]
 
 RULE = """# symptoms: regalloc branch
 # source: a test
@@ -67,7 +69,8 @@ class Loader(unittest.TestCase):
         meta = rules.all_rules()
         on = rules.enabled_rules(meta)
         for rid in ("eq-swap.eq", "rel-mirror.lt", "truthy.drop-ne0", "compound.make-add", "incdec.inc-to-plus1",
-                    "cond-nest.split", "cast.drop", "same-line.if-join", "truthy.add-ne0", "guard.to-nest"):
+                    "cond-nest.split", "cast.drop", "same-line.if-join", "truthy.add-ne0", "guard.to-nest",
+                    "mul-shift.to-shift", "mul-shift.to-mul"):
             self.assertNotIn(rid, on)
         for rid in ("list-walk.block-next", "decl-order.move", "stmt-order.swap", "name-value.local",
                     "zero-literal.float-to-int", "truthy.drop-ne0f", "loop-form.for-to-while", "inline-local.all"):
@@ -159,7 +162,7 @@ class Rules(unittest.TestCase):
         (A `case` label is natural code: the case-label rules move those.)"""
         import re
         meta = rules.all_rules()
-        for src, nodes, least in ((SRC, NODES, 20), (GSRC, GNODES, 40)):
+        for src, nodes, least in ((SRC, NODES, 20), (GSRC, GNODES, 40), (SSRC, SNODES, 10)):
             T = rules.Tree(src, nodes=nodes)
             vs = list(rules.p_variants(T, dict(tmp=None), rules.enabled_rules(meta)))
             self.assertGreater(len(vs), least)
@@ -228,6 +231,36 @@ class Rules(unittest.TestCase):
         self.assertEqual(rules._int_literal("8U"), 8)
         self.assertIsNone(rules._int_literal("KIND_NONE"))
 
+    def test_multiply_and_shift(self):
+        """A multiply by 2 to 256 against a shift, both ways (off by default). Every copy of an expression on a line
+        changes together (a macro argument is copied into its expansion), and a line with more than one gets one more
+        variant."""
+        to_shift = variants("mul-shift.to-shift", SSRC, SNODES)
+        self.assertEqual([v.site for v in to_shift], ["L7:118", "L8:140", "L11:233", "L11:241", "L11:271", "L20:482", "L11.line"])
+        out = lambda v: rules.apply_edits(SSRC, v.edits)  # noqa: E731
+        self.assertIn("    w = x << 2;\n", out(to_shift[0]))
+        self.assertIn("    cells[0] = (y << 3) + n;\n", out(to_shift[1]))           # the literal first; parentheses under +
+        self.assertIn("(y << 2 > 0 ? y << 2 : 0)", out(to_shift[3]))                  # both copies
+        self.assertIn("    return w + (1 << 3) + (y << 8);\n", out(to_shift[5]))
+        self.assertIn("    rect_put(r, x << 1, (y << 2 > 0 ? y << 2 : 0), (x + n) << 1);\n", out(to_shift[6]))
+        # not a site: a float parameter, a float cast, 3, a factor with a suffix (4U), a constant (1 << 3)
+        for v in to_shift:
+            self.assertIn("    w += n * 4U;\n", out(v))
+            self.assertNotIn("scale << ", out(v))
+            self.assertNotIn("(float)n << ", out(v))
+            self.assertIn("i < n * 3;", out(v))
+        to_mul = variants("mul-shift.to-mul", SSRC, SNODES)
+        self.assertEqual([v.site for v in to_mul], ["L9:178", "L10:209", "L18:431", "L18:426"])
+        self.assertIn("    cells[1] = (x + r->left) * 4;\n", out(to_mul[0]))
+        self.assertIn("    cells[2] = r->bottom * 32;\n", out(to_mul[1]))
+        self.assertIn("    w += (x << 2) * 2;\n", out(to_mul[2]))               # a shift operand keeps its parentheses
+        self.assertIn("    w += x * 4 << 1;\n", out(to_mul[3]))
+        # not a site: a shift by a variable (cells[i & 3] << n), by 9, or of a constant
+        self.assertFalse([v for v in to_mul if "<< n" not in out(v) or "<< 9" not in out(v) or "(1 << 3)" not in out(v)])
+        for v in to_shift + to_mul:  # off by default, so the device test does not see them
+            self.assertEqual(out(v).count("("), out(v).count(")"), v.site)
+            self.assertEqual(out(v).count("\n"), SSRC.count("\n"), v.site)
+
     def test_name_value_needs_the_container(self):
         self.assertEqual(variants("name-value.local"), [])  # the types come from the container's gcc
 
@@ -282,6 +315,7 @@ class Live(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             self.assertEqual(sorted(rules.query_nodes(SRC, td)), sorted(NODES))
             self.assertEqual(sorted(rules.query_nodes(GSRC, td)), sorted(GNODES))
+            self.assertEqual(sorted(rules.query_nodes(SSRC, td)), sorted(SNODES))
 
     def test_a_declarative_rule(self):
         with tempfile.TemporaryDirectory() as td:
