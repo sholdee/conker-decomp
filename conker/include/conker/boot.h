@@ -18,6 +18,7 @@
  *   init/Boot/Paging/pagefault.s
  *   init/Boot/Inflate/decompress.s
  *   init/Boot/Inflate/inflatetables.s
+ *   init/Boot/Exception/exceptasm.s
  *   init/Boot/DebugTrap/debugtrap.s
  *   init/Boot/FaultDebugger/faultdebugger.s
  *   game/Boot/GameMain/gamemain.c
@@ -98,6 +99,10 @@ s32 boot_decompress();
 
 /* init/Boot/Inflate/inflatetables.s */
 void boot_initInflateFixedTables(void);
+
+/* init/Boot/Exception/exceptasm.s: text on the framebuffer at a character position */
+void boot_drawHexWord(s32 position, u32 value);
+void boot_drawString(s32 position, char *text);
 
 /* init/Boot/DebugTrap/debugtrap.s: a syscall (debug trap) */
 void boot_debugTrap(void);

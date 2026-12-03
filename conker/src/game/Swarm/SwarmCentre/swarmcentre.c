@@ -31,7 +31,7 @@ struct Swarm {
     /* 0x18 */ s32 x;
     /* 0x1C */ s32 y;
     /* 0x20 */ s32 z;
-    /* 0x24 */ u8 pad24[0x4];
+    /* 0x24 */ void *floorTri; /* collision_findFloorInRange's floor triangle (only debug calls it) */
     /* 0x28 */ s16 prevX;
     /* 0x2A */ s16 prevY;
     /* 0x2C */ s16 prevZ;
@@ -353,6 +353,7 @@ void swarm_doNothing(void) {
  * and speed members up while far from the target.
  */
 // matching: x, y, z are scratch parameters; as locals IDO allocates them differently
+#if VERSION >= VERSION_US
 void swarm_updateSwarm(Swarm *swarm, s32 x, s32 y, s32 z) {
     f32 tx;
     f32 ty;
@@ -475,6 +476,85 @@ void swarm_updateSwarm(Swarm *swarm, s32 x, s32 y, s32 z) {
     }
 #endif
 }
+#else
+void swarm_updateSwarm(Swarm *swarm) {
+    s32 pad[2]; // matching: unused stack slots
+    s32 z;
+    s32 i;
+    Actor probe;
+    f32 tx;
+    f32 ty;
+    f32 tz;
+    f32 dx;
+    f32 dy;
+    f32 dz;
+    f32 dist = 0.0f; // matching: dead initializer; it raises dist's register priority (6 / dist then takes f12)
+    s32 mask;
+    s32 pad2[2]; // matching: unused stack slots
+
+    swarm->prevX = swarm->x;
+    swarm->prevY = swarm->y;
+    swarm->prevZ = swarm->z;
+    if (swarm->targetZ.z == -0x8000) {
+        f32 *pos = swarm->target.pos;
+
+        tx = pos[0];
+        ty = pos[1];
+        tz = pos[2];
+    } else {
+        tx = swarm->target.fixed.x;
+        ty = swarm->target.fixed.y;
+        z = swarm->targetZ.z; // matching: the target z goes through a local (the ROM keeps it in a3)
+        tz = z;
+    }
+    dx = tx - swarm->x;
+    dy = ty - swarm->y;
+    dz = tz - swarm->z;
+    dist = sqrtf(dx * dx + dy * dy + dz * dz);
+    if (dist > 1.0f) {
+        dist = 6.0f / dist;
+        swarm->x += dx * dist;
+        swarm->y += dy * dist;
+        swarm->z += dz * dist;
+    }
+    {
+        f32 floorY;
+
+        collision_findFloorInRange(&swarm->floorTri, NULL, &floorY, NULL, NULL, NULL, swarm->x, swarm->y, swarm->z,
+                                   swarm->prevY, 0, NULL, -10000.0f, swarm->y);
+        if (swarm->y < floorY + 70.0f) {
+            swarm->y = floorY + 70.0f;
+        }
+        probe.xpos = swarm->x;
+        probe.ypos = swarm->y;
+        probe.zpos = swarm->z;
+        probe.type = 44;
+        probe.inwater = 0;
+        probe.character_type = 0;
+        probe.yspd = 0.0f;
+        probe.shad = 0.0f;
+        collision_resolveActorWalls(swarm->prevX, swarm->prevY, swarm->prevZ, &probe, 0, 0);
+        swarm->x = probe.xpos;
+        swarm->y = probe.ypos;
+        swarm->z = probe.zpos;
+        mask = 0;
+        for (i = 0; i <= gScreenLayout; i++) {
+            if (view_testCylinderInView(&gViews[i], gViewMatrices[i], swarm->x, swarm->y, swarm->z, 100.0f, 100.0f,
+                                        2500.0f)) {
+                mask |= 1 << i;
+            }
+        }
+    }
+    swarm->viewMask = mask;
+    if (swarm->playSfx) {
+        if (swarm->sfxHandle == 0) {
+            swarm->sfxHandle = sound_playAt(0x4A2, 10000, 0, 0, 0, swarm->x, swarm->y, swarm->z, 100, 800);
+        } else {
+            sound_setVoiceSpatial(swarm->sfxHandle, 10000, 0, 0, 0, swarm->x, swarm->y, swarm->z, 100, 800);
+        }
+    }
+}
+#endif
 
 /* Returns the live swarm with the given tag, or NULL. */
 Swarm *swarm_findByTag(u8 tag) {
