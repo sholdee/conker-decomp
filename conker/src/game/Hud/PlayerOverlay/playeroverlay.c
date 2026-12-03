@@ -1030,9 +1030,9 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
 #if VERSION >= VERSION_US
                     if (texOk) {
 #endif
-                        // matching: the rectangle reads y through a copy. The code is the same without the copy, but the
-                        // debug ROM then has the spill slot of the packed step word at 0x50(sp), not 0x58(sp). The copy's
-                        // own stack slot is in the frame of every version.
+                        // matching: a copy of a local: the rectangle reads y through digitY. The instructions are the same
+                        // without the copy, but the debug build then keeps the packed step word at 0x50(sp), and the debug
+                        // ROM keeps it at 0x58(sp). digitY is the 16th local. US and EU need that stack slot too.
                         digitY = y;
                         gSPScisTextureRectangle(gfx++, x * 4, digitY * 4, (scaled[5] + x) * 4, (scaled[7] + digitY) * 4, 0, texS, texT, step, step);
 #if VERSION >= VERSION_US
