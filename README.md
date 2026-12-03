@@ -9,9 +9,9 @@
 ![data symbols named (US)](../../raw/progress/badge-datasyms.svg)
 
 A decompilation of the CPU code of *Conker's Bad Fur Day* (Nintendo 64). The build reproduces the US and
-EU ROMs byte for byte from one shared source tree, and it is fully linked: code and data can move. The
-October 2000 debug prototype and the ECTS demo also build byte-identical, from the same source and the ROM
-assembly of what is not matched yet; their decompilation is in progress. The assets are copied from your ROM, not decompiled; [Conker Explorer](https://sholdee.github.io/conker-decomp/)
+EU ROMs and the October 2000 debug prototype byte for byte from one shared source tree, and it is fully
+linked: code and data can move. The ECTS demo (August 2000) also builds byte-identical, from the same source
+and the ROM assembly of what is not matched yet; its decompilation is in progress. The assets are copied from your ROM, not decompiled; [Conker Explorer](https://sholdee.github.io/conker-decomp/)
 views them and exports them as PNG, glTF, WAV, MIDI, SF2 and JSON.
 
 You need your own copy of the game to build it. This repository contains no ROM, no game assets and no
@@ -34,14 +34,14 @@ drop in your own ROM (US, EU, or the debug and ECTS prototypes), and it never le
 </picture>
 
 Matched: C that compiles to the original bytes, or hand-written assembly with a recorded proof or compiler-search evidence ([ACCOUNTING.md](ACCOUNTING.md)).
-Violet marks a version that is still being decompiled (debug, ECTS). The shift test
+Violet marks a version that is still being decompiled (ECTS). The shift test
 is run by hand (`tools/shifttest/shift_test.sh`), not in CI.
 
 [ACCOUNTING.md](ACCOUNTING.md) defines the figures, and [progress.json](../../blob/progress/progress.json) has them.
 
-- All the game's CPU code is matched, in US and in EU. Each function in the init, game and debugger
-  segments is C that compiles to the original bytes, or hand-written assembly. EU builds from the same
-  source: where its code differs, the C tests the version (`#if VERSION`).
+- All the game's CPU code is matched, in US, in EU and in the debug prototype. Each function in the init,
+  game and debugger segments is C that compiles to the original bytes, or hand-written assembly. EU and
+  debug build from the same source: where their code differs, the C tests the version (`#if VERSION`).
 - A small part of the code is hand-written assembly, as in other N64 games. Examples are the exception
   handler, the memory paging and some matrix maths. Most pieces have a recorded proof that the compiler
   did not produce them. For a few pieces, the evidence is compiler searches that found no match from
@@ -70,10 +70,10 @@ is run by hand (`tools/shifttest/shift_test.sh`), not in CI.
   to the model is accepted as evidence. Other open work is the six data-only C files that
   still have address names (`conker/src/*.c`), code that exists only to match (see the `matching:` rule in CONTRIBUTING.md), and the assembly pieces that rest only on
   search evidence. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help.
-- The debug prototype and the ECTS demo build byte-identical too. Much of their code and most of their
-  data are still the ROM's assembly (`conker/unmatched.debug.txt`, `conker/unmatched.ects.txt`). The debug
-  assembly uses symbols, not fixed addresses, so the debug build is linked too; the ECTS build is not fully
-  linked yet.
+- The ECTS demo builds byte-identical too. Much of its code and most of its data are still the ROM's
+  assembly (`conker/unmatched.ects.txt`), and its build is not fully linked yet. The debug prototype went
+  through the same steps: its list (`conker/unmatched.debug.txt`) is empty, its build is linked, and its
+  shift test passes.
 
 ### US code map
 
