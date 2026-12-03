@@ -627,7 +627,7 @@ s32 level_registerEmissionSourceZone(TriggerZone *obj) {
 }
 
 s32 func_1501407C(TriggerZone *obj) {
-    gStreamFloorHit.flags = 0;
+    gNearCameraFloorHit.flags = 0;
     return 1;
 }
 
