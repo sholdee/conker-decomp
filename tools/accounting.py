@@ -642,7 +642,7 @@ def figure_problems(version, m, padding, found, total, shared):
     if sorted(have) != sorted(found):
         rows = "".join(f"\n  {version}\t{o}\t{n}\t{s}" for o, n, s in sorted(found)) or " (none)"
         problems.append(f"tools/padding.tsv: the {version} rows are not the nop padding of the {version} build. "
-                        f"Its rows are:{rows}")
+                        f"The build's rows are:{rows}")
     try:
         fig = progress.code_split(m, version, padding)[0]
     except (Exception, SystemExit) as e:   # listcheck exits on a yaml that it cannot read

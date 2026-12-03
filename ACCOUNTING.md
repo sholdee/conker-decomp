@@ -327,7 +327,7 @@ out in every version, as the US figures in `progress.json` always have: US 2,250
 bytes, both 100% shared C or hand-written asm. For another version, the padding is that version's own: its rows
 in `tools/padding.tsv`, which `accounting.py --version <v>` checks against its build. That run also fails if
 `progress.py` does not give the code bytes and the shared bytes that it prints, so the two tools give the same
-figures for every version. A listed object's padding is that ROM's asm and counts as asm.
+figures for EU, debug and ECTS. For US, the gate compares the manifest with the build. A listed object's padding is that ROM's asm and counts as asm.
 
 Data is counted as `tools/progress.py` counts it for US: the `.data`, `.rodata` and `.bss` slices of the
 `init_data`, `game_data` and `debugger` segments of the yaml. A slice of a shared object is in source; a
