@@ -110,7 +110,7 @@ function is right but something ELSE in the bin changed — e.g. a new literal i
 When the structure of the function matches and only registers, stack slots, statement order or a delay slot
 differ, run the idiom stage before decomp-permuter. `tools/idiom/idiom.py` applies the cookbook's idioms as
 source rewrites, one at a time and in pairs. It scores each form with the permuter's scorer (stack diffs on).
-The rules write natural C only: no pad, no empty statement, no label, no cast, no copy of a local. A run takes
+The rules write natural C only: no pad, no empty statement, no `goto` label, no cast, no copy of a local. A run takes
 about 20 seconds. `tools/idiom/README.md` has the install steps (ast-grep, pinned) and the reference.
 
 ```
