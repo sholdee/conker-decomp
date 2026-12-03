@@ -23,9 +23,9 @@ gCutsceneNoSkip = gCutsceneFadeInAtEnd;
 gCutsceneKeepPlayer = gCutsceneHoldEnd;
 D_800D98C0 = gSpriteTintEffect;
 
-/* second names of game_79F10.c's gCameraYawAngle and D_800CC2BC (see the comment there) */
+/* second names of game_79F10.c's gCameraYawAngle and debug_conker (see the comment there) */
 D_800cc280 = gCameraYawAngle;
-D_800cc2bc = D_800CC2BC;
+D_800cc2bc = debug_conker;
 
 /* Section ends and the regions that follow them: aliases of linker symbols, so they move with the
    sections (a plain alias stays section-relative; base + offset is absolute but outside every section) */

@@ -11,6 +11,62 @@
  * IDO lays out .bss in first-declaration order, and an extern there would count. None is static,
  * though some are used only here: IDO places statics after all the globals.
  */
+#if VERSION == VERSION_DEBUG
+/* The debug build defines the same variables in another order, plus two of its own; its lap and race times are s16[2]. */
+s8 gTeamCount;
+s8 gTeamSize;
+u8 gLastAttackers[16];
+u16 D_800E0BCC;
+s8 gPartnerSlots[2];
+s8 gBotDifficulty;
+u8 D_debug_800C146D; /* nothing in the debug ROM reads it */
+u8 gDemoSpawnPoint;
+s8 D_800E0BD2;
+s8 gTextBankId;
+s8 D_800E0A86;
+s32 gTextBank;
+u8 **gTextStrings;
+u8 D_800E0BDC;
+s8 gSettings[0x1C];
+s8 gRosterTeams[16];
+s16 gBestLapTimes[2];
+s16 gRaceTotalTimes[2];
+s8 gMatchResult;
+void (*gPendingTransition)(void);
+u8 D_800E0A8C;
+s32 gFrontEndTimer;
+u8 gMenuBrightness;
+u8 gMenuPageFade;
+s8 gMenuPendingPage;
+u8 gMenuTune;
+u8 gPausingPlayer;
+s8 D_800E0A99;
+s16 gTeamScores[4];
+s32 D_debug_800C14D8; /* set to 31 by save_initMenu; nothing else in the ROM reads it */
+u8 D_800E0AA8;
+s8 gNextEliminationRank;
+s8 D_800E0AAA;
+s8 gEliminationRanks[16];
+s8 gPlayerRanks[16];
+s16 gPlayerDeaths[16];
+MenuState gMenuStateData;
+u8 **gTextBank2Strings;
+u8 D_800E0B8C;
+s8 gPlayerCharacters[4];
+s16 gFrontEndButtons;
+Actor *gMenuCharacters[4];
+s8 gTeamColorIds[4];
+s16 gCreditsLine;
+s16 D_800E0A82;
+s8 D_800E0A84;
+u8 gFrontEndState;
+s8 D_800E0A85;
+u8 gPrevFrontEndState;
+u8 gFrontEndFade;
+u8 gMenuPulse;
+u8 gMenuPulseFalling;
+u8 D_800E0B99;
+#else
 s16 gCreditsLine;
 s16 D_800E0A82;
 s8 D_800E0A84;
@@ -71,6 +127,7 @@ s32 gRaceTotalTimes[2];
 s16 gRaceTotalTimes[2];
 #endif
 s8 gMatchResult;
+#endif
 
 #include <math.h>
 #include "conker/actor.h"
@@ -136,7 +193,11 @@ struct ModeCue {
 
 /* menu 1: maps the stop displayedStop to its menu 1 order (save_initMenu) */
 static const u8 D_800AB570[10] = { 0, 5, 3, 1, 4, 6, 2, 7, 8, 9 };
+#if VERSION >= VERSION_US
 static const MenuCharacterType gMenuCharacterTypes[22] = {
+#else
+static const MenuCharacterType gMenuCharacterTypes[23] = {
+#endif
     { 0.07f, 0, 128, 4 },
     { 0.08f, 0, 176, 37 },
     { 0.07f, 0, 117, 3 },
@@ -159,7 +220,15 @@ static const MenuCharacterType gMenuCharacterTypes[22] = {
     { 0.07f, 0, 160, 34 },
     { 0.07f, 0, 178, 39 },
     { 0.07f, 0, 180, 40 },
+#if VERSION == VERSION_DEBUG
+    { 0.0036704722f, -125, 0, 0 }, /* ECTS and debug have a 23rd row that no code reads; its values differ */
+#elif VERSION == VERSION_ECTS
+    { 8.6611954e-07f, 119, 0, 0 },
+#endif
 };
+#if VERSION < VERSION_US
+static const u8 D_debug_800847D4[5] = { 4, 1, 2, 1, 1 }; /* unreferenced in ECTS and debug */
+#endif
 /* team colours (RGB) */
 const u8 gTeamColorsRGB[10][3] = {
     { 0xFF, 0x37, 0x37 },
@@ -210,16 +279,30 @@ static const TeamSetup gTeamSetups[5] = {
     { 4, 0, 8, 2, 0, 4, 1, 0, { 0, 1, 2, 3 } },
     { 2, 4, 8, 2, 4, 4, 2, 0, { 0, 1, -1, -1 } },
     { 2, 0, 12, 8, 0, 12, 8, 2, { 9, 5, -1, -1 } },
+#if VERSION >= VERSION_US
     { 2, 0, 12, 8, 0, 4, 2, 0, { 4, 5, -1, -1 } },
+#else
+    { 2, 0, 12, 8, 0, 8, 2, 0, { 4, 5, -1, -1 } },
+#endif
     { 2, 0, 12, 8, 0, 8, 2, 2, { 7, 8, -1, -1 } },
 };
 /* team size limits per player count (row: D_8008FEE4) */
 static const s8 gPlayerCountLimits[2][4] = {
+#if VERSION >= VERSION_US
     { 10, 8, 4, 4 },
+#else
+    { 12, 8, 4, 4 },
+#endif
     { 8, 4, 4, 4 },
 };
 /* per mode: option mask and flags */
+#if VERSION == VERSION_DEBUG
+static const s32 gModeOptionFlags[10] = { 0x3001C, 0x3404C, 0x36008, 0x7000C, 0x3004C, 0x50008, 0x3000C, 0x70008, 0x90084, 0x90084 };
+#elif VERSION == VERSION_ECTS
+static const s32 gModeOptionFlags[10] = { 0x3001C, 0x3404C, 0x36008, 0x7000C, 0x3004C, 0x50008, 0x3000C, 0x70008, 0xB0084, 0xB0084 };
+#else
 static const s32 gModeOptionFlags[10] = { 0x3001C, 0x3404C, 0x36008, 0x7000C, 0x3004C, 0x50008, 0x3000C, 0x70008, 0x10084, 0x10084 };
+#endif
 /* per mode: gMatchHudFlags */
 static const s16 gModeHudFlags[10] = { 0x15, 0xC14, 0x1C, 0x4014, 0xC14, 0x54, 0x114, 0xA014, 0x94, 0x94 };
 /* per mode: gMatchFlags */
@@ -247,7 +330,9 @@ static const struct ModeCue gModeResultCues[6] = {
 s8 D_8008FD70 = 0;
 u8 gFrontEndFadeStep = 8;
 s32 gMatchTimeLeft = 1000;
+#if VERSION >= VERSION_US
 s8 D_8008FD7C = 0;
+#endif
 u8 D_8008FD80 = 0;
 s8 D_8008FD84[4] = { 0 };
 s8 D_8008FD88 = 1;
@@ -319,8 +404,10 @@ s8 D_8008FEC4[32] = {
     0, 2, 11, 4, 0, 2, 11, 4, 0, 2, 11, 4, 4, 5, 0, 11, 6, 7, 8, 10, 7, 8, 9, 14, 13, 12, 11, 11, 0, 0, 0, 0,
 };
 s8 D_8008FEE4[8] = { 0, 0, 0, 0, 0, 1, 0, 1 }; /* per team preset: row of gPlayerCountLimits */
+#if VERSION >= VERSION_US
 s8 gPauseInputDelay = 0;
 s8 gUnpauseDelay = 0;
+#endif
 
 /* Resets every setting to its default. */
 void save_resetSettings(void) {
@@ -439,7 +526,6 @@ void save_updatePauseMenu(void) {
 #if VERSION >= VERSION_US
                 gPauseInputDelay = 10;
 #endif
-
             }
         }
     }
@@ -501,7 +587,6 @@ void save_updatePauseMenu(void) {
             gFrontEndButtons = 0;
         }
 #endif
-
         cont = &gMenuPads[gPausingPlayer];
         stickX = cont->stick_x;
         stickY = cont->stick_y;
@@ -767,12 +852,11 @@ void save_updateMenuPages(void) {
 #if VERSION == VERSION_EU
     /* EU's message times are shorter, presumably for PAL's 50 Hz: most are 5/6 of US's, but the clamp once fully shown is 120 (US 140) */
     static s16 messageTimer = 200;
-#else
+#elif VERSION >= VERSION_US
     static s16 messageTimer = 240;
 #endif
     s32 i;
     s32 j;
-    s16 unused; // matching: unused stack slot sets IDO's frame layout
     OSContPad *cont;
 
     if (gMenuLoadStep < 5) {
@@ -824,9 +908,11 @@ void save_updateMenuPages(void) {
             if (gMenuState->stickX[i] < 50 && cont->stick_x >= 50) {
                 gMenuState->padInput[i] |= MENU_RIGHT;
             }
+#if VERSION >= VERSION_US
             if (gMenuButtonsPressed[i] & START_BUTTON) {
                 gMenuState->padInput[i] |= MENU_ACCEPT;
             }
+#endif
             if (gMenuButtonsPressed[i] & A_BUTTON) {
                 gMenuState->padInput[i] |= MENU_ACCEPT;
             }
@@ -834,7 +920,7 @@ void save_updateMenuPages(void) {
                 gMenuState->padInput[i] |= MENU_BACK;
             }
             if (gMenuButtonsPressed[i] & L_CBUTTONS) {
-                gMenuState->padInput[i] |= MENU_CLEFT;
+                if (1) { gMenuState->padInput[i] |= MENU_CLEFT; } // matching: a dead if; without it the a3/t0 pair swaps
             }
             if (gMenuButtonsPressed[i] & R_CBUTTONS) {
                 gMenuState->padInput[i] |= MENU_CRIGHT;
@@ -858,6 +944,19 @@ void save_updateMenuPages(void) {
                 gMenuState->stickX[i] = 0;
             }
         }
+#if VERSION == VERSION_DEBUG
+        // matching: the stick-Y block indexes through a copy of i (j); with i itself the a0/a1 pair swaps
+        j = i;
+        if (gMenuState->stickY[j] > -50 && gMenuState->stickY[j] < 50) {
+            gMenuState->repeatY[j] = 0;
+        } else {
+            gMenuState->repeatY[j] += gFrameTicks;
+            if (gMenuState->repeatY[j] > 50) {
+                gMenuState->repeatY[j] = 40;
+                gMenuState->stickY[j] = 0;
+            }
+        }
+#else
         if (gMenuState->stickY[i] > -50 && gMenuState->stickY[i] < 50) {
             gMenuState->repeatY[i] = 0;
         } else {
@@ -867,6 +966,7 @@ void save_updateMenuPages(void) {
                 gMenuState->stickY[i] = 0;
             }
         }
+#endif
     }
     gMenuState->input = gMenuState->padInput[0];
     if (gCutsceneStates[0] == 1) {
@@ -876,6 +976,7 @@ void save_updateMenuPages(void) {
         }
         return;
     }
+#if VERSION >= VERSION_US
     if (messageTimer > 0) {
         messageTimer -= gFrameTicks;
 #if VERSION == VERSION_EU
@@ -927,8 +1028,11 @@ void save_updateMenuPages(void) {
             text_printAt(0x94, 0xC0, 0x81, (char *)gTextStrings[0x8F]);
         }
     }
+#endif
     camera_global_Cameras->Mode = 0x80000;
+#if VERSION >= VERSION_US
     music_postEvent(4, gMenuState->menu);
+#endif
     if (gMenuState == NULL || gMenuLoadStep < 5) {
         return;
     }
@@ -994,28 +1098,37 @@ void save_updateMenuPages(void) {
                         save_updateCpuPlayersPage();
                         break;
                 }
-                break;
         }
     } else {
+        s32 k;
+
         gMenuPendingPage = -1;
         gMenuPageFade = 0xFF;
         gMenuState->page = 0;
         gMenuState->cursor = 0;
         gRosterSize = 1;
         gRoster[0] = 0;
+#if VERSION >= VERSION_US
         gPauseCursor = 0;
-        for (i = 1; i < 16; i++) {
-            gRoster[i] = -1;
+#endif
+        for (k = 1; k < 16; k++) {
+            gRoster[k] = -1;
         }
-        for (i = 0; i < 16; i++) {
-            gRosterTeams[i] = 0;
+        for (k = 0; k < 16; k++) {
+            gRosterTeams[k] = 0;
         }
+#if VERSION < VERSION_US
+        gPauseCursor = 0;
+#endif
         D_8008FE34 = 0;
         D_8008FE38 = 0.0f;
         D_8008FE3C = 0.0f;
         D_8008FDE8 = 0.0f;
         D_8008FDE4 = 0;
     }
+#if VERSION < VERSION_US
+    music_postEvent(4, gMenuState->menu);
+#endif
 }
 
 
@@ -1256,14 +1369,27 @@ void save_updateListPage(void) {
         do {
             offset = 1;
             i = 0; // matching: i is initialised before mask/count, outside the for
+#if VERSION >= VERSION_US
             mask = 0;
+#endif
             count = 0;
             for (; i < gMenuListCategory; i++) {
                 offset += gMenuListCategorySizes[i];
             }
+#if VERSION == VERSION_DEBUG
+            {
+                static s16 D_debug_80068F24 = 0;
+
+                if (gMenuButtonsPressed[0] & 0x2000) {
+                    D_debug_80068F24 = -1;
+                }
+                mask = D_debug_80068F24;
+            }
+#endif
             if (D_800E9D00 & 0x8000) {
                 mask = -1;
             }
+#if VERSION >= VERSION_US
             if ((gMenuListCategory == 8) && (D_800E9D00 & 2)) {
                 mask |= 1;
             }
@@ -1285,6 +1411,7 @@ void save_updateListPage(void) {
             if ((gMenuListCategory == 2) && (D_800E9D00 & 0x04000000)) {
                 mask |= 1;
             }
+#endif
             rowAlpha = script_loadResourceTable(gMenuListCategory, &i); // matching: reuses rowAlpha; a separate local reallocates
             if (gMenuListCategory == 0) {
                 mask |= 1;
@@ -1299,10 +1426,12 @@ void save_updateListPage(void) {
                     }
                 }
                 script_freeResourceTable();
+#if VERSION >= VERSION_US
                 if ((gMenuListCategory == 8) && (D_800BE3DE != 0) && !(mask & 8)) {
                     mask |= 8;
                     count++;
                 }
+#endif
             } else {
                 mask |= 1 << i;
                 count = 1;
@@ -3013,6 +3142,9 @@ void save_drawOptionMenu(s32 optionMask, s32 carousel, s32 showArrows, u8 alpha,
     for (i = 0, j = 1, k = 0; i < SETTING_COUNT; i = j++, k++) { // matching: k (== i) is IDO's separate index var
         kind = gOptionDescriptors[descOff + 1];
         if ((1 << i) & optionMask) {
+#if VERSION == VERSION_DEBUG
+            if (gMenuState->input) {} // matching: empty if on a dead read of the input (a true fake): it steers uopt so that the fade value stays in a register as in the debug ROM
+#endif
             value = gSettings[k];
             if (i == D_8008FE34) {
                 selRow = row;
@@ -3138,11 +3270,21 @@ void save_drawOptionMenu(s32 optionMask, s32 carousel, s32 showArrows, u8 alpha,
                 gSettings[descOff]++;
                 gModeSettingsChanged = 1;
                 i = 1;
+#if VERSION >= VERSION_US
             } else if (gMenuState->input & 2) {
+#else
+            }
+            if (gMenuState->input & 2) {
+#endif
                 gSettings[descOff]--;
                 gModeSettingsChanged = 1;
                 i = 1;
+#if VERSION >= VERSION_US
             } else if (gMenuState->input & 8) {
+#else
+            }
+            if (gMenuState->input & 8) {
+#endif
                 D_8008FE3C = 0.07500000298f;
             } else if (gMenuState->input & 4) {
                 descOff--;
@@ -3161,11 +3303,21 @@ void save_drawOptionMenu(s32 optionMask, s32 carousel, s32 showArrows, u8 alpha,
                 gSettings[descOff]--;
                 gModeSettingsChanged = 1;
                 i = 1;
+#if VERSION >= VERSION_US
             } else if (gMenuState->input & 8) {
+#else
+            }
+            if (gMenuState->input & 8) {
+#endif
                 gSettings[descOff]++;
                 gModeSettingsChanged = 1;
                 i = 1;
+#if VERSION >= VERSION_US
             } else if (gMenuState->input & 2) {
+#else
+            }
+            if (gMenuState->input & 2) {
+#endif
                 D_8008FE3C = 1.0f;
             } else if (gMenuState->input & 1) {
                 descOff--;
@@ -3633,6 +3785,9 @@ void save_initMenu(void) {
     gStartedFromListSelection = 0;
     game_requestLevelChange(6, LEVEL_GENERIC_CUTSCENES, 0, 0, 1);
     gPrevFrontEndState = gFrontEndState;
+#if VERSION == VERSION_DEBUG
+    D_debug_800C14D8 = D_debug_800C14D8 = 31; // matching: chain assignment (a true fake): IDO keeps both stores of 31 through one address register only so; two statements lose the first store
+#endif
 }
 
 /* Per-frame menu update: reads input, loads the text bank and runs the handler for state gFrontEndState. */
@@ -3817,13 +3972,24 @@ s32 save_checkMatchOver(void) {
     s32 team;
     s32 hits;
     s16 winScore;
+#if VERSION >= VERSION_US
     s16 score;
     s16 other;
+#else
+    s8 score;
+    s8 other;
+#endif
     s8 liveTeams;
     s32 gameOver;
+#if VERSION >= VERSION_US
     s32 teamStats[16];
+#else
+    s32 teamStats[12]; /* no shots-fired totals (the last tie-break) */
+#endif
     s32 statBase;
+#if VERSION >= VERSION_US
     s32 *pj;
+#endif
 
     gameOver = 0;
     if (gMatchResult != 0) {
@@ -3869,18 +4035,26 @@ s32 save_checkMatchOver(void) {
                         gPlayerRanks[i] = gEliminationRanks[i];
                     } else {
                         gPlayerRanks[i] = 1;
+#if VERSION >= VERSION_US
                         score = gMenuState->score[i];
                         if (score >= winScore) {
                             score += 1000;
                         }
                         score -= gPlayerDeaths[i];
+#else
+                        score = gMenuState->score[i] - gPlayerDeaths[i];
+#endif
                         for (j = 0; j < gPlayerCount; j++) {
                             if (j != i && gEliminationRanks[j] == -1 && gDefaultCharacters[j] != 10) {
+#if VERSION >= VERSION_US
                                 other = gMenuState->score[j];
                                 if (other >= winScore) {
                                     other += 1000;
                                 }
                                 other -= gPlayerDeaths[j];
+#else
+                                other = gMenuState->score[j] - gPlayerDeaths[j];
+#endif
                                 if (score < other) {
                                     gPlayerRanks[i]++;
                                 } else if (score == other) {
@@ -3902,7 +4076,11 @@ s32 save_checkMatchOver(void) {
         return gameOver;
     }
 
+#if VERSION >= VERSION_US
     for (k = 0; k < 16; k++) {
+#else
+    for (k = 0; k < 12; k++) {
+#endif
         teamStats[k] = 0;
     }
     k = 0; // matching: k is 0 here; teamStats[i + k] below shares CSE temps like the target
@@ -3911,7 +4089,9 @@ s32 save_checkMatchOver(void) {
         teamStats[team] += gMenuState->score[i];
         teamStats[team + 4] += player_getStat(i, 3) * 6 + player_getStat(i, 4);
         teamStats[team + 8] = player_getStat(team, 6);
+#if VERSION >= VERSION_US
         teamStats[team + 12] += movement_obj[i].mv->shotsfired;
+#endif
     }
     statBase = 8;
     team = -1;
@@ -3941,19 +4121,24 @@ s32 save_checkMatchOver(void) {
     for (i = 0; i < gTeamCount; i++) {
         if (gEliminationRanks[i] != -1) {
             gPlayerRanks[i] = gEliminationRanks[i];
-            continue;
-        }
-        gPlayerRanks[i] = 1;
-        for (j = 0; j < gTeamCount; j++) {
-            if (j != i && gEliminationRanks[j] == -1) {
-                if (teamStats[i + statBase] < teamStats[j + statBase]) {
-                    gPlayerRanks[i]++;
-                } else if (teamStats[i + statBase] == teamStats[j + statBase]) {
-                    if (teamStats[i + k] < teamStats[j + k]) {
+#if VERSION >= VERSION_US
+            continue; /* US leaves the body here (its else is then redundant); debug has the plain if/else. Each ROM's address registers (gEliminationRanks, gScreenLayout, gDefaultCharacters) need its form. */
+#endif
+        } else {
+            gPlayerRanks[i] = 1;
+            for (j = 0; j < gTeamCount; j++) {
+                if (j != i && gEliminationRanks[j] == -1) {
+                    if (teamStats[i + statBase] < teamStats[j + statBase]) {
                         gPlayerRanks[i]++;
-                    } else if (teamStats[i + k] == teamStats[j + k]) {
-                        if (teamStats[j + 12] < teamStats[i + 12]) {
+                    } else if (teamStats[i + statBase] == teamStats[j + statBase]) {
+                        if (teamStats[i + k] < teamStats[j + k]) {
                             gPlayerRanks[i]++;
+#if VERSION >= VERSION_US
+                        } else if (teamStats[i + k] == teamStats[j + k]) {
+                            if (teamStats[j + 12] < teamStats[i + 12]) {
+                                gPlayerRanks[i]++;
+                            }
+#endif
                         }
                     }
                 }
@@ -4019,6 +4204,166 @@ s8 save_getScreenCount(void) {
  * then picks a character-specific voice line for the attacker.
  * EU's voice-line delays are 5/6 of US's (25 and 50 frames, not 30 and 60), presumably for PAL's 50 Hz.
  */
+#if VERSION == VERSION_DEBUG
+void save_recordHit(Actor *source, Actor *victim, s32 cause) {
+    Actor *attacker;
+    s32 attackerIdx;
+    s32 victimIdx;
+    s32 sourceState;
+    s32 roll;
+    s32 sound;
+    s32 delay;
+    s32 variants;
+
+    attacker = source;
+    attackerIdx = source - movement_obj;
+    if (attackerIdx >= gPlayerCount) {
+        attackerIdx = source->owner - 1;
+        if (attackerIdx >= 0) {
+            attacker = &movement_obj[attackerIdx];
+        }
+    }
+    if ((attackerIdx >= 0) && (attackerIdx < gPlayerCount) && (attackerIdx < gPlayerCount) /* matching: repeated test, as in the US body; without it debug's code changes */) {
+        victimIdx = victim - movement_obj;
+        gLastAttackers[victimIdx] = attackerIdx | 0x80;
+        if (attackerIdx < gHumanCount) {
+            gMenuState->stats[attackerIdx].hits++;
+            if (cause == 0x2E) {
+                gMenuState->stats[attackerIdx].unk4++;
+            }
+            if ((victim->energy <= 0) && (gRosterTeams[attackerIdx] == gRosterTeams[victimIdx]) && (cause != 0x2D)) {
+                gMenuState->stats[attackerIdx].teamKills++;
+            }
+        }
+        if (victim->energy <= 0) {
+            if ((gMenuState->score[attackerIdx] < 9999) && (gRosterTeams[attackerIdx] != gRosterTeams[victimIdx])) {
+                gMenuState->score[attackerIdx]++;
+            }
+        }
+        if (victimIdx < gHumanCount) {
+            gMenuState->stats[victimIdx].hitsTaken++;
+        }
+        if ((attacker != victim) && (victim->mv != NULL)) {
+            attacker->mv->aimTargetTimer = 0;
+            if (cause == 0x33) {
+                if ((victim->mv->rt_context_b == 0x21) || (victim->mv->rt_context_b == 0x22)) {
+                    sound_playActorUntracked(0x510, victim, 0x61A8, 0x12C, 0x190);
+                }
+            } else if ((attacker->character_type == MODEL_TEDIZ_VARIANT_2) && (victim->energy <= 0)) {
+                if (attacker->character_type == victim->character_type) {
+                    if (gMenuState->stats[victimIdx].teamKills >= 4) {
+                        sound_playActorSound1((math_random() & 3) + 0x665, attacker, 0x6D60, 0x320, 0xBB8);
+                    }
+                } else if (cause == 0x34) {
+                    if ((math_random() & 3) == 3) {
+                        sound_playActorSound1(0x52A, attacker, 0x6D60, 0x320, 0xBB8);
+                    }
+                } else {
+                    sound_playActorSound1((math_random() % 3) + 0x4D1, attacker, 0x6D60, 0x320, 0xBB8);
+                }
+            } else if (attacker->character_type == MODEL_SHC_SOLDIER_VARIANT) {
+                sourceState = -1;
+                sound = 0;
+                delay = 0;
+                variants = 0;
+                if ((source != attacker) && (source->type == ACTOR_TYPE_PROJECTILE)) {
+                    sourceState = source->headEffectState;
+                }
+                if (attacker->character_type == victim->character_type) {
+                    if (gMenuState->stats[victimIdx].teamKills >= 4) {
+                        variants = 8;
+                        sound = 0x65A;
+                    }
+                } else if (sourceState == 2) {
+                    if ((victim->energy <= 0) || ((math_random() & 7) == 0)) {
+                        variants = 3;
+                        sound = 0x571;
+                    }
+                } else if (victim->mv->on_fire != 0) {
+                    if ((cause != 0x21) && ((victim->energy <= 0) || ((math_random() & 3) == 3))) {
+                        variants = 4;
+                        sound = 0x582;
+                        delay = 0x1E;
+                    }
+                } else if (cause == 0x2E) {
+                    delay = 0x1E;
+                    if ((attacker->mv->rt_context_b == 0x23) && ((math_random() & 3) == 0)) {
+                        sound = 0x587;
+                    } else {
+                        sound = 0x579;
+                        variants = 3;
+                    }
+                } else if (cause == 0x2F) {
+                    if (math_random() & 1) {
+                        sound = 0x588;
+                        delay = 0x1E;
+                    }
+                } else if (cause == 0x2C) {
+                    sound = 0x56D;
+                    variants = 7;
+                    delay = 0x3C;
+                } else if (((cause == 0x21) || (cause == 0x20) || (cause == 0x31)) &&
+                           ((victim->energy <= 0) || ((math_random() & 7) == 3))) {
+                    sound = 0x571;
+                    variants = 3;
+                    delay = 0x1E;
+                }
+                if (sound != 0) {
+                    if (variants != 0) {
+                        sound = sound_pickVariant(sound, variants);
+                    }
+                    if (victim) {} // matching: empty if on a dead read of victim (a true fake): it steers uopt's register colouring; without it victim stays in a1 instead of its argument slot
+                    sound_playActorSound1Delayed(sound, attacker, 0x7D00, 0x258, 0x7D0, delay);
+                }
+            } else if (attacker->character_type == MODEL_WEASEL_PATTERNED_SHIRT) {
+                s32 sourceState2;
+
+                sourceState2 = -1;
+                if ((source != attacker) && (source->type == ACTOR_TYPE_PROJECTILE)) {
+                    sourceState2 = source->headEffectState;
+                }
+                if (sourceState2 == 2) {
+                    if ((victim->energy <= 0) || ((math_random() & 7) == 7)) {
+                        sound_playActorSound1((math_random() % 3) + 0x538, attacker, 0x7D00, 0x258, 0x7D0);
+                    }
+                } else if (cause == 0x2E) {
+                    sound_playActorSound1Delayed((math_random() % 3) + 0x52F, attacker, 0x7D00, 0x258, 0x7D0, 0x1E);
+                } else if ((cause == 0x2C) || (cause == 0x2F)) {
+                    sound_playActorSound1Delayed((math_random() & 1) + 0x540, attacker, 0x7D00, 0x258, 0x7D0, 0x3C);
+                } else if ((cause == 0x25) || (cause == 0x26)) {
+                    if (attackerIdx & 1) {
+                        sound_playActorSound1Delayed(0x55F - victim->energy, attacker, 0x7FFF, 0x258, 0x7D0, 0x1E);
+                    } else {
+                        sound_playActorSound1Delayed(0x566 - victim->energy, attacker, 0x7FFF, 0x258, 0x7D0, 0x1E);
+                    }
+                } else if (cause == 0x21) {
+                    if ((math_random() & 3) == 3) {
+                        sound_playActorSound1Delayed(0x52C, attacker, 0x7FFF, 0x258, 0x7D0, 0x1E);
+                    }
+                } else if (cause == 0x20) {
+                    roll = math_random() & 0xF;
+                    if (roll != 0) {
+                        roll++;
+                    }
+                    if (roll < 4) {
+                        sound_playActorSound1Delayed(roll + 0x52B, attacker, 0x7FFF, 0x258, 0x7D0, 0x1E);
+                    }
+                }
+            } else if ((attacker->character_type == MODEL_UGA_BUGA_RED_TUNIC) && (victim->energy <= 0)) {
+                if (cause == 0x34) {
+                    if ((math_random() & 3) == 3) {
+                        sound_playActorSound1(0x52A, attacker, 0x6D60, 0x320, 0xBB8);
+                    }
+                } else if (cause == 0x21) {
+                    sound_playActorSound1(0x41A, attacker, 0x6D60, 0x320, 0xBB8);
+                } else {
+                    sound_playActorSound1Delayed((math_random() % 5) + 0x415, attacker, 0x6D60, 0x320, 0xBB8, 0x1E);
+                }
+            }
+        }
+    }
+}
+#else
 void save_recordHit(Actor *source, Actor *victim, s32 cause) {
     Actor *attacker;
     s32 pad50; // matching: unused stack slot
@@ -4266,6 +4611,7 @@ void save_recordHit(Actor *source, Actor *victim, s32 cause) {
         }
     }
 }
+#endif
 
 
 /*

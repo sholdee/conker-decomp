@@ -17,8 +17,15 @@
 #   under test (Makefiles, splat, compilers, scripts) runs inside the toolchain container with
 #   `--network none`, so it can neither reach the credentials nor send the ROM anywhere.
 #   It sees the checkout's .git read-only, and every host-side git command that needs to write .git (the
-#   fetch of the base commit) runs before the build, so no build output can change what host git reads or
-#   runs (a forged HEAD, or a git config that runs a command).
+#   fetch of the base commit and the merge below) runs before the build, so no build output can change what host
+#   git reads or runs (a forged HEAD, or a git config that runs a command).
+# - A pull request is judged on what would land: the code under test is the merge of the pull request's head
+#   into the trusted commit (the base branch's newest commit, which the trusted tools come from). The host
+#   computes it with git plumbing (merge-tree, commit-tree: no hooks, no merge drivers of the tree under test)
+#   before the build; a pull request that conflicts with its base fails here. So the base comparisons
+#   (listcheck, the device and warning limits, accounting's --base, the changed-file lists) compare the merge with
+#   its own first parent, the trusted commit. A rerun uses the same trusted commit; when the base branch moves,
+#   only a new event (a push to the branch, or closing and reopening the pull request) tests against the new one.
 # - The list of the committed blobs of conker/src and conker/include (git ls-tree) is written on the host
 #   before the build and mounted read-only: tools/accounting.py fails if the build links a src/ file (or
 #   assembles with an include/macro.inc) that is not one of them with the same contents. splat writes the
@@ -34,14 +41,16 @@
 #   linkcheck fails if an address-named symbol is not at its address (the sha1 cannot see .bss), on pinned
 #   addresses, and on pointers or jumps written as numbers.
 # - tools/assetids.py --check also runs from the trusted checkout. Only if it fails and the change
-#   modifies the script (since its merge base, found before the build) does the change's own copy check
+#   modifies the script (the merge's copy differs from the base's, found before the build) does the change's own copy check
 #   the committed outputs, inside the toolchain container with `--network none` and read-only mounts,
 #   and the job prints a notice for the reviewer.
 # - The build itself (Makefiles, splat and its extensions, the compression tools, the submodules) runs
 #   from the pull request. The summary lists every such file the pull request changes, for review by
 #   hand; `tools/**` covers all of the build scripts and the submodule pointers.
+# - tools/accounting_doc.py --check (ACCOUNTING.md's generated debug tables) runs from the trusted checkout in the
+#   toolchain container with `--network none`, on the committed blobs.
 # - Build outputs contain game data, so they are never uploaded. The one upload is the objdiff progress
-#   report of US, EU and ECTS (`<version>_report`, report.json alone; decomp.fun and bytematch.dev read it), only
+#   report of US, EU, debug and ECTS (`<version>_report`, report.json alone; decomp.fun and bytematch.dev read it), only
 #   for a push to master, as the job's last step. objdiff-cli (a pinned release, sha256-checked on the host)
 #   writes it inside the toolchain container with `--network none`, after the sha1 checks, from the project
 #   that the trusted tools/objdiff_config.py writes. The trusted tools/objdiff_report_check.py then reads it
@@ -177,56 +186,82 @@ jobs:
           path: test
           submodules: recursive
           persist-credentials: false
+          # a pull request's merge with its base needs the history back to their merge base
+          fetch-depth: ${{ github.event_name == 'pull_request_target' && '0' || '1' }}
+
+      # Runs before the build (see the security model): the code under test becomes the merge of the pull request's
+      # head into the trusted commit, so a branch that lags its base is judged on what would land. The merge is
+      # computed here, not taken from GitHub's refs/pull/<n>/merge: that ref is made lazily, can be older than
+      # the trusted commit (or than the head), and stays at its old commit when the pull request conflicts.
+      # Every later `HEAD` of test/ is this merge commit; its first parent is the trusted commit, its second the head.
+      - name: Merge the change into the trusted base
+        if: github.event_name == 'pull_request_target'
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REPO: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          base=$(git -C trusted rev-parse HEAD)
+          # the trusted tools, the workflow and the merge's first parent are one commit
+          [ "$base" = "$GITHUB_SHA" ] || { echo "::error::The trusted checkout is $base, not $GITHUB_SHA."; exit 1; }
+          git -C test fetch --quiet --no-tags "$BASE_REPO" "$base"
+          # plumbing only: merge-tree writes the merged tree (exit 1 on a conflict), commit-tree the commit
+          status=0
+          out=$(git -C test merge-tree --write-tree --name-only --no-messages "$base" "$HEAD_SHA") || status=$?
+          if [ "$status" -ne 0 ]; then
+            files=$(printf '%s\n' "$out" | tail -n +2 | sort -u)
+            if [ "$status" -eq 1 ]; then
+              msg="This pull request conflicts with its base branch (${base:0:9}). Merge the base branch into it and resolve the conflicts."
+            else
+              msg="git merge-tree failed ($status); the merge of this pull request with its base cannot be computed."
+            fi
+            echo "::error title=Merge with the base branch::$msg"
+            { echo "### Merge with the base branch failed"; echo "$msg"; echo '```'; echo "$files"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            printf '%s\n' "$files"
+            exit 1
+          fi
+          tree=$(printf '%s\n' "$out" | head -n 1)
+          merge=$(GIT_AUTHOR_NAME=gate GIT_AUTHOR_EMAIL=gate@invalid GIT_COMMITTER_NAME=gate GIT_COMMITTER_EMAIL=gate@invalid \
+            git -C test commit-tree "$tree" -p "$base" -p "$HEAD_SHA" -m "Merge $HEAD_SHA into $base (gate)")
+          git -C test checkout --quiet --force --detach "$merge"
+          # the merge's submodule pointers, as actions/checkout sets them up for a commit
+          git -C test submodule sync --quiet --recursive
+          git -C test submodule update --quiet --init --force --recursive
+          { echo "### Code under test"
+            echo "The merge of head \`$HEAD_SHA\` into the trusted base \`$base\` (tree \`$tree\`)."; } >> "$GITHUB_STEP_SUMMARY"
+          # an annotation, so a landing script can read which base a run tested (a run's own head_sha is the head)
+          echo "::notice title=Code under test::base=$base head=$HEAD_SHA merge-tree=$tree"
 
       # Runs before the build: the build container must never be able to change what host-side git reads.
       # It mounts test/.git read-only as well, so the later steps that read HEAD (git show/archive/diff)
       # see the commit under test, not a HEAD or a git config that the build wrote.
       - name: List gate files the change touches
         if: github.event_name == 'pull_request_target' && matrix.version == 'us'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          BASE_REPO: ${{ github.server_url }}/${{ github.repository }}
         run: |
           {
             echo "### Gate files changed by this pull request"
-            if git -C test fetch --quiet --no-tags --depth=1 "$BASE_REPO" "$BASE_SHA"; then
-              changed=$(git -C test diff --name-only "$BASE_SHA" HEAD -- \
-                'Makefile' '**/Makefile' '*.mk' '*.yaml' '*.ld' '*.sha1' 'tools/**' '.gitmodules' \
-                'conker/include/**' 'conker/*.txt' '.github/**')
-              if [ -n "$changed" ]; then
-                echo "Review these by hand: the build runs the pull request's own versions of them."
-                echo '```'; echo "$changed"; echo '```'
-              else
-                echo "None."
-              fi
+            # HEAD is the merge (above), so its diff with the first parent is the pull request's own change
+            changed=$(git -C test diff --name-only HEAD^1 HEAD -- \
+              'Makefile' '**/Makefile' '*.mk' '*.yaml' '*.ld' '*.sha1' 'tools/**' '.gitmodules' \
+              'conker/include/**' 'conker/*.txt' '.github/**')
+            if [ -n "$changed" ]; then
+              echo "Review these by hand: the build runs the pull request's own versions of them."
+              echo '```'; echo "$changed"; echo '```'
             else
-              echo "Could not fetch the base commit; review the diff by hand."
+              echo "None."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
       # Runs before the build, so that nothing the build writes can change what host-side git reads here.
       - name: Find whether the change modifies tools/assetids.py
         if: github.event_name == 'pull_request_target' && matrix.version == 'us'
-        # "Modifies" is decided against the merge base of the pull request, not the base branch's newest
-        # commit: a branch need not be up to date to merge, and a copy that differs only because the base
-        # branch's script moved on is not a change to the script. The merge base comes from the compare
-        # API (read-only token), the blobs from git. The result is a file that the asset-id step reads.
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          BASE_REPO: ${{ github.server_url }}/${{ github.repository }}
+        # HEAD is the merge of the pull request into the trusted commit (above), so the script is modified when
+        # the merge's copy differs from its first parent's: a branch that only lags the base branch's script
+        # gets the base's copy in the merge. The result is a file that the asset-id step reads.
         run: |
           mkdir -p "$RUNNER_TEMP/assetids-own"
-          merge_base=$(gh api "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA" --jq .merge_base_commit.sha) || merge_base=
-          if [ -z "$merge_base" ] || ! git -C test fetch --quiet --no-tags --depth=1 "$BASE_REPO" "$merge_base"; then
-            echo "::warning::Could not find the merge base; the asset-id check uses the base branch's script only."
-            exit 0
-          fi
-          old=$(git -C test rev-parse --verify --quiet "$merge_base:tools/assetids.py") || old=none
+          old=$(git -C test rev-parse --verify --quiet "HEAD^1:tools/assetids.py") || old=none
           new=$(git -C test rev-parse --verify --quiet "HEAD:tools/assetids.py") || new=none
-          echo "tools/assetids.py: merge base $merge_base has $old, the change has $new"
+          echo "tools/assetids.py: the base has $old, the merge has $new"
           if [ "$new" != none ] && [ "$new" != "$old" ]; then
             git -C test show "HEAD:tools/assetids.py" > "$RUNNER_TEMP/assetids-own/assetids.py"
           fi
@@ -287,7 +322,7 @@ jobs:
           echo "${OUTER_SHA1}  test/build/conker.${VERSION}.z64" | sha1sum --check
 
       - name: Generate and check the objdiff progress report
-        if: matrix.version == 'us' || matrix.version == 'eu' || matrix.version == 'ects'
+        if: matrix.version == 'us' || matrix.version == 'eu' || matrix.version == 'debug' || matrix.version == 'ects'
         # After the sha1 checks: the build matches the ROM, so its objects are objdiff's targets
         # (tools/objdiff_config.py). The report holds no code bytes; the trusted check below makes sure.
         env:
@@ -370,8 +405,8 @@ jobs:
         # writes from the change's config/ (compressed.<v>.yaml, assetids.txt), and every id in symbol form
         # must be used in conker/src. The check starts once the base branch has the script.
         # A change to the generator changes what it writes, so the trusted script cannot pass it. Only then,
-        # if the trusted check fails and the change modifies tools/assetids.py (since its merge base, found
-        # before the build), the change's own script
+        # if the trusted check fails and the change modifies tools/assetids.py (the merge's copy differs from
+        # the base's, found before the build), the change's own script
         # checks its committed outputs. It is code under test, so it runs only in the toolchain container
         # with --network none, on a read-only copy of the committed blobs, and with no secrets. The notice
         # tells the reviewer to read the generator's diff (CONTRIBUTING.md, "Asset ids").
@@ -384,7 +419,7 @@ jobs:
             if python3 -I trusted/tools/assetids.py --repo "$RUNNER_TEMP/assetids" --check; then
               exit 0
             fi
-            # written before the build, only for a pull request that modifies the script since its merge base
+            # written before the build, only for a pull request that modifies the script
             if [ ! -f "$RUNNER_TEMP/assetids-own/assetids.py" ]; then
               echo "::error::The asset-id files are not what the base branch's tools/assetids.py writes; run it."
               exit 1
@@ -398,6 +433,23 @@ jobs:
             { echo "### Asset-id generator changed"; echo "$msg"; } >> "$GITHUB_STEP_SUMMARY"
           else
             echo "::notice::The base branch has no tools/assetids.py yet; this check starts after it merges."
+          fi
+
+      - name: Check the generated parts of ACCOUNTING.md
+        # tools/accounting_doc.py writes the debug tables of unnamed data slices and their totals from
+        # conker/conker.debug.yaml and tools/debug_slices.tsv; the committed document must be what the trusted script
+        # writes. It reads only the committed blobs, in the toolchain container (PyYAML) with no network.
+        if: matrix.version == 'us'
+        run: |
+          if [ -f trusted/tools/accounting_doc.py ]; then
+            rm -rf "$RUNNER_TEMP/doc" && mkdir -p "$RUNNER_TEMP/doc"
+            git -C test archive HEAD -- ACCOUNTING.md conker/conker.debug.yaml tools/debug_slices.tsv \
+              | tar -x -C "$RUNNER_TEMP/doc"
+            docker run --rm --network none --user "$(id -u):$(id -g)" \
+              --volume "$RUNNER_TEMP/doc:/repo:ro" --volume "$GITHUB_WORKSPACE/trusted/tools:/trusted-tools:ro" "$IMAGE" \
+              python3 -I /trusted-tools/accounting_doc.py --repo /repo --check
+          else
+            echo "::notice::The base branch has no tools/accounting_doc.py yet; this check starts after it merges."
           fi
 
       - name: Check that no shared code goes back to a version's ROM asm
@@ -422,7 +474,7 @@ jobs:
 
       # The last step, so that only a run whose every check passed uploads. Pushes to master only.
       - name: Upload the progress report
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master' && (matrix.version == 'us' || matrix.version == 'eu' || matrix.version == 'ects') && hashFiles('trusted/tools/objdiff_config.py') != '' && hashFiles('trusted/tools/objdiff_report_check.py') != ''
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master' && (matrix.version == 'us' || matrix.version == 'eu' || matrix.version == 'debug' || matrix.version == 'ects') && hashFiles('trusted/tools/objdiff_config.py') != '' && hashFiles('trusted/tools/objdiff_report_check.py') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.version }}_report

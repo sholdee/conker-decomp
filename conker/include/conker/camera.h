@@ -485,7 +485,7 @@ void camera_startCommandMode(Camera *camera, s32 action);
 extern CamOffset gCameraOffsets[4]; // per-player camera offset (position, rotation), summed from the wobbles
 CamWobble *camera_createWobble(CamWobbleDef *def, s32 extraSize, u8 owner, s32 list);
 #if VERSION == VERSION_DEBUG
-/* Debug only: the menu camera's wobble, in debug data that no US object has (0x800612C0). func_debug_151074E8
+/* Debug only: the menu camera's wobble, clock's .data in the debug build (0x800612C0). func_debug_151074E8
  * starts it, func_debug_151074B0 destroys it, and level_setupFrontEnd clears it. */
 extern CamWobble *D_debug_800612C0;
 #endif

@@ -18,6 +18,7 @@
  *   init/Boot/Paging/pagefault.s
  *   init/Boot/Inflate/decompress.s
  *   init/Boot/Inflate/inflatetables.s
+ *   init/Boot/Exception/exceptasm.s
  *   init/Boot/DebugTrap/debugtrap.s
  *   init/Boot/FaultDebugger/faultdebugger.s
  *   game/Boot/GameMain/gamemain.c
@@ -80,7 +81,7 @@ void func_debug_1501C2D0(s32 keepViews, s32 arg1);
 void boot_initPaging(s32 pageCount);
 #if VERSION == VERSION_DEBUG
 void boot_allocPagePool(void); // debug: init/Boot/Paging/pagesetup_debug.s
-extern u8 D_debug_80098AF8; // debug: in init/Boot/Paging/pagesetup's .bss; debugger_run widens its framebuffer to 456 pixels unless it is 1
+extern u8 D_debug_80098AF8; // debug: in debug_1501C2D0's .bss; debugger_run widens its framebuffer to 456 pixels unless it is 1
 #endif
 extern s32 gPageFreeBitmap;
 extern s32 gPagePool;
@@ -98,6 +99,10 @@ s32 boot_decompress();
 
 /* init/Boot/Inflate/inflatetables.s */
 void boot_initInflateFixedTables(void);
+
+/* init/Boot/Exception/exceptasm.s: text on the framebuffer at a character position */
+void boot_drawHexWord(s32 position, u32 value);
+void boot_drawString(s32 position, char *text);
 
 /* init/Boot/DebugTrap/debugtrap.s: a syscall (debug trap) */
 void boot_debugTrap(void);

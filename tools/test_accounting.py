@@ -373,5 +373,56 @@ class NothingLeft(unittest.TestCase):
         self.assertEqual(accounting.NOTHING_LEFT, ("us", "eu", "debug"))
 
 
+DOC = """| | US | Debug |
+|---|---:|---:|
+| Debug-only data that no object owns (the three pieces below) | - | 32 |
+| Unnamed data slices that no object has yet (below) | 0 | 4,128 |
+
+| Piece (debug) | Size | Before | After | Bytes |
+|---|---:|---|---|---|
+| `.rodata` 0x236750 | 0x10 | a | b | - |
+| `.bss` 0x800ADE00 | 0x10 | c | d | - |
+
+| Slice | Size | Before | After | Owner (by its references) |
+|---|---:|---|---|---|
+| `.data` 0xBFB0 | 0x1000 | e | f | g |
+| `.rodata` 0x21F1F0 | 0x10 | h | i | j |
+| `.bss` 0x80098AF0 | 0x10 | k | l | m |
+
+Text after the table.
+"""
+
+
+class DocTotals(unittest.TestCase):
+    def test_totals_match(self):
+        self.assertEqual(accounting.doc_total_problems(DOC), [])
+
+    def test_identical_edit_merge(self):
+        # two pull requests each delete a different 0x10 row and make the same edit to the total (4,128 to
+        # 4,112): each one alone is right, and git merges both without a conflict
+        total = ("| 0 | 4,128 |", "| 0 | 4,112 |")
+        row_a = "| `.rodata` 0x21F1F0 | 0x10 | h | i | j |\n"
+        row_b = "| `.bss` 0x80098AF0 | 0x10 | k | l | m |\n"
+        self.assertEqual(accounting.doc_total_problems(DOC.replace(*total).replace(row_a, "")), [])
+        self.assertEqual(accounting.doc_total_problems(DOC.replace(*total).replace(row_b, "")), [])
+        p = accounting.doc_total_problems(DOC.replace(*total).replace(row_a, "").replace(row_b, ""))
+        self.assertEqual(len(p), 1)
+        self.assertIn("gives 4,112 bytes, but the 1 rows", p[0])
+        self.assertIn("add up to 4,096", p[0])
+
+    def test_dash_and_empty_table(self):
+        doc = DOC.replace("| - | 32 |", "| - | - |")
+        doc = doc.replace("| `.rodata` 0x236750 | 0x10 | a | b | - |\n| `.bss` 0x800ADE00 | 0x10 | c | d | - |\n", "")
+        self.assertEqual(accounting.doc_total_problems(doc), [])
+
+    def test_missing_summary_row(self):
+        doc = DOC.replace("| Unnamed data slices that no object has yet (below) | 0 | 4,128 |\n", "")
+        self.assertEqual(len(accounting.doc_total_problems(doc)), 1)
+
+    def test_wrong_piece_total(self):
+        p = accounting.doc_total_problems(DOC.replace("| - | 32 |", "| - | 48 |"))
+        self.assertEqual(len(p), 1)
+        self.assertIn("Debug-only data", p[0])
+
 if __name__ == "__main__":
     unittest.main()

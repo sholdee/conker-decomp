@@ -8,6 +8,7 @@
 #include "conker/game.h"
 #include "conker/gfx.h"
 #include "conker/music.h"
+#include "conker/rom.h"
 #include "conker/script.h"
 #include "conker/sched.h"
 #include "conker/sound.h"
@@ -83,7 +84,8 @@ typedef struct DebuggerDecimalPowers {
  * debugger_drawCpuRegisters and debugger_printValue). The debugger has no .bss: its variables are all initialized. */
 static OSContPad gDebuggerPads[4] = { 0 }; /* read by debugger_contGetReadData */
 
-/* Lockup reasons (not referenced) */
+/* Lockup reasons, then the error names of a main code lockup: debug's main menu names the status code
+ * (US does not reference them) */
 static char *gDebuggerLockupReasons[] = {
     "Non",
     "UPDATE_CHARS",
@@ -133,6 +135,7 @@ static char *gDebuggerLockupReasons[] = {
     "WETCHARACTER MATRIX INDEX ORA",
     "CHARACTERNODE MATRIX INDEX ORA",
     "CHARACTER FIRE CONKER MATRIX",
+#if VERSION != VERSION_DEBUG /* debug's list ends here */
     "ABI LIST ERROR (see Mike)",
     "AUDIO CACHE DMA NOT DONE (Mike)",
     "AUDIO CACHE DMA START FAILED (Mike)",
@@ -142,6 +145,7 @@ static char *gDebuggerLockupReasons[] = {
     "MALLOC FREE MISMATCH",
     "CHAREFFECT CORRUPTION",
     "GFX LIST CHECK (Andy)",
+#endif
     NULL,
 };
 
@@ -189,6 +193,45 @@ static s32 gDebuggerFbWidth = 292; /* framebuffer width in pixels */
 u32 gTlbEntryLo0[32] = { 0 };
 u32 gTlbEntryLo1[32] = { 0 };
 u32 gTlbEntryHi[32] = { 0 };
+#if VERSION == VERSION_DEBUG /* debug's debugger_readTlb does not read PageMask */
+static u32 D_debug_1600AB78[16] = { 0 }; /* not referenced */
+
+/* debug's other screens (defined below), by their names in its main menu */
+void func_debug_16000DB0(void); /* MEMORY */
+s32 func_debug_160010D0(void);
+void func_debug_16001208(void); /* STRUCTS */
+s32 func_debug_1600129C(void);
+void func_debug_16001510(void); /* MOVEOBJ */
+s32 func_debug_16001624(void);
+void func_debug_16001728(void); /* MUSIC */
+s32 func_debug_16001834(void);
+void func_debug_1600193C(void); /* SOUND EMITTERS */
+s32 func_debug_16001A40(void);
+void func_debug_16001B48(void); /* ZONES */
+s32 func_debug_16001C54(void);
+void func_debug_16001D5C(void); /* OBJECTS */
+s32 func_debug_16001E60(void);
+void func_debug_16001F68(void); /* CAMERAS */
+s32 func_debug_16002078(void);
+void func_debug_16002504(void); /* MEMMAP */
+s32 func_debug_16002524(void);
+void func_debug_16002554(void); /* SOAKTEST */
+s32 func_debug_160025C0(void);
+void func_debug_160025F0(void); /* TASK WS */
+s32 func_debug_16002734(void);
+
+static u8 gDebuggerScreen = SCREEN_PRESS_BUTTON; /* current screen */
+static void (*gDebuggerDrawFuncs[15])(void) = {
+    debugger_drawPrompt,   debugger_drawMainMenu, debugger_drawRegisters, func_debug_16000DB0, func_debug_16001208,
+    func_debug_16001510,   func_debug_16001728,   func_debug_1600193C,    func_debug_16001B48, func_debug_16001D5C,
+    func_debug_16001F68,   debugger_drawStack,    func_debug_16002504,    func_debug_16002554, func_debug_160025F0,
+};
+static s32 (*gDebuggerInputFuncs[15])(void) = {
+    debugger_inputPrompt,  debugger_inputMainMenu, debugger_inputRegisters, func_debug_160010D0, func_debug_1600129C,
+    func_debug_16001624,   func_debug_16001834,    func_debug_16001A40,     func_debug_16001C54, func_debug_16001E60,
+    func_debug_16002078,   debugger_inputStack,    func_debug_16002524,     func_debug_160025C0, func_debug_16002734,
+};
+#else
 u32 gTlbPageMask[32] = { 0 };
 static u32 D_16003AAC[17] = { 0 }; /* not referenced */
 
@@ -197,6 +240,7 @@ static u8 gDebuggerScreen = SCREEN_PRESS_BUTTON; /* current screen */
 static void (*gDebuggerDrawFuncs[4])(void) = { debugger_drawPrompt, debugger_drawMainMenu, debugger_drawRegisters, debugger_drawStack };
 static s32 (*gDebuggerInputFuncs[4])(void) = { debugger_inputPrompt, debugger_inputMainMenu, debugger_inputRegisters, debugger_inputStack };
 static u32 D_16003B18 = 0x80500000; /* not referenced */
+#endif
 static s8 gDebuggerMenuSelection = 0; /* selected main menu entry */
 
 /* SCREEN_PRESS_BUTTON: draw "PRESS BUTTON". */
@@ -204,12 +248,21 @@ void debugger_drawPrompt(void) {
     debugger_printText(278, "PRESS BUTTON");
 }
 
+#if VERSION == VERSION_DEBUG
+static char *gDebuggerMenuEntries[13] = {
+    "REGISTERS", "MEMORY", "STRUCTS", "MOVEOBJ", "MUSIC", "SOUND EMITTERS", "ZONES",
+    "OBJECTS",   "CAMERAS", "STACK",  "MEMMAP",  "SOAKTEST", "TASK WS",
+};
+#else
 static char *gDebuggerMenuEntries[2] = { "REGISTERS", "STACK" };
+#endif
 static s8 gDebuggerRegPage = 0; /* register page */
 #if VERSION <= VERSION_DEBUG
 static s8 D_debug_1600AC70 = 0; /* the first TLB entry that debug's TLB page shows */
 #endif
+#if VERSION != VERSION_DEBUG
 static s32 D_16003B2C = 0; /* not referenced */
+#endif
 
 /* SCREEN_PRESS_BUTTON input: A or B opens the main menu. */
 s32 debugger_inputPrompt(void) {
@@ -220,15 +273,25 @@ s32 debugger_inputPrompt(void) {
     return 0;
 }
 
-/* SCREEN_MAIN_MENU: draw the menu with the selected entry (gDebuggerMenuSelection) in red, then the build info. */
+/* SCREEN_MAIN_MENU: draw the menu with the selected entry (gDebuggerMenuSelection) in red, then the build info.
+ * Debug also names the status code that the game posted (gDebugStatusCode). */
 void debugger_drawMainMenu(void) {
     s32 i;
     s32 position;
+#if VERSION == VERSION_DEBUG
+    u32 trace;
+    char **reason;
+#endif
 
     debugger_setTextColor(255, 255, 255);
+#if VERSION == VERSION_DEBUG
+    debugger_printText(76, "MAIN MENU");
+    position = 140;
+#else
     debugger_printText(44, "MAIN MENU");
     position = 108;
-    for (i = 0; i < 2; i++) {
+#endif
+    for (i = 0; i < DEBUGGER_MENU_ENTRIES; i++) {
         if (gDebuggerMenuSelection == i) {
             debugger_setTextColor(255, 0, 0);
         } else {
@@ -237,11 +300,21 @@ void debugger_drawMainMenu(void) {
         debugger_printText(position, gDebuggerMenuEntries[i]);
         position += 32;
     }
-    if (gDebuggerMenuSelection == 2) {
+    if (gDebuggerMenuSelection == DEBUGGER_MENU_ENTRIES) {
         debugger_setTextColor(255, 0, 0);
     } else {
+#if VERSION == VERSION_DEBUG
+        typedef s32 padA; // matching: a scope with a declaration (-g3) keeps as1 from moving the last argument of the call above
+#endif
         debugger_setTextColor(255, 255, 255);
     }
+#if VERSION == VERSION_DEBUG
+    if ((gDebuggerThread->context.cause == EXC_SYSCALL) && (gDebuggerIsLockup == 0)) {
+        debugger_printText(position, "CONTINUE");
+    } else {
+        debugger_printText(position, "HOSTDEBUG");
+    }
+#else
     if (gDebuggerCanResume != 0) {
         if ((gDebuggerThread->context.cause == EXC_SYSCALL) && (gDebuggerIsLockup == 0)) {
             debugger_printText(position, "CONTINUE");
@@ -251,10 +324,13 @@ void debugger_drawMainMenu(void) {
     } else {
         debugger_printText(position, "RETRY CODE");
     }
+#endif
     debugger_setTextColor(255, 255, 255);
     debugger_printText(611, "Version");
 #if VERSION == VERSION_EU
     debugger_printValue(619, PRINT_DEC, 19);
+#elif VERSION == VERSION_DEBUG
+    debugger_printValue(619, PRINT_DEC, 133);
 #else
     debugger_printValue(619, PRINT_DEC, 163);
 #endif
@@ -262,9 +338,35 @@ void debugger_drawMainMenu(void) {
 #if VERSION == VERSION_EU
     debugger_printText(651, "Jan 31 2001");
     debugger_printText(663, "13:29:42");
+#elif VERSION == VERSION_DEBUG
+    debugger_printText(651, "Oct 25 2000");
+    debugger_printText(663, "22:45:59");
 #else
     debugger_printText(651, "Dec 19 2000");
     debugger_printText(663, "09:57:42");
+#endif
+#if VERSION == VERSION_DEBUG
+    /* The status code's top byte is a lockup reason. In a main code lockup (12), the low 24 bits from 50 to 81
+     * are an error: gDebuggerLockupReasons names it after the 16 reasons (50 - 16 is 34). */
+    trace = ((u32)gDebugStatusCode >> 24) & 0xFF;
+    if (trace < 16) {
+        debugger_setTextColor(0, 255, 0);
+        debugger_printText(707, "RDBUG_TRACE:");
+        debugger_setTextColor(255, 0, 0);
+        debugger_printText(739, "NAME:");
+        debugger_printText(771, "VAL:");
+        debugger_setTextColor(255, 255, 255);
+        reason = &gDebuggerLockupReasons[trace];
+        debugger_printText(746, *reason);
+        if ((trace == 12) && (((u32)gDebugStatusCode & 0xFFFFFF) >= 50) &&
+            (((u32)gDebugStatusCode & 0xFFFFFF) < 82)) {
+            // matching: the range test is unsigned (sltiu); the value goes to the call as signed
+            debugger_printValue(778, PRINT_DEC, (s32)((u32)gDebugStatusCode & 0xFFFFFF));
+            debugger_printText(800, gDebuggerLockupReasons[((u32)gDebugStatusCode & 0xFFFFFF) - 34]);
+        } else {
+            debugger_printValue(778, PRINT_DEC, (u32)gDebugStatusCode & 0xFFFFFF);
+        }
+    }
 #endif
 }
 
@@ -370,7 +472,24 @@ void func_1600030C(void) {
 }
 #endif
 
-/* SCREEN_REGISTERS: page 0 shows the CPU registers, pages 1 and 2 the FPU registers. */
+#if VERSION == VERSION_DEBUG
+/* The histories that debug's registers screen shows. The page-fault handler (init/Boot/Paging/pagesetup_debug.s)
+ * keeps two rings of 16 words with a cursor each: the pages it loaded and the pc of each fault (bit 0: the page was
+ * loaded). The exception handler (init/Boot/Exception/exceptasm_debug.s) keeps a ring of 16 interrupt records. */
+extern u32 D_debug_8001A3C8[16]; /* loaded pages */
+extern u32 D_debug_8001A408[16]; /* faulted pcs */
+extern u32 *D_debug_8001A448;    /* cursor of the loaded pages */
+extern u32 *D_debug_8001A44C;    /* cursor of the faulted pcs */
+typedef struct {
+    u32 cause;
+    u32 epc;
+} InterruptRecord;
+extern InterruptRecord D_debug_8000BFB0[16];
+extern InterruptRecord *D_debug_8000C030; /* cursor */
+#endif
+
+/* SCREEN_REGISTERS: page 0 shows the CPU registers, pages 1 and 2 the FPU registers. Debug has three more pages:
+ * the page-fault history, 16 TLB entries and the interrupt history. */
 void debugger_drawRegisters(void) {
     switch (gDebuggerRegPage) {
         case 0:
@@ -381,6 +500,93 @@ void debugger_drawRegisters(void) {
         case 2:
             debugger_drawFpuRegisters(gDebuggerThread);
             break;
+#if VERSION == VERSION_DEBUG
+        case 3: {
+            u32 *loaded = D_debug_8001A448;
+            u32 *faulted = D_debug_8001A44C;
+            u32 addr;
+            s32 i;
+
+            debugger_setTextColor(0, 255, 0);
+            debugger_printText(2, "VIRTUAL MEMORY INFO");
+            debugger_setTextColor(255, 255, 255);
+            debugger_printText(68, "faulted pc");
+            debugger_printText(85, "page loaded");
+            for (i = 0; i < 16; i++) {
+                faulted--;
+                if ((u32)faulted < (u32)D_debug_8001A408) {
+                    faulted = &D_debug_8001A408[15];
+                }
+                addr = *faulted;
+                if (addr & 1) {
+                    addr &= ~1;
+                    debugger_printText(140 + i * 32, " L");
+                } else {
+                    debugger_printText(140 + i * 32, "  ");
+                }
+                debugger_printValue(132 + i * 32, PRINT_HEX, addr);
+            }
+            for (i = 0; i < 16; i++) {
+                loaded--;
+                if ((u32)loaded < (u32)D_debug_8001A3C8) {
+                    loaded = &D_debug_8001A3C8[15];
+                }
+                debugger_printValue(149 + i * 32, PRINT_HEX, *loaded);
+            }
+            break;
+        }
+        case 4: {
+            s32 i;
+            u32 lo;
+
+            debugger_setTextColor(0, 255, 0);
+            debugger_printText(34, "TLB INFO");
+            debugger_setTextColor(255, 255, 255);
+            for (i = 0; i < 16; i++) {
+                debugger_printText(224 + i * 32, "   ");
+                debugger_printValue(224 + i * 32, PRINT_DEC, D_debug_1600AC70 + i);
+                debugger_printValue(228 + i * 32, PRINT_HEX, gTlbEntryHi[D_debug_1600AC70 + i] & 0xFFFFF000);
+                lo = gTlbEntryLo0[D_debug_1600AC70 + i];
+                debugger_printValue(237 + i * 32, PRINT_HEX, ((lo << 6) & 0xFFFFF000) | 0x80000000 | (lo & 0x3F));
+                lo = gTlbEntryLo1[D_debug_1600AC70 + i];
+                debugger_printValue(246 + i * 32, PRINT_HEX, ((lo << 6) & 0xFFFFF000) | 0x80000000 | (lo & 0x3F));
+            }
+            break;
+        }
+        case 5: {
+            InterruptRecord *entry = D_debug_8000C030;
+            s32 i;
+            u32 cause;
+            u32 exception;
+            char *name;
+
+            debugger_setTextColor(0, 255, 0);
+            debugger_printText(34, "INTERUPT HISTORY");
+            debugger_setTextColor(255, 255, 255);
+            debugger_printText(73, "cause");
+            debugger_printText(64, "epc");
+            for (i = 0; i < 16; i++) {
+                entry--;
+                if ((u32)entry < (u32)D_debug_8000BFB0) {
+                    entry = &D_debug_8000BFB0[15];
+                }
+                debugger_printValue(128 + i * 32, PRINT_HEX, entry->epc);
+                debugger_printValue(137 + i * 32, PRINT_HEX, entry->cause);
+                cause = entry->cause;
+                exception = (cause >> 2) & 0xF;
+                name = gDebuggerExceptionNames[exception];
+                debugger_printText(146 + i * 32, name);
+                if (exception == 11) {
+                    debugger_printValue(150 + i * 32, PRINT_DEC, (cause >> 28) & 3);
+                }
+                // matching: an empty test with three reads of entry (compiled-out code, most likely) makes entry the
+                // first saved register of the loop
+                if ((entry->epc == 0) && (entry->cause == 0) && (entry == D_debug_8000C030)) {
+                }
+            }
+            break;
+        }
+#endif
     }
 }
 
@@ -529,6 +735,70 @@ void debugger_drawCpuRegisters(OSThread *thread) {
 static u8 *D_debug_1600AC90 = (u8 *)0x80000000;
 static s8 D_debug_1600AC94 = 0;
 static s8 D_debug_1600AC98 = 0;
+
+/* Debug's MEMORY screen: 22 words from the address. A word of the game code (0x15000000 up) is read through its
+ * page slot, when the page is loaded and does not lie in the debugger's copy. */
+void func_debug_16000DB0(void) {
+    u32 address = (u32)D_debug_1600AC90;
+    s32 i;
+    s32 pos;
+    s32 page;
+    u32 physical;
+    u32 debuggerCopy;
+    u32 debuggerEnd;
+    u32 codeOffset;
+    s32 *slot;
+    u32 pageOffset;
+
+    debugger_setTextColor(0, 0, 255);
+    debugger_printText(65, "         ");
+    debugger_printText(72 - D_debug_1600AC94, "*");
+    debugger_setTextColor(255, 0, 0);
+    debuggerCopy = (gPagePool & 0xFFFF0000) + 0x80001000;
+    for (pos = 97, i = 0; i < 22; i++, pos += 32, address += 4) {
+        debugger_printValue(pos, PRINT_HEX, address);
+        debugger_printText(pos + 8, ":");
+        if ((address >= 0x80000000 && address <= 0x80800000) || (address >= 0x10000000 && address <= 0x10400000)
+            || (address >= 0x16000000 && address <= 0x16010000)) {
+            if (D_debug_1600AC98 == 0) {
+                debugger_printValue(pos + 12, PRINT_HEX, *(u32 *)address);
+                debugger_printText(pos + 22, "             ");
+                debugger_printValue(pos + 22, PRINT_DEC, *(u32 *)address);
+            } else {
+                debugger_printText(pos + 12, "                     ");
+                debugger_printValue(pos + 12, PRINT_FLOAT, *(u32 *)address);
+            }
+        } else if (address >= 0x15000000 && address <= 0x15400000) {
+            codeOffset = address - 0x15000000;
+            page = codeOffset >> 12;
+            if (page >= 0 && page < 0x214) {
+                debugger_printText(pos + 12, "                    ");
+                slot = &gPageSlots[page * 2];
+                physical = *slot;
+                if (physical == 0) {
+                    debugger_printText(pos + 12, "   page not loaded   ");
+                } else {
+                    pageOffset = address & 0xFFF;
+                    physical |= 0x80000000;
+                    physical += pageOffset;
+                    debuggerEnd = debuggerCopy + (D_1A33F0 - &debugger_us_ROM_START);
+                    if (physical >= debuggerCopy && physical <= debuggerEnd) {
+                        debugger_printText(pos + 12, "   page corrupted  ");
+                    } else if (physical > 0x80000000 && physical < 0x807F0000) {
+                        debugger_printValue(pos + 12, PRINT_HEX, physical);
+                        debugger_printText(pos + 22, "             ");
+                        debugger_printValue(pos + 22, PRINT_HEX, *(u32 *)physical);
+                    }
+                }
+            } else {
+                debugger_printText(pos + 12, "                     ");
+            }
+        } else {
+            debugger_printText(pos + 12, "                     ");
+        }
+        debugger_setTextColor(255, 255, 255);
+    }
+}
 
 s32 func_debug_160010D0(void) {
     s32 result = 0;
@@ -1476,7 +1746,10 @@ void debugger_printValue(s32 position, s32 mode, u32 value) {
 }
 
 /* Print a NUL-terminated string at a text position (row * 32 + column). */
-void debugger_printText(s32 position, const char *text) {
+void debugger_printText(position, text)
+    s32 position;
+    const char *text;
+{
     u8 *destination;
     u8 character;
 

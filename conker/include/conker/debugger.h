@@ -83,7 +83,9 @@ s32 debugger_inputStack(void);
 s32 debugger_run(OSThread *thread);
 void debugger_printFloat(s32 position, f32 value);
 void debugger_printValue(s32 position, s32 mode, u32 value);
-void debugger_printText(s32 position, const char *text);
+/* (s32 position, const char *text); declared without a prototype: the debug build's task dumpers
+ * (func_debug_16007B0C, func_debug_16007E04) pass a third argument, the name that their next call prints */
+void debugger_printText();
 extern s32 gDebuggerFirstRow; /* first text row that may be drawn */
 void debugger_setTextColor(u8 red, u8 green, u8 blue);
 void debugger_fillRect(s16 left, s16 top, s16 right, s16 bottom);
@@ -114,12 +116,12 @@ extern const u8 D_16003CE0[]; // 8x8 font from ' '
 #if VERSION == VERSION_DEBUG
 /* debug_16008BC0.c (debug only) */
 s32 func_debug_16008BC0(AllocatorBlock *block);
-/* debugger/Debugger/DebuggerCont/debuggercont.c's .bss: the heap walk's totals */
+/* debug_16008210.c (debug only, the heap screen): the heap walk's totals */
 extern s32 D_debug_1600FF70; // free bytes
 extern s32 D_debug_1600FF74; // all bytes
 extern s32 D_debug_1600FF78; // the most bytes in use so far
 extern s32 D_debug_1600FF7C; // the largest free block
-extern s32 D_debug_1600B3C8; // crashscreen's .data: the smallest largest free block seen
+extern s32 D_debug_1600B3C8; // the smallest largest free block seen
 #endif
 
 #endif

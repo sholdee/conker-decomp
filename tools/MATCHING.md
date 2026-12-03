@@ -145,6 +145,99 @@ A zero is a candidate, not a match. Do these steps for each one:
 When the stage finds nothing, run the permuter from the stage's `best.c` (AGENTS.md, "Permuter results"). When
 a person finds a form that the stage missed, add it as a rule (tools/idiom/README.md, "The rules").
 
+## Register allocation trace (register-only residue)
+
+When every instruction and its order already match and only registers differ, use this method. IDO's global
+optimizer (uopt) can print a listing of how it gave out the registers: the live ranges, their priorities and
+the order of the colouring. The listing tells you why a value has its register. It also shows which change of
+the C moves the value. Then you change the C on purpose, not with blind sweeps. Use it before the permuter,
+and again after a permuter run that stops on register residue.
+
+**Setup (one time).** The image's uopt cannot write the listing: the recompiled C library stops (assert) in
+`ecvt` and `fcvt`, which uopt uses to print numbers. `tools/uopt-trace/build-uopt.sh` builds uopt again from
+the same recompiler release (ido-static-recomp v1.2, as `tools/toolchain/Containerfile`) with
+`tools/uopt-trace/cvt.c` in place of the two stubs. Only uopt changes. For boltchain.c its ucode output is
+byte-identical to the image's uopt. Use it for listings only, never for the build, and do not commit the binary.
+```
+git clone -b v1.2 https://github.com/decompals/ido-static-recomp "$CONKER_WS/uopt-trace/recomp"
+podman exec conker-tc bash "$PWD/tools/uopt-trace/build-uopt.sh" "$CONKER_WS/uopt-trace/recomp" "$CONKER_WS/uopt-trace"
+```
+
+**Listings.** `ut.sh` runs cfe and the new uopt on a preprocessed file, with the flags that cc gives a game
+file. Make the input with the idiom stage's `target` command (it writes `base.c`). Mode 5 lists the live ranges
+with their priorities. Mode 6 lists the colouring order. Both need the new uopt. The image's uopt stops at once
+in mode 5. In mode 6 it stops at the end of the file, and the listing loses its last part.
+```
+python3 tools/idiom/idiom.py target OBJECT FUNC path/to/file.c         # $CONKER_WS/idiom/targets/FUNC/base.c
+B="$CONKER_WS/idiom/targets/FUNC/base.c"; U="$CONKER_WS/uopt-trace/uopt"
+podman exec conker-tc bash "$PWD/tools/uopt-trace/ut.sh" "$B" "$CONKER_WS/uopt-trace/FUNC-5" 5 "$U"
+podman exec conker-tc bash "$PWD/tools/uopt-trace/ut.sh" "$B" "$CONKER_WS/uopt-trace/FUNC-6" 6 "$U"
+python3 -I tools/uopt-trace/lr5.py "$CONKER_WS/uopt-trace/FUNC-5/uoptlist" FUNC [NAME=VARIABLE ...]
+python3 -I tools/uopt-trace/col.py "$CONKER_WS/uopt-trace/FUNC-6/uoptlist" FUNC [NAME=VARIABLE ...]
+```
+`lr5.py` prints one line per live range, highest priority first. `col.py` prints the colouring log in uopt's
+order, as `bit/range -> register`. Each line writes out the range's expression. A variable is `M<offset>` (a
+local: the scalar locals get -4, -8, ... in declaration order), `P<offset>` (a parameter's home: P0, P4, ...) or
+`R<n>` (a register, for example R2 for the return value). `{n|m}` is an operand with no line in the table, for
+example a constant. `NAME=VARIABLE` (`len=M-8`) puts your names in the output. The scripts name the listing's
+register numbers: 1-22 are v0, v1, a0-a3, t0-t5, ra, s0-s7, fp, and 24-35 are f0, f2, f12-f30. We checked 1-14
+and 24-35 against compiled code.
+
+**How to read them.** We checked these rules in our listings of boltchain.c and screensprite.c.
+- A live range is one variable or one common expression over the basic blocks where it is live. A variable that
+  two switch cases use is one range, so its register must be free in both cases.
+- Priority (`adjsave`). The listing's value fits this formula. Each block where the range is live gives
+  loads + stores. For a block that needs a load (`L`), subtract 1. For a block that needs a save (`S`),
+  subtract 1. Multiply by 10 for each loop level around the block. Add the blocks and divide the sum by d.
+  Let n be the live blocks + the reached blocks (lr5's `n=`). For n <= 2, d is n. For a larger n, d is
+  `((n - 2) >> 2) + 2`, so d steps up at n = 6, 10, 14, 18, ... One more use raises the priority. One block
+  more lowers it only where n crosses a step. The formula gave the listing's value for 548 of the 580 ranges
+  in the two files. The others are of three kinds. A split range shows its last piece with an older
+  priority. The record of a return register (R2, R32) and a range with no table entry can show values
+  that the formula does not give.
+- Order. uopt colours the integer ranges marked `constrained` first, from the highest priority down. A tie
+  goes to the lower bit number. Then it colours the float ranges in the same way. The `unconstrained` ranges
+  do not follow that order. A range with a negative priority is `not colored (-ve save)`: it
+  stays in memory. This order held in 85 of 86 cases (one function and one register class each). The
+  exception was a split range.
+- Register. `forbidden` lists the registers that a range cannot take. Of the other registers that no
+  interfering, already coloured range holds, a constrained range takes:
+  1. the register that one of its blocks asks for. This is the register in lr5's block column, for example a
+     parameter's incoming a0.
+  2. when no block asks, the first free register in the order v0, v1, a0-a3, t0-t5 (f0, f2, f12, ... for
+     floats).
+  3. some ranges take the first free s register (f20 and up for floats) instead. In our listings these are
+     values that are live over a call. We have not checked that rule.
+
+  This gave the listing's register for 121 of the 123 constrained integer ranges of boltchain.c and for all 49
+  of screensprite.c.
+- uopt deletes dead stores before it colours, but it keeps the compare of an empty `if (x) {}`. A dead
+  assignment changes nothing. An empty test adds a use of `x`, and its operands hold registers in that block.
+- Each case label is a basic block of its own. Removing a label that equals `default` changes n (and maybe the
+  divisor) of every range that reaches it. The jump table stays the same.
+- A block can end in straight code, with no branch (screensprite, after the `texWidthF` statement). We have
+  not checked the rule that puts the end there.
+
+**Worked examples (debug closeout, round 3).** Notes and listings: `$CONKER_WS/permuter-results/<object>/<function>/`.
+- debug_dumpDlRange: one variable holds G_DL's segment number and G_MOVEWORD's data word. In G_MOVEWORD, `w0`,
+  `w0 >> 16` and `w0 & 0xFFFF` are live with it (v0, v1, a0), so it takes a1 in both cases. The G_DL case
+  reads `w0` in an empty test (`if (inRange && w0) {}`). Then `w0`'s range interferes with `w1` there, and
+  `w1` takes v1 as in the ROM.
+- sprite_drawScreenSprite: the texture's width and height both had priority 0.75 (3 uses over 11 and 12
+  blocks). The tie went to the lower bit, so the width took a0, the ROM's register for the height. An empty
+  `if (gEffectTextures[sprite->info.texture].height) {}` gives the height 4 uses, so 4/4 = 1.0. Then the height
+  takes a0, the width a1 and the rest of `vp` a0. One form for debug, US and EU.
+- blood_spawnFatalHit: owner, list and `&position` had the same priority (1.5714 = 11/7), and owner and list won
+  on the lower bit. `&position` has an n that is 1 lower than theirs, with the same d. Remove one case label in
+  a group that all three reach (`case 1: case 12: default:`). Then `&position`'s n is just below a step of d
+  and theirs is on it. Its d is now smaller, so it wins. The jump table and the US bytes do not change.
+
+**Measure in the real file.** A listing only guides you. `ut.sh` reads a preprocessed copy without line markers.
+The code also depends on things that the listing of one function does not show. At -g3 the line placement
+matters. The .bss order depends on the number of declarations in the headers. Some residue depends on the
+earlier functions of the same file, and this trace does not show it. A form is a result only after `idiom.py object`, `mw.py check` or `cw.py check`
+in the real file and the real build.
+
 ## Diagnosis checklist (check these before reshaping statements)
 - **Callee contracts first.** Extra argument homes, odd int<->float moves, or a value kept
   live across a call often mean a callee's PROTOTYPE is wrong (pointer vs int, float vs int,
@@ -188,6 +281,14 @@ a person finds a form that the stage missed, add it as a rule (tools/idiom/READM
   emit a debug block marker that the assembler won't schedule across. This fixed many "one
   instruction moved up/down" residues (an early `lui`/`lwc1`/reload, a delay-slot fill, float
   zero stores out of order). Try it before reshaping expressions.
+- **A list walk whose loop end is `move`, label, `bnel`.** The ROM ends the loop with `move a0,s0`, a
+  label, then `bnel s0,zero` with the loop's first load in the delay slot, and the skips are
+  `beql ...; move a0,s0`. The C has `bnez s0` with the `move` in its delay slot and plain `beq; nop`. The
+  loop is `while (p != NULL) { T *next = p->next; ...; p = next; }`: `next` is declared in the loop body, the
+  skips are if/else (not `continue`), and `p = next;` is the last statement. The body's block marker
+  (`.endb` in the `cc -S` text) lies between `p = next` and the loop branch, and as1 does not move an
+  instruction over it. A `for (; p != NULL; p = next)` with `next` declared outside the loop cannot match.
+  It landed colourfb_drawScreenEffects (debug), and particle_startActorEmitter's debug loop has the same form.
 - **Look at the compiler's own view.** `cc -K` keeps IDO's intermediate files (e.g. the binasm
   before the assembler's scheduling pass) — compare pre- and post-scheduling order to tell a
   code-generation difference from a scheduling one. Offline compiles don't count as checks.
@@ -212,6 +313,22 @@ a person finds a form that the stage missed, add it as a rule (tools/idiom/READM
 - **Local widths:** widening an m2c `u8` temporary to `s32` can fix allocation; when only byte
   stack offsets differ, reorder named locals or change their widths. Declaring a loop
   pointer inside the loop body opens a -g3 scope that keeps stores before the increments.
+- **Every later `t` register is one higher (or lower) than the ROM's.** The code generator takes a temporary
+  register for a value even when it emits no instruction for it. Two cases from the debug closeout:
+  `if (!p)` takes one more temporary than `if (p == NULL)` (event_fireTankGun), and `x = f() & 0xFF;` into a
+  `u8` local takes a temporary for the mask although the byte store needs no `andi`
+  (event_resolveSoundCommand). When a residue is only a shift of the `t` numbers from one point on, look at
+  the statement at that point for one of these forms.
+- **A reload that the ROM keeps first in a block.** After a call, the ROM reloads a variable from the stack as
+  the first instruction of an `if` body, and the C puts another instruction before it. Declare the body's own
+  locals in that body (`if (useBullet) { IgnoreList ignore; ... }`). The block start is a barrier for as1,
+  and the block's locals also get lower stack slots than the function's locals, in the order of the blocks.
+  A bare block around the last part of a function does the same (event_fireTankGun, blood_spawnZombieGore).
+- **`s` registers in another order in a loop over a mask table.** The form of the skip test decides the
+  order. `if (masks[i] & mask) { ... }` and `if (!(masks[i] & mask)) { continue; }` give the same
+  instructions with the owner, the list and the mask pointer in other `s` registers. Debug's gore functions
+  use the if-block in the first loop and `continue` in the second (blood_spawnDefaultGore,
+  blood_spawnZombieGore). Try both forms for each loop before the permuter.
 
 IDO idioms: `tools/ido_cookbook.md` (read it), `tools/ido_reference.md`
 (large, grep it for a specific symptom). Matched C in other `src/*.c` files is a good style

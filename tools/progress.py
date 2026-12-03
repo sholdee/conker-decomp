@@ -35,8 +35,8 @@ REPO = Path(__file__).resolve().parent.parent
 # an address name: func_XXXXXXXX, an asm label D_XXXXXXXX, or a name that only adds a word to an address
 ADDR_NAME = re.compile(r"^(?:func|D)_[0-9A-F]{8}$|_[0-9A-F]{8}$")
 # Data that stays extracted on purpose (assets and game text, see tools/PERFILE.md rule 5), by ROM start,
-# per version: (size, what it is). EU has the same pieces, with the same bytes, at its own positions
-# (conker/conker.eu.yaml). The size is the yaml slice's, which is also the extracted object's in the link map.
+# per version: (size, what it is). EU and debug have the same pieces, with the same bytes, at their own positions
+# (conker/conker.<v>.yaml; debug's manifest slice is shorter, and debug has one of the padding pieces). The size is the yaml slice's, which is also the extracted object's in the link map.
 ASSET_DATA = {
     "us": {
         0x290D0: (0x1A00, "rspboot and audio microcode text"),
@@ -76,7 +76,7 @@ PADDING_DATA = {
         0x8003BFC8: (0x8, "unit padding in the .bss of the scheduler unit"),
     },
     "debug": {
-        0x23F1F8: (0x8, "unit padding at the end of the actoremitter unit's .rodata"),
+        0x23F1F8: (0x8, "padding after the anchoremitter unit's .rodata"),
     },
 }
 # Data that no object owns (ACCOUNTING.md, "EU": six pieces, the same in every built version): ROM start for

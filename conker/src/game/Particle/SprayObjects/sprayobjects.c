@@ -51,9 +51,12 @@ Gfx *particle_setProgressTextureScroll(Gfx *gdl, Actor *obj) {
 /* gActorUpdateHandlers[38], ACTOR_TYPE_BOMB. The part sets D_8009D480 and D_8009D490 (game/Collision/PartSets/partsets.c) create
  * the bombs 0x89 and 0xBA as type-38 child objects (census of 0x89: tools/dyntrace/dyntrace.sh --focus 0x89 --frames 1830 L67). */
 void particle_updateBomb(Actor *obj) {
+#if VERSION >= VERSION_US
     s32 index;
+#endif
     s32 type;
 
+#if VERSION >= VERSION_US
     obj->noshove |= 0x4000000;
     if ((obj->targetIndex != 0) && (obj->attach_char == 0)) {
         obj->old_xpos = movement_obj[obj->owner - 1].xpos;
@@ -61,6 +64,7 @@ void particle_updateBomb(Actor *obj) {
         obj->old_zpos = movement_obj[obj->owner - 1].zpos;
         obj->targetIndex = 0;
     }
+#endif
 
     actor_moveHorizontal(obj);
     actor_applyGravity(obj);
@@ -71,12 +75,19 @@ void particle_updateBomb(Actor *obj) {
         obj->speed *= 0.5f;
     }
 
+#if VERSION >= VERSION_US
     index = obj->attach_char;
     if (index != 0) {
         s32 anim;
 
         obj->targetIndex = index;
         anim = movement_obj[index - 1].animseq.uh;
+#else
+    if (obj->attach_char != 0) {
+        s32 anim;
+
+        anim = movement_obj[obj->attach_char - 1].animseq.uh;
+#endif
         if (anim == 0x1F9) {
             type = 2;
         } else if (anim == 0x1FB) {
@@ -95,6 +106,7 @@ void particle_updateBomb(Actor *obj) {
     }
 
     if (obj->taskint[0] != 0) {
+#if VERSION >= VERSION_US
         Actor *target;
 
         if (obj->attach_char != 0) {
@@ -106,6 +118,7 @@ void particle_updateBomb(Actor *obj) {
         } else {
             target = NULL;
         }
+#endif
 
         if ((gIsMultiplayer == 0) && (gCutsceneStates[0] == 0) && (obj->attach_char == 0)) {
             obj->taskint[0] = 0;
@@ -123,6 +136,7 @@ void particle_updateBomb(Actor *obj) {
             eventData.pos.y = obj->ypos;
             eventData.pos.z = obj->zpos;
             eventData.source = &movement_obj[obj->owner - 1];
+#if VERSION >= VERSION_US
             eventData.unk10 = obj->attach_char;
             if (target != NULL) {
                 target->imune = target->stunned = 0;
@@ -131,6 +145,17 @@ void particle_updateBomb(Actor *obj) {
                 }
             }
             actor_runHitHandler(obj, (gIsMultiplayer != 0) ? 0xB : 0xE, &eventData);
+#else
+            if (obj->attach_char != 0) {
+                Actor *target = &movement_obj[obj->attach_char - 1];
+
+                target->imune = target->stunned = 0;
+                if (target->energy != 0) {
+                    target->energy = 1;
+                }
+            }
+            actor_runHitHandler(obj, 0xC, &eventData); /* func_1506AB7C, slot 0xB in US */
+#endif
             actor_remove(obj, 1);
         }
     }

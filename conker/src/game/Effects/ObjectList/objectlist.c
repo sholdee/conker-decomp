@@ -3,8 +3,10 @@
 
 /* This file's .bss, defined before the headers declare it (see init/Sched/SchedInit/schedinit.c); conker/effect.h describes it. */
 EffectHeader *gObjectLists[2][OBJ_TYPE_COUNT];
+#if VERSION >= VERSION_US
 s8 gObjectWalkDepth;
 void *gObjectWalkNext[6];
+#endif
 s32 gCachedTextureId;
 s32 gCachedTexture;
 s32 gCachedTextureFrame;

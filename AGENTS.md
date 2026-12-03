@@ -342,8 +342,8 @@ Its inputs are `config/compressed.<v>.yaml` and `config/assetids.txt` (its heade
 Run the script after a change to its inputs and commit its outputs with them. The gate's US job runs the
 base branch's script with `--check` on the change. A change to the script itself usually changes its
 outputs, so the base branch's script fails on them. In that case, if the change modifies
-`tools/assetids.py` (its copy differs from the one at the merge base of the pull request, not from
-the base branch's newest commit), the gate runs the change's own script with `--check` in the sandboxed toolchain
+`tools/assetids.py` (the gate tests the merge of the pull request into the base branch, and that merge's copy
+differs from the base branch's), the gate runs the change's own script with `--check` in the sandboxed toolchain
 container (no network, no secrets), and passes if that succeeds. It then prints a notice, also in the
 job summary, that the generator changed, so the reviewer reads the script's diff. Keep a change to the generator in a pull
 request with its regenerated outputs and nothing that depends on them.
@@ -408,7 +408,7 @@ times in the game's IDO-compiled C (an opcode-2 `j`, `cvt.w.s` with no `ctc1`, a
 object boundary and the others in its table). A new rule needs the same 0-occurrence check. Patterns that do
 appear in compiled C are not proof: `ra` saved above the frame, a second sp allocation,
 `addiu r,zero,0`. `tools/accounting.py` checks every function: rules computed from the instructions,
-plus `tools/hasm_proofs.tsv` for rules a, c and the search tier.
+plus `tools/hasm_proofs.tsv` for rules a, c, p (debug) and the search tier.
 Layout notes:
 - The init and game code segments use `subalign: 4`: hasm splits put object boundaries on 4-byte addresses.
 - ASFLAGS has `-no-pad-sections`.

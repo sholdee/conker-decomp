@@ -107,10 +107,14 @@ describe('attach_hookHeldProp (generated from the C)', () => {
     const c = readFileSync(resolve(import.meta.dirname, '../../conker/src/game/Attach/Attachment/attachment.c'), 'utf8');
     const body = /s32 attach_hookHeldProp\(ModelAttachment \*att, Actor \*owner\) \{([\s\S]*?)\n\}\n/.exec(c)![1];
     const sw = body.slice(body.indexOf('switch (owner->character_type)'), body.indexOf('if (animId != -1)'));
-    // the US function (a case under `#if VERSION >= VERSION_US` is in it, one under `#if VERSION < VERSION_US` is not)
+    // the US function (a case under `#if VERSION >= VERSION_US` is in it; one under `#if VERSION < VERSION_US`, or in
+    // the `#else` arm of a `#if VERSION >= VERSION_US`, is not)
     const ts = readFileSync(resolve(import.meta.dirname, '../src/gen/heldprop.ts'), 'utf8');
     const us = /^function heldPropChoiceUs\([\s\S]*?\n\}\n/m.exec(ts)![0];
-    const notUs = [...sw.matchAll(/^#if VERSION < VERSION_US\n([\s\S]*?)^#endif/gm)].map((m) => m[1]).join('');
+    const notUs = [
+      ...[...sw.matchAll(/^#if VERSION < VERSION_US\n([\s\S]*?)^#(?:else|endif)/gm)].map((m) => m[1]),
+      ...[...sw.matchAll(/^#if VERSION >= VERSION_US\n(?:(?!^#endif)[\s\S])*?^#else\n([\s\S]*?)^#endif/gm)].map((m) => m[1]),
+    ].join('');
     expect((us.match(/\bcase /g) ?? []).length).toBe((sw.match(/\bcase /g) ?? []).length - (notUs.match(/\bcase /g) ?? []).length);
   });
 });

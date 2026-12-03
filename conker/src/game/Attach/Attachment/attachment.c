@@ -329,8 +329,10 @@ static AttachmentHook gAttachHooks[] = {
     attach_hookRemoveWhenHidden,
     beam_hookSlideTexture,
     attach_hookRemoveInWater,
+#if VERSION != VERSION_DEBUG
     func_15033F0C,
     func_15033F70,
+#endif
 };
 
 /* Per-frame update of every attachment: runs its hook, builds its matrix for this frame and removes
@@ -1821,7 +1823,11 @@ s32 attach_hookHeldProp(ModelAttachment *att, Actor *owner) {
             case 0x232:
                 animId = 0x61;
                 break;
+#if VERSION >= VERSION_US
             case 0x220:
+#else
+            case 0x21F: // debug and ECTS have this state one lower (entry 160 of both jump tables, which start at state 0x17F)
+#endif
                 animId = 0x60;
                 break;
             case 0x23A:

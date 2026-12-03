@@ -412,6 +412,7 @@ extern f32 gFloorQueryReach;
 extern f32 gFloorQueryX;
 extern f32 gFloorQueryY;
 extern f32 gFloorQueryZ;
+extern u16 gFloorQueryProp; // last floor query: prop hit (index + 1, 0: none)
 extern f32 gRayProbeBottom;
 extern u8 gFloorProbeTypeEnabled[4];
 s32 collision_isHitFacingUp(s32 index);

@@ -161,8 +161,10 @@ void func_150829D8(Actor *obj) {
         case LEVEL_W2_LIFTTUNNEL:
         case LEVEL_W1_POO_CABIN:
         case LEVEL_W3_HAUNTED_HOUSE:
+#if VERSION >= VERSION_US
         case LEVEL_W3_HAUNTED_OUTHOUSE:
         case LEVEL_W1_BRONTO_THROAT:
+#endif
         case LEVEL_W1_RAPTOR_NEST:
         case LEVEL_W1_RAPTOR_NEST_FLOODED:
             break;
@@ -280,9 +282,11 @@ s32 collision_spawnObject(SpawnRecord *spawn, s32 spawnIdx, s32 arg2, s32 arg3, 
     if (obj->noshove & 0x200000) {
         obj->unk224 = obj->ypos;
     }
+#if VERSION >= VERSION_US
     if (obj->noshove & 0x10000000) {
         obj->killHeight = obj->ypos - 500.0f;
     }
+#endif
     if (obj->noshove & 0x800000) {
         gZoneCursorEnabled = 1;
     }
@@ -340,6 +344,9 @@ s32 collision_spawnObject(SpawnRecord *spawn, s32 spawnIdx, s32 arg2, s32 arg3, 
     }
     if ((gExpansionPak == 0) && (level != LEVEL_FRONTEND) && (spawn->keepTime == 0xFF)) {
         found = obj->modelCount;
+#if VERSION == VERSION_DEBUG
+        if (1) {} // matching: empty test (empty_stmt): its block boundary keeps spawn in its stack home, as debug has it
+#endif
         if (found == 0) {
             found = 1;
         }
@@ -360,9 +367,15 @@ s32 collision_spawnObject(SpawnRecord *spawn, s32 spawnIdx, s32 arg2, s32 arg3, 
         }
     }
     if (found) {
+#if VERSION >= VERSION_US
         mem = allocate_memory(sizeof(VtxMorphState), 1, 0, 2);
         obj->morph = mem;
-        if (mem != NULL) {
+        if (mem != NULL)
+#else
+        mem = allocate_memory(sizeof(VtxMorphState), 1, 0, 0);
+        obj->morph = mem;
+#endif
+        {
             mem->prev = 0;
             mem->cur = 0xFF;
             mem->blend = 0.0f;

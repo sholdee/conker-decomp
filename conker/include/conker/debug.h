@@ -25,6 +25,8 @@ extern f32 D_debug_800A0984;
 extern f32 D_debug_800A0988;
 extern f32 D_debug_800A098C;
 extern f32 D_debug_800A0990;
+extern s32 D_debug_800A0994;
+extern s32 D_debug_800A0998;
 #endif
 extern s16 D_80084480;
 

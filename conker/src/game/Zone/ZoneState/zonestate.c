@@ -295,6 +295,9 @@ void zone_updateActor(Actor *actor) {
                 }
                 if (idx < 16 && box->numOverlaps < bestUnk18) {
                     gActorLastZoneBox[idx] = i + 1;
+#if VERSION == VERSION_DEBUG
+                    if (!prev) {} // matching: empty if on a dead read of prev (a true fake): it steers uopt's register colouring; without it y/prev and base swap s4 and s5
+#endif
                     bestUnk18 = box->numOverlaps;
                 }
             } else {
@@ -366,7 +369,10 @@ void zone_updateActor(Actor *actor) {
                         /* yaw * 65536/360 is a binary angle */
                         if (actor->mv->ladder == 0 && actor->stunned == 0 && actor->energy != 0 &&
                             actor->norun == 0 &&
-                            (actor->mv->weapon_status == WEAPON_STATUS_NONE || level == LEVEL_THE_WINDMILL) && actor->stickspeed > 8.0f) {
+#if VERSION >= VERSION_US
+                            (actor->mv->weapon_status == WEAPON_STATUS_NONE || level == LEVEL_THE_WINDMILL) &&
+#endif
+                            actor->stickspeed > 8.0f) {
                             height = zones[i].y + zones[i].ySize;
                             flag = 0;
                             angle = (u32)(zones[i].yaw * 182.0444489f);
@@ -378,7 +384,11 @@ void zone_updateActor(Actor *actor) {
                             if (angle > 0x2000 && angle < 0x6000) {
                                 actor->mv->ladderFromTop = flag;
                                 actor->mv->unk96 = 0;
+#if VERSION >= VERSION_US
                                 actor->nojump = 18;
+#else
+                                actor->nojump = 10;
+#endif
                                 actor->mv->ladder = i + 1;
                                 if (zones[i].data1 != 0) {
                                     actor->mv->ladder |= 0x80;
@@ -400,9 +410,11 @@ void zone_updateActor(Actor *actor) {
                             D_800DF0E0 |= 1 << idx;
                         }
                         break;
+#if VERSION >= VERSION_US
                     case 9:
                         actor->noshove |= 0x8000000;
                         break;
+#endif
                     }
                     break;
                 case ZONE_TYPE_SOUND:
@@ -436,6 +448,7 @@ void zone_updateActor(Actor *actor) {
                     zone_updateMiniShape(&zones[i], unk127);
                     break;
                 case ZONE_TYPE_WARP: {
+#if VERSION >= VERSION_US
                     u32 raw;
 
                     /* Cartridge check: the ROM word at 0xB0000454 (boot code) must be 0x0109082B
@@ -444,6 +457,9 @@ void zone_updateActor(Actor *actor) {
                     osPiRawReadIo(zone_addCheckOffset(0xB0000054), &raw);
                     __osPiRelAccess();
                     if (zone_addCheckOffset(raw) == 0x1090C2B && gCutsceneStates[0] == 0 && actor->energy != 0) {
+#else
+                    if (gCutsceneStates[0] == 0 && actor->energy != 0) {
+#endif
                         player_startWarp(actor, zones[i].subTypeData, zones[i].data1);
                         if (level != zones[i].subTypeData) {
                             actor->imune = 0xFF;
@@ -464,7 +480,10 @@ void zone_updateActor(Actor *actor) {
                     }
                     break;
                 case ZONE_TYPE_CUTSCENE:
-                    if (unk127 != 0xFF && !(prevBits & 1) && gFrontEndState == 0 && actor->energy != 0 &&
+                    if (unk127 != 0xFF && !(prevBits & 1) && gFrontEndState == 0 &&
+#if VERSION >= VERSION_US
+                        actor->energy != 0 &&
+#endif
                         gCutsceneStates[0] == 0) {
                         if (zones[i].subTypeData == 0) {
                             zones[i].inactive = 1;
@@ -472,6 +491,23 @@ void zone_updateActor(Actor *actor) {
                         cutscene_start(level, zones[i].data1, 0, 0, 0);
                         zones[i].data2++;
                     }
+                    break;
+                // matching: the zone types with no work here, as explicit labels. The jump table is the same without them,
+                // but debug's code needs them: without them IDO keeps unk127, cam and z in registers. US and EU build the same either way.
+                case ZONE_TYPE_BADDY_GROUP:
+                case ZONE_TYPE_REFLECTION:
+                case ZONE_TYPE_LIGHT_SETUP:
+                case ZONE_TYPE_LIGHT_CONTROL:
+                case ZONE_TYPE_LIGHT_AMBIENT_LOCAL:
+                case ZONE_TYPE_LIGHT_DIRECTIONAL:
+                case ZONE_TYPE_POINTGLOW:
+                case ZONE_TYPE_FIRE:
+                case ZONE_TYPE_FLACK:
+                case ZONE_TYPE_BULLET:
+                case ZONE_TYPE_MISSILE:
+                case ZONE_TYPE_DISCO_BALL:
+                case ZONE_TYPE_LASER_TUBE:
+                case ZONE_TYPE_LIGHT_DIRECTIONAL_LOCAL:
                     break;
                 }
                 if (prev != NULL) {

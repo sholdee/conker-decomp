@@ -28,8 +28,8 @@ void sched_startGfxTask(void);
 void sched_swapOrWait(void);
 void sched_finishGfxTask(void);
 extern u8 gResetPending; // a reset (pre-NMI) is pending
-extern u8 D_8002AC60;
-extern u16 D_8002AC64;
+extern s8 D_8002AC60; // debug's lockup watchdog counts D_8002AC64 down on each message while this is 0
+extern s16 D_8002AC64; // debug: messages left before the watchdog shows "CPU LOCKUP"
 extern u64 gGfxYieldBuffer[OS_YIELD_DATA_SIZE / sizeof(u64)]; // the graphics task's yield buffer
 
 /* init/Sched/SchedInit/schedinit.c */
@@ -67,6 +67,7 @@ extern s32 D_debug_800AD1AC;
 extern s32 D_debug_800AD1B0;
 extern s32 D_debug_800AD1B4;
 extern s32 D_debug_800AD1B8;
+extern s32 D_debug_800AD1BC;
 #endif
 
 #endif

@@ -124,6 +124,7 @@ from `tools/hasm_proofs.tsv`.
 | i*   | 6 or more `mul.s`, every one followed by a `nop` (compiled C reaches at most 67%) | 2 |
 | k*   | Same object as a proven function, which it meets at a non-16-aligned address (IDO pads every C object's `.text` to 16 bytes at both ends: all 758 C objects with code) | 7 |
 | s    | Search tier (below) | 8 |
+| p    | Code patched after the compiler (debug only, `tools/hasm_proofs.tsv`): a `nop` right after a `lui`, or a constant load (`addiu r, $zero, n`) that is written again before any read in straight-line code. Neither occurs in the C that IDO 5.3 compiles in this game (5,761 US and EU, 5,655 debug and 2,394 ECTS functions) | 1 (debug) |
 
 **Rule b and `-mips3`.** The 64-bit part of rule b is proof only for `-mips2` objects. With `-mips3`,
 IDO 5.3 emits `ld`, `sd` and `d*` instructions for `long long` code (`libultra/ll.c` is built that way).
@@ -161,6 +162,12 @@ assembles to `addu rd,rs,zero`, which appears 9 times in all compiled C and neve
   second pass converted 17 more functions by them, and `func_150ADAF0`.
 - 2026-11-25: a third pass added the rules that are now part of b (`syscall`), f, g, h, i and k, each
   found 0 times in compiled C.
+- 2026-12-01: rule p for the debug ROM's `func_1000390C` (`src/init/Boot/HardwareCheck/hardwarecheck_debug.s`),
+  whose compiled code was patched after the compiler: the census ran on `objdump -z` output (two adjacent `nop`s are
+  no proof: IDO emits them 155 times, before `mult`/`div` after `mflo`). The census was run again on 2026-12-02 on
+  the C functions of all four builds, with 0 occurrences of either pattern. The ECTS ROM has an earlier state of the
+  same patch (`func_ects_1000361C`: both loads of the first id test are still there, and constant loads stand where
+  its two branches were), so the patch was made again for each build and is not a damaged ROM.
 - Rule a includes `bzero` and `__osSetFpcCsr`: their ultralib source, assembled by the full IDO 5.3
   toolchain in the image (`/opt/ido/5.3/cc -O1`, with `as0`), gives the same bytes.
 
@@ -324,11 +331,13 @@ pad rows in the US manifest; a listed object's padding is that ROM's asm and cou
 Data is counted as `tools/progress.py` counts it for US: the `.data`, `.rodata` and `.bss` slices of the
 `init_data`, `game_data` and `debugger` segments of the yaml. A slice of a shared object is in source; a
 slice of a listed object, or an unnamed entry, is asm. The percentage leaves out the assets and the padding
-(`ASSET_DATA` and `PADDING_DATA` in `tools/progress.py`, with EU's positions).
-The objdiff progress report that CI publishes for decomp.fun and bytematch.dev uses the same rule:
-`tools/objdiff_config.py` gives the extracted assets and padding no unit, so its `total_data` is the data in
-source plus the data that no object owns (US 519,304 bytes, 518,136 matched; EU 519,560, 518,392 matched), as in
-`progress.json`. A section that a version's link discards (EU: the 0x10 `.bss` of `n_synthesizer.c.o`) is not counted.
+(`ASSET_DATA` and `PADDING_DATA` in `tools/progress.py`, with EU's and debug's positions).
+The objdiff progress report that CI publishes for decomp.fun and bytematch.dev (US, EU, debug and ECTS) uses the
+same rule: `tools/objdiff_config.py` gives the extracted assets and padding no unit, so its `total_data` is the data
+in source plus the data that no object owns (US 519,304 bytes, 518,136 matched; EU 519,560, 518,392 matched), as in
+`progress.json`. In debug it also holds the data of the listed objects, which counts as not matched (master
+`4539c9150`: 534,316 bytes, 511,100 matched, as `versions.debug` of `progress.json`). Debug links the base spawn
+tables in their own output section (`.basespawns`); the report counts them in the debugger segment, as US does. A section that a version's link discards (EU: the 0x10 `.bss` of `n_synthesizer.c.o`) is not counted.
 
 EU's yaml has the US yaml's data entries in the same order, except that EU adds `.rodata` for screeninit and animplayback and has no n_synthesizer `.bss` (all three are named shared entries). Every unnamed EU entry is the
 twin of an unnamed US entry with the same bytes: the six assets, the two padding pieces (the ROM fill
@@ -424,11 +433,14 @@ same object.)
 | Assets and padding (not counted) | 17,968 | 17,924 |
 | Data that no object owns (the six pieces of section "EU") | 1,168 | 1,168 |
 | Debug-only data that no object owns (the three pieces below) | - | 48 |
-| Unnamed data slices that no object has yet (below) | 0 | 16,504 |
+| Unnamed data slices that no object has yet (below) | 0 | 6,176 |
 | Shift test (`--levels`: attract mode and levels 4 and 28; init and game code moved, in debug the debugger code too) | PASS | PASS |
 
-`tools/progress.py` on master does not set the debug assets and padding aside yet. It counts them as asm, so its
-debug data figure is 25.49%. Draft pull request #240 adds the debug rows; the figure is then 26.35%.
+`tools/accounting.py --version debug` checks the last two totals: each must be the sum of the Size column of its
+table below.
+
+`tools/progress.py` sets the debug assets and padding of the table "What stays outside the source" aside, as in
+US and EU (`ASSET_DATA` and `PADDING_DATA`), and so does the objdiff report.
 
 ### The page-fault handler
 
@@ -469,10 +481,10 @@ with a debug row in `ASSET_DATA` (`tools/progress.py`). Any other game text foun
 handled the same way. The other strings are format strings (`lap %d/%d`, which the US source already has),
 debug labels, source file paths and effect names.
 
-Open question for the owner: crashscreen's `.rodata` (0x46D0 bytes, about 900 strings) holds the debugger's
-lists of task names as identifiers (`D_TASKS_POO_BOSS`). PERFILE.md rule 5 counts "the tables of task, level,
-character and item names" as game text. The debug owner rules allow developer identifiers and debug labels.
-Which rule applies to these lists decides whether they go into C or stay extracted.
+The debugger's lists of task and level names are identifiers (`D_TASKS_POO_BOSS`, `D_BACKGROUNDS_...`), not the
+game text of PERFILE.md rule 5: coordinator ruling 2026-12-02, from the owner's rule that developer identifiers,
+debug labels and debug messages may be in the source. They are C in debuggercont.c (debug only), with the
+debugger's other tables.
 
 Section "EU" describes the six data pieces that no object owns. The debug positions are `.bss` 0x80015370
 (0x400), `.rodata` 0x21EBE0 (`"%d\n"`, 0x10), `.rodata` 0x21F190 (0x10), and `.bss` 0x800B4680 (0x10),
@@ -483,11 +495,13 @@ bytes stay extracted and are documented here). No instruction of the linked debu
 `lui` with an `addiu`, `ori`, load or store on the same register, also through an `addu` index), and no aligned
 word of the debug binary points into them:
 
+<!-- generated: tools/accounting_doc.py debug-pieces -->
 | Piece (debug) | Size | Before | After | Bytes |
 |---|---:|---|---|---|
 | `.rodata` 0x236750 | 0x10 | quadinview | mtxrotaterpy | `ffffffff 07c007c0 ffffffff 07c007c0` |
-| `.bss` 0x800ADE00 | 0x10 | misccmd | taskcmd (starts at 0x800ADE10) | - |
+| `.bss` 0x800ADE00 | 0x10 | misccmd | taskcmd | - |
 | `.bss` 0x800B4590 | 0x10 | game_data_800D9920 | materialscroll | - |
+<!-- end generated: debug-pieces -->
 
 The last one is the 16 bytes by which debug's block of `game_data_800D9920` is longer than US's (0x40, US 0x30).
 The four variables of that block are at their US offsets, and the debug yaml gives the block its US size, so the
@@ -496,21 +510,17 @@ C builds it. The extra bytes are a slice of their own after it.
 These unnamed slices of `conker.debug.yaml` have no line in the list. The last column names the object whose
 code reaches each one; each becomes a slice of that object:
 
+`tools/accounting_doc.py` writes this table, the table of debug pieces above and their two totals in the summary
+table from the debug yaml (sizes, neighbours) and `tools/debug_slices.tsv` (which table each unnamed slice is in,
+and the last column). Do not edit them by hand. A change that gives a slice its object removes the slice's row from
+`tools/debug_slices.tsv` and runs the script; after a merge, run it again. The gate's US job runs the base branch's
+script with `--check`.
+
+<!-- generated: tools/accounting_doc.py debug-slices -->
 | Slice | Size | Before | After | Owner (by its references) |
 |---|---:|---|---|---|
-| `.data` 0xBFB0 | 0x84 | allocator | exceptasm | exceptasm's `.data` (`__osException`'s ring, read by `debugger_drawRegisters`) |
-| `.data` 0x21AB30 | 0x10 | taskmenu | dlcheck | debug_1503FD50 (`func_debug_1503FD50`, `func_debug_1503FE0C`) |
-| `.rodata` 0x21DB00 | 0x10C0 | taskset | timercmd | cmdtables: its C does not build debug's data yet (`gTaskManifest` is longer in US) |
-| `.rodata` 0x21F1F0 | 0x10 | flaglights | bonebeamparticle | raybeam: `particle_stopObjEffect` copies it as a local's initial value |
-| `.rodata` 0x21F2C0 | 0xBD0 | segmentemitter | mixselector | 0x10 debug_151074B0 `.data`, 0x220 audiomgr `.data` (`audio_*`), 0x9A0 tune `.data` (`music_*`) |
 | `.rodata` 0x227140 | 0x1820 | hudoverlay | random | texturetables: its C does not build debug's asset ids yet |
-| `.rodata` 0x234D50 | 0x30 | debug_1508DC90 | playeroverlay | scheduler: `sched_threadMain` (`"CPU LOCKUP"` and its jump table) |
-| `.rodata` 0x2396CC | 0x14 | clock | soundpan | debug_151074B0: `func_debug_151074E8` reads its floats |
-| `.rodata` 0x23AA70 | 0x3B0 | modelparticle | blood | particlemodelids: debug's model ids differ |
-| `.bss` 0x8000D2B0 | 0x60 | leodiskinit | bootmain | bootmain (with the split of the debug entry stub) |
-| `.bss` 0x80097E50 | 0x670 | spawntable | codetree_debug | schedinit's thread half (its queue half is at 0x800AD128) |
-| `.bss` 0x80098AF0 | 0x10 | motorinit | levelchange (`gScreenScaleX`/`Y`, screeninit's `.bss` in US, and the screen mode bytes; debug_1501C2D0, debug's screen setup, sets them) |
-| `.bss` 0x800985B0 | 0x50 | views | playerlight | views: `view_initLayouts`, `view_setupView` |
+<!-- end generated: debug-slices -->
 
 The shift test on `b5836db87` (`--version debug --levels`, variants base, init, game and debugger, emulator modes 0
 and 2) passes. The base ROM matches the debug ROM. The pad files are the first C files that the list does not name:

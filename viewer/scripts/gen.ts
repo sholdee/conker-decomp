@@ -3,14 +3,20 @@
 //   scriptops.ts    the script opcode names (the opcode enums of conker/include/conker/script.h)
 //   rendermodes.ts  the render mode tables of src/game/View/Views/views.c (bound to segment 8)
 //   symbols.us.ts   .data addresses from the US linker map (conker/build/conker.us.map; run `make` first)
-//   map.us.ts       the US symbol table for the code views (linker map + symbol_addrs.us.txt)
-//   syms.other.ts   names and addresses from symbol_addrs.<v>.txt for the versions without a map
+//   map.us.ts       the US symbol table for the code views (linker map + symbol_addrs.us.txt); only --map-refresh
+//                   writes it, from a build of master, and no pull request commits it (CONTRIBUTING.md)
+//   syms.other.ts   names and addresses from symbol_addrs.<v>.txt for the versions without a map; not committed
+//                   (.gitignore): every run writes it, and so do the npm scripts and CI before they need it
 //   levelscroll.ts  the texture scrolls of the level setup routines (speeds from the C, texture words by address)
 //   lighttables.ts  the light callbacks and light effect tables (levellights.c, light.c) and the lab lights
 //   particles.ts    the particle tables: combiner and render modes, effect kind tables, dust emitter presets, blood spray points, particle models
-// Usage: npm run gen
-//        node scripts/gen.ts --check   writes nothing; exits 1 when a committed file differs from what the C gives.
-//                                      Without a linker map it checks the files that need none (CI does this).
+// Usage: npm run gen                    writes every file but map.us.ts (the MAP_FILES only with a US build)
+//        node scripts/gen.ts --check    writes nothing; exits 1 when a committed file differs from what the C gives.
+//                                       Without a linker map it checks the files that need none (CI does this).
+//                                       It checks neither map.us.ts nor syms.other.ts.
+//        node scripts/gen.ts --uncommitted   writes only the files that are not committed (syms.other.ts)
+//        node scripts/gen.ts --map-refresh   writes every file, map.us.ts too; needs the US linker map. Run it on a
+//                                       build of master, and commit map.us.ts in a pull request of its own.
 
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -201,6 +207,23 @@ export function locateDef(name: string): string {
 
 /** The files of src/gen that need the US linker map. */
 export const MAP_FILES = ['symbols.us.ts', 'map.us.ts', 'levelscroll.ts'] as const;
+/** The files of src/gen that are not committed (.gitignore): every run that writes writes them; --check leaves them out. */
+export const UNCOMMITTED = ['syms.other.ts'] as const;
+/**
+ * The files of src/gen that only --map-refresh writes. map.us.ts changes with every line of US C that moves, so
+ * pull requests that each committed it conflicted; it is refreshed from a build of master in a pull request of its own.
+ */
+export const REFRESH_FILES = ['map.us.ts'] as const;
+
+/** The files of src/gen that are not committed, made from the decomp's files (they need no linker map). */
+export function generateUncommitted(read: SourceReader = readFromDisk): Record<string, string> {
+  setSources(read);
+  try {
+    return { 'syms.other.ts': genOtherSyms() };
+  } finally {
+    setSources(readFromDisk);
+  }
+}
 
 export interface GenOptions {
   /** Reads the decomp's files (default: from conker/). */
@@ -240,18 +263,29 @@ function setSources(read: SourceReader) {
 
 function main() {
   const check = process.argv.includes('--check');
+  if (process.argv.includes('--uncommitted')) {
+    for (const [name, text] of Object.entries(generateUncommitted())) writeFileSync(resolve(out, name), text);
+    return;
+  }
+  const refresh = process.argv.includes('--map-refresh');
   const mapPath = process.env.CONKER_MAP ?? resolve(inner, 'build/conker.us.map');
   let map: string | undefined;
   if (existsSync(mapPath)) {
     map = readFileSync(mapPath, 'utf8');
     checkMapFresh(mapPath, map);
+  } else if (refresh) {
+    console.error(`no ${mapPath}: --map-refresh needs the US linker map (build master first)`);
+    process.exitCode = 1;
+    return;
   } else console.warn(`no ${mapPath}; ${check ? 'did not check' : 'kept the existing'} ${MAP_FILES.join(', ')}`);
   const files = generate({ map });
+  if (!refresh) for (const name of REFRESH_FILES) delete files[name];
   if (!check) {
     for (const [name, text] of Object.entries(files)) writeFileSync(resolve(out, name), text);
-    console.log('generated', out);
+    console.log('generated', out, refresh ? '(map.us.ts too)' : '(not map.us.ts: --map-refresh writes it)');
     return;
   }
+  for (const name of UNCOMMITTED) delete files[name];
   let stale = 0;
   for (const [name, text] of Object.entries(files)) {
     const path = resolve(out, name);
@@ -522,31 +556,40 @@ const SYMBOLS = [
   'gPartSets',
 ];
 
-/** Parses the initializer of a function-pointer table `name[] = { f, g, NULL, ... };` from a C file. */
-function parseFnTable(file: string, name: string): string[] {
-  return same(`${file} (${name})`, (v) => {
+/**
+ * Parses the initializer of a function-pointer table `name[] = { f, g, NULL, ... };` from a C file. With `retail`,
+ * only US and EU must agree and the table is the retail one: debug and ECTS may have other entries.
+ */
+function parseFnTable(file: string, name: string, retail = false): string[] {
+  const parse = (v: VersionId): string[] => {
     const m = part(file, v, new RegExp(`\\b${name}\\s*\\[[^\\]]*\\][^=;\\n]*=\\s*\\{([\\s\\S]*?)\\};`), name);
     const body = m[1].replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     return body.split(',').map((s) => s.trim()).filter(Boolean).map((s) => (s === 'NULL' || s === '0' ? '' : s));
-  });
+  };
+  if (!retail) return same(`${file} (${name})`, parse);
+  const us = parse('us');
+  if (JSON.stringify(parse('eu')) !== JSON.stringify(us)) throw differIn(`${file} (${name})`, ['eu']);
+  return us;
 }
 
 // Handler tables that animation data indexes (anim tables of bank 0F: states, timed events, hit reactions, scripts).
-const FN_TABLES: { ts: string; name: string }[] = [
+// `retail`: the debug ROM has other entries in the table (#if VERSION == VERSION_DEBUG in timedevent.c), so the
+// table written is the retail one (US and EU, which must agree).
+const FN_TABLES: { ts: string; name: string; retail?: true }[] = [
   { ts: 'ANIM_STATE_PROCS', name: 'gAnimStateProcs' },
-  { ts: 'TIMED_EVENT_PROCS', name: 'gTimedEventProcs' },
-  { ts: 'ANIM_COMMAND_PROCS', name: 'gAnimCommandProcs' },
-  { ts: 'HIT_REACTION_PROCS', name: 'gHitReactionProcs' },
+  { ts: 'TIMED_EVENT_PROCS', name: 'gTimedEventProcs', retail: true },
+  { ts: 'ANIM_COMMAND_PROCS', name: 'gAnimCommandProcs', retail: true },
+  { ts: 'HIT_REACTION_PROCS', name: 'gHitReactionProcs', retail: true },
   { ts: 'OBJ_SCRIPT_HANDLERS', name: 'gObjScriptHandlers' },
   // ModelAttachment.handler (PartDef.handler) indexes it (runtime/attachments.ts).
-  { ts: 'ATTACH_HOOKS', name: 'gAttachHooks' },
+  { ts: 'ATTACH_HOOKS', name: 'gAttachHooks', retail: true },
 ];
 function genProcs(): string {
   let procs = '// GENERATED by scripts/gen.ts from the decomp sources. Do not edit.\n// Function names of handler tables, by index (\'\' = NULL).\n\n';
   for (const t of FN_TABLES) {
     const file = locateDef(t.name);
-    const items = parseFnTable(file, t.name);
-    procs += `/** ${t.name} (${file}) */\nexport const ${t.ts}: readonly string[] = [\n${items.map((s) => `  '${s}',`).join('\n')}\n];\n\n`;
+    const items = parseFnTable(file, t.name, t.retail);
+    procs += `/** ${t.name} (${file})${t.retail ? ': the retail table (US and EU); debug has other entries' : ''} */\nexport const ${t.ts}: readonly string[] = [\n${items.map((s) => `  '${s}',`).join('\n')}\n];\n\n`;
   }
   return procs;
 }
@@ -896,7 +939,14 @@ function genParticles(): string {
   const tbl = (name: string, type: string, count: number) => same(`${locateDef(name)} (${name})`, (v) => table(name, type, count, v));
   const rows = (vals: number[], n: number) => Array.from({ length: vals.length / n }, (_, i) => vals.slice(i * n, i * n + n));
   const combine = rows(tbl('gCombineModes', 'u8', 92 * 16), 16);
-  const renderModes = rows(tbl('gEffectRenderModes', 'RenderModePair', 28 * 2), 2);
+  // gEffectRenderModes grew (ECTS 24 pairs, debug 27, US and EU 28). The generator writes US's table once: every other
+  // version must hold its first pairs, and never indexes past its own end.
+  const renderModePairs: Record<VersionId, number> = { us: 28, eu: 28, debug: 27, ects: 24 };
+  const renderModeVals = (v: VersionId) => table('gEffectRenderModes', 'RenderModePair', renderModePairs[v] * 2, v);
+  for (const v of VERSION_IDS) {
+    if (JSON.stringify(renderModeVals(v)) !== JSON.stringify(renderModeVals('us').slice(0, renderModePairs[v] * 2))) throw differIn(`${locateDef('gEffectRenderModes')} (gEffectRenderModes)`, [v]);
+  }
+  const renderModes = rows(renderModeVals('us'), 2);
   const hex = (x: number) => `0x${(x >>> 0).toString(16).toUpperCase().padStart(8, '0')}`;
   let s = '// GENERATED by scripts/gen.ts from conker/src (quadparticle.c, steam.c, dustemitter.c, bloodspray.c, particlemodelids.c, objectlist.c, acostable.c, mathutil.c, dripdata.c). Do not edit.\n\n';
   s += '/** gCombineModes: per combiner, the a, b, c, d inputs of cycle 0 colour, cycle 0 alpha, cycle 1 colour, cycle 1 alpha\n';
@@ -940,7 +990,10 @@ function genParticles(): string {
   s += `export const BLOOD_BONE_POINTS: readonly (readonly number[])[] = [\n${blood.map((r) => `  [${[r[0], ...r.slice(2)].join(', ')}],`).join('\n')}\n];\n`;
   s += '\n';
   s += '/** gParticleModelIds (particlemodelids.c): the bank 09 model (US numbering) of each particle model (particle_loadModel). */\n';
-  s += `export const PARTICLE_MODEL_IDS = [${tbl('gParticleModelIds', 's32', 233).join(', ')}] as const;\n`;
+  // the debug build numbers the bank 09 models otherwise (particlemodelids.c): the viewer writes the US numbering, which EU shares
+  const modelIds = (v: VersionId) => table('gParticleModelIds', 's32', 233, v);
+  if (JSON.stringify(modelIds('eu')) !== JSON.stringify(modelIds('us'))) throw differIn(`${locateDef('gParticleModelIds')} (gParticleModelIds)`, ['eu']);
+  s += `export const PARTICLE_MODEL_IDS = [${modelIds('us').join(', ')}] as const;\n`;
   // gEffectAnimTextures (objectlist.c): `&D_<vram>` TextureDescs of texturetables.c, or NULL. The name gives the US VRAM.
   const anims = same('objectlist.c (gEffectAnimTextures)', (v) => {
     const m = part(locateDef('gEffectAnimTextures'), v, /^TextureDesc \*gEffectAnimTextures\[\] = \{([\s\S]*?)\};/m, 'gEffectAnimTextures', { strip: true });
@@ -1021,17 +1074,24 @@ function genLevelScene(): string {
   }
   {
     const file = locateDef('gObjectBehaviors');
-    const rows = same(`${file} (gObjectBehaviors)`, (v) => {
+    // US and EU must agree (the retail table); debug has no behaviour 86 (its 87 and 88 are 86 and 87), so the
+    // table is also written by version.
+    const byVersion = Object.fromEntries(VERSION_IDS.map((v) => {
       const m = part(file, v, /ObjectBehavior gObjectBehaviors\[(\d+)\] = \{([\s\S]*?)\n\};/, 'gObjectBehaviors');
       const r = [...strip(m[2]).matchAll(/\{\s*(\w+),\s*(\w+),\s*(\w+)\s*\}/g)].map((x) => [x[1], x[2], x[3]]);
       if (r.length !== Number(m[1])) throw new Error(`gObjectBehaviors: ${r.length} rows, expected ${m[1]} (${v})`);
-      return r;
-    });
+      return [v, r];
+    })) as Record<VersionId, string[][]>;
+    if (JSON.stringify(byVersion.eu) !== JSON.stringify(byVersion.us)) throw differIn(`${file} (gObjectBehaviors)`, ['eu']);
     const fn = (x: string) => (x === 'NULL' || x === '0' ? '' : x);
+    const table = (rows: string[][], ind: string) => rows.map(([a, b, c]) => `${ind}{ moveProc: '${fn(a)}', onContact: '${fn(b)}', contactNonPlayers: ${Number(c)} },`).join('\n');
+    s += 'export interface ObjectBehaviorRow {\n  moveProc: string;\n  onContact: string;\n  contactNonPlayers: number;\n}\n';
     s += `/** gObjectBehaviors (${file}), by ObjectSpawn.behavior.index: moveProc, onContact, contactNonPlayers ('' = NULL). */\n`;
-    s += 'export const OBJECT_BEHAVIORS: readonly { moveProc: string; onContact: string; contactNonPlayers: number }[] = [\n';
-    for (const [a, b, c] of rows) s += `  { moveProc: '${fn(a)}', onContact: '${fn(b)}', contactNonPlayers: ${Number(c)} },\n`;
-    s += '];\n\n';
+    s += `export const OBJECT_BEHAVIORS: readonly ObjectBehaviorRow[] = [\n${table(byVersion.us, '  ')}\n];\n`;
+    s += `/** The same table in each version (debug has no behaviour 86: its 87 and 88 are 86 and 87). */\n`;
+    s += `export const OBJECT_BEHAVIORS_BY_VERSION: Readonly<Record<'us' | 'eu' | 'debug' | 'ects', readonly ObjectBehaviorRow[]>> = {\n`;
+    for (const v of VERSION_IDS) s += `  ${v}: [\n${table(byVersion[v], '    ')}\n  ],\n`;
+    s += '};\n\n';
   }
   const types = new Map(enumSameInEveryVersion('include/structs.h', 'CharacterType').map(([v, n]) => [n, v]));
   const ids = (init: string) => strip(init).split(',').map((x) => x.trim()).filter(Boolean).map((x) => (/^(0x[0-9A-Fa-f]+|\d+)$/.test(x) ? Number(x) : types.get(x)));

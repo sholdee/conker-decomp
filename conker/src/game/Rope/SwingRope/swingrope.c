@@ -2,6 +2,7 @@
 #include <math.h>
 #include "conker/actor.h"
 #include "conker/collision.h"
+#include "conker/cont.h"
 #include "conker/effect.h"
 #include "conker/game.h"
 #include "conker/heap.h"
@@ -18,8 +19,10 @@
  * 0x2F and 0x4E (gRopeObjectLists).
  */
 
-/* The two object lists ropes are allocated in. */
+#if VERSION >= VERSION_US
+/* The two object lists ropes are allocated in (debug has only list 0x2F: see rope_findById). */
 static const s32 gRopeObjectLists[] = { 0x2F, 0x4E };
+#endif
 
 /** Creates the RopeRider link for obj; returns NULL if obj can't ride ropes or allocation fails. */
 RopeRider *rope_createRider(Actor *obj, f32 radius, s32 extraSize) {
@@ -72,8 +75,30 @@ s32 rope_updateRider(RopeRider *rider) {
     }
 }
 
-void rope_riderMessage(RopeRider *rider, s32 arg1, u8 arg2) {
-    effect_handleOwnerActorEvent(arg1, arg2, &rider->owner, &rider->ownerId, rider);
+void rope_riderMessage(RopeRider *rider, s32 event, u8 eventType) {
+#if VERSION >= VERSION_US
+    effect_handleOwnerActorEvent(event, eventType, &rider->owner, &rider->ownerId, rider);
+#else
+    /* debug handles the owner messages itself (US: effect_handleOwnerActorEvent) */
+    if (eventType == MSG_00) {
+        if (((ActorRef *)event)->actor == rider->owner || ((ActorRef *)event)->uniqueId == rider->ownerId) {
+            effect_destroyObject(rider);
+        }
+    } else if (eventType == MSG_2D) {
+        Actor *actorA = ((ActorSwapMsg *)event)->actorA;
+        Actor *owner = rider->owner;
+
+        if (!actorA) { // matching: empty test (empty_stmt): it moves actorA into v0 as the debug ROM has it
+        }
+        if (actorA == owner) {
+            rider->owner = ((ActorSwapMsg *)event)->actorB;
+            rider->ownerId = ((ActorSwapMsg *)event)->idB;
+        } else if (rider->owner == ((ActorSwapMsg *)event)->actorB) {
+            rider->owner = actorA;
+            rider->ownerId = ((ActorSwapMsg *)event)->idA;
+        }
+    }
+#endif
 }
 
 /** Creates a rope from 0x24 bytes of spawn data: 20 nodes hanging from topY down to bottomY. */
@@ -193,7 +218,7 @@ Rope *rope_create(void *spawn, s32 extraSize) {
 }
 
 /** Rope update: applies the rider's swing and release impulses, then steps the node chain. */
-void rope_update(Rope *rope) {
+void rope_update(Rope *self) {
     s32 angle;
     f32 force;
     s32 timer;
@@ -213,10 +238,11 @@ void rope_update(Rope *rope) {
     f32 t;
     f32 h;
     f32 len;
-    f32 pad; // matching: unused stack slot
     f32 scale;
     f32 dx2;
+    Rope *rope;
 
+    rope = self; // matching: copy of the parameter; its -g3 stack word puts IDO's spill temporaries in the ROM's slots (an unused pad does not)
     motion = 0.0f;
     if (rope->regrabTimer != 0) {
         rope->regrabTimer -= gFrameTicks;
@@ -225,6 +251,11 @@ void rope_update(Rope *rope) {
         }
     }
     last = rope->nodeCount - 1;
+#if VERSION == VERSION_DEBUG
+    /* Debug: the second pad's stick pushes node 3. */
+    rope->nodes[3].vel[0] += gPads[1].stick_x * 30.0f;
+    rope->nodes[3].vel[2] += gPads[1].stick_y * 30.0f;
+#endif
     if (rope->rider != NULL) {
         node = rope->rider->mv->ropeNode;
         angle = (rope->rider->mv->ropeSwingAngle + (rope->rider->angle >> 8)) & 0xFF;
@@ -303,9 +334,12 @@ void rope_update(Rope *rope) {
                 vel[j] += mid[j] * 1.24;
             }
             pos[j] += vel[j];
+#if VERSION >= VERSION_US
+            /* (debug has no bank-entrance clamp) */
             if (level == LEVEL_W5_BANK_ENTRANCE && pos[0] > 1150.0f) {
                 pos[0] = 1150.0f;
             }
+#endif
         }
 
         /* Keep the node exactly segmentLength from the node above. */
@@ -570,7 +604,9 @@ s32 rope_placeRider(RopeRider *rider) {
     u8 angle;
     f32 dirX;
     f32 dirZ;
+#if VERSION >= VERSION_US
     s32 endNodes;
+#endif
     s32 i;
     f32 t;
     s32 pad; // matching: unused stack slot
@@ -588,14 +624,24 @@ s32 rope_placeRider(RopeRider *rider) {
     ox = obj->xpos;
     oy = obj->ypos;
     oz = obj->zpos;
+#if VERSION >= VERSION_US
     endNodes = 140.0f / rope->segmentLength;
+#endif
     {
         s32 pad3; // matching: block scope shifts IDO's lbu scheduling
 
+#if VERSION >= VERSION_US
         i = (rope->nodeCount - endNodes - 1) * progress;
+#else
+        i = (rope->nodeCount - 3) * progress; /* debug: always two end nodes */
+#endif
     }
     ride->ropeNode = i;
+#if VERSION >= VERSION_US
     t = (rope->nodeCount - endNodes - 1) * progress - i;
+#else
+    t = (rope->nodeCount - 3) * progress - i;
+#endif
     a[0] = rope->nodes[i].pos[0];
     a[1] = rope->nodes[i].pos[1];
     a[2] = rope->nodes[i].pos[2];
@@ -606,6 +652,9 @@ s32 rope_placeRider(RopeRider *rider) {
         s32 pad2; // matching: block scope fixes IDO's float scheduling
 
         nx = a[0] + (b[0] - a[0]) * t;
+#if VERSION == VERSION_DEBUG
+        nx = nx; // matching: self-assignment (fake): it only gives debug's register and stack use for ox, a and b
+#endif
         ny = a[1] + (b[1] - a[1]) * t;
         nz = a[2] + (b[2] - a[2]) * t;
         nx += radius * dirX;

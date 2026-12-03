@@ -675,11 +675,13 @@ SightExtension *sight_spawnExtension(SightBeamObject *owner, Vec3f *start, Vec3f
     desc.primMode = 0;
     desc.envMode = 6;
     desc.type = 3;
-    params.visibility[0] = 0;
 #if VERSION >= VERSION_US
+    params.visibility[0] = 0;
     params.visibility[1] = 0;
     params.visibility[2] = 0;
     params.visibility[3] = 0;
+#else
+    params.visibility = 0;
 #endif
     params.scale = 1.0f;
     params.type = 0;

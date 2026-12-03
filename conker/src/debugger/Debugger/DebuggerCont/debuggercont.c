@@ -156,10 +156,40 @@ void func_16001A64(void) {
 }
 
 #if VERSION == VERSION_DEBUG
-extern void (*D_debug_1600AE00[])(void *addr, s32 y); /* debug: the struct dumpers, by type */
-extern char *D_debug_1600AE4C[];                      /* debug: the struct type names */
-extern char *D_debug_1600AE74[];                      /* debug: the zone type names (enum ZoneType) */
-extern char *D_debug_1600AEE0[];                      /* debug: the task_flag states (enum TaskFlag) */
+/* Debug .data, linked after crashscreen.c's in definition order (in the debug ROM the two files are one object), then
+ * the local initializers of func_debug_16007E04. */
+/* The dumpers of func_debug_16003620's struct types (D_debug_1600AE4C names them; the table has no entry 9 and
+ * N_ALCSPlayer's dumper after it). */
+void func_debug_16003704(Actor *actor, s32 y);
+void func_debug_16004324(ActorCtl *mv, s32 y);
+void func_debug_16004D68(MusicTrack *tune, s32 y);
+void func_debug_160050FC(N_ALCSPlayer *p, s32 y);
+void func_debug_160052B0(SoundRecord *s, s32 y);
+void func_debug_16005538(TriggerZone *zone, s32 y);
+void func_debug_160058B4(WorldObject *obj, s32 y);
+void func_debug_16005CD0(Camera *cam, s32 y);
+void func_debug_16007B0C(IdRecord *task, s32 y);
+void func_debug_16007E04(SoakTest *soak, s32 y);
+
+static void (*D_debug_1600AE00[])() = {
+    func_debug_16003704, func_debug_16004324, func_debug_16004D68, func_debug_160052B0, func_debug_16005538,
+    func_debug_160058B4, func_debug_16007E04, func_debug_16005CD0, func_debug_16007B0C, NULL,
+    func_debug_160050FC,
+};
+s32 D_debug_1600AE2C[] = { 0x328, 0x1C0, 0x64, 0x30, 0x34, 0x93C, 0x20, 0x8C }; /* the struct sizes, by type */
+
+static char *D_debug_1600AE4C[] = { /* the struct type names */
+    "movement_move",
+    "mv_struct",
+    "struct tune",
+    "struct AlSSound",
+    "struct zone",
+    "db_Object_struct",
+    "soak test",
+    "Camera struct",
+    "Task WorkingSet",
+    "N_ALCSPlayer",
+};
 
 /* Debug: dumps the struct at addr with the dumper of its type from text row y, under its type name if showName. */
 void func_debug_16003620(void *addr, s32 type, s32 y, s32 showName) {
@@ -830,6 +860,36 @@ void func_debug_160052B0(SoundRecord *s, s32 y) {
     debugger_printValue(y + 17, PRINT_DEC, s->callback_param2.val);
 }
 
+static char *D_debug_1600AE74[] = { /* the zone type names (enum ZoneType) */
+    "Camera",
+    "Char Flags",
+    "Sound",
+    "Neutral",
+    "Mini Shape",
+    "Baddy Group",
+    "Reflection",
+    "Tune Channel",
+    "Warp",
+    "Light Setup",
+    "Light Control",
+    "Context",
+    "Effect",
+    "Cutscene",
+    "Tune",
+    "Light Ambient Local",
+    "Light Directional",
+    "PointGlow",
+    "Fire",
+    "Flack",
+    "Bullet",
+    "Missile",
+    "Disco Ball",
+    "Laser Tube",
+    "Light Directional Local",
+    "Audio Control",
+    NULL,
+};
+
 /* Debug: the struct zone dumper (struct type 4): a trigger zone's type, the characters inside it and its fields from
  * text position y. */
 void func_debug_16005538(TriggerZone *zone, s32 y) {
@@ -904,6 +964,13 @@ void func_debug_16005538(TriggerZone *zone, s32 y) {
     debugger_printText(y, "data3");
     debugger_printValue(y + 17, PRINT_HEX, zone->data1);
 }
+
+static char *D_debug_1600AEE0[] = { /* the task_flag states (enum TaskFlag) */
+    "off",
+    "going off",
+    "going on",
+    "on",
+};
 
 /* Debug: the db_Object_struct dumper (struct type 5): the fields of a world object from text position y. */
 void func_debug_160058B4(WorldObject *obj, s32 y) {
@@ -1684,6 +1751,474 @@ void func_debug_16005CD0(Camera *cam, s32 y) {
     debugger_printText(y, "DoingRail");
     debugger_printValue(y + 16, PRINT_DEC, cam->DoingRail);
 }
+
+static char *D_debug_1600AEF0[] = { /* not referenced */
+    "PURGE_BIT_MASK",
+    "INIT_BIT_MASK",
+};
+
+static char *D_debug_1600AEF8[] = { /* the task flag names */
+    "SUSPEND_BETWEEN_SECTIONS",
+    "PURGE_BETWEEN_SECTIONS",
+    "RUN_BETWEEN_SECTIONS",
+    "DO_NOT_CLEAR_BSS",
+    "RUN_INIT_ONCE_ONLY",
+};
+
+static char *D_debug_1600AF0C[] = { /* the task names, by task index */
+    "D_TASKS_TRAINING_DRUNKEN_SCARECROW",
+    "D_TASKS_TRAINING_CURE_HANG_OVER",
+    "D_TASKS_TRAINING_BEARDY_HELIUM",
+    "D_TASKS_TRAINING_BEARDY_EXTRA_DRINK",
+    "D_TASKS_TRAINING_JUMPING",
+    "D_TASKS_TRAINING_FRYING_PAN",
+    "D_TASKS_TRAINING_THE_BADDIE_INTRO",
+    "D_TASKS_TRAINING_THE_BADDIE",
+    "D_TASKS_TRAINING_DOORS",
+    "D_TASKS_TRAINING_WATERFALL_CASH",
+    "D_TASKS_THE_SAD_BEES_HIVE",
+    "D_TASKS_THE_BEE_HIVE_AGAIN_WITH_CUTSCENE",
+    "D_TASKS_THE_BEE_HIVE_AGAIN",
+    "D_TASKS_THE_BEE_HIVE_AGAIN_MUSIC",
+    "D_TASKS_THE_BEE_HIVE_AGAIN_LEVEL_CUTSCENE",
+    "D_TASKS_AFTER_HIVE_RETURNED",
+    "D_TASKS_AFTER_HIVE_RETURNED_AGAIN",
+    "D_TASKS_WASP_GRUB_SHOOTING",
+    "D_TASKS_HONEY_MONEY",
+    "D_TASKS_BUY_CATAPULT_MANUAL",
+    "D_TASKS_BEETLES_INTRO",
+    "D_TASKS_STOMP_THE_STUMPS",
+    "D_TASKS_GAS_MASK_START",
+    "D_TASKS_GAS_MASK",
+    "D_TASKS_OPEN_POO_CABIN",
+    "D_TASKS_POO_BALL_START",
+    "D_TASKS_POO_BALL",
+    "D_TASKS_POO_MOUNTAIN_BIG_BEETLE",
+    "D_TASKS_POO_MOUNTAIN",
+    "D_TASKS_POO_MONEY",
+    "D_TASKS_WHIRLPOOL_POO_CLANG",
+    "D_TASKS_WHIRLPOOL_CLANGS",
+    "D_TASKS_WHIRLPOOL",
+    "D_TASKS_STONE_FACED_ISLAND",
+    "D_TASKS_ROLL_AND_RAT_START",
+    "D_TASKS_ROLL_AND_RAT_STILL_NO_MONEY",
+    "D_TASKS_ROLL_AND_RAT_STILL_NO_MONEY2",
+    "D_TASKS_ROLL_AND_RAT_STILL_NO_MONEY3",
+    "D_TASKS_ROLL_AND_RAT",
+    "D_TASKS_WINDMILL_WORMS",
+    "D_TASKS_BEEN_TO_THE_CABIN",
+    "D_TASKS_WINDMILL_EXPLODED",
+    "D_TASKS_BEE_CAVERN_DEEP_STRIKE",
+    "D_TASKS_BEE_CAVERN_DEEP_STRIKE_RETURN",
+    "D_TASKS_MR_AND_MRS_CRATE",
+    "D_TASKS_CHEESE_FRENZY_ARENA",
+    "D_TASKS_CREAKY_CRATE",
+    "D_TASKS_BARN_DOORS",
+    "D_TASKS_BARN_HATCH",
+    "D_TASKS_SECRET_CHEESE_DOOR",
+    "D_TASKS_LEAVE_THE_BARN",
+    "D_TASKS_BARN_ROOF_CASH",
+    "D_TASKS_WATER_TOWER",
+    "D_TASKS_MEET_KING_BEE",
+    "D_TASKS_SUNFLOWER_BABE",
+    "D_TASKS_SUNFLOWER_BABE_BOUNCEABLE",
+    "D_TASKS_SUNFLOWER_BABE_CASH",
+    "D_TASKS_BARN_HIGH_DIVE_CASH",
+    "D_TASKS_LEAP_OF_FAITH",
+    "D_TASKS_POKE_THE_STACKS",
+    "D_TASKS_BURN_THE_BATS_START",
+    "D_TASKS_BURN_THE_BATS",
+    "D_TASKS_FREE_FRANKIE",
+    "D_TASKS_CREATE_TERMINATOR_HAYSTACK",
+    "D_TASKS_TERMINATOR_HAYSTACK",
+    "D_TASKS_BARN_INSIDE_BACK_ROOM",
+    "D_TASKS_TERMINATOR_HAYSTACK_2",
+    "D_TASKS_BARN_ARENA_ESCAPE",
+    "D_TASKS_SNOBBY_CATFISH",
+    "D_TASKS_OPEN_THE_SAFE",
+    "D_TASKS_CATFISH_MONEY_COUNT",
+    "D_TASKS_A_TASTY_MORSEL",
+    "D_TASKS_DOGFISH_CRASH_CASH",
+    "D_TASKS_SECOND_SAFE_LOCK_INTRO",
+    "D_TASKS_SECOND_SAFE_LOCK",
+    "D_TASKS_MINERS_HELMET",
+    "D_TASKS_MINERS_HELMET_WORN",
+    "D_TASKS_INSIDE_SAFE_CASH",
+    "D_TASKS_DOG_FISH_NURSERY_PART1",
+    "D_TASKS_NASTY_AND_NICE_COGS",
+    "D_TASKS_COGS_ORDER",
+    "D_TASKS_TURN_THE_COGS",
+    "D_TASKS_COG_LAND_LIFT",
+    "D_TASKS_VAMPIRE_BATS",
+    "D_TASKS_RAMPARTS_CASH",
+    "D_TASKS_ROCK_ROLLING_CAVERN",
+    "D_TASKS_ENTER_BRONTO_CAVERN",
+    "D_TASKS_SACRIFICE",
+    "D_TASKS_BABY_DINO_IN_CAVERN",
+    "D_TASKS_ROCKY_BOUNCERS",
+    "D_TASKS_BRONTO_HEAD",
+    "D_TASKS_FLAMER_ROCKS",
+    "D_TASKS_BRONTO_SNOT_HEAD",
+    "D_TASKS_BRONTO_BACK_CASH",
+    "D_TASKS_WORSHIP_ME",
+    "D_TASKS_WEASEL_CAVERN_BOMB",
+    "D_TASKS_WEASEL_BOMB_TIMER",
+    "D_TASKS_BRONTO_CAVERN_DOORS",
+    "D_TASKS_BRONTO_MOUTH_TONSIL",
+    "D_TASKS_BRONTO_THROAT",
+    "D_TASKS_HATCH_THE_EGG",
+    "D_TASKS_GET_BABY_DINO_TO_CAVERN",
+    "D_TASKS_FIND_UGGA_HAT",
+    "D_TASKS_THROW_BOMB_IN_NEST",
+    "D_TASKS_RAPTOR_NEST_FIREBALLS",
+    "D_TASKS_ROCK_SOLID",
+    "D_TASKS_ROCK_SOLID_ROLL_ROCK",
+    "D_TASKS_ROCK_SOLID_DOOR",
+    "D_TASKS_ROCK_SOLID_CASH",
+    "D_TASKS_ROCK_SOLID_DANCING",
+    "D_TASKS_MEET_WEASEL_BOSS",
+    "D_TASKS_DINING_DINO",
+    "D_TASKS_UGGA_BOSS",
+    "D_TASKS_MEET_THE_UGGA_BABE",
+    "D_TASKS_DINO_ARENA_CASH",
+    "D_TASKS_ENTER_POO_CABIN_START",
+    "D_TASKS_ENTER_POO_CABIN",
+    "D_TASKS_POO_CABIN_TAPS",
+    "D_TASKS_LEAVE_POO_CABIN",
+    "D_TASKS_POO_CABIN_MONEY",
+    "D_TASKS_POO_SWEETCORN_TEETH",
+    "D_TASKS_POO_BOSS",
+    "D_TASKS_POO_BOSS_FLUSH",
+    "D_TASKS_POO_BOSS_CASH",
+    "D_TASKS_WEASEL_POO_SCAM",
+    "D_TASKS_INSIDE_VOLCANO_CASH",
+    "D_TASKS_INSIDE_VOLCANO_LIFT",
+    "D_TASKS_INSIDE_VOLCANO_DINOS",
+    "D_TASKS_UGGA_LAVA_RACE_START",
+    "D_TASKS_UGGA_LAVA_RACE",
+    "D_TASKS_BULL_SHITTERS_TAP",
+    "D_TASKS_BULL_SHITTERS",
+    "D_TASKS_FIRE_IMP_FRENZY",
+    "D_TASKS_BOILER_BIG_NUTS",
+    "D_TASKS_BOWLING_BOLLOCKS",
+    "D_TASKS_BOWLING_BOLLOCKS_DONE",
+    "D_TASKS_BEACH_ASSAULT",
+    "D_TASKS_BUNKER_PADLOCK",
+    "D_TASKS_BEACH_ESCAPE",
+    "D_TASKS_BEACH_SAIL_AWAY",
+    "D_TASKS_LIFT_TUNNEL",
+    "D_TASKS_LIFT_TUNNEL_ESCAPE",
+    "D_TASKS_FLAME_TUNNEL",
+    "D_TASKS_MACHINE_GUN_NEST",
+    "D_TASKS_ANNIHILATION",
+    "D_TASKS_EXECUTE_PRIVATE_RODENT",
+    "D_TASKS_SAVED_PRIVATE_RODENT",
+    "D_TASKS_MOLEY_MINE_FIELD",
+    "D_TASKS_CANYON_LOCK",
+    "D_TASKS_CANYON_END_TEDIZ",
+    "D_TASKS_TANK_START",
+    "D_TASKS_TANK",
+    "D_TASKS_TANK_BLOW_TUNNEL_DOOR",
+    "D_TASKS_REMOTETANK",
+    "D_TASKS_TANK_TUNNEL",
+    "D_TASKS_TANK_TUNNEL_RISEN_ACID",
+    "D_TASKS_ELECTRIC_EEL",
+    "D_TASKS_BLOW_UP_THE_PLANE",
+    "D_TASKS_HARBOUR_RETURN",
+    "D_TASKS_UP_PERISCOPE",
+    "D_TASKS_WAR_BOSS",
+    "D_TASKS_WAR_BOSS_COUNTDOWN",
+    "D_TASKS_MEDICAL_MAYHEM",
+    "D_TASKS_MEDICAL_SWITCHES",
+    "D_TASKS_ZOMBIE_INTRO",
+    "D_TASKS_ZOMBIE_GRAVE_SHOOT",
+    "D_TASKS_HAUNTED_WORMS",
+    "D_TASKS_COUNT_BATULA_START",
+    "D_TASKS_COUNT_BATULA",
+    "D_TASKS_ZOMBIE_FEST",
+    "D_TASKS_ZOMBIE_FEST_BATS",
+    "D_TASKS_HAUNTED_BARREL_ROLL",
+    "D_TASKS_HAUNTED_BARREL_ROLL_END",
+    "D_TASKS_BANK_ENTRANCE_START",
+    "D_TASKS_BANK_ENTRANCE",
+    "D_TASKS_THE_HEIST",
+    "D_TASKS_BANK_VAULT",
+    "D_TASKS_BLADE_BOARDROOM",
+    "D_TASKS_END_ARENA_START",
+    "D_TASKS_FIGHT_THE_ALIEN_NO_SUIT",
+    "D_TASKS_FIGHT_THE_ALIEN",
+    "D_TASKS_MP_HEIST",
+    "D_TASKS_MP_TANK",
+    "D_TASKS_MP_BEACH",
+    "D_TASKS_MP_WAR",
+    "D_TASKS_MP_BEACH_WAR",
+    "D_TASKS_MP_VOLCANO",
+    "D_TASKS_MP_TUNNELS",
+    "D_TASKS_MP_RAPTOR",
+    "D_TASKS_INTRODUCTION",
+    "D_TASKS_THE_TABLE_PROBLEM",
+    "D_TASKS_THE_EXPERIMENT",
+    "D_TASKS_A_RED_SQUIRREL",
+    "D_TASKS_THE_BANK_BRIDGE",
+    "D_TASKS_ROCKY_GETS_BERRI",
+    "D_TASKS_ITS_WAR",
+    "D_TASKS_CONKER_MATRIX",
+    "D_TASKS_END_GAME_CUTSCENE",
+    "D_TASKS_FRONTEND",
+    "D_TASKS_LOGOSCREEN",
+    "D_TASKS_FIRST_DEATH",
+    "D_TASKS_HA_HA_HA_YOUR_DEAD",
+    NULL,
+};
+
+/* Debug: the Task WorkingSet dumper (struct type 8): a loaded task's id, its flags by name, and its header from
+ * text position y. */
+void func_debug_16007B0C(IdRecord *task, s32 y) {
+    char *flagName;
+    u16 id;
+    u16 flags;
+    char *name;
+
+    id = task->TaskID & TASK_ID_MASK;
+    flags = task->TaskID & TASK_FLAGS;
+    name = D_debug_1600AF0C[id] + 8;
+    debugger_printText(y, "TaskID : ", name);
+    debugger_printText(y + 8, name);
+    y += 64;
+    if (flags & SUSPEND_BETWEEN_SECTIONS) {
+        debugger_printText(y, "R_TYPE : ");
+        flagName = D_debug_1600AEF8[0];
+        debugger_printText(y + 8, flagName);
+        y += 32;
+    } else if (flags & PURGE_BETWEEN_SECTIONS) {
+        debugger_printText(y, "R_TYPE : ");
+        flagName = D_debug_1600AEF8[1];
+        debugger_printText(y + 8, flagName);
+        y += 32;
+    } else {
+        debugger_printText(y, "R_TYPE : ");
+        flagName = D_debug_1600AEF8[2];
+        debugger_printText(y + 8, flagName);
+        y += 32;
+    }
+    y += 32;
+    if (flags & DO_NOT_CLEAR_BSS) {
+        debugger_printText(y, "FLAGS : ");
+        flagName = D_debug_1600AEF8[3];
+        debugger_printText(y + 8, flagName);
+        y += 32;
+    }
+    if (flags & RUN_INIT_ONCE_ONLY) {
+        debugger_printText(y, "FLAGS : ");
+        flagName = D_debug_1600AEF8[4];
+        debugger_printText(y + 8, flagName);
+        y += 32;
+    }
+    y += 32;
+    debugger_printText(y, "LoadSection : ");
+    debugger_printValue(y + 14, PRINT_DEC, task->LoadSection);
+    y += 32;
+    debugger_printText(y, "TaskSize    : ");
+    debugger_printValue(y + 14, PRINT_DEC, task->TaskSize);
+    y += 32;
+    debugger_printText(y, "BSSSize     : ");
+    debugger_printValue(y + 14, PRINT_DEC, task->BSSSize);
+    y += 64;
+    debugger_printText(y, "DataOffset  : ");
+    debugger_printValue(y + 14, PRINT_DEC, task->DataOffset);
+    y += 32;
+    debugger_printText(y, "BssOffset   : ");
+    debugger_printValue(y + 14, PRINT_DEC, task->BssOffset);
+    y += 32;
+    debugger_printText(y, "InitOffset  : ");
+    debugger_printValue(y + 14, PRINT_DEC, task->InitOffset);
+    y += 32;
+    debugger_printText(y, "RunOffset   : ");
+    debugger_printValue(y + 14, PRINT_DEC, task->RunOffset);
+    y += 32;
+    debugger_printText(y, "PurgeOffset : ");
+    debugger_printValue(y + 14, PRINT_DEC, task->PurgeOffset);
+    y += 32;
+    debugger_printText(y, "DoneOffset  : ");
+    debugger_printValue(y + 14, PRINT_DEC, task->DoneOffset);
+    y += 64;
+    debugger_printText(y, "NextTaskPtr : ");
+    debugger_printValue(y + 14, PRINT_HEX, (u32)task->NextTaskPtr);
+    y += 32;
+    debugger_printText(y, "PrevTaskPtr : ");
+    debugger_printValue(y + 14, PRINT_HEX, (u32)task->PrevTaskPtr);
+}
+
+static char *D_debug_1600B238[] = { /* the level names (enum LevelId) */
+    "D_BACKGROUNDS_W1_BULL_PADDOCK",
+    "D_BACKGROUNDS_W1_BARN_INSIDE",
+    "D_BACKGROUNDS_W1_BRONTO_CAVERN",
+    "D_BACKGROUNDS__W2_MOLEHOLE",
+    "D_BACKGROUNDS_W2_OUTSIDE_MOLEHOLE",
+    "D_BACKGROUNDS_INTRO_CUTSCENE",
+    "D_BACKGROUNDS_THE_WINDMILL",
+    "D_BACKGROUNDS_W1_DOG_FISH",
+    "D_BACKGROUNDS_ANIMTEST",
+    "D_BACKGROUNDS__HITS_TEST",
+    "D_BACKGROUNDS_W2_BOILERROOM",
+    "D_BACKGROUNDS_W1_COG_LAND",
+    "D_BACKGROUNDS_W1_BARN_OUTSIDE",
+    "D_BACKGROUNDS__W2_WARZONE",
+    "D_BACKGROUNDS_W2_TANK_FACTORY",
+    "D_BACKGROUNDS__W2_MISSILE_SILO",
+    "D_BACKGROUNDS_W1_BARN_ARENA",
+    "D_BACKGROUNDS__W1_DOG_FISH_NURSERY",
+    "D_BACKGROUNDS_W1_INSIDE_SAFE",
+    "D_BACKGROUNDS_W2_HARBOUR",
+    "D_BACKGROUNDS_W1_DINO_ARENA",
+    "D_BACKGROUNDS__W3_ED_TEST",
+    "D_BACKGROUNDS__MARK_TEST",
+    "D_BACKGROUNDS_W1_DOG_FISH_NURSERY_PART1",
+    "D_BACKGROUNDS_W5_THRONE_ROOM",
+    "D_BACKGROUNDS_W1_VOLCANO_INSIDE",
+    "D_BACKGROUNDS_WMP_HEIST",
+    "D_BACKGROUNDS_W2_LIFTTUNNEL",
+    "D_BACKGROUNDS_W2_CANYON",
+    "D_BACKGROUNDS_FRONTEND",
+    "D_BACKGROUNDS_W2_FLAMETUNNEL",
+    "D_BACKGROUNDS__PRESENT_CUTSCENE",
+    "D_BACKGROUNDS_FRONTEND_CUTSCENE",
+    "D_BACKGROUNDS_WFRONTEND_TABLE",
+    "D_BACKGROUNDS_WFRONTEND_HELL",
+    "D_BACKGROUNDS_W2_WARBOSS",
+    "D_BACKGROUNDS_WMP_TANK",
+    "D_BACKGROUNDS_GENERIC_CUTSCENES",
+    "D_BACKGROUNDS_W2_MACHINEGUNNEST",
+    "D_BACKGROUNDS_W1_BEE_CAVERN",
+    "D_BACKGROUNDS_W2_TANKTUNNEL",
+    "D_BACKGROUNDS_W1_TRAINING",
+    "D_BACKGROUNDS_WMP_ARENA",
+    "D_BACKGROUNDS_WMP_BEACH",
+    "D_BACKGROUNDS_W1_POO_CABIN",
+    "D_BACKGROUNDS_WMP_MAIN_WAR",
+    "D_BACKGROUNDS_W1_TRAINING_CAVE",
+    "D_BACKGROUNDS_W2_LAB",
+    "D_BACKGROUNDS_WMP_BEACH_WAR",
+    "D_BACKGROUNDS_W1_ROCK_SOLID",
+    "D_BACKGROUNDS_W1_VOLCANO_RACE",
+    "D_BACKGROUNDS_WMP_VOLCANO_RACE",
+    "D_BACKGROUNDS_WMP_TUNNELS",
+    "D_BACKGROUNDS_W1_POO_BOSS",
+    "D_BACKGROUNDS_W5_BANK",
+    "D_BACKGROUNDS_W1_U_BEND",
+    "D_BACKGROUNDS_W5_BLADE_BOARDROOM",
+    "D_BACKGROUNDS_W5_BANK_ENTRANCE",
+    "D_BACKGROUNDS_W5_BANK_END",
+    "D_BACKGROUNDS_W1_WINDMILL_EXPLODED",
+    "D_BACKGROUNDS_W3_HAUNTED_HOUSE",
+    "D_BACKGROUNDS_W3_HAUNTED_OUTHOUSE",
+    "D_BACKGROUNDS__WMP_HAUNTED_HOUSE",
+    "D_BACKGROUNDS_WMP_RAPTOR",
+    "D_BACKGROUNDS_W5_END_ARENA",
+    "D_BACKGROUNDS_W3_HORROR_INTRO",
+    "D_BACKGROUNDS_W1_BRONTO_THROAT",
+    "D_BACKGROUNDS_W1_RAPTOR_NEST",
+    "D_BACKGROUNDS_W1_RAPTOR_NEST_FLOODED",
+    NULL,
+};
+
+/* Debug: the soak test dumper (struct type 6): the fields of the soak test's record from text position y. */
+void func_debug_16007E04(SoakTest *soak, s32 y) {
+    char *stateName;
+    char *stateNames[6] = {
+        "NOT STARTED", "LOADING EACH LEVEL", "PLAYING EACH CHAPTER", "PLAYING EACH TASK", "PLAYING EACH CUTSCENE",
+        "FINISHED",
+    };
+    char *resultNames[3] = { "Not done yet", "Failed", "Okay" };
+    char *name;
+    s32 task;
+
+    if (soak->state < 6) {
+        debugger_printText(y, "state");
+        stateName = stateNames[soak->state];
+        debugger_printText(y + 10, stateName);
+        y += 32;
+    } else {
+        debugger_printText(y, "state");
+        debugger_printValue(y + 16, PRINT_DEC, soak->state);
+        y += 32;
+    }
+    debugger_printText(y, "sub state");
+    debugger_printValue(y + 16, PRINT_DEC, soak->subState);
+    y += 32;
+    debugger_printText(y, "timer");
+    debugger_printValue(y + 16, PRINT_DEC, soak->timer);
+    y += 64;
+    if (soak->level >= 0 && soak->level < LEVEL_COUNT) {
+        debugger_printText(y, "level");
+        debugger_printText(y + 10, D_debug_1600B238[soak->level] + 14);
+        y += 32;
+    }
+    debugger_printText(y, "level");
+    debugger_printValue(y + 16, PRINT_DEC, soak->level);
+    y += 64;
+    debugger_printText(y, "chapter");
+    debugger_printValue(y + 16, PRINT_DEC, soak->chapter);
+    y += 32;
+    debugger_printText(y, "task index");
+    debugger_printValue(y + 16, PRINT_DEC, soak->chapterTaskIndex);
+    y += 32;
+    debugger_printText(y, "total index");
+    debugger_printValue(y + 16, PRINT_DEC, soak->chapterTaskTotal);
+    y += 32;
+    debugger_printText(y, "chapter task");
+    debugger_printValue(y + 16, PRINT_DEC, soak->chapterTask);
+    y += 32;
+    task = soak->chapterTask;
+    if (task >= 0 && task < 202) {
+        name = D_debug_1600AF0C[task] + 8;
+        debugger_printText(y, "task", name);
+        debugger_printText(y + 8, name);
+        y += 32;
+    }
+    y += 32;
+    debugger_printText(y, "task");
+    debugger_printValue(y + 16, PRINT_DEC, soak->task);
+    y += 32;
+    debugger_printText(y, "task index");
+    debugger_printValue(y + 16, PRINT_DEC, soak->taskIndex);
+    y += 32;
+    task = soak->task;
+    if (task >= 0 && task < 202) {
+        name = D_debug_1600AF0C[task] + 8;
+        debugger_printText(y, "task", name);
+        debugger_printText(y + 8, name);
+        y += 32;
+    }
+    y += 32;
+    debugger_printText(y, "cutscene");
+    debugger_printValue(y + 16, PRINT_DEC, soak->cutscene);
+    y += 32;
+    debugger_printText(y, "num cutscenes");
+    debugger_printValue(y + 16, PRINT_DEC, soak->numCutscenes);
+    y += 64;
+    debugger_printText(y, "Level Test");
+    debugger_printText(y + 16, resultNames[soak->levelTest]);
+    y += 32;
+    debugger_printText(y, "Chapter Test");
+    debugger_printText(y + 16, resultNames[soak->chapterTest]);
+    y += 32;
+    debugger_printText(y, "Task Test");
+    debugger_printText(y + 16, resultNames[soak->taskTest]);
+    y += 32;
+    debugger_printText(y, "Cutscene Test");
+    debugger_printText(y + 16, resultNames[soak->cutsceneTest]);
+}
+
+/* 12 bytes of padding at 0x16008204..0x16008210. Not code: in the debug ROM this file and crashscreen.c are one
+ * object (crashscreen's code ends at 0x160032B4, which is not 16-aligned), and IDO pads that object's .text to 16
+ * bytes. This file alone ends on a multiple of 16, so the padding must be stated, or debug_16008210 slides. */
+GLOBAL_ASM(
+glabel pad_debug_16008204
+    nop
+    nop
+    nop
+)
 #endif
 
 #if VERSION >= VERSION_US
@@ -1699,80 +2234,4 @@ s32 debugger_isBadFloat(f32 arg0) {
     }
     return 0;
 }
-#else
-/* Debug: 1 unless addr is a word-aligned address in the first 8 MB of KSEG0 (func_debug_1600898C's heap walk). */
-s32 func_debug_16008954(u32 addr) {
-    if ((addr & 3) || (addr < 0x80000000) || (addr > 0x80800000)) {
-        return 1;
-    }
-    return 0;
-}
-
-#if VERSION == VERSION_DEBUG
-/* Debug: walks the heap blocks, adding them up with func_debug_16008BC0, and checks the links of the block list
- * and the free list. Returns -1 if a block address is bad (func_debug_16008954), else a bit per failed check:
- * 1 next block's prev, 2 free list order, 4 next free block's prev, 8 free list tail, 0x10 block size, 0x20 heap end,
- * 0x80 a block of unknown type. Also keeps the most bytes in use (D_debug_1600FF78) and the smallest largest free
- * block (D_debug_1600B3C8). */
-s32 func_debug_1600898C(void) {
-    AllocatorBlock *block;
-    AllocatorFreeBlock *freeBlock;
-    s32 errors;
-
-    D_debug_1600FF70 = 0;
-    D_debug_1600FF74 = 0;
-    D_debug_1600FF7C = 0;
-    block = gHeapFirstBlock;
-    errors = 0;
-    freeBlock = gHeapFreeHead;
-    do {
-        if (func_debug_16008954((u32)block)) {
-            return -1;
-        }
-        errors |= func_debug_16008BC0(block) << 7;
-        if (block->next != NULL && func_debug_16008954((u32)block->next)) {
-            return -1;
-        }
-        if (block->next != NULL && block->next->prev != block) {
-            errors |= 1;
-        }
-        if ((block->taggedSize >> 24) == 0) {
-            if (func_debug_16008954((u32)block)) {
-                return -1;
-            }
-            if (&freeBlock->header != block) {
-                errors |= 2;
-            }
-            freeBlock = ((AllocatorFreeBlock *)block)->nextFree;
-            if (((AllocatorFreeBlock *)block)->nextFree != NULL
-                && func_debug_16008954((u32)((AllocatorFreeBlock *)block)->nextFree)) {
-                return -1;
-            }
-            if (((AllocatorFreeBlock *)block)->nextFree != NULL
-                && ((AllocatorFreeBlock *)block)->nextFree->prevFree != (AllocatorFreeBlock *)block) {
-                errors |= 4;
-            }
-            /* the original repeats the test: the code tests it twice */
-            if ((((AllocatorFreeBlock *)block)->nextFree == NULL && gHeapFreeTail != (AllocatorFreeBlock *)block)
-                || (((AllocatorFreeBlock *)block)->nextFree == NULL && gHeapFreeTail != (AllocatorFreeBlock *)block)) {
-                errors |= 8;
-            }
-        }
-        if (block->next != NULL
-            && (block->taggedSize & 0xFFFFFF) + sizeof(AllocatorBlock) != (u8 *)block->next - (u8 *)block) {
-            errors |= 0x10;
-        } else if (gHeapEnd < (u32)block + (block->taggedSize & 0xFFFFFF) + sizeof(AllocatorBlock)) {
-            errors |= 0x20;
-        }
-        block = block->next;
-    } while (block != NULL);
-    if (D_debug_1600FF78 < D_debug_1600FF74 - D_debug_1600FF70) {
-        D_debug_1600FF78 = D_debug_1600FF74 - D_debug_1600FF70;
-    }
-    if (D_debug_1600FF7C < D_debug_1600B3C8) {
-        D_debug_1600B3C8 = D_debug_1600FF7C;
-    }
-    return errors;
-}
-#endif
 #endif

@@ -86,8 +86,8 @@ glabel boot_loadGamePage
     /* 4A5C 10004A5C A1280000 */  sb         $t0, 0x0($t1)
     /* 4A60 10004A60 3C0A8002 */  lui        $t2, %hi(gPageFreeBitmap)
     /* 4A64 10004A64 8D4AA450 */  lw         $t2, %lo(gPageFreeBitmap)($t2)
-    /* 4A68 10004A68 3C118002 */  lui        $s1, %hi(D_debug_8001A3C0)
-    /* 4A6C 10004A6C 8E31A3C0 */  lw         $s1, %lo(D_debug_8001A3C0)($s1)
+    /* 4A68 10004A68 3C118002 */  lui        $s1, %hi(gPagePool)
+    /* 4A6C 10004A6C 8E31A3C0 */  lw         $s1, %lo(gPagePool)($s1)
     /* 4A70 10004A70 012A4823 */  subu       $t1, $t1, $t2
     /* 4A74 10004A74 000948C0 */  sll        $t1, $t1, 3
     /* 4A78 10004A78 01C94021 */  addu       $t0, $t6, $t1
@@ -162,8 +162,8 @@ glabel boot_loadGamePage
     /* 4B78 10004B78 3C01A460 */  lui        $at, %hi(D_debug_A4600010)
     /* 4B7C 10004B7C AC280010 */  sw         $t0, %lo(D_debug_A4600010)($at)
   .Ldebug_10004B80:
-    /* 4B80 10004B80 3C048001 */  lui        $a0, %hi(D_debug_8000E918)
-    /* 4B84 10004B84 2484E918 */  addiu      $a0, $a0, %lo(D_debug_8000E918)
+    /* 4B80 10004B80 3C048001 */  lui        $a0, %hi(gPageFaultStackTop)
+    /* 4B84 10004B84 2484E918 */  addiu      $a0, $a0, %lo(gPageFaultStackTop)
     /* 4B88 10004B88 AC9D0000 */  sw         $sp, 0x0($a0)
     /* 4B8C 10004B8C 249D0000 */  addiu      $sp, $a0, 0x0
     /* 4B90 10004B90 27BDFF80 */  addiu      $sp, $sp, -0x80
@@ -289,8 +289,8 @@ glabel boot_loadGamePage
     /* 4D68 10004D68 8FBD0074 */  lw         $sp, 0x74($sp)
     /* 4D6C 10004D6C 8FBE0078 */  lw         $fp, 0x78($sp)
     /* 4D70 10004D70 27BD0080 */  addiu      $sp, $sp, 0x80
-    /* 4D74 10004D74 3C048001 */  lui        $a0, %hi(D_debug_8000E918)
-    /* 4D78 10004D78 2484E918 */  addiu      $a0, $a0, %lo(D_debug_8000E918)
+    /* 4D74 10004D74 3C048001 */  lui        $a0, %hi(gPageFaultStackTop)
+    /* 4D78 10004D78 2484E918 */  addiu      $a0, $a0, %lo(gPageFaultStackTop)
     /* 4D7C 10004D7C 8C9D0000 */  lw         $sp, 0x0($a0)
     /* 4D80 10004D80 3C088000 */  lui        $t0, %hi(D_debug_80000FF0)
     /* 4D84 10004D84 02284025 */  or         $t0, $s1, $t0

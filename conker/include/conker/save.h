@@ -226,7 +226,11 @@ extern u8 **gTextStrings; // text strings of the current language ([8 + n]: play
 extern u8 D_800E0BDC;
 extern s8 gSettings[0x1C];
 extern s8 gRosterTeams[16]; /* team of each gRoster entry */
+#if VERSION == VERSION_DEBUG
+extern s16 gBestLapTimes[2];
+#else
 extern s16 gBestLapTimes[4];
+#endif
 #if VERSION >= VERSION_US
 extern s32 gRaceTotalTimes[2];
 #else
@@ -235,7 +239,7 @@ extern s16 gRaceTotalTimes[2];
 extern s8 gMatchResult;
 
 #if VERSION == VERSION_DEBUG
-/* Debug only: the debug-only object debug_151074B0. save_updateMenuCamera calls func_debug_151074E8 when the
+/* Debug only: the debug-only end of game/Prop/Clock/clock.c. save_updateMenuCamera calls func_debug_151074E8 when the
  * menu camera starts along a path (it starts a camera wobble, camera_createWobble, unless one runs) and
  * func_debug_151074B0 when the camera arrives (it destroys that wobble). */
 void func_debug_151074B0(void);
