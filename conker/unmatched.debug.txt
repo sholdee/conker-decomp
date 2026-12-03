@@ -7,11 +7,7 @@
 # Functions (object:function): the build swaps each one for its asm (asm/debug/matchings/) in a
 # copy of the object's C file. A US function that DEBUG does not have is left out of that copy; a
 # function that only DEBUG has (func_debug_<address>) is added there.
-game/Beam/BoltChain/boltchain:beam_drawBolt
 game/Collision/Floor/floor:collision_findFloorCore
-game/Debug/DlCheck/dlcheck:debug_dumpDlRange
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
-game/Beam/BoltChain/boltchain:.data
 game/Collision/Floor/floor:.data
-game/Debug/DlCheck/dlcheck:.data

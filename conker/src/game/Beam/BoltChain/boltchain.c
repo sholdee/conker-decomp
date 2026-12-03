@@ -12,7 +12,15 @@
 #include "conker/weapon.h"
 
 /* This file's .data: the bolt effect type's render setup and teardown display lists (its entry in D_8008C1A8
- * points to them), then the bolt handler tables. */
+ * points to them), then the bolt handler tables. Only the first table is defined here. The other three are
+ * defined further down, each before the function that reads it; the .data order is the same.
+ * The place of the definitions is needed for the debug build's beam_drawBolt: exactly three definitions come
+ * before beam_newBolt, and none between beam_jitterBolt and beam_drawBolt. IDO's code generator (ugen) makes
+ * one tree node for each initialized definition and each operation, does not clear the memory-type bits of
+ * operator nodes, and gives each function the node memory of the functions before it. With this layout, the
+ * `vtx++` node before the head strip's third vertex gets bits from beam_newBolt that keep `vtx` in a register
+ * through that vertex, as in the debug ROM. With all six definitions at the top, debug reloads `vtx` there.
+ * US and EU build their bytes with both layouts. */
 Gfx gBoltRenderSetupDl[] = {
     gsDPPipeSync(),
     gsSPMatrix(&gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH),
@@ -25,11 +33,6 @@ Gfx gBoltRenderTeardownDl[] = {
 };
 /* Per BoltDesc.updateKind. */
 static s32 (*gBoltUpdateHandlers[])(BoltObj *bolt, u8 *moved) = { beam_followBoundsBolt, beam_followBoneBolt };
-/* Per BoltDesc.kind: cleanup, then message handlers. */
-static void (*gBoltCleanupHandlers[])(BoltObj *bolt) = { NULL, beam_unlinkChainBolt, NULL, NULL };
-static void (*gBoltMsgHandlers[])(BoltObj *bolt, s32 event, u8 eventType) = { NULL, NULL, beam_boundsBoltMessage, beam_boneBoltMessage };
-/* Per BoltChain.kind: message handlers. */
-static void (*gBoltChainMsgHandlers[])(EffectHeader *obj, s32 data, u8 msg) = { NULL, effect_boltRingMessage, beam_destroyOnMessage4B };
 
 /*
  * Allocates a bolt for desc with extraSize bytes of user data, samples and jitters it, and spawns its
@@ -290,7 +293,6 @@ Gfx *beam_drawBolt(Gfx *gdl, BoltObj *bolt, s16 view) {
     s32 i;
     Vec3f previous;
 
-    if (0) { gdl = gdl; } // matching: dead IR resets uopt alias state so the first strip reloads vtx
     particle_getViewBuffer(bolt->vtxBuf, view, bolt->vtxBufSize, &vtx, NULL);
     if (vtx == NULL) {
         return gdl;
@@ -313,7 +315,11 @@ Gfx *beam_drawBolt(Gfx *gdl, BoltObj *bolt, s16 view) {
     normal.y = delta.z * toCamera.x - toCamera.z * delta.x;
     normal.z = delta.x * toCamera.y - toCamera.x * delta.y;
     lengthSquared = normal.x * normal.x + normal.y * normal.y + normal.z * normal.z;
+#if VERSION >= VERSION_US
     if (lengthSquared > 0.0001f) {
+#else
+    if (lengthSquared != 0.0f) {
+#endif
         f32 scale = bolt->desc.width / sqrtf(lengthSquared);
 
         normal.x *= scale;
@@ -356,7 +362,11 @@ Gfx *beam_drawBolt(Gfx *gdl, BoltObj *bolt, s16 view) {
         normal.y = delta.z * toCamera.x - toCamera.z * delta.x;
         normal.z = delta.x * toCamera.y - toCamera.x * delta.y;
         lengthSquared = normal.x * normal.x + normal.y * normal.y + normal.z * normal.z;
+#if VERSION >= VERSION_US
         if (lengthSquared > 0.0001f) {
+#else
+        if (lengthSquared != 0.0f) {
+#endif
             f32 scale = bolt->desc.width / sqrtf(lengthSquared);
 
             normal.x *= scale;
@@ -395,6 +405,9 @@ Gfx *beam_drawBolt(Gfx *gdl, BoltObj *bolt, s16 view) {
     return gdl;
 }
 
+/* Per BoltDesc.kind: cleanup handlers. */
+static void (*gBoltCleanupHandlers[])(BoltObj *bolt) = { NULL, beam_unlinkChainBolt, NULL, NULL };
+
 /* Destroys the bolt's resources: the kind's cleanup callback, both end flares and the vertex buffer. */
 void beam_releaseBolt(BoltObj *bolt) {
     void (*cleanup)(BoltObj *);
@@ -426,6 +439,9 @@ void beam_freeBolt(BoltObj *bolt) {
     beam_releaseBolt(bolt);
     effect_defaultFree(&bolt->header);
 }
+
+/* Per BoltDesc.kind: message handlers. */
+static void (*gBoltMsgHandlers[])(BoltObj *bolt, s32 event, u8 eventType) = { NULL, NULL, beam_boundsBoltMessage, beam_boneBoltMessage };
 
 /* Dispatches to the bolt kind's handler in gBoltMsgHandlers. */
 void beam_boltMessage(BoltObj *bolt, s32 event, u8 eventType) {
@@ -562,6 +578,9 @@ void beam_freeBoltChain(BoltChainObj *obj) {
     beam_killChainLink(obj);
     effect_defaultFreeTimedEffect(&obj->base);
 }
+
+/* Per BoltChain.kind: message handlers. */
+static void (*gBoltChainMsgHandlers[])(EffectHeader *obj, s32 data, u8 msg) = { NULL, effect_boltRingMessage, beam_destroyOnMessage4B };
 
 /* Dispatches to the chain kind's handler in gBoltChainMsgHandlers. */
 void beam_boltChainMessage(BoltChainObj *obj, s32 data, u8 msg) {

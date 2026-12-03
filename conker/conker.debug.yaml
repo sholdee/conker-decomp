@@ -1426,6 +1426,7 @@ segments:
       - [0x239380, .rodata, game/Collision/GroundHeight/groundheight]
       - [0x239390, .rodata, game/Beam/BoltRain/boltrain]
       - [0x239420, .rodata, game/Beam/BoltChain/boltchain]
+      - [0x239430, .rodata, game/Camera/LevelHookRaptor/levelhookraptor]
       - [0x239440, .rodata, game/Effects/DebrisEffect/debriseffect]
       - [0x239460, .rodata, game/Particle/AreaFlash/areaflash]
       - [0x239480, .rodata, game/Effects/SwingingLamp/swinginglamp]
