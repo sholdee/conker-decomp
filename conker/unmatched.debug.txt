@@ -9,11 +9,9 @@
 # function that only DEBUG has (func_debug_<address>) is added there.
 game/Beam/BoltChain/boltchain:beam_drawBolt
 game/Collision/Floor/floor:collision_findFloorCore
-game/Debug/DlCheck/dlcheck:debug_dumpDlRange
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
 game/Beam/BoltChain/boltchain:.data
 game/Collision/Floor/floor:.data
-game/Debug/DlCheck/dlcheck:.data
 game/Hud/PlayerOverlay/playeroverlay:.data

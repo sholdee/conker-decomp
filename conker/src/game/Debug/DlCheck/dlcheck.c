@@ -1,16 +1,18 @@
 #include <ultra64.h>
 
 #include "version.h"
+
+/* This file's .bss, before the headers: after them, the .bss order would change with the number of declarations in them. */
+/* Display-list checker state. */
+static s32 gDlCheckSegments[16]; // segment base table, mirrored from G_MW_SEGMENT moveword commands (-1 = unset)
+static u8 gDlCheckDrawn;      // set once something is drawn, cleared by G_RDPPIPESYNC
+static u8 gDlCheckDepth;      // current G_DL nesting depth
+
 #include "conker/boot.h"
 #include "conker/collision.h"
 #include "conker/debug.h"
 #include "conker/game.h"
 #include "conker/level.h"
-
-/* Display-list checker state. */
-static s32 gDlCheckSegments[16]; // segment base table, mirrored from G_MW_SEGMENT moveword commands (-1 = unset)
-static u8 gDlCheckDrawn;      // set once something is drawn, cleared by G_RDPPIPESYNC
-static u8 gDlCheckDepth;      // current G_DL nesting depth
 
 #define DL_NONE debug_cmdDefault  /* opcodes without their own handler */
 #define DL_RSP1X debug_cmdTri4 /* opcodes 0x10-0x1F */
@@ -512,8 +514,7 @@ void debug_dumpDlRange(Gfx *start, Gfx *from, Gfx *to) {
     u8 cmd;
     u8 inRange;
     u32 segment;
-    s32 pad1[2]; // matching: stack slots of unused locals in the original
-    u32 data;
+    s32 pad1[3]; // matching: stack slots of unused locals in the original
     u32 mtx;
     s32 depth;
     s32 pad2[4]; // matching: as pad1
@@ -545,15 +546,20 @@ void debug_dumpDlRange(Gfx *start, Gfx *from, Gfx *to) {
                 break;
             case G_DL:
                 stack[depth] = gfx + 1;
+                // matching: dead read of w0 (here and in the empty if below); it keeps
+                // w0's register busy, so w1 and segment get the ROM's registers
+                w0 = gfx->words.w0;
                 w1 = gfx->words.w1;
                 // matching: the empty ifs in this function look like compiled-out debug
                 // prints; removing them moves code
-                if (inRange) {
+                if (inRange && w0) {
                 }
                 depth++;
+                segment = (w1 >> 24) & 0xF;
                 if (inRange) {
                 }
-                segment = (w1 >> 24) & 0xF;
+#if VERSION >= VERSION_US
+                /* US steps over a display list whose segment has no base yet */
                 if (gDlCheckSegments[segment] != -1) {
                     w1 &= 0xFFFFFF;
                     w1 += gDlCheckSegments[segment];
@@ -562,14 +568,21 @@ void debug_dumpDlRange(Gfx *start, Gfx *from, Gfx *to) {
                     gfx++;
                     depth--;
                 }
+#else
+                w1 &= 0xFFFFFF;
+                w1 += gDlCheckSegments[segment];
+                gfx = (Gfx *)(w1 | 0x80000000);
+#endif
                 break;
             case G_MOVEWORD:
                 w0 = gfx->words.w0;
-                data = gfx->words.w1;
+                // matching: segment holds the data word here; this reuse of the variable
+                // gives the ROM's registers
+                segment = gfx->words.w1;
                 if ((w0 & 0xFFFF) == (w0 >> 16)) {
                 }
                 if (((w0 >> 16) & 0xFF) == G_MW_SEGMENT) {
-                    gDlCheckSegments[(s32)(w0 & 0xFFFF) >> 2] = data;
+                    gDlCheckSegments[(s32)(w0 & 0xFFFF) >> 2] = segment;
                 }
                 gfx++;
                 break;
