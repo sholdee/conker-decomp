@@ -4,6 +4,7 @@ Two kinds of rule give the variants of a function:
   - declarative rules: rules/rewrite.yml, ast-grep rules with a `fix` (one YAML document each);
   - procedural rules: the functions below marked @prule. They read the function as a tree of ast-grep
     node matches (rules/queries.yml, one query per tree-sitter-c node kind) and return text edits.
+A third kind works on the whole file, not on one function: layout.py, run by `idiom.py layout`.
 A rule id is `<family>.<variant>`. Every rule names the asm-diff symptoms it is for and where the idiom
 comes from (tools/ido_cookbook.md, tools/MATCHING.md, or a note in $CONKER_WS/permuter-results).
 
@@ -1658,14 +1659,25 @@ def load_rules(path=None):
 
 
 def all_rules(path=None):
-    """The declarative and the procedural rules: {rule id: metadata}."""
+    """The declarative, the procedural and the file-level rules (layout.py): {rule id: metadata}."""
+    import layout
     meta = load_rules(path)
     for k, v in P_RULES.items():
         if k in meta:
             raise ValueError(f"{k}: a declarative and a procedural rule share the id")
         meta[k] = dict(symptoms=v["symptoms"], source=v["source"], cls=v["cls"], default=v["default"],
                        kind="node queries + Python edit")
+    for k, v in layout.RULES.items():
+        if k in meta:
+            raise ValueError(f"{k}: a file-level rule shares its id with another rule")
+        meta[k] = dict(symptoms=v["symptoms"], source=v["source"], cls=v["cls"], default=v["default"], kind=layout.KIND)
     return meta
+
+
+def file_rules():
+    """The ids of the file-level rules: `idiom.py layout` runs them, not `idiom.py run`."""
+    import layout
+    return set(layout.RULES)
 
 
 def enabled_rules(meta, all_rules_on=False, only=None):
