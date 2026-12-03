@@ -99,7 +99,7 @@ Each variant is the function alone, after the file's declarations, with the othe
 
 ## The rules
 
-`python3 tools/idiom/idiom.py rules` prints the table: 76 rules in 27 families, 43 on by default.
+`python3 tools/idiom/idiom.py rules` prints the table: 82 rules in 29 families, 47 on by default.
 
 - **Declarative** (`rules/rewrite.yml`): ast-grep rules with a `fix`. One YAML document per rule, with two comment
   lines that `rules.py` reads: `# symptoms:` and `# source:`. `# default: off` switches a rule off by default.
@@ -114,9 +114,33 @@ cheap and pays:
 `list-walk.block-next` was written from the note on `sprite_resetActorTrackers` and matched four more functions
 in three files.
 
+Some rules change a group of sites at once, because a single change gives nothing:
+
+- `local-reuse.split-group` gives one local to a group of assignments, and the old local keeps the rest. A group
+  is the assignments that store the same value (and that set without one of them), or those in sibling loops of
+  one shape (the same head and the same kinds of body statements). The local is a new one, or a declared local of
+  the same type that nothing uses: that removes an unused local. A plain text test skips a group whose value can
+  reach a read of the old local (`collision_findFloorCore`: the two ceiling loops have their own local).
+- `local-type.width-sign-group` changes the type of the locals that are masked or compared with the same
+  constant, together (`collision_findFloorCore`: `(a & 0x1F) == 8` and `(b & 0x1F) == 8`; each alone changed
+  nothing). A compare with 0, 1 or -1 makes no group.
+- `case-label.drop-default` and `case-label.add-default` drop or add a `case` label on the body of `default`.
+  Every value still reaches the same code (`blood_spawnFatalHit`: two of the three labels).
+
+`mul-shift.to-shift` and `mul-shift.to-mul` (off by default) write a multiply by a power of two from 2 to 256 as a
+shift, and a shift by 1 to 8 as a multiply: `x * 4` and `x << 2`. Source: the notes of `hud_drawMultiplayerHud`,
+round 3 (FB4). Its tank rectangle has `y << 2`. With `y * 4` the rectangle shares the expression of the block above
+it, and the registers and the order of the loop's set-up change. All copies of one expression on a line change
+together, because a macro argument is copied into its expansion and the source has it once. A line with more than
+one such expression also gets one variant that changes all of them (the four corners of a rectangle). The rule
+skips a constant, a factor with a suffix (`x * 4U` is unsigned, `x << 2` is not), a shift by a variable, and a
+float operand that the text shows (a float literal, cast, local or parameter). A float field, global or call result
+is not seen: that variant does not compile and costs one compile.
+
 A rule must write a form a programmer writes. A rule never adds one of these:
 
-- a pad, an unused local, an empty statement or a label
+- a pad, an unused local, an empty statement or a `goto` label (a `case` label is natural code: the `case-label`
+  rules drop or add one on the default body)
 - a cast or `volatile`
 - a copy of a local or a parameter, or a statement written twice
 
@@ -147,10 +171,11 @@ python3 tools/idiom/index.py eval                 # leave-one-out on the cases t
   - From the source: `src:next-walk`, `src:switch`, `src:addr-of-local`, `src:label`.
 - **Ranking.** BM25 over the token counts, computed in `index.py`. There is no service and no package.
 - **Entries.** Two JSON-lines files hold the cases. `tools/idiom/precedents.jsonl` is committed: the 51 cases of
-  the pilot. `$CONKER_WS/idiom/precedents.jsonl` is yours: `add` writes it, and a case there replaces the committed
-  case of the same function. An entry holds tokens with counts, an outcome, a version, symptom names and rule ids.
-  It also holds one short note and folders under `permuter-results/` or `idiom/` in `$CONKER_WS`. It holds no ROM
-  bytes, no asm rows and no text from a notes file. The folders hold those, on the machine that has them.
+  the pilot and the cases recorded since (61 on 2026-12-02). `$CONKER_WS/idiom/precedents.jsonl` is yours: `add`
+  writes it, and a case there replaces the committed case of the same function. An entry holds tokens with counts,
+  an outcome, a version, symptom names and rule ids. It also holds one short note and folders under
+  `permuter-results/` or `idiom/` in `$CONKER_WS`. It holds no ROM bytes, no asm rows and no text from a notes
+  file. The folders hold those, on the machine that has them.
 - **The check.** `check_entry` tests every field against a list of permitted values: the token forms that
   `signature()` gives, the rule ids, the symptom names, the three versions, folder paths without a file name. It
   refuses a note that has an instruction, a register, an address or a hex number in it.
@@ -166,7 +191,9 @@ python3 tools/idiom/index.py eval                 # leave-one-out on the cases t
 How good is it? Leave-one-out on the 16 pilot cases that a rule matched: 9 share a rule with another case, so
 only those can hit. The closest precedent names one of the case's rules for 6 of them (the five list walks and
 one more). One of the five best rules of the eight closest precedents does for 8. With 51 cases the index knows
-families, not single cases, and it gets better with each recorded case.
+families, not single cases, and it gets better with each recorded case. With the 61 cases of 2026-12-02
+(`index.py eval --committed`): 23 cases that a rule matched, 15 of which share a rule; the closest precedent names
+one of the case's rules for 9, and one of the five best rules of the eight closest does for 13.
 
 ## What the pilot measured
 
@@ -176,12 +203,23 @@ families, not single cases, and it gets better with each recorded case.
 - 7 residue functions that the permuter did not solve naturally matched and passed the gate.
 - Rules that led to a match: `list-walk.block-next`, `stmt-order.swap`/`move`, `name-value.local`,
   `local-type.width-sign`, `decl-order.move`, `decl-scope.sink`, `inline-local.all`/`region`,
-  `loop-form.for-to-while`, `zero-literal.float-to-int`, `decl-init.merge`, `truthy.drop-ne0f`.
+  `loop-form.for-to-while`, `zero-literal.float-to-int`, `decl-init.merge`, `truthy.drop-ne0f`. Since the pilot
+  (round 3, function alone): `local-reuse.split-group` with `local-type.width-sign-group`
+  (`collision_findFloorCore` from its 13-row form before the fix, 902 to 0), `case-label.drop-default`
+  (`blood_spawnFatalHit` from three labels, 216 to 0) and `case-label.add-default` (from one label, 216 to 0).
+  `mul-shift.to-shift` gives zero for `hud_drawMultiplayerHud` alone from its landed form with the tank
+  rectangle's shifts written as multiplies (4803 to 0; `y` alone, 753 to 0). That form is not natural C only: the
+  function landed with one device for another spot.
 - **Off by default**, because they changed IDO's output at 71 of 1,122 sites and led to no match: `eq-swap`,
   `rel-mirror`, `truthy.drop-ne0`/`drop-eq0`/`add-ne0`/`add-eq0`, `compound`, `incdec`, `cond-nest`, `cast.drop`,
   `guard.to-nest`, `same-line.if-join`. IDO makes these forms equal before it allocates registers. Two of them
   lowered a score once each (`truthy.drop-eq0`, `compound.expand-add-commuted`). `--all-rules` runs them.
   `--rules eq-swap,cast.drop` runs only the named ones.
+- The round 3 rules have 25 sites in 59 targets (the pilot's and the round 3 start forms), and each changed IDO's
+  output. They add no variant to the 8 control functions.
+- **`mul-shift` is off by default.** In 55 targets (the pilot's 51 and four round 3 start forms) it gives 11
+  variants in 8 functions. 3 changed IDO's output, each to a worse score, and none led to a match. Its only zero
+  is its own precedent. `--rules mul-shift` runs it (39 compiles for `hud_drawMultiplayerHud`).
 - The symptom tags were right for every zero, but coarse: `--targeted-only` saves about a quarter of the
   level-1 compiles.
 
