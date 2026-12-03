@@ -3,8 +3,8 @@
 # in that build: from its label to the next symbol or the end of the object.
 # tools/progress.py reads the rows of a version to leave its padding out of the code bytes. tools/accounting.py
 # --version <v> fails if the rows of <v> are not its build's padding (it prints the rows to write), or if
-# progress.py does not give its code figures. A version without rows has no padding (ECTS: its objects with
-# padding are still its ROM's asm, which counts the padding as asm).
+# progress.py does not give its code figures. A version without rows has no padding. The padding of an object
+# that is still that ROM's asm counts as asm and has no row.
 # version	object	label	bytes
 debug	debugger/Debugger/DebuggerCont/debuggercont	pad_debug_16008204	12
 debug	game/Hud/CodeFlags/codeflags	pad_151EF000	64
