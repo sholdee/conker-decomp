@@ -47,11 +47,13 @@ python3 tools/idiom/idiom.py run mp_initRacers
 # 4. The whole object, in seconds; then the gate.
 python3 tools/idiom/idiom.py object clean.x game/Mp/Race/race --version debug
 python3 tools/cw.py check clean.x
+# When the function matches alone but not in its object: the file-level rule (section "The file-level rule").
+python3 tools/idiom/idiom.py layout mp_initRacers
 ```
 
-`target` does three things. It preprocesses the file for the version with `cpp -P`: no `#if VERSION` splits a
+`target` does four things. It preprocesses the file for the version with `cpp -P`: no `#if VERSION` splits a
 statement, and the line layout is the source's. It assembles the function's asm alone. It writes a `compile.sh`
-with the object's flags from the Makefile. The directory is also a decomp-permuter directory. `run` takes a function name or any such
+with the object's flags from the Makefile. It writes `meta.json` with the object and the file, for `layout`. The directory is also a decomp-permuter directory. `run` takes a function name or any such
 directory. Everything is written under `$CONKER_WS/idiom`, nothing in the repository.
 
 Other commands: `asmdiff FUNC [FORM.c]` (the target rows that differ from a form), `sites FUNC [--show RULE]`
@@ -87,7 +89,7 @@ Each variant is the function alone, after the file's declarations, with the othe
 1. **Build the whole object** (`idiom.py object`). A form can change a later function of the same file. In the
    pilot every used local that fixed the frame of `trail_followMatrixTrail` changed the vertex reloads of
    `trail_drawMatrixTrail`, the function after it. Function-alone scoring cannot see that, and the permuter
-   cannot either.
+   cannot either. `idiom.py layout` scores the whole object itself.
 2. **Gate it** (`cw.py check`): every version, with the function's line off the list.
 3. **Judge it.** The rules write no device, but a person decides whether the form is what Rare wrote:
    CONTRIBUTING.md, "Code that exists only to match", and tools/CASTS.md. A new local must hold a value that the
@@ -99,7 +101,8 @@ Each variant is the function alone, after the file's declarations, with the othe
 
 ## The rules
 
-`python3 tools/idiom/idiom.py rules` prints the table: 82 rules in 29 families, 47 on by default.
+`python3 tools/idiom/idiom.py rules` prints the table: 84 rules in 30 families, 49 on by default. The two
+`data-place` rules work on the whole file, and only `idiom.py layout` runs them (section "The file-level rule").
 
 - **Declarative** (`rules/rewrite.yml`): ast-grep rules with a `fix`. One YAML document per rule, with two comment
   lines that `rules.py` reads: `# symptoms:` and `# source:`. `# default: off` switches a rule off by default.
@@ -147,6 +150,61 @@ A rule must write a form a programmer writes. A rule never adds one of these:
 `same-line.if-join` gives a form of an accepted residue-device class (same-line). It is off by default and its
 results carry `cls: device:same-line`.
 
+## The file-level rule
+
+`data-place.reader` and `data-place.gap` (`tools/idiom/layout.py`) move an initialized data definition at file
+scope to another place between functions. Use them when a function matches alone, or with an empty statement in
+an earlier function, but not in its file. The symptom so far: an address-taken local (`vtx` after `&vtx` went to a
+call) is loaded again after a store through it in one place, and kept in a register in the ROM, or the reverse.
+
+Why the place of a definition matters. IDO's code generator (ugen) gives each function of a file the tree memory
+of the functions before it. It does not clear the memory-type bits of an operator node, and a store through a
+pointer keeps or drops ugen's cached loads by those bits. Each initialized definition is one tree node of the
+function after it. So a move changes no byte of data when the order of the definitions stays, but it shifts the
+node indexes of two functions, and with them the bits that a later function finds. The trace tools and the
+measurements are in `$CONKER_WS/permuter-results/tools-ugen-trace/README.txt`. A definition without an initializer
+(.bss), a prototype, a typedef and an extern declaration make no node.
+
+```sh
+python3 tools/idiom/idiom.py layout FUNC                        # a target of `idiom.py target`: its object and file
+python3 tools/idiom/idiom.py layout OBJECT path/to/file.c --func FUNC   # or name them
+```
+
+- **The file, not the function.** `layout` reads the C file with every `#if` arm. It builds each layout for each
+  version in `--versions` (default `us,eu,debug`) with the object's flags, and compares every function of the
+  object with the main tree's build of that object: the ROM's bytes for a matched version. So the main tree must
+  have a build of each version. A zero is zero rows in every function of every version.
+- **Which moves.** A definition moves when it stands alone on its lines and outside `#if`. It moves with its
+  comment when the comment is its own. It may not pass a function that reads it, in either direction, and it
+  keeps its place among the other initialized definitions (also those under `#if`). The first reader is the
+  first function whose body names it.
+- **The data guard.** A layout counts only if, in every version, the object's data is the start form's: each data
+  symbol at the same section and offset, the same section sizes, the same bytes and relocations in `.data`,
+  `.rodata` and `.bss`. Then every symbol has its address after the link. A const table moved past a function
+  with `.rodata` literals fails it; so does a table moved above its struct type (it does not compile).
+- **The layouts.** Only the number of definitions in front of each function matters to ugen, so the rule builds
+  one layout per count vector. `data-place.reader` puts definitions just before their first readers, alone and
+  in sets. `data-place.gap` puts them at the other places. When there are at most `--exhaustive` (2,000) count
+  vectors, the run builds all of them, reader layouts first. Otherwise it builds the reader sets, each single
+  move, and the last definitions of a run together, then a beam to `--depth` 3. `--target-only` counts only the
+  places up to `--func`, which are the only ones that can change it (the state goes forward).
+- **The run prints** in front of how many functions a definition can stand, and the last such places before
+  `--func`. When none is near the function, no layout can change it: read the trace notes before you spend checks.
+- **Results** in `$CONKER_WS/idiom/layout/NAME`: `summary.json`, `results.jsonl` (each layout, its rows per
+  version and function, or why it was refused), `zero-NN.diff` and `best.diff` (diffs of the whole file).
+- **A zero is a candidate.** Write the comments by hand: a moved table keeps its own comment, but a comment that
+  named several tables stays where it was. Then gate it with `cw.py check`, with every version. A form that
+  places tables away from their readers needs a reason that a reader of the file accepts.
+- `idiom.py run` points to `layout` when the function alone scores 0, and when a close precedent was matched by a
+  `data-place` rule.
+
+Precedent: `beam_drawBolt` (debug). From the old layout (all six tables at the top), the first zero of `layout`
+is the three handler tables just before their readers: zero rows in US, EU and debug, 198 compiles in 3 s. All
+four tables at their readers gives debug's bytes and breaks US and EU. Tested and not solved (2026-12-03):
+`flamethrower_drawFlame` (no definition can stand in front of the functions that carry the state) and
+`trail_drawWaveRibbon` (debug needs a shift that US must not have). The notes are in each function's folder under
+`permuter-results`, `idm2-layout`.
+
 ## Precedent index
 
 `tools/idiom/index.py` answers one question before the search starts: which recorded case does this residue look
@@ -191,8 +249,8 @@ python3 tools/idiom/index.py eval                 # leave-one-out on the cases t
 How good is it? Leave-one-out on the 16 pilot cases that a rule matched: 9 share a rule with another case, so
 only those can hit. The closest precedent names one of the case's rules for 6 of them (the five list walks and
 one more). One of the five best rules of the eight closest precedents does for 8. With 51 cases the index knows
-families, not single cases, and it gets better with each recorded case. With the 61 cases of 2026-12-02
-(`index.py eval --committed`): 23 cases that a rule matched, 15 of which share a rule; the closest precedent names
+families, not single cases, and it gets better with each recorded case. With the 61 cases of 2026-12-03
+(`index.py eval --committed`): 24 cases that a rule matched, 15 of which share a rule; the closest precedent names
 one of the case's rules for 9, and one of the five best rules of the eight closest does for 13.
 
 ## What the pilot measured
@@ -226,6 +284,7 @@ one of the case's rules for 9, and one of the five best rules of the eight close
 ## Limits
 
 - The start form decides. The stage does not write a version's body. It varies the one you give it.
-- It scores the function alone. See "A zero is a candidate".
+- `run` scores the function alone. See "A zero is a candidate". `layout` scores the whole object, but it moves
+  only data definitions.
 - It rewrites the preprocessed text of one version. You write the result into the source, with the `#if` it needs.
 - A callee's prototype, a struct layout and a `switch` against an `if` chain are outside it.

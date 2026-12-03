@@ -7,6 +7,11 @@
         {"name", "score", "raw", "hash", "bd": {...}}   or   {"name", "score": null, "err"}
     worker.py rows TARGET_DIR FILE.c
         one JSON object: {"score", "raw", "target": [rows], "cand": [rows], "ops": [difflib opcodes]}
+    worker.py objects JOBS.json OUT.jsonl [-j N]
+        for `idiom.py layout`: run each job's compile command, compare every function of the object with the
+        job's reference object (rows as idiom.split_functions gives them), and print a digest of the object's data.
+        One JSON line per job: {"name", "version", "diff": {func: rows}, "rows", "funcs", "data"} or {"name",
+        "version", "err"}. This command needs no decomp-permuter.
 
 The scorer is decomp-permuter's (difflib algorithm, stack differences on), so `raw` is the score a permuter
 run with --stack-diffs prints. decomp-permuter is not part of the repository: $CONKER_PERMUTER names a clone
@@ -19,6 +24,7 @@ cannot reach 0 for a function that reads such an address. `score` is 0 exactly w
 A zero is a candidate, not a match: tools/MATCHING.md, "Idiom stage".
 """
 import difflib
+import hashlib
 import json
 import os
 import re
@@ -31,10 +37,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PERMUTER = os.environ.get("CONKER_PERMUTER") or os.path.join(os.path.dirname(HERE), "decomp-permuter")
 sys.dont_write_bytecode = True
 sys.path.insert(0, PERMUTER)
-try:
-    from src.scorer import Scorer  # noqa: E402
-except ImportError:
-    sys.exit(f"decomp-permuter not found at {PERMUTER}: clone it there or set CONKER_PERMUTER (tools/idiom/README.md)")
+if sys.argv[1:2] != ["objects"]:
+    try:
+        from src.scorer import Scorer  # noqa: E402
+    except ImportError:
+        sys.exit(f"decomp-permuter not found at {PERMUTER}: clone it there or set CONKER_PERMUTER (tools/idiom/README.md)")
+else:
+    Scorer = object
 
 RE_RELOC = re.compile(r"%(hi|lo)\([^)]*\)")
 RE_SP = re.compile(r"(-?(?:0x)?[0-9a-f]+)\(sp\)")
@@ -153,5 +162,71 @@ def cmd_rows(argv):
                           ops=sm.get_opcodes())))
 
 
+# ----------------------------------------------------------------------------- objects (idiom.py layout)
+DATA_SECTIONS = (".data", ".rodata", ".bss", ".sdata", ".sbss")
+OBJDUMP = "mips-linux-gnu-objdump"
+_refs = {}
+
+
+def objdump(args, o):
+    """objdump's output for o, run in o's directory: the output names the file, and only its base name."""
+    return subprocess.run([OBJDUMP] + args + [os.path.basename(o)], cwd=os.path.dirname(os.path.abspath(o)),
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, errors="replace").stdout
+
+
+def functions(o):
+    sys.path.insert(0, HERE)
+    from idiom import split_functions
+    return split_functions(objdump(["-dr", "--no-show-raw-insn", "-j", ".text"], o))
+
+
+def data_digest(o):
+    """A digest of what the object's data is: each data symbol with its section, offset and size, the sizes of the
+    data sections, and their bytes and relocations. Two objects with one digest have every data symbol at the
+    same address after the link. objdump prints the file's base name: give each object the same name."""
+    secs = [x for s in DATA_SECTIONS for x in ("-j", s)]
+    syms = sorted(" ".join(l.split()) for l in objdump(["-t"], o).splitlines()
+                  if re.search(r"\s(%s|\*COM\*)\s" % "|".join(re.escape(s) for s in DATA_SECTIONS), l))
+    heads = [" ".join(l.split()[1:3]) for l in objdump(["-h"], o).splitlines()
+             if len(l.split()) > 2 and l.split()[1] in DATA_SECTIONS]
+    text = "\n".join(syms + heads) + "\n" + objdump(["-s"] + secs, o) + objdump(["-r"] + secs, o)
+    return hashlib.sha1(text.encode()).hexdigest()
+
+
+def rows_differ(a, b):
+    return sum(max(i2 - i1, j2 - j1) for t, i1, i2, j1, j2 in
+               difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes() if t != "equal")
+
+
+def object_one(job):
+    p = subprocess.run(job["cmd"], shell=True, cwd=job["dir"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                       text=True, errors="replace")
+    o = os.path.join(job["dir"], job["obj"])
+    if p.returncode != 0 or not os.path.exists(o):
+        return dict(name=job["name"], version=job["version"], err=p.stdout[-600:])
+    try:
+        if job["ref"] not in _refs:
+            _refs[job["ref"]] = functions(job["ref"])
+        ref, mine = _refs[job["ref"]], functions(o)
+        diff = {f: rows_differ(mine.get(f, []), rows) for f, rows in ref.items()}
+        diff.update({f: len(rows) for f, rows in mine.items() if f not in ref})
+        diff = {f: n for f, n in diff.items() if n}
+        return dict(name=job["name"], version=job["version"], diff=diff, rows=sum(diff.values()), funcs=len(ref),
+                    data=data_digest(o))
+    finally:
+        os.unlink(o)
+
+
+def cmd_objects(argv):
+    jobs_file, out = os.path.abspath(argv[0]), os.path.abspath(argv[1])
+    n = int(argv[argv.index("-j") + 1]) if "-j" in argv else 4
+    with open(jobs_file) as f:
+        jobs = json.load(f)
+    with ProcessPoolExecutor(n) as ex, open(out, "w") as fo:
+        for r in ex.map(object_one, jobs, chunksize=1):
+            fo.write(json.dumps(r) + "\n")
+            fo.flush()
+
+
 if __name__ == "__main__":
-    {"score": cmd_score, "rows": cmd_rows}[sys.argv[1]](sys.argv[2:])
+    {"score": cmd_score, "rows": cmd_rows, "objects": cmd_objects}[sys.argv[1]](sys.argv[2:])

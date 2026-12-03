@@ -118,6 +118,7 @@ python3 tools/idiom/idiom.py target OBJECT FUNC path/to/your/file.c   # the form
 python3 tools/idiom/idiom.py run FUNC                                 # $CONKER_WS/idiom/runs/FUNC/
 python3 tools/idiom/idiom.py asmdiff FUNC                             # the target rows that still differ
 python3 tools/idiom/idiom.py object WORKSPACE OBJECT                  # whole object against the main tree's build
+python3 tools/idiom/idiom.py layout FUNC                              # the file-level rule: where the data definitions stand
 ```
 
 How to read a run:
@@ -141,6 +142,14 @@ A zero is a candidate, not a match. Do these steps for each one:
    match", and tools/CASTS.md. A new local must hold a value that the code reads. An `#if` must be a difference
    that the ROMs show. If only the score explains the form, do not land it. Leave the function listed and save
    the form in `$CONKER_WS/permuter-results/<object>/<function>/`.
+
+**Matches alone, differs in its object.** IDO's code generator carries tree memory from one function of a file to
+the next, and each initialized data definition at file scope is one tree node of the function after it. So the
+place of a definition between functions can decide a later function's code, with no change of data. `idiom.py
+layout` moves the definitions (just before their first readers, and the other places that keep the `.data`
+order), keeps only layouts whose data is the start form's, and scores every function of the object in each
+version. It found `beam_drawBolt`'s match from the old layout. tools/idiom/README.md, "The file-level rule", has
+the rules of a move and how to read a run.
 
 When the stage finds nothing, run the permuter from the stage's `best.c` (AGENTS.md, "Permuter results"). When
 a person finds a form that the stage missed, add it as a rule (tools/idiom/README.md, "The rules").

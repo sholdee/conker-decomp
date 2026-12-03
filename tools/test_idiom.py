@@ -6,7 +6,8 @@
 They need no build, no ROM, no container and no ast-grep: the procedural rules read the recorded node queries
 of tools/idiom/testdata/listwalk.c, groups.c and shifts.c (testdata/*.nodes.json, written with the pinned ast-grep). Where
 the pinned ast-grep is installed, more tests run it on the same files: the recordings are still what it gives,
-and a declarative rule gives its fix. The fixtures are made-up C, not game code.
+and a declarative rule gives its fix. The file-level rule (layout.py) reads testdata/layout.c by text and needs
+nothing. The fixtures are made-up C, not game code.
 """
 import json
 import sys
@@ -17,6 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "idiom"))
 import idiom  # noqa: E402
+import layout  # noqa: E402
 import rules  # noqa: E402
 
 DATA = HERE / "idiom" / "testdata"
@@ -26,6 +28,7 @@ GSRC = (DATA / "groups.c").read_text()
 GNODES = [tuple(n) for n in json.loads((DATA / "groups.nodes.json").read_text())]
 SSRC = (DATA / "shifts.c").read_text()
 SNODES = [tuple(n) for n in json.loads((DATA / "shifts.nodes.json").read_text())]
+LSRC = (DATA / "layout.c").read_text()
 
 RULE = """# symptoms: regalloc branch
 # source: a test
@@ -64,6 +67,10 @@ class Loader(unittest.TestCase):
         self.assertIn("list-walk.block-next", meta)
         self.assertEqual(meta["list-walk.block-next"]["kind"], "node queries + Python edit")
         self.assertEqual(meta["chain-assign.split"]["kind"], "ast-grep fix")
+        # the file-level rules too: idiom.py layout runs them, idiom.py run does not
+        self.assertEqual(rules.file_rules(), {"data-place.reader", "data-place.gap"})
+        self.assertEqual(meta["data-place.reader"]["kind"], layout.KIND)
+        self.assertFalse(rules.file_rules() & set(rules.P_RULES))
 
     def test_operand_order_and_spelling_rules_are_off_by_default(self):
         meta = rules.all_rules()
@@ -263,6 +270,94 @@ class Rules(unittest.TestCase):
 
     def test_name_value_needs_the_container(self):
         self.assertEqual(variants("name-value.local"), [])  # the types come from the container's gcc
+
+
+class Layout(unittest.TestCase):
+    """The file-level rule on testdata/layout.c: five tables at the top, a K&R function, an `if (...) {` written once
+    per version, braces in a string and a comment, and a debug-only block with its own definition at the end."""
+
+    def setUp(self):
+        self.F = layout.File(LSRC)
+
+    def names(self, kind):
+        return [it.name or ",".join(it.names) for it in self.F.items if it.kind == kind]
+
+    def test_the_top_level(self):
+        self.assertEqual(self.names("func"), ["shape_new", "shape_draw", "shape_count", "shape_free", "shape_message",
+                                              "shape_check"])
+        self.assertEqual(self.names("data"), ["sOutlineDl", "sFillDl", "sDrawProcs", "sFreeProcs", "sMsgProcs", "sDebugLimit"])
+        self.assertEqual(self.names("decl"), ["gShapeCount"])   # no initializer: .bss, never a node
+        self.assertEqual([it.cond for it in self.F.data], [0, 0, 0, 0, 0, 1])
+        self.assertEqual(layout.declared_names("static s32 (*tbl[])(Obj *o, s32 n) = { f, g }"), ["tbl"])
+        self.assertEqual(layout.declared_names("u8 a[2] = { 1, 2 }, *b = a"), ["a", "b"])
+
+    def test_readers_and_places(self):
+        F = self.F
+        self.assertEqual({F.name(d): F.readers[d.s] for d in F.data},
+                         {"sOutlineDl": [1], "sFillDl": [], "sDrawProcs": [1], "sFreeProcs": [3], "sMsgProcs": [4], "sDebugLimit": [5]})
+        self.assertEqual([F.gap_of(d.s) for d in F.data], [0, 0, 0, 0, 0, 5])
+        # the place of a function is before its own comment; shape_check's is before its #if; 6 is the end of the file
+        self.assertEqual(sorted(F.anchors), list(range(7)))
+        self.assertTrue(LSRC[F.anchors[3]:].startswith("/* Frees a shape. */\nvoid shape_free("))
+        self.assertTrue(LSRC[F.anchors[5]:].startswith("#if VERSION == VERSION_DEBUG"))
+        # a comment moves with its definition only when it is the definition's own
+        start, end, _ = F.units[F.data[4].s]
+        self.assertTrue(LSRC[start:end].startswith("/* Per Shape.kind: the message handlers. */\nstatic void (*sMsgProcs"))
+        start, end, _ = F.units[F.data[3].s]
+        self.assertTrue(LSRC[start:end].startswith("static void (*sFreeProcs"))
+        self.assertIsNone(F.units[F.data[5].s])   # under #if: never moves
+        # alone, only the last table may move (the others would pass it), and not past its reader
+        self.assertEqual([F.allowed(d) for d in F.data], [[], [], [], [], [1, 2, 3, 4], []])
+        self.assertEqual(layout.options(F, F.data[3]), [0, 1, 2, 3])
+        self.assertEqual(sorted(layout.reach(F)), [1, 2, 3, 4])
+
+    def test_layouts(self):
+        F = self.F
+        ls = layout.layouts(F)
+        # every definition before its first reader first, in sets, then the other places
+        self.assertEqual([F.describe(lay) for rule, lay in ls[:3]],
+                         ["sMsgProcs before shape_message",
+                          "sFreeProcs before shape_free; sMsgProcs before shape_message",
+                          "sDrawProcs before shape_draw; sFreeProcs before shape_free; sMsgProcs before shape_message"])
+        self.assertEqual({rule for rule, lay in ls[:3]}, {"data-place.reader"})
+        self.assertEqual(ls[3][0], "data-place.gap")
+        # one layout per count vector, never the start's, and each keeps the order of the definitions
+        counts = [F.counts(lay) for rule, lay in ls]
+        self.assertEqual(len(counts), len(set(counts)))
+        self.assertNotIn(F.counts({}), counts)
+        self.assertTrue(all(F.valid(lay) for rule, lay in ls))
+        self.assertFalse(F.valid({F.data[2].s: 1}))                  # sDrawProcs would pass sFreeProcs
+        self.assertFalse(F.valid({F.data[4].s: 5}))                  # past its reader
+        # every layout: 40, the reader layouts first; up to shape_draw only the counts up to it differ
+        every = layout.every(F)
+        self.assertEqual(len(every), 40)
+        self.assertEqual([lay for rule, lay in every[:3]], [lay for rule, lay in ls[:3]])
+        self.assertEqual(len(layout.every(F, upto=1)), 14)
+        self.assertIsNone(layout.every(F, cap=10))
+        new = layout.extend(F, ls[0][1], {F.counts(lay) for rule, lay in ls})
+        self.assertTrue(new and all(F.valid(lay) for rule, lay in new))
+
+    def test_the_text_of_a_layout(self):
+        F = self.F
+        lay = layout.layouts(F)[1][1]
+        out = F.apply(lay)
+        self.assertIn("static void (*sDrawProcs[])(Shape *shape) = { shape_drawBox, shape_drawRing };\n\ns32 gShapeCount;", out)
+        self.assertIn("\n\nstatic void (*sFreeProcs[])(Shape *shape) = { NULL, shape_freeRing };\n\n/* Frees a shape. */\n", out)
+        self.assertIn("}\n\n/* Per Shape.kind: the message handlers. */\nstatic void (*sMsgProcs[])(Shape *shape, s32 msg) = "
+                      "{ NULL, shape_ringMessage };\n\nvoid shape_message(", out)
+        self.assertEqual(out.count("\n"), LSRC.count("\n") + 2)
+        # the moved file parses to the same items, with the two tables one and two functions later
+        G = layout.File(out)
+        self.assertEqual([G.name(d) for d in G.data], [F.name(d) for d in F.data])
+        self.assertEqual(G.counts({}), F.counts(lay))
+
+    def test_a_layout_score(self):
+        base = {v: dict(rows=r, data="d") for v, r in (("us", 0), ("debug", 7))}
+        self.assertEqual(idiom.layout_score({v: dict(rows=0, data="d") for v in base}, base), (0, ""))
+        self.assertEqual(idiom.layout_score({"us": dict(rows=3, data="d"), "debug": dict(rows=7, data="d")}, base), (10, ""))
+        # data at other addresses, or a version that does not build: never a candidate
+        self.assertIsNone(idiom.layout_score({"us": dict(rows=0, data="x"), "debug": dict(rows=0, data="d")}, base)[0])
+        self.assertIsNone(idiom.layout_score({"us": dict(err="cfe: Error"), "debug": dict(rows=0, data="d")}, base)[0])
 
 
 class Text(unittest.TestCase):
