@@ -12,7 +12,6 @@ game/Camera/CameraOcclusion/cameraocclusion:camera_updateFloorHeights
 game/Collision/Floor/floor:collision_findFloorCore
 game/Debug/DlCheck/dlcheck:debug_dumpDlRange
 game/Effects/Blood/blood:blood_spawnFatalHit
-game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
 game/Beam/BoltChain/boltchain:.data
@@ -20,4 +19,3 @@ game/Camera/CameraOcclusion/cameraocclusion:.data
 game/Collision/Floor/floor:.data
 game/Debug/DlCheck/dlcheck:.data
 game/Effects/Blood/blood:.data
-game/Save/FrontEnd/frontend:.data
