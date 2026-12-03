@@ -514,8 +514,7 @@ void debug_dumpDlRange(Gfx *start, Gfx *from, Gfx *to) {
     u8 cmd;
     u8 inRange;
     u32 segment;
-    s32 pad1[2]; // matching: stack slots of unused locals in the original
-    u32 data;
+    s32 pad1[3]; // matching: stack slots of unused locals in the original
     u32 mtx;
     s32 depth;
     s32 pad2[4]; // matching: as pad1
