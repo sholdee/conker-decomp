@@ -90,6 +90,9 @@ code, .mono { font-family: var(--mono); font-size: 12.5px; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn.small { padding: 2px 8px; font-size: 12.5px; }
 .btn[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); }
+.btn.icon { display: inline-flex; align-items: center; height: calc(1.45em + 6px); padding: 0 4px; color: var(--muted); }
+.btn.icon:hover { color: var(--text); }
+.btn.icon svg { width: 15px; height: 15px; fill: currentColor; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .seg button { border: 0; background: var(--panel); padding: 4px 10px; cursor: pointer; }
 .seg button + button { border-left: 1px solid var(--line); }

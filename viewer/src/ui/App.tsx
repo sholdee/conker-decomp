@@ -15,6 +15,8 @@ import { assetRoute, parseHash } from './hashstate.ts';
 import { HelpOverlay } from './HelpOverlay.tsx';
 import { installKeymap, keyProps, useKeyScope } from './keys.ts';
 import { installSafariPinch } from './safaripinch.ts';
+import { REPO } from './links.ts';
+import { GitHubMark } from './GitHubMark.tsx';
 
 type SideMode = 'library' | 'rom';
 const DEV_KEY = 'conker-explorer.dev';
@@ -245,6 +247,9 @@ export function App() {
         <button class="btn small" {...keyProps('help', 'Keyboard shortcuts')} onClick={() => setHelp(true)}>
           ?
         </button>
+        <a class="btn small icon" href={REPO} target="_blank" rel="noreferrer" title="Source on GitHub" aria-label="Source on GitHub">
+          <GitHubMark />
+        </a>
       </header>
       <div class={`main${info && route.page !== 'coverage' ? '' : ' no-insp'}`}>
         <aside class="sidebar">

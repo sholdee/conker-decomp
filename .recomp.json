@@ -29,7 +29,7 @@
   ],
   "help": [
     "Naming functions, struct fields and data symbols",
-    "Matching the remaining hand-written assembly in C"
+    "Matching the ECTS demo's remaining functions"
   ],
   "links": [
     {
@@ -41,5 +41,5 @@
       "url": "https://sholdee.github.io/conker-decomp/"
     }
   ],
-  "notes": "The US (NTSC) ROM is the primary target, and it is fully matched and linked. The EU ROM is also fully matched from the same source. The October 2000 debug prototype and the August 2000 ECTS demo also build byte-identically; the debug decompilation is in progress, and ECTS is not split yet. Conker Explorer views and exports the assets from your own ROM in the browser."
+  "notes": "The US (NTSC) ROM is the primary target. All CPU code is matched for US, for EU and for the October 2000 debug prototype, from one source tree. Each of these builds is fully linked. The August 2000 ECTS demo also builds byte-identical, and its decompilation is in progress. Assets are not decompiled: the build extracts them from your own ROM. Conker Explorer views and exports them in the browser."
 }

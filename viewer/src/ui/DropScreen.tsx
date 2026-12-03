@@ -1,5 +1,6 @@
 import { useRef, useState } from 'preact/hooks';
 import type { ThemeChoice } from './theme.ts';
+import { REPO } from './links.ts';
 
 export function DropScreen(props: {
   busy: string | null;
@@ -19,6 +20,9 @@ export function DropScreen(props: {
       <div class="drop-card">
         <h1>Conker Explorer</h1>
         <p>View and extract every asset of Conker&rsquo;s Bad Fur Day, from your own ROM.</p>
+        <p>
+          Part of the <a href={REPO}>Conker&rsquo;s Bad Fur Day decompilation</a> on GitHub.
+        </p>
         <div
           class={`dropzone${over ? ' over' : ''}`}
           role="button"
