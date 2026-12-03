@@ -7,7 +7,5 @@
 # Functions (object:function): the build swaps each one for its asm (asm/debug/matchings/) in a
 # copy of the object's C file. A US function that DEBUG does not have is left out of that copy; a
 # function that only DEBUG has (func_debug_<address>) is added there.
-game/Collision/Floor/floor:collision_findFloorCore
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
-game/Collision/Floor/floor:.data
