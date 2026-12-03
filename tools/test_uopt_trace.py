@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests of tools/uopt-trace (uoptlist.py, lr5.py, col.py): the listing reader and the two reports.
+"""Tests of tools/uopt-trace (uoptlist.py, lr5.py, col.py, table.py): the listing reader and the three reports.
 
     python3 -I tools/test_uopt_trace.py
 
@@ -12,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent / "uopt-trace"))
 import col  # noqa: E402
 import lr5  # noqa: E402
+import table  # noqa: E402
 import uoptlist  # noqa: E402
 
 # Two functions: g2 first, so that a search for g must not stop at g2. In g: bit 0 is a parameter (P0), bit 2 a
@@ -169,6 +170,20 @@ class Reports(unittest.TestCase):
             "   6/6    -> f0  u  ilod(add(P0,len),{12|0})",
             "  11/11   impossible  (no entry)",
         ])
+
+    def test_table(self):
+        self.assertEqual(run(table.main, [str(self.path), "g", "len=M-8"]), [
+            "    0 var       P0",
+            "    2 var       len",
+            "    4 op        add(P0,len)",
+            "    6 op        ilod(add(P0,len),{12|0})",
+        ])
+        self.assertEqual(run(table.main, [str(self.path), "g", "len=M-8", "--grep", "add(P0,len)"]), [
+            "    4 op        add(P0,len)",
+            "    6 op        ilod(add(P0,len),{12|0})",
+        ])
+        with self.assertRaises(SystemExit):
+            run(table.main, [str(self.path), "g", "--grep"])
 
     def test_wrong_mode(self):
         with self.assertRaises(SystemExit):
