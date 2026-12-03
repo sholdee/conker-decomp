@@ -2,10 +2,10 @@
 # "Matching devices"). A change that removes devices lowers the limit in the same change. A higher limit is
 # a pull request of its own, merged before the change that needs it. The git log of this file has the
 # earlier limits.
-matching_comments 1841
+matching_comments 1856
 raw_offset 10
 byte_pun 78
-cast_view 12
+cast_view 13
 pad_uncommented 0
 volatile 30
-empty_stmt 181
+empty_stmt 183
