@@ -21,7 +21,7 @@
  *   game/Weapon/Projectile/projectile.c
  *   game/Weapon/SegmentShot/segmentshot.c
  *   game/Weapon/JointShot/jointshot.c
- *   game/Effects/EffectDetail/effectdetail.c (data only, owner unknown; linked after game/Math/MathUtil/mathutil)
+ *   game_data_800DCA20.c (data only, owner unknown; linked after game/Math/MathUtil/mathutil)
  */
 
 /* A particle spawned by weapon_spawnBulletParticle, which keeps its bullet at 0x110. */
@@ -287,7 +287,7 @@ void weapon_spawnJointBeam(Actor *obj, u8 side, Vec3f *pos, ModelAttachment *att
 void weapon_spawnHoverModel(Actor *owner, u8 fxOwner, s32 fxList);
 s32 weapon_updateHoverModel(ModelParticle *particle);
 
-/* game/Effects/EffectDetail/effectdetail.c (data only, owner unknown; linked after game/Math/MathUtil/mathutil) */
+/* game_data_800DCA20.c (data only, owner unknown; linked after game/Math/MathUtil/mathutil) */
 extern u8 gLayoutDetailShift;
 extern f32 gLayoutDetailScale;
 extern u8 gPlayerCountDetailShift;

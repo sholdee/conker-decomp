@@ -252,7 +252,7 @@ segments:
       - [0x15DF0, c, game/Effects/EffectQueueInit/effectqueueinit]
       - [0x15E50, c, game/Effects/Trail/TrailPairClear/trailpairclear]  # only DEBUG has this code
       - [0x15E60, c, game/Level/ZoneSpray/zonespray]
-      - [0x16040, c, game/Effects/TrailPairReset/trailpairreset]  # only DEBUG has this code
+      - [0x16040, c, game/Effects/Trail/TrailPairReset/trailpairreset]  # only DEBUG has this code
       - [0x16060, c, game/Anim/MorphReset/morphreset]
       - [0x16090, c, game/Prop/WaveChainStart/wavechainstart]
       - [0x163E0, c, game/Flare/FlareReset/flarereset]
@@ -350,7 +350,7 @@ segments:
       - [0x4BD00, c, game/Anim/AnimInstance/animinstance]
       - [0x4BFF0, c, game/Zone/ZoneTree/zonetree]
       - [0x4C1E0, c, game/Debug/TaskMenu/taskmenu]
-      - [0x4CFD0, c, game/Debug/TaskMenuOverlay/taskmenuoverlay]  # only DEBUG has this code
+      - [0x4CFD0, c, debug_1503FD20]  # only DEBUG has this code
       - [0x4D000, c, game/Debug/TimingBars/timingbars]  # only DEBUG has this code
       - [0x4D5B0, c, game/Debug/DlCheck/dlcheck]
       - [0x4DEC0, c, game/Debug/PixelMarker/pixelmarker]
@@ -1749,7 +1749,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800BCEA0, name: game/Particle/ModelParticle/modelparticle}
       - {start: 0x248510, type: .bss, vram: 0x800BD430, name: game/Flare/Glow/glow}
       # game/Math/MathUtil/mathutil: no bss in this version (0x20 bytes in US)
-      - {start: 0x248510, type: .bss, vram: 0x800BD440, name: game/Effects/EffectDetail/effectdetail}
+      - {start: 0x248510, type: .bss, vram: 0x800BD440, name: game_data_800DCA20}
       - {start: 0x248510, type: .bss, vram: 0x800BD450, name: game/Particle/StreakParticle/streakparticle}
       - {start: 0x248510, type: .bss, vram: 0x800BD630, name: game/Effects/ModelEffect/modeleffect}
       - {start: 0x248510, type: .bss, vram: 0x800BD730, name: game/Lighting/PointLight/pointlight}

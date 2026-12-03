@@ -19,7 +19,7 @@ s32 D_debug_800A0998;
 
 #if VERSION == VERSION_DEBUG
 /*
- * Only the debug build has this file: it follows game/Debug/TaskMenuOverlay/taskmenuoverlay. func_debug_1503F888 (game/Debug/TaskMenu/taskmenu)
+ * Only the debug build has this file: it follows debug_1503FD20. func_debug_1503F888 (game/Debug/TaskMenu/taskmenu)
  * writes the frame and scheduler timings in milliseconds and calls func_debug_1503FE0C, which draws them as bars.
  */
 

@@ -1755,7 +1755,7 @@ segments:
       - {start: 0x256450, type: .bss, vram: 0x800DC890, name: game/Particle/ModelParticle/modelparticle}
       - {start: 0x256450, type: .bss, vram: 0x800DCE20, name: game/Flare/Glow/glow}
       - {start: 0x256450, type: .bss, vram: 0x800DCE30, name: game/Math/MathUtil/mathutil}
-      - {start: 0x256450, type: .bss, vram: 0x800DCE50, name: game/Effects/EffectDetail/effectdetail}
+      - {start: 0x256450, type: .bss, vram: 0x800DCE50, name: game_data_800DCA20}
       - {start: 0x256450, type: .bss, vram: 0x800DCE60, name: game/Particle/StreakParticle/streakparticle}
       - {start: 0x256450, type: .bss, vram: 0x800DD040, name: game/Effects/ModelEffect/modeleffect}
       - {start: 0x256450, type: .bss, vram: 0x800DD140, name: game/Lighting/PointLight/pointlight}

@@ -249,7 +249,7 @@ void func_debug_15041140(void);
 void func_debug_150412A0(void);
 void func_debug_150413E8(void);
 void func_debug_15041A64(void);
-Gfx *func_debug_1503FD20(Gfx *gfx); /* the debug-only object game/Debug/TaskMenuOverlay/taskmenuoverlay */
+Gfx *func_debug_1503FD20(Gfx *gfx); /* the debug-only object debug_1503FD20 */
 #endif
 
 #endif
