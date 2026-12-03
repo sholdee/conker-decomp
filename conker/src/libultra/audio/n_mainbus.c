@@ -39,7 +39,7 @@ Acmd *n_alMainBusPull(s32 sampleOffset, Acmd *cmdList) {
         aClearBuffer(p++, 0x7C0, 0x2E0);
     }
 #if VERSION == VERSION_DEBUG
-    if (func_debug_151116F0(0xB8, &p, 0x4E0) != 0) {
+    if (audio_pullStub(0xB8, &p, 0x4E0) != 0) {
         aClearBuffer(p++, 0x650, 0x170);
         aClearBuffer(p++, 0x7C0, 0x2E0);
         aMix(p++, 0, 0x7FFF, 0x4E0, 0x650);

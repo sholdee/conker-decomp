@@ -270,7 +270,7 @@ s32 debug_drawTaskMenu(Gfx **gfxp, u16 backButtons, u16 selectButtons) {
 #if VERSION == VERSION_DEBUG
 #define CPU_COUNTS_PER_SECOND 46890360.0f
 
-/* Debug: converts the frame and scheduler timings (CPU counts) to milliseconds for func_debug_1503FE0C, which it
+/* Debug: converts the frame and scheduler timings (CPU counts) to milliseconds for debug_drawTimingBars, which it
  * then calls to draw them. */
 Gfx *func_debug_1503F888(Gfx *gfx) {
     static u32 D_debug_8005CB24 = 0; // the longest frame so far (CPU counts)
@@ -281,12 +281,12 @@ Gfx *func_debug_1503F888(Gfx *gfx) {
     if (D_debug_8005CB24 > 300000) {
         D_debug_8005CB24 = 0;
     }
-    D_debug_800A0980 = (s32)D_debug_80098C1C * 1000.0f / CPU_COUNTS_PER_SECOND;
+    gFrameTimeMs = (s32)D_debug_80098C1C * 1000.0f / CPU_COUNTS_PER_SECOND;
     D_debug_800A0988 = (D_debug_800AD1B0 + D_debug_800AD1A4) * 1000.0f / CPU_COUNTS_PER_SECOND;
     D_debug_800A0984 = (D_debug_800AD1AC + D_debug_800AD1A4) * 1000.0f / CPU_COUNTS_PER_SECOND;
     D_debug_800A098C = (D_debug_800AD1A8 + D_debug_800AD1A4) * 1000.0f / CPU_COUNTS_PER_SECOND;
     D_debug_800A0990 = D_debug_800AD1A4 * 1000.0f / CPU_COUNTS_PER_SECOND;
-    return func_debug_1503FE0C(gfx);
+    return debug_drawTimingBars(gfx);
 }
 #endif
 

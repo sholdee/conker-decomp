@@ -189,10 +189,10 @@ void func_debug_15164458(ColourFrameBufferEffect *effect, u16 *fb) {
     u32 i;
     u32 src;
 
-    width = gScreenModeSizes[D_debug_80098AF8][0] * data->size[0] * 0.5f;
-    height = gScreenModeSizes[D_debug_80098AF8][1] * data->size[1] * 0.5f;
-    centreX = gScreenModeSizes[D_debug_80098AF8][0] * (data->pos[0] + 1.0f) * 0.5f;
-    centreY = gScreenModeSizes[D_debug_80098AF8][1] * (data->pos[1] + 1.0f) * 0.5f;
+    width = gScreenModeSizes[gScreenMode][0] * data->size[0] * 0.5f;
+    height = gScreenModeSizes[gScreenMode][1] * data->size[1] * 0.5f;
+    centreX = gScreenModeSizes[gScreenMode][0] * (data->pos[0] + 1.0f) * 0.5f;
+    centreY = gScreenModeSizes[gScreenMode][1] * (data->pos[1] + 1.0f) * 0.5f;
     {
         s32 cx = centreX;
         s32 cy = centreY;

@@ -37,7 +37,7 @@ s32 collision_xorScramble(s32 value) {
  * Loads map `map`'s settings resource into gLevelHeader (fatal error if it is missing) and
  * publishes its gLevelTaskCount/gLevelTaskIds table. If the cartridge word at 0xB0000A5C is not the
  * expected one, the table length taskCount is halved. Debug has no cartridge check: there the soak test
- * (D_debug_800A09F0) clears taskCount while it loads each level or plays each cutscene.
+ * (gSoakTest) clears taskCount while it loads each level or plays each cutscene.
  */
 void collision_loadMapSettings(s32 map) {
     LevelSettingsAsset *res;
@@ -84,10 +84,10 @@ void collision_loadMapSettings(s32 map) {
         info->skyMode = 2;
     }
 #else
-    if (D_debug_800A09F0.state == SOAK_LOADING_EACH_LEVEL) {
+    if (gSoakTest.state == SOAK_LOADING_EACH_LEVEL) {
         gLevelHeader->taskCount = 0;
     }
-    if (D_debug_800A09F0.state == SOAK_PLAYING_EACH_CUTSCENE) {
+    if (gSoakTest.state == SOAK_PLAYING_EACH_CUTSCENE) {
         gLevelHeader->taskCount = 0;
     }
 

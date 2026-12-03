@@ -989,7 +989,7 @@ void math_randomDrift(f32 *timer, f32 maxTime, f32 *target, f32 lo, f32 mid, f32
 extern const Vec3f gZeroVec3f; /* zero vector */
 extern const f32 gUnitCircleTable[102];
 #if VERSION == VERSION_DEBUG
-extern const f32 gScreenModeSizes[7][2]; /* debug: width and height of each screen mode (D_debug_80098AF8) */
+extern const f32 gScreenModeSizes[7][2]; /* debug: width and height of each screen mode (gScreenMode) */
 #endif
 
 /* game/Effects/ActorDamageFx/actordamagefx.c */

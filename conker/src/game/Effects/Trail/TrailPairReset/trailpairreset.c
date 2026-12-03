@@ -2,14 +2,14 @@
 #include "version.h"
 
 #if VERSION == VERSION_DEBUG
-void func_debug_15008BA0(void);
+void trail_clearTrailPairTask(void);
 
 /*
  * Only the debug build has this file: it lies between game/Level/ZoneSpray/zonespray and
- * game/Anim/MorphReset/morphreset. A reset callback of effect_clearObjectLists's mode 1 table
- * (game/Effects/ObjectReset/objectreset.c): it calls func_debug_15008BA0.
+ * game/Anim/MorphReset/morphreset. A reset callback of gEffectResetFuncsMode1, the mode 1
+ * table of effect_runResetCallbacks (game/Effects/ObjectReset/objectreset.c): it calls trail_clearTrailPairTask.
  */
-void func_debug_15008D90(void) {
-    func_debug_15008BA0();
+void effect_resetTrailPairTask(void) {
+    trail_clearTrailPairTask();
 }
 #endif

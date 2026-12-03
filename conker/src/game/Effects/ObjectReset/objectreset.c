@@ -5,7 +5,7 @@
 
 #if VERSION == VERSION_DEBUG
 void func_debug_1500C2B0(void);
-void func_debug_15008D90(void);
+void effect_resetTrailPairTask(void);
 #endif
 
 
@@ -17,7 +17,7 @@ static ResetFunc gEffectResetFuncsMode1[] = {
 #if VERSION == VERSION_DEBUG
     particle_resetModelList,
     func_debug_1500C2B0,
-    func_debug_15008D90,
+    effect_resetTrailPairTask,
     effect_clearHomingEffects,
 #endif
 };

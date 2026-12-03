@@ -6,7 +6,7 @@
  * gScreenScaleX and gScreenScaleY are init/Boot/ScreenInit/screeninit's .bss; debug has no screeninit. */
 f32 gScreenScaleX; // screen width / 292
 f32 gScreenScaleY; // screen height / 216
-u8 D_debug_80098AF8; // the screen mode (0-6)
+u8 gScreenMode; // the screen mode (0-6)
 u8 D_debug_80098AF9; // boot_runGame sets it to 1; nothing reads it
 #endif
 
@@ -18,25 +18,26 @@ u8 D_debug_80098AF9; // boot_runGame sets it to 1; nothing reads it
 #if VERSION == VERSION_DEBUG
 /* This file's .data: debug's screen modes 0-6: width and height, the VI's xScale and yScale, and the start and
  * end of the VI's horizontal picture (hStart). */
-u16 D_debug_8005C6B0[7][2] = {
+u16 gScreenModeResolutions[7][2] = {
     { 160, 120 }, { 292, 216 }, { 400, 300 }, { 456, 342 }, { 512, 384 }, { 600, 450 }, { 640, 480 },
 };
-u16 D_debug_8005C6CC[7][2] = {
+u16 gScreenModeViScales[7][2] = {
     { 0x115, 0x238 }, { 0x200, 0x400 }, { 0x2BD, 0x58E }, { 0x31F, 0x655 }, { 0x381, 0x71C }, { 0x42C, 0x800 }, { 0x474, 0x800 },
 };
-u8 D_debug_8005C6E8[7] = { 0x80, 0x8C, 0x90, 0x92, 0x92, 0x94, 0x94 };
-u16 D_debug_8005C6F0[8] = { 0x2D5, 0x2D5, 0x2D5, 0x2D5, 0x2D5, 0x2D5, 0x2D5, 0x2D5 }; /* the ROM has 8; modes 0-6 read 7 */
+u8 gScreenModeHStarts[7] = { 0x80, 0x8C, 0x90, 0x92, 0x92, 0x94, 0x94 };
+/* the ROM has 8; modes 0-6 read 7 */
+u16 gScreenModeHEnds[8] = { 0x2D5, 0x2D5, 0x2D5, 0x2D5, 0x2D5, 0x2D5, 0x2D5, 0x2D5 };
 extern OSViMode D_debug_8005B58C;     // the VI mode that the screen modes edit
 extern OSViMode *D_debug_8005B5DC[4]; // the VI mode per player count (all four are D_debug_8005B58C)
 
 /*
  * Only the debug build has this file: it lies between init/Cont/Motor/motor and game/Game/LevelChange/levelchange.
  * Debug's form of boot_initScreen with screen modes:
- * for the screen mode D_debug_80098AF8 (0-6), it sets the screen size, allocates both framebuffers and the
+ * for the screen mode gScreenMode (0-6), it sets the screen size, allocates both framebuffers and the
  * z-buffer, clears the framebuffers, sets the VI mode's size and scale, and makes the views again. With
- * keepViews set (func_debug_150081B0), the interrupts stay on and the views are kept.
+ * keepViews set (game_setDefaultScreenMode), the interrupts stay on and the views are kept.
  */
-void func_debug_1501C2D0(s32 keepViews, s32 arg1) {
+void boot_initScreenMode(s32 keepViews, s32 arg1) {
     u32 mask;
     OSViMode *mode;
     s32 xScale;
@@ -45,9 +46,9 @@ void func_debug_1501C2D0(s32 keepViews, s32 arg1) {
     s32 hEnd;
     u32 size;
 
-    if (D_debug_80098AF8 < 7) {
-        gScreenWidth = D_debug_8005C6B0[D_debug_80098AF8][0];
-        gScreenHeight = D_debug_8005C6B0[D_debug_80098AF8][1];
+    if (gScreenMode < 7) {
+        gScreenWidth = gScreenModeResolutions[gScreenMode][0];
+        gScreenHeight = gScreenModeResolutions[gScreenMode][1];
         size = gScreenWidth * gScreenHeight * 2;
         gFramebuffers[0] = heap_alloc(size, 255, 3, 1, 0);
         gFramebuffers[1] = heap_alloc(size, 255, 3, 1, 0);
@@ -55,10 +56,10 @@ void func_debug_1501C2D0(s32 keepViews, s32 arg1) {
         boot_clearFramebuffers(0, 0, 0);
         gScreenScaleX = gScreenWidth / 292.0f;
         gScreenScaleY = gScreenHeight / 216.0f;
-        xScale = D_debug_8005C6CC[D_debug_80098AF8][0];
-        yScale = D_debug_8005C6CC[D_debug_80098AF8][1];
-        hStart = D_debug_8005C6E8[D_debug_80098AF8];
-        hEnd = D_debug_8005C6F0[D_debug_80098AF8];
+        xScale = gScreenModeViScales[gScreenMode][0];
+        yScale = gScreenModeViScales[gScreenMode][1];
+        hStart = gScreenModeHStarts[gScreenMode];
+        hEnd = gScreenModeHEnds[gScreenMode];
         mode = &D_debug_8005B58C;
         if (!keepViews) {
             mask = osSetIntMask(OS_IM_VI);

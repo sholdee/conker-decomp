@@ -9,7 +9,7 @@
  * mp3_pullFrame, with the same sample count and command list and a DMEM address, and adds its own clear and mix
  * commands when it returns nonzero.
  */
-s32 func_debug_151116F0(s32 nSamples, Acmd **cmdList, s32 dmem) {
+s32 audio_pullStub(s32 nSamples, Acmd **cmdList, s32 dmem) {
     return 0;
 }
 #endif

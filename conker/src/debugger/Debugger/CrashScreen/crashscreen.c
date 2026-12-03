@@ -1408,9 +1408,9 @@ s32 debugger_inputStack(void) {
 }
 
 #if VERSION == VERSION_DEBUG
-/* Debug's heap screen (func_debug_16008210 in debugger/Debugger/MemMap/memmap.c) */
+/* Debug's heap screen (debugger_drawHeapMap in debugger/Debugger/MemMap/memmap.c) */
 void func_debug_16002504(void) {
-    func_debug_16008210();
+    debugger_drawHeapMap();
 }
 
 s32 func_debug_16002524(void) {
@@ -1431,7 +1431,7 @@ void func_debug_16002554(void) {
     debugger_sprintf(buffer, "Soak Test Information");
     debugger_printText(7, buffer);
     debugger_setTextColor(0xFF, 0xFF, 0xFF);
-    func_debug_16003620(&D_debug_800A09F0, 6, 65, FALSE);
+    func_debug_16003620(&gSoakTest, 6, 65, FALSE);
 }
 #endif
 
@@ -1585,7 +1585,7 @@ s32 debugger_run(OSThread *thread) {
 #endif
     }
 #if VERSION <= VERSION_DEBUG
-    if (D_debug_80098AF8 != 1) {
+    if (gScreenMode != 1) {
         gDebuggerFbWidth = 456;
     }
 #endif

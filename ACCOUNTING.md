@@ -129,7 +129,7 @@ from `tools/hasm_proofs.tsv`.
 IDO 5.3 emits `ld`, `sd` and `d*` instructions for `long long` code (`libultra/ll.c` is built that way).
 Ten functions have no evidence other than 64-bit instructions: `math_mtxIdentity`, `math_mtxScale`,
 `math_mtxTranslate`, `anim_copyRootMtx`, `math_random`, `math_randomFloat`, `math_seedRandom`,
-`script_builtinFixMul`, `script_builtinFixDiv` and, in debug only, `func_debug_150A6CD0`
+`script_builtinFixMul`, `script_builtinFixDiv` and, in debug only, `colourfb_toGreyscaleFrame`
 (`src/game/Effects/FrameGreyscale/framegreyscale.s`). Each one was compiled from several C variants with
 `-mips3` at `-O1`, `-O2`, `-O3` and with `-g3`, and none of them matched. Eight of the ten show code that IDO does
 not produce:
@@ -137,7 +137,7 @@ not produce:
 - Dead stores (`math_mtxScale`, `math_mtxTranslate`, `math_seedRandom`).
 - A `dmult` and a variable shift where IDO uses `dmultu` and a constant shift (`script_builtinFixMul`).
 - A 64-bit return in `$v0` alone, and `ddiv` with no divide checks (`script_builtinFixMul`, `script_builtinFixDiv`).
-- An empty loop delay slot together with no stack frame (`anim_copyRootMtx`, `func_debug_150A6CD0`, which also
+- An empty loop delay slot together with no stack frame (`anim_copyRootMtx`, `colourfb_toGreyscaleFrame`, which also
   reuses its registers in place; -O1 keeps a frame and spills, -O2 and above unroll the loop).
 
 `math_random` and `math_randomFloat` share one object with `math_seedRandom` (they meet at addresses

@@ -31,7 +31,7 @@ void game_clearLevelPointers(void);
 
 /* game/Game/ScreenModeInit/screenmodeinit.c */
 #if VERSION == VERSION_DEBUG
-void func_debug_150081B0(void);
+void game_setDefaultScreenMode(void);
 #endif
 
 /* game/Game/PendingCutscene/pendingcutscene.c */
@@ -244,11 +244,11 @@ typedef struct SoakTest {
     /* 0x10 */ u16 timer;           // "timer": frames in the current sub state
 } SoakTest; // size 0x12
 
-extern SoakTest D_debug_800A09F0;
-void func_debug_15041140(void);
-void func_debug_150412A0(void);
-void func_debug_150413E8(void);
-void func_debug_15041A64(void);
+extern SoakTest gSoakTest;
+void debug_startSoakChapterTask(void);
+void debug_nextSoakLevel(void);
+void debug_updateSoakTest(void);
+void debug_advanceSoakTest(void);
 Gfx *func_debug_1503FD20(Gfx *gfx); /* the debug-only object debug_1503FD20 */
 #endif
 

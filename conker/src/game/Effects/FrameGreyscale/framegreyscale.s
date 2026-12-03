@@ -11,7 +11,7 @@
 /* Handwritten function: only the debug build has it. It ORs each 8-byte word of the 0x1ECC0-byte buffer at a1 with
  * the word shifted left and right by 5, under the mask D_debug_80078750:D_debug_80078758, with 64-bit ld/dsll/sd
  * that IDO cannot emit from C (accounting.py: unemittable). */
-glabel func_debug_150A6CD0
+glabel colourfb_toGreyscaleFrame
     /* B3F80 150A6CD0 3C010001 */  lui        $at, (0x1ECC0 >> 16)
     /* B3F84 150A6CD4 3421ECC0 */  ori        $at, $at, (0x1ECC0 & 0xFFFF)
     /* B3F88 150A6CD8 00A14021 */  addu       $t0, $a1, $at
