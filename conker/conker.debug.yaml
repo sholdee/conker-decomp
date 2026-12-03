@@ -242,7 +242,7 @@ segments:
       - [0x14B60, c, game/Boot/GameMain/gamemain]
       - [0x14D70, c, game/Game/ClearBss/clearbss]
       - [0x14DC0, c, game/Game/LevelStart/levelstart]
-      - [0x15460, c, debug_150081B0]  # only DEBUG has this code
+      - [0x15460, c, game/Game/ScreenModeInit/screenmodeinit]  # only DEBUG has this code
       - [0x154B0, c, game/Game/PendingCutscene/pendingcutscene]
       - [0x155A0, c, game/Zone/RandomPoint/randompoint]
       - [0x15AA0, c, game/Effects/HomingReset/homingreset]
@@ -250,9 +250,9 @@ segments:
       - [0x15C30, c, game/Particle/StyleTimerReset/styletimerreset]
       - [0x15C70, c, game/Screen/ResetEffects/reseteffects]
       - [0x15DF0, c, game/Effects/EffectQueueInit/effectqueueinit]
-      - [0x15E50, c, debug_15008BA0]  # only DEBUG has this code
+      - [0x15E50, c, game/Effects/Trail/TrailPairClear/trailpairclear]  # only DEBUG has this code
       - [0x15E60, c, game/Level/ZoneSpray/zonespray]
-      - [0x16040, c, debug_15008D90]  # only DEBUG has this code
+      - [0x16040, c, game/Effects/Trail/TrailPairReset/trailpairreset]  # only DEBUG has this code
       - [0x16060, c, game/Anim/MorphReset/morphreset]
       - [0x16090, c, game/Prop/WaveChainStart/wavechainstart]
       - [0x163E0, c, game/Flare/FlareReset/flarereset]
@@ -326,7 +326,7 @@ segments:
       - [0x284D0, c, game/Model/VertexColour/vertexcolour]
       - [0x28990, c, game/Cont/PadRead/padread]
       - [0x29310, c, init/Cont/Motor/motor]
-      - [0x29580, c, debug_1501C2D0]  # only DEBUG has this code
+      - [0x29580, c, game/Boot/ScreenModes/screenmodes]  # only DEBUG has this code
       - [0x298F0, c, game/Game/LevelChange/levelchange]
       - [0x29A30, c, game/Game/FrameStub/framestub]
       - [0x29A40, c, game/Game/UpdateStub/updatestub]
@@ -351,10 +351,10 @@ segments:
       - [0x4BFF0, c, game/Zone/ZoneTree/zonetree]
       - [0x4C1E0, c, game/Debug/TaskMenu/taskmenu]
       - [0x4CFD0, c, debug_1503FD20]  # only DEBUG has this code
-      - [0x4D000, c, debug_1503FD50]  # only DEBUG has this code
+      - [0x4D000, c, game/Debug/TimingBars/timingbars]  # only DEBUG has this code
       - [0x4D5B0, c, game/Debug/DlCheck/dlcheck]
       - [0x4DEC0, c, game/Debug/PixelMarker/pixelmarker]
-      - [0x4E3F0, c, debug_15041140]  # only DEBUG has this code
+      - [0x4E3F0, c, game/Debug/SoakTest/soaktest]  # only DEBUG has this code
       - [0x4ED60, c, game/Text/FixedFont/fixedfont]
       - [0x4F080, c, game/Text/FontDraw/fontdraw]
       - [0x50790, c, game/Text/TextQueue/textqueue]
@@ -442,7 +442,7 @@ segments:
       - [0xB2D78, hasm, game/Collision/PropBoxQuery/propboxquery_debug]
       - [0xB3070, hasm, game/Effects/ObjectList/quadfxdraw_debug]
       - [0xB37B0, hasm, game/Prop/WaveVertices/wavevertices_debug]
-      - [0xB3F80, hasm, debug_150A6CD0]  # only DEBUG has this code
+      - [0xB3F80, hasm, game/Effects/FrameGreyscale/framegreyscale]  # only DEBUG has this code
       - [0xB3FE0, hasm, game/Libc/FillBytes/fillbytes]
       - [0xB4000, hasm, libultra/gu/guMtxF2L]
       - [0xB41D0, hasm, game/Math/TransformPoint/transformpoint]
@@ -652,7 +652,7 @@ segments:
       - [0x11B0D0, c, init/Audio/DynamicSound/dynamicsound]
       - [0x11E150, c, init/Audio/MixSelector/mixselector]
       - [0x11E6C0, c, init/Audio/Mp3Stream/mp3stream]
-      - [0x11E9A0, c, debug_151116F0]  # only DEBUG has this code
+      - [0x11E9A0, c, game/Audio/BusPullStub/buspullstub]  # only DEBUG has this code
       - [0x11E9C0, c, game/Prop/FrustumTest/frustumtest]
       - [0x11EB50, c, game/View/Projection/projection]
       - [0x11FA10, c, game/Texture/UvWobble/uvwobble]
@@ -951,7 +951,7 @@ segments:
       - [0x218980, c, libultra/audio/n_synsetpriority]
       - [0x2189A0, c, libultra/audio/n_auxbus]
       - [0x218DD0, c, libultra/audio/n_resample]
-      - [0x219080, c, debug_1520BDD0]  # only DEBUG has this code
+      - [0x219080, c, game/Audio/VoiceMarkers/voicemarkers]  # only DEBUG has this code
   - name:  game_data
     type:  code
     start: 0x002190F0
@@ -974,7 +974,7 @@ segments:
       - [0x219570, .data, game/View/Views/views]
       - [0x21A680, .data, game/Model/VertexColour/vertexcolour]
       - [0x21A6A0, .data, game/Cont/PadRead/padread]
-      - [0x21A6B0, .data, debug_1501C2D0]
+      - [0x21A6B0, .data, game/Boot/ScreenModes/screenmodes]
       - [0x21A700, .data, game/Cutscene/Sequence/sequence]
       - [0x21A7A0, .data, game/Cutscene/SeqEvents/seqevents]
       - [0x21A7F0, .data, game/Actor/ObjectUpdate/objectupdate]
@@ -985,7 +985,7 @@ segments:
       - [0x21AA90, .data, game/Model/ModelLoad/modelload]
       - [0x21AAB0, .data, game/Model/ObjParts/objparts]
       - [0x21AB00, .data, game/Debug/TaskMenu/taskmenu]
-      - [0x21AB30, .data, debug_1503FD50]
+      - [0x21AB30, .data, game/Debug/TimingBars/timingbars]
       - [0x21AB40, .data, game/Debug/DlCheck/dlcheck]
       - [0x21AF50, .data, game/Debug/PixelMarker/pixelmarker]
       - [0x21AF60, .data, game/Text/FixedFont/fixedfont]
@@ -1236,9 +1236,9 @@ segments:
       - [0x22F9C0, .rodata, game/Model/ModelLoad/modelload]
       - [0x22F9F0, .rodata, game/Model/ObjParts/objparts]
       - [0x22FA90, .rodata, game/Debug/TaskMenu/taskmenu]
-      - [0x22FB10, .rodata, debug_1503FD50]
+      - [0x22FB10, .rodata, game/Debug/TimingBars/timingbars]
       - [0x22FB20, .rodata, game/Debug/DlCheck/dlcheck]
-      - [0x22FBF0, .rodata, debug_15041140]
+      - [0x22FBF0, .rodata, game/Debug/SoakTest/soaktest]
       - [0x22FD30, .rodata, game/Text/FontDraw/fontdraw]
       - [0x22FE10, .rodata, game/Text/TextQueue/textqueue]
       - [0x22FEF0, .rodata, game/Collision/ActorWalls/actorwalls]
@@ -1642,7 +1642,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800988B0, name: init/Cont/Motor/motor}
       - {start: 0x248510, type: .bss, vram: 0x80098AB0, name: init/Cont/MotorInit/motorinit}
       # init/Boot/ScreenInit/screeninit: no bss in this version (0x10 bytes in US)
-      - {start: 0x248510, type: .bss, vram: 0x80098AF0, name: debug_1501C2D0}
+      - {start: 0x248510, type: .bss, vram: 0x80098AF0, name: game/Boot/ScreenModes/screenmodes}
       - {start: 0x248510, type: .bss, vram: 0x80098B00, name: game/Game/LevelChange/levelchange}
       - {start: 0x248510, type: .bss, vram: 0x80098C40, name: game/Cutscene/GfxTask/gfxtask}
       - {start: 0x248510, type: .bss, vram: 0x8009D680, name: game/Cutscene/Sequence/sequence}
@@ -1659,9 +1659,9 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800A0780, name: game/Model/ObjParts/objparts}
       - {start: 0x248510, type: .bss, vram: 0x800A0910, name: game/Zone/ZoneTree/zonetree}
       - {start: 0x248510, type: .bss, vram: 0x800A0920, name: game/Debug/TaskMenu/taskmenu}
-      - {start: 0x248510, type: .bss, vram: 0x800A0980, name: debug_1503FD50}
+      - {start: 0x248510, type: .bss, vram: 0x800A0980, name: game/Debug/TimingBars/timingbars}
       - {start: 0x248510, type: .bss, vram: 0x800A09A0, name: game/Debug/DlCheck/dlcheck}
-      - {start: 0x248510, type: .bss, vram: 0x800A09F0, name: debug_15041140}
+      - {start: 0x248510, type: .bss, vram: 0x800A09F0, name: game/Debug/SoakTest/soaktest}
       - {start: 0x248510, type: .bss, vram: 0x800A0A10, name: game/Text/FontDraw/fontdraw}
       - {start: 0x248510, type: .bss, vram: 0x800A5EC0, name: game/Text/TextQueue/textqueue}
       - {start: 0x248510, type: .bss, vram: 0x800A5EE0, name: game/Collision/ActorWalls/actorwalls}
@@ -1702,7 +1702,7 @@ segments:
       - {start: 0x248510, type: .bss, vram: 0x800AE2B0, name: game/Shadow/ShadowFaces/shadowfaces}
       - {start: 0x248510, type: .bss, vram: 0x800AE410, name: game/Collision/PropBoxQuery/propboxquery_debug}
       - {start: 0x248510, type: .bss, vram: 0x800AE470, name: game/Script/ScriptInterp/scriptinterp}
-      - {start: 0x248510, type: .bss, vram: 0x800B4490, name: game_data_800D9860}
+      - {start: 0x248510, type: .bss, vram: 0x800B4490, name: game/Effects/Trail/StreamFloorHit/streamfloorhit}
       - {start: 0x248510, type: .bss, vram: 0x800B44C0, name: game/Sprite/SpriteRoutines/spriteroutines}
       - {start: 0x248510, type: .bss, vram: 0x800B4500, name: game/Prop/Pendulum/pendulum}
       - {start: 0x248510, type: .bss, vram: 0x800B4520, name: game/Particle/SideDust/sidedust}
@@ -1814,20 +1814,20 @@ segments:
     subsegments:
       - [0x248510, c, debugger/Debugger/CrashScreen/crashscreen]
       - [0x24B7C4, c, debugger/Debugger/DebuggerCont/debuggercont]
-      - [0x250720, c, debug_16008210]  # only DEBUG has this code: the heap screen (16 bytes padding before it)
-      - [0x2510D0, c, debug_16008BC0]  # only DEBUG has this code
+      - [0x250720, c, debugger/Debugger/MemMap/memmap]  # only DEBUG has this code: the heap screen (12 bytes of padding before it)
+      - [0x2510D0, c, debugger/Debugger/HeapBlockStats/heapblockstats]  # only DEBUG has this code
       - [0x251170, c, debugger/Debugger/DebuggerPrintf/debuggerprintf]
       - [0x252CF0, hasm, debugger/Debugger/TlbSnapshot/tlbsnapshot_debug]
       - {start: 0x252D70, type: .data, name: debugger/Debugger/CrashScreen/crashscreen, linker_section_order: .rodata}
       - {start: 0x253310, type: .data, name: debugger/Debugger/DebuggerCont/debuggercont, linker_section_order: .rodata}
-      - {start: 0x253890, type: .data, name: debug_16008210, linker_section_order: .rodata}
+      - {start: 0x253890, type: .data, name: debugger/Debugger/MemMap/memmap, linker_section_order: .rodata}
       - {start: 0x2538E0, type: .data, name: debugger/Debugger/DebuggerPrintf/debuggerprintf, linker_section_order: .rodata}
       - [0x253950, rodata]
       - [0x253C50, .rodata, debugger/Debugger/CrashScreen/crashscreen]
       - [0x254720, .rodata, debugger/Debugger/DebuggerCont/debuggercont]
-      - [0x2582F0, .rodata, debug_16008210]
+      - [0x2582F0, .rodata, debugger/Debugger/MemMap/memmap]
       - [0x258320, .rodata, debugger/Debugger/DebuggerPrintf/debuggerprintf]
-      - {start: 0x258480, type: .bss, vram: 0x1600FF70, name: debug_16008210}
+      - {start: 0x258480, type: .bss, vram: 0x1600FF70, name: debugger/Debugger/MemMap/memmap}
 
   # The base spawn tables: ROM-only data after the debugger image, which level_loadSpawnTable reads from the ROM
   # (D_1A33F0, D_1A34E0). Nothing uses their link address, which lies past the debugger's memory (image, .bss,

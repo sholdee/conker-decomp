@@ -179,7 +179,7 @@ s32     n_alLoadParam(N_PVoice *filter, s32 paramID, void *param);
 
 Acmd    *n_alResamplePull(N_PVoice *f, s16 *outp, Acmd *p); /* Conker: libultra/audio/n_resample.c */
 #if VERSION == VERSION_DEBUG
-void     func_debug_1520BDD0(N_PVoice *f); /* debug_1520BDD0.c */
+void     func_debug_1520BDD0(N_PVoice *f); /* game/Audio/VoiceMarkers/voicemarkers.c */
 #endif
 s32     n_alResampleParam(N_PVoice *f, s32 paramID, void *param);
 

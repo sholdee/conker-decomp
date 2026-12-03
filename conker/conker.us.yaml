@@ -1718,7 +1718,7 @@ segments:
       - {start: 0x255880, type: .bss, vram: 0x800D3680, name: game/Shadow/ShadowFaces/shadowfaces}
       - {start: 0x255880, type: .bss, vram: 0x800D37E0, name: game/Collision/PropBoxQuery/propboxquery}
       - {start: 0x255880, type: .bss, vram: 0x800D3840, name: game/Script/ScriptInterp/scriptinterp}
-      - {start: 0x255880, type: .bss, vram: 0x800D9860, name: game_data_800D9860}
+      - {start: 0x255880, type: .bss, vram: 0x800D9860, name: game/Effects/Trail/StreamFloorHit/streamfloorhit}
       - {start: 0x255880, type: .bss, vram: 0x800D9890, name: game/Sprite/SpriteRoutines/spriteroutines}
       - {start: 0x255880, type: .bss, vram: 0x800D98C0, name: game/Prop/Pendulum/pendulum}
       - {start: 0x255880, type: .bss, vram: 0x800D98E0, name: game/Particle/SideDust/sidedust}

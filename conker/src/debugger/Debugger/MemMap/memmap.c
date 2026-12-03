@@ -18,7 +18,7 @@ s32 D_debug_1600FF7C; /* the largest free block */
 /*
  * Only the debug build has this file: the debugger's heap screen. It follows debugger/Debugger/DebuggerCont/debuggercont
  * (the struct dumpers), which the ROM pads to 16 bytes before func_debug_16008210, and the debug-only object
- * debug_16008BC0 follows it.
+ * debugger/Debugger/HeapBlockStats/heapblockstats follows it.
  */
 
 /* The heap map of the debugger's memory screen: a grid of cells, each for D_debug_1600B398 bytes of the heap.

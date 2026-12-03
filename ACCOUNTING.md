@@ -130,8 +130,8 @@ IDO 5.3 emits `ld`, `sd` and `d*` instructions for `long long` code (`libultra/l
 Ten functions have no evidence other than 64-bit instructions: `math_mtxIdentity`, `math_mtxScale`,
 `math_mtxTranslate`, `anim_copyRootMtx`, `math_random`, `math_randomFloat`, `math_seedRandom`,
 `script_builtinFixMul`, `script_builtinFixDiv` and, in debug only, `func_debug_150A6CD0`
-(`src/debug_150A6CD0.s`). Each one was compiled from several C variants with `-mips3` at `-O1`, `-O2`, `-O3`
-and with `-g3`, and none of them matched. Eight of the ten show code that IDO does
+(`src/game/Effects/FrameGreyscale/framegreyscale.s`). Each one was compiled from several C variants with
+`-mips3` at `-O1`, `-O2`, `-O3` and with `-g3`, and none of them matched. Eight of the ten show code that IDO does
 not produce:
 
 - Dead stores (`math_mtxScale`, `math_mtxTranslate`, `math_seedRandom`).

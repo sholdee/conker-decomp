@@ -88,7 +88,7 @@ void sched_init(OSMesgQueue *queue) {
 #if VERSION < VERSION_EU /* EU: boot_mainThread does both */
     osCreateMesgQueue(&gSchedInterruptQueue, gSchedInterruptMsgs, 8);
 #endif
-#if VERSION >= VERSION_US /* debug sets up the screen in the game code (debug_1501C2D0) */
+#if VERSION >= VERSION_US /* debug sets up the screen in the game code (game/Boot/ScreenModes/screenmodes) */
     boot_initScreen();
 #endif
 #if VERSION == VERSION_US
