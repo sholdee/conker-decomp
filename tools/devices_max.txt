@@ -5,7 +5,7 @@
 matching_comments 1854
 raw_offset 10
 byte_pun 78
-cast_view 80
+cast_view 79
 pad_uncommented 0
 volatile 30
 empty_stmt 181

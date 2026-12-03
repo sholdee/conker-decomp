@@ -1,11 +1,13 @@
 # tools/devicecheck.py allow-list: sites of an expression class that are not matching devices (reviewed
-# 2026-12-03, the census of the `*(T *)p` form of cast_view). They are not counted. file, function, class,
-# access, reason. file is under conker/; function is `#define NAME` in a macro body; access is the text that
-# `devicecheck.py --list` reads (a space only between two words or numbers). A row is keyed by these, not by a
-# line number, so a line move does not break it. Two equal sites need two equal rows.
+# 2026-12-03: the census of the `*(T *)p` form of cast_view, and the SDK's cast_view sites of the older forms).
+# They are not counted. file, function, class, access, reason. file is under conker/; function is
+# `#define NAME` in a macro body; access is the text that `devicecheck.py --list` reads (a space only between
+# two words or numbers). A row is keyed by these, not by a line number, so a line move does not break it. Two
+# equal sites need two equal rows.
 # A new row changes the gate: it needs the owner's approval, in a pull request of its own. CI reads the base
 # branch's copy of this list, so a new row applies only after it merges. A row that matches no site fails the
-# check: remove the row in the change that removes its site. rename.py and mvfile.py keep the names and paths.
+# check: remove the row in the change that removes its site. rename.py and mvfile.py keep the names and paths: a
+# new row takes the place of a row whose site is gone only for a move or a rename (devicecheck.py, same_site).
 src/debugger/Debugger/CrashScreen/crashscreen.c	func_debug_16000DB0	cast_view	*(u32*)address	the crash screen's memory dump: a word at an address held in an integer
 src/debugger/Debugger/CrashScreen/crashscreen.c	func_debug_16000DB0	cast_view	*(u32*)address	the crash screen's memory dump: a word at an address held in an integer
 src/debugger/Debugger/CrashScreen/crashscreen.c	func_debug_16000DB0	cast_view	*(u32*)address	the crash screen's memory dump: a word at an address held in an integer
@@ -21,9 +23,7 @@ src/game/Collision/QuadTree/quadtree.c	#define W1	cast_view	*(s32*)(CMD+4)	the o
 src/game/Collision/QuadTree/quadtree.c	collision_buildVertexRuns	cast_view	*(u8*)CMD	the opcode byte or a word of a display-list command, an idiom of the time
 src/game/Collision/QuadTree/quadtree.c	collision_buildVertexRuns	cast_view	*(u8*)(CMD+k+1)	the opcode byte or a word of a display-list command, an idiom of the time
 src/game/Collision/QuadTree/quadtree.c	collision_buildVertexRuns	cast_view	*(u8*)(CMD+m*4+k+1)	the opcode byte or a word of a display-list command, an idiom of the time
-src/game/Debug/DlCheck/dlcheck.c	debug_dumpDlAround	cast_view	*(u8*)addr	the opcode byte or a word of a display-list command, an idiom of the time
 src/game/Effects/ContactEffects/contacteffects.c	effect_spawnHitSplash	cast_view	*(u32*)addr	anti-tamper code as Rare wrote it (CONTRIBUTING.md, "Anti-tamper checks")
-src/game/Effects/ContactEffects/contacteffects.c	effect_spawnHitSplash	cast_view	*(s32*)addr	anti-tamper code as Rare wrote it (CONTRIBUTING.md, "Anti-tamper checks")
 src/game/Effects/ImpactRing/impactring.c	effect_spawnImpactRing	cast_view	*(s32*)addr	anti-tamper code as Rare wrote it (CONTRIBUTING.md, "Anti-tamper checks")
 src/game/Os/ContInit/continit.c	__osContGetInitData2	cast_view	*(__OSContRequesFormat*)ptr	the game's copy of an SDK routine, in the SDK's own form
 src/game/Os/ContInit/continit.c	__osPackRequestData2	cast_view	*(__OSContRequesFormat*)ptr	the game's copy of an SDK routine, in the SDK's own form
@@ -52,7 +52,6 @@ src/game/Texture/TextureLoad/textureload.c	#define GFX_OPCODE	cast_view	*(s8*)(g
 src/game/Texture/UvWobble/uvwobble.c	#define GFX_OP	cast_view	*(s8*)(g)	the opcode byte or a word of a display-list command, an idiom of the time
 src/init/Audio/AudioMgr/audiomgr.c	audio_dmaNew	cast_view	*(void**)state	a store through a void * out-parameter
 src/init/Audio/AudioMgr/audiomgr.c	audio_dmaNew	cast_view	*(void**)state	a store through a void * out-parameter
-src/init/Boot/HardwareCheck/hardwarecheck.c	func_100038E0	cast_view	*(s16*)v	a store to a hardware address held in an integer
 src/init/Cont/Motor/motor.c	osMotorStop	cast_view	*(PakReply*)ptr	the game's copy of an SDK routine, in the SDK's own form
 src/init/Cont/Motor/motor.c	osMotorStart	cast_view	*(PakReply*)ptr	the game's copy of an SDK routine, in the SDK's own form
 src/init/Cont/MotorInit/motorinit.c	_MakeMotorData	cast_view	*(PakReply*)ptr	the game's copy of an SDK routine, in the SDK's own form
@@ -71,6 +70,10 @@ src/libultra/io/contreaddata2.c	osContGetReadData	cast_view	*(__OSContReadFormat
 src/libultra/io/contreaddata2.c	__osPackReadData	cast_view	*(__OSContReadFormat*)ptr	libultra's own code (src/libultra), not a device
 src/libultra/io/controller.c	__osContGetInitData	cast_view	*(__OSContRequesFormat*)ptr	libultra's own code (src/libultra), not a device
 src/libultra/io/controller.c	__osPackRequestData	cast_view	*(__OSContRequesFormat*)ptr	libultra's own code (src/libultra), not a device
+src/libultra/io/leointerrupt.c	__osLeoInterrupt	cast_view	((u32*)bptr->C2Addr)[0]	libultra's own code (src/libultra), not a device
+src/libultra/io/leointerrupt.c	__osLeoInterrupt	cast_view	((u32*)bptr->C2Addr)[1]	libultra's own code (src/libultra), not a device
+src/libultra/io/leointerrupt.c	__osLeoInterrupt	cast_view	((u32*)bptr->C2Addr)[2]	libultra's own code (src/libultra), not a device
+src/libultra/io/leointerrupt.c	__osLeoInterrupt	cast_view	((u32*)bptr->C2Addr)[3]	libultra's own code (src/libultra), not a device
 src/libultra/io/pfsisplug.c	__osPfsRequestData	cast_view	*((__OSContRequesFormat*)ptr)	libultra's own code (src/libultra), not a device
 src/libultra/io/pfsisplug.c	__osPfsGetInitData	cast_view	*((__OSContRequesFormat*)ptr)	libultra's own code (src/libultra), not a device
 src/libultra/io/pfsisplug2.c	__osPfsRequestData2	cast_view	*(__OSContRequesFormat*)ptr	libultra's own code (src/libultra), not a device

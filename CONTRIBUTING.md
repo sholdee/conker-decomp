@@ -209,7 +209,7 @@ its limit in `tools/devices_max.txt`:
 | Class | What it counts |
 |---|---|
 | `matching_comments` | each `matching:` in a comment |
-| `raw_offset` | a byte pointer plus a constant: `(u8 *)p + 0x24`, `*(s16 *)((u8 *)p + 8)` |
+| `raw_offset` | a byte pointer plus a constant: `(u8 *)p + 0x24`, `*(s16 *)((u8 *)p + 8)` (its outer cast counts as a `cast_view` too) |
 | `byte_pun` | a read or write through a cast of `&x`: `*(u8 *)&x`, `((u8 *)&x)[3]`, `*(s32 *)&f` |
 | `cast_view` | a cast pointer read at a constant index: `((s16 *)mtx)[12]`, `*((s32 *)p + 2)`, `*(s32 *)p` (index 0) |
 | `pad_uncommented` | an unused local named `pad*`, `unused*` or `dummy*` without a `matching:` comment |
@@ -232,7 +232,8 @@ python3 tools/devicecheck.py --list byte_pun     # every site of one class (--li
 devices: the SDK's own code, anti-tamper code, a word read from a byte buffer and others. They are not
 counted. Each row names the file, the function and the cast's text, not a line number. The check fails if a
 row matches no site, so remove a row in the change that removes its site. `tools/rename.py` and
-`tools/mvfile.py` keep the rows up to date.
+`tools/mvfile.py` keep the rows up to date. A new row takes the place of a removed row at once only when the
+same site moved to another file or was renamed; the docstring of `tools/devicecheck.py` has the rule.
 
 The rules:
 - If your change removes devices, lower each limit that went down to the new count, in the same

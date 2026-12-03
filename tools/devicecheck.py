@@ -77,11 +77,14 @@ break a row. Two equal sites in one function need two equal rows. The rows that 
 BASE_ALLOW_FILE (default: the list next to this script, so CI uses the trusted copy, as tools/linkcheck.py
 does). ALLOW_FILE is the change's own list (default: tools/devicecheck_allow.tsv next to CODE_DIR). The check
 fails if a row of the change's own list matches no site (so the list cannot go stale), or if the change
-removes a row whose site is still there. A row of the change's own list that the base does not have is new:
-it exempts its site only in place of a base row whose site is gone (a rename or a move: rename.py and
-mvfile.py edit the list), and the check prints a NOTE either way. A new row for a new site is a change to
-the gate, which needs the owner's approval and a pull request of its own (CONTRIBUTING.md, "Matching
-devices").
+removes a row whose site is still there. A row of the change's own list that the base does not have is new.
+It exempts its site only in place of a base row that the change removes with its site, one for one, and
+only for a move or a rename (rename.py and mvfile.py edit the list). Both rows have the same class, and
+either the same access with only the file or only the function changed, or the same file and function
+with an access that differs in one identifier, which no longer appears in the code tree (the rename of a
+global). The check prints a NOTE for every new row, with the row it replaces. Any other new row is a
+change to the gate, which needs the owner's approval and a pull request of its own (CONTRIBUTING.md,
+"Matching devices"); its site counts until the row is merged.
 
 Known hits that are not devices and that the allow-list does not hold (they are counted and the limits
 include them; --list shows them):
@@ -96,7 +99,8 @@ include them; --list shows them):
   original anti-tamper patch of heap_free. Do not change it (CONTRIBUTING.md, "Anti-tamper checks").
 - byte_pun `*(s8 *)&dl[i]` (the opcode byte of a display list command) and `*(s32 *)&f` (the bits of
   a float) are common idioms of the time; they are counted because the C cannot tell them from a
-  device.
+  device. The same idiom in cast_view (`*(s8 *)gfx`) is in the allow-list, because the owner's review
+  that made the list covered only cast_view sites.
 """
 import argparse
 import bisect
@@ -840,43 +844,84 @@ def read_allow(path):
     return rows
 
 
-def allow(sites, base_rows, own_rows):
+def describe(key):
+    return f"{key[0]}, {key[1]}, {key[2]} `{key[3]}`"
+
+
+def renamed_identifier(old, new):
+    """If the access texts old and new differ in exactly one token, and both tokens are identifiers, return
+    the old identifier; else None."""
+    a, b = tokenize(old), tokenize(new)
+    diff = [(x, y) for x, y in zip(a, b) if x.text != y.text]
+    if len(a) != len(b) or len(diff) != 1 or diff[0][0].kind != "id" or diff[0][1].kind != "id":
+        return None
+    return diff[0][0].text
+
+
+def same_site(old, new, appears):
+    """May the new row `new` take the place of the base row `old`, whose site is gone? Both have the same class,
+    and (i) the same access, with only the file (a move) or only the function (a rename) changed, or (ii) the
+    same file and function, with an access that differs in one identifier, which appears nowhere in the code
+    tree any more (the rename of a global). appears(name) tells if a word is in the tree."""
+    if old[2] != new[2]:
+        return False
+    if old[3] == new[3]:
+        return (old[0] != new[0]) != (old[1] != new[1])
+    if old[:2] != new[:2]:
+        return False
+    name = renamed_identifier(old[3], new[3])
+    return name is not None and not appears(name)
+
+
+def allow(sites, base_rows, own_rows, appears=lambda name: True):
     """Apply the allow-list (module docstring, "The allow-list"). base_rows are the rows that CI trusts (the
-    base branch's list), own_rows the change's own. Return (counted sites, allowed sites, failures, notes)."""
+    base branch's list), own_rows the change's own; appears(name) tells if a word is in the code tree (same_site).
+    Return (counted sites, allowed sites, failures, notes)."""
     found = {}
     for site in sites:
         cls, rel, _, where = site
         if where is not None:
             found.setdefault((rel, where[0], cls, where[1]), []).append(site)
     base, own = Counter(base_rows), Counter(own_rows)
-    allowed, failures, notes, new = [], [], [], []
-    moved = Counter()  # per class: base rows whose sites are gone, which rows of renamed or moved sites can take
+    allowed, failures, notes, new, gone = [], [], [], [], []
     for key in sorted(set(base) | set(own)):
         at = sorted(found.get(key, []), key=lambda site: site[2])
         n, b, o = len(at), base[key], own[key]
         allowed += at[:min(b, n)]
-        what = f"{key[0]}, {key[1]}, {key[2]} `{key[3]}`"
-        moved[key[2]] += max(0, b - max(n, o))  # removed from the list with their sites
+        gone += [key] * max(0, b - max(n, o))  # base rows that the change removes with their sites
         if o > n:
-            failures.append(f"tools/devicecheck_allow.tsv: {o} row(s) for {what}, which has {n} site(s). Remove the "
-                            "rows of sites that are gone, in the change that removes them.")
+            failures.append(f"tools/devicecheck_allow.tsv: {o} row(s) for {describe(key)}, which has {n} site(s). "
+                            "Remove the rows of sites that are gone, in the change that removes them.")
         if b > o and n > o:
-            failures.append(f"tools/devicecheck_allow.tsv: this change removes rows for {what}, whose site is still "
-                            "there. A row goes only with its site.")
+            failures.append(f"tools/devicecheck_allow.tsv: this change removes rows for {describe(key)}, whose site "
+                            "is still there. A row goes only with its site.")
         if o > b and n > b:
-            new += [(key, what, site) for site in at[b:min(o, n)]]
-    for key, what, site in new:
-        if moved[key[2]] > 0:
-            moved[key[2]] -= 1
+            new += [(key, site) for site in at[b:min(o, n)]]
+    for key, site in new:
+        old = next((g for g in gone if same_site(g, key, appears)), None)
+        if old is not None:
+            gone.remove(old)  # each base row takes one new row
             allowed.append(site)
-            notes.append(f"NOTE: tools/devicecheck_allow.tsv: the new row for {what} takes the place of a row whose "
-                         "site is gone (a rename or a move). The reviewer checks that it is the same site.")
+            notes.append(f"NOTE: tools/devicecheck_allow.tsv: the new row for {describe(key)} takes the place of the "
+                         f"row for {describe(old)}, whose site is gone (a move or a rename). The reviewer checks that "
+                         "it is the same site.")
         else:
-            notes.append(f"NOTE: tools/devicecheck_allow.tsv: this change adds a row for {what}. A new row changes the "
-                         "gate and needs the owner's approval. CI reads the base branch's list, so the site counts "
-                         "until the row is merged (CONTRIBUTING.md, \"Matching devices\").")
+            notes.append(f"NOTE: tools/devicecheck_allow.tsv: this change adds a row for {describe(key)}. A new row "
+                         "changes the gate and needs the owner's approval. CI reads the base branch's list, so the "
+                         "site counts until the row is merged (CONTRIBUTING.md, \"Matching devices\").")
     allowed_ids = {id(site) for site in allowed}
     return [s for s in sites if id(s) not in allowed_ids], allowed, failures, notes
+
+
+def tree_words(code_dir):
+    """Every word (identifier) of the files that scan reads, comments too."""
+    words = set()
+    for top in ("src", "include"):
+        for path in (code_dir / top).rglob("*"):
+            rel = path.relative_to(code_dir).as_posix()
+            if path.suffix in (".c", ".h") and path.is_file() and not rel.startswith(SKIPPED):
+                words.update(re.findall(r"[A-Za-z_]\w*", path.read_text(encoding="latin-1")))
+    return words
 
 
 def read_limits(path):
@@ -909,7 +954,14 @@ def main():
     code_dir = Path(args.code_dir)
     base_rows = read_allow(args.allow_base or tools / "devicecheck_allow.tsv")
     own_rows = read_allow(args.allow or code_dir.resolve().parent / "tools" / "devicecheck_allow.tsv")
-    sites, allowed, failures, notes = allow(scan(code_dir), base_rows, own_rows)
+    words = []
+
+    def appears(name):
+        if not words:
+            words.append(tree_words(code_dir))
+        return name in words[0]
+
+    sites, allowed, failures, notes = allow(scan(code_dir), base_rows, own_rows, appears)
     if args.list:
         marked = [(s, "") for s in sites] + [(s, " (allowed: tools/devicecheck_allow.tsv)") for s in allowed]
         for (cls, rel, ln, _), mark in sorted(marked, key=lambda m: (CLASSES.index(m[0][0]), m[0][1], m[0][2])):
