@@ -102,8 +102,9 @@ Each variant is the function alone, after the file's declarations, with the othe
 
 ## The rules
 
-`python3 tools/idiom/idiom.py rules` prints the table: 84 rules in 30 families, 49 on by default. The two
-`data-place` rules work on the whole file, and only `idiom.py layout` runs them (section "The file-level rule").
+`python3 tools/idiom/idiom.py rules` prints the table: 84 rules in 30 families, 47 on by default in `run`. The two
+`data-place` rules (`lay` in the table) work on the whole file, and only `idiom.py layout` runs them (section "The
+file-level rule"). `run --rules data-place.reader` says so and stops.
 
 - **Declarative** (`rules/rewrite.yml`): ast-grep rules with a `fix`. One YAML document per rule, with two comment
   lines that `rules.py` reads: `# symptoms:` and `# source:`. `# default: off` switches a rule off by default.
@@ -178,21 +179,29 @@ python3 tools/idiom/idiom.py layout OBJECT path/to/file.c --func FUNC   # or nam
 - **ECTS.** `--versions` takes `ects`, but `layout` compiles the C file as it is. The ECTS build compiles a copy
   in which each listed function is the ROM's asm, through asm-processor's placeholder code, so the tree state of
   the later functions is not the C file's. A result for `ects` is not what the ECTS build gives: the gate decides.
-- **Which moves.** A definition moves when it stands alone on its lines and outside `#if`. It moves with its
-  comment when the comment is its own. It may not pass a function that reads it, in either direction, and it
-  keeps its place among the other initialized definitions (also those under `#if`). The first reader is the
-  first function whose body names it.
-- **The data guard.** A layout counts only if, in every version, the object's data is the start form's: each data
-  symbol at the same section and offset, the same section sizes, the same bytes and relocations in `.data`,
-  `.rodata` and `.bss`. Then every symbol has its address after the link. In the runs of 2026-12-03, a const
-  table (in `.rodata`) moved past other functions failed it, and a table moved above its struct type did not
-  compile.
+- **Which moves.** A definition moves when it stands alone on its lines, outside `#if`, and has no body before
+  its `=`. It moves with its comment when the comment is its own. It may not pass a function that reads it, in
+  either direction, and it keeps its place among the other initialized definitions of the first `#if` arms. The
+  first reader is the first function whose body names it.
+- **Barriers.** IDO writes no ELF symbol for a static, at file scope or in a function. So when a definition passes
+  a static with the same bytes, the two trade offsets and the data looks the same. A definition therefore never
+  passes a function that holds an initialized static, or a top-level `#if` block that has a data definition or
+  such a static in any arm (the parse reads only the first arm; each arm is checked alone).
+- **The data guard.** A layout counts only if, in every version, the object's data digest is the start form's:
+  each data symbol with its section, offset and size, the order of the `.text` functions, the section sizes, and
+  the bytes and relocations of `.data`, `.rodata` and `.bss`. The digest does not see statics (above), so a zero
+  must pass one more test: in every version, the code of every function with its relocated immediates and
+  relocations is the main tree's. The offset of a static is in those immediates. In the runs of 2026-12-03, a
+  const table (in `.rodata`) moved past other functions failed the digest, and a table moved above its struct
+  type did not compile. A layout that does not compile is refused by the compiler's own status.
 - **The layouts.** Only the number of definitions in front of each function matters to ugen, so the rule builds
   one layout per count vector. `data-place.reader` puts definitions just before their first readers, alone and
   in sets. `data-place.gap` puts them at the other places. When there are at most `--exhaustive` (2,000) count
-  vectors, the run builds all of them, reader layouts first. Otherwise it builds the reader sets, each single
+  vectors, the run builds all of them, reader layouts first. The walk that counts them stops at 20 times that
+  many layouts or at 300,000 steps; then, as with more than 2,000, the run builds the reader sets, each single
   move, and the last definitions of a run together, then a beam to `--depth` 3. `--target-only` counts only the
-  places up to `--func`, which are the only ones that can change it (the state goes forward).
+  places up to `--func`, which are the only ones that can change it (the state goes forward). It needs a `--func`
+  that the parse finds.
 - **The run prints** in front of how many functions a definition can stand, and the last such places before
   `--func`. When none is near the function, no layout can change it: read the trace notes before you spend checks.
 - **Results** in `$CONKER_WS/idiom/layout/NAME`: `summary.json`, `results.jsonl` (each layout, its rows per

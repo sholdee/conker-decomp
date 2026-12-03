@@ -18,14 +18,17 @@ own. So the rule works on the whole C file and the stage scores the whole object
   - parse() reads the file's top level by text (comments, strings and the #else arms blanked, as strip_defs
     does in idiom.py): functions, data definitions with an initializer, other declarations, directives;
   - a definition may move when it stands alone at file scope (not under #if) and the move keeps the order of
-    all the initialized definitions and the set of functions that read it before and after it;
+    all the initialized definitions and the set of functions that read it before and after it. It never passes a
+    barrier: a function with an initialized static, or an #if block with a definition in any arm. IDO writes no
+    symbol for a static, so the data digest can not see a static trade places with a moved definition;
   - layouts() gives the layouts: each definition before its first reader (`data-place.reader`, alone and in
     sets) and at the other places between functions (`data-place.gap`). Only the number of definitions in front
     of each function matters to ugen, so layouts with the same counts are one layout (the first one, which has
     the most definitions before their readers, is kept);
-  - idiom.py layout builds each layout for each version and keeps it only if its data is the start form's: the
-    same symbols at the same offsets, the same bytes and relocations in .data, .rodata and .bss. Then it compares
-    every function of the object with the main tree's build of the object (the ROM's bytes).
+  - idiom.py layout builds each layout for each version and keeps it only if its data digest is the start form's:
+    the data symbols at the same offsets, the order of the functions, the same bytes and relocations in .data,
+    .rodata and .bss. Then it compares every function of the object with the main tree's build of the object (the
+    ROM's bytes), and for a zero also the code with its relocated immediates, where each static's offset shows.
 
 This module needs no build and no ROM.
 """
@@ -45,6 +48,10 @@ KIND = "file layout, whole object (idiom.py layout)"
 
 IDENT = re.compile(r"[A-Za-z_]\w*")
 MACRO_CALL = re.compile(r"[A-Z][A-Z0-9_]*\s*\(")
+# a function head with a word after its parameters: `int f(void) NOATTR {` or `ALIGNED(8) {`
+ATTR_HEAD = re.compile(r"\)\s*[A-Za-z_]\w*(?:\s*\([^()]*\))?\s*$")
+# an initialized static in a function body: data that a moved definition must not pass (IDO names no static)
+LOCAL_STATIC = re.compile(r"\bstatic\b[^;{}()]*=")
 # a K&R definition up to a `;` of its parameter declarations: `f(a, b) int a; char *b` (no call after the list)
 KNR_HEAD = re.compile(r"\b[A-Za-z_]\w*\s*\(\s*[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*\s*\)"
                       r"(?:\s*[A-Za-z_][\w\s*\[\],]*;)*\s*[A-Za-z_][\w\s*\[\],]*$")
@@ -164,6 +171,13 @@ def _split0(text, ch):
     return parts
 
 
+def _definition_in(text):
+    """Whether C text (one arm of an #if) holds a data definition with an initializer, at its top level or as a
+    static in a function. The arm is parsed alone, with its own #if arms."""
+    items, code = parse(text)[:2]
+    return any(it.kind == "data" for it in items) or bool(LOCAL_STATIC.search(code))
+
+
 def declared_names(decl):
     """The names that a declaration (blanked text, without the final `;`) declares: for each declarator, the last
     identifier after the parameter lists are dropped (`s32 (*tbl[])(Obj *o) = {...}` declares tbl)."""
@@ -217,7 +231,7 @@ def parse(src):
                     head = flat[s:i]
                     if _depth0(head, "="):
                         kind = "init"
-                    elif re.search(r"\)\s*$", head) or knr.search(head):
+                    elif re.search(r"\)\s*$", head) or knr.search(head) or ATTR_HEAD.search(head):
                         kind = "func"
                     else:
                         kind = "type"
@@ -249,7 +263,7 @@ def parse(src):
         if not any(it.s <= s < it.e for it in items):
             items.append(Item("pp", s, e, cond_at(s), word=w))
     items.sort(key=lambda it: it.s)
-    return items, code, comment
+    return items, code, comment, directives
 
 
 # ----------------------------------------------------------------------------- lines
@@ -290,7 +304,8 @@ class File:
 
     def __init__(self, src):
         self.src = src
-        self.items, code, comment = parse(src)
+        self.items, code, comment, directives = parse(src)
+        self.code = code
         self.funcs = [it for it in self.items if it.kind == "func"]
         self.data = [it for it in self.items if it.kind == "data"]
         self.comment = comment
@@ -310,7 +325,39 @@ class File:
                 anchors[g] = pos
         anchors[len(self.funcs)] = len(src)
         self.anchors = anchors
+        self.barriers = self._barriers(directives)
         self.units = {d.s: self._unit(d) for d in self.data}
+
+    def _barriers(self, directives):
+        """[(start, end)] of what no definition may pass, because the data guard can not see it move: a function
+        with an initialized static, and a top-level #if block with a data definition or such a static in any arm
+        (the parse sees only the first arm). IDO writes no symbol for a static, so a static that trades places
+        with another of the same bytes keeps the data digest."""
+        code = self.code
+        out = [(f.s, f.e) for f in self.funcs if LOCAL_STATIC.search(code, f.s, f.e)]
+        inside = [(it.s, it.e) for it in self.items if it.kind != "pp"]
+        top = [(s, e, w) for s, e, w in directives if not any(a <= s < b for a, b in inside)]
+        depth, start, arms = 0, None, []
+        for s, e, w in top:
+            if w in ("if", "ifdef", "ifndef"):
+                if depth == 0:
+                    start, arms = s, [e]
+                depth += 1
+            elif w in ("elif", "else") and depth == 1:
+                arms += [s, e]
+            elif w == "endif" and depth > 0:
+                depth -= 1
+                if depth == 0:
+                    arms.append(s)
+                    spans = list(zip(arms[0::2], arms[1::2]))
+                    if any(_definition_in(self.src[a:b]) for a, b in spans):
+                        out.append((start, e))
+        return sorted(out)
+
+    def crosses(self, d, g):
+        """Whether d, moved to gap g, passes a barrier."""
+        a, b = sorted((d.s, self.anchors[g]))
+        return any(a < s and e <= b for s, e in self.barriers)
 
     def gap_of(self, pos):
         """The number of functions that start before pos: a definition at pos is a node of function gap_of(pos)."""
@@ -325,6 +372,8 @@ class File:
         le = line_end(src, d.e - 1)
         if d.cond != 0 or src[ls:d.s].strip() or self._after_on_line(d, le):
             return None
+        if "{" in _split0(self.code[d.s:d.e], "=")[0]:
+            return None   # a body before the `=` (a struct defined in the definition, or a function head misread)
         idx = self.items.index(d)
         nxt = self.items[idx + 1] if idx + 1 < len(self.items) else None
         start = ls
@@ -354,7 +403,8 @@ class File:
         k = self.data.index(d)
         prev_e = self.data[k - 1].e if k > 0 else -1
         next_s = self.data[k + 1].s if k + 1 < len(self.data) else len(self.src) + 1
-        return [g for g in sorted(self.anchors) if lo <= g <= hi and g != cur and prev_e < self.anchors[g] <= next_s]
+        return [g for g in sorted(self.anchors)
+                if lo <= g <= hi and g != cur and prev_e < self.anchors[g] <= next_s and not self.crosses(d, g)]
 
     def reader_gap(self, d):
         """The gap just before the first reader after d, or None."""
@@ -364,7 +414,7 @@ class File:
 
     # a layout: {definition start: gap}
     def valid(self, layout):
-        """The definitions keep their order, none crosses a reader, and each moved one may move."""
+        """The definitions keep their order, none crosses a reader or a barrier, and each moved one may move."""
         keys = []
         for k, d in enumerate(self.data):
             g = layout.get(d.s)
@@ -375,7 +425,7 @@ class File:
                 return False
             cur = self.gap_of(d.s)
             rs = self.readers[d.s]
-            if any(min(cur, g) <= r < max(cur, g) for r in rs):
+            if any(min(cur, g) <= r < max(cur, g) for r in rs) or self.crosses(d, g):
                 return False
             keys.append((self.anchors[g], k))
         return [k for _, k in sorted(keys)] == list(range(len(self.data)))
@@ -441,7 +491,7 @@ def options(F, d):
     rs = F.readers[d.s]
     lo = max([r + 1 for r in rs if r < cur], default=0)
     hi = min([r for r in rs if r >= cur], default=len(F.funcs))
-    return [cur] + [g for g in sorted(F.anchors) if lo <= g <= hi and g != cur]
+    return [cur] + [g for g in sorted(F.anchors) if lo <= g <= hi and g != cur and not F.crosses(d, g)]
 
 
 def every(F, cap=3000, steps=300000, upto=None):

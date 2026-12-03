@@ -20,6 +20,7 @@ sys.path.insert(0, str(HERE / "idiom"))
 import idiom  # noqa: E402
 import layout  # noqa: E402
 import rules  # noqa: E402
+import worker  # noqa: E402  (its scorer import is lazy: these tests need no decomp-permuter)
 
 DATA = HERE / "idiom" / "testdata"
 SRC = (DATA / "listwalk.c").read_text()
@@ -353,6 +354,62 @@ class Layout(unittest.TestCase):
         self.assertEqual([G.name(d) for d in G.data], [F.name(d) for d in F.data])
         self.assertEqual(G.counts({}), F.counts(lay))
 
+    def test_a_static_in_a_function_is_a_barrier(self):
+        """Repro A: IDO names no static, so sA moved past f's sB keeps the data digest while their offsets trade."""
+        src = ("static int sA[2] = {0, 0};\n\nint f(void) {\n    static int sB[2] = {0, 0};\n    return sB[1];\n}\n\n"
+               "int g(void) {\n    return sA[1];\n}\n")
+        F = layout.File(src)
+        self.assertEqual(F.barriers, [(F.funcs[0].s, F.funcs[0].e)])
+        self.assertFalse(F.valid({F.data[0].s: 1}))
+        self.assertEqual(F.allowed(F.data[0]), [])
+        self.assertEqual(layout.every(F), [])
+        # with no static in f, the move is a layout
+        G = layout.File(src.replace("static int sB[2] = {0, 0};", "int sB[2];"))
+        self.assertEqual(G.barriers, [])
+        self.assertTrue(G.valid({G.data[0].s: 1}))
+
+    def test_an_if_block_with_a_definition_in_any_arm_is_a_barrier(self):
+        """Repro B: sC is in an #else arm, which the parse does not see; the block is a barrier all the same."""
+        src = ("static int sA[2] = {0, 0};\n\n#if VERSION >= VERSION_US\nint sX;\n#else\nstatic int sC[2] = {0, 0};\n"
+               "#endif\n\nint f(void) {\n    return 0;\n}\n\nint g(void) {\n    return sA[1];\n}\n")
+        F = layout.File(src)
+        self.assertEqual([F.name(d) for d in F.data], ["sA"])
+        self.assertEqual(len(F.barriers), 1)
+        self.assertTrue(src[F.barriers[0][0]:].startswith("#if VERSION >= VERSION_US"))
+        self.assertFalse(F.valid({F.data[0].s: 1}))
+        self.assertEqual(layout.every(F), [])
+        # a function-local static in an arm counts too; a block with neither does not
+        G = layout.File(src.replace("static int sC[2] = {0, 0};", "int h(void) {\n    static int sE = 1;\n    return sE;\n}"))
+        self.assertEqual(len(G.barriers), 1)
+        H = layout.File(src.replace("static int sC[2] = {0, 0};", "int sC[2];"))
+        self.assertEqual(H.barriers, [])
+        self.assertTrue(H.valid({H.data[0].s: 1}))
+
+    def test_a_head_with_a_word_after_its_parameters(self):
+        """`int h(void) NOATTR {`: a function, not the start of a data item that could move."""
+        src = "int h(void) NOATTR {\n    return 1;\n}\nstatic int sD = 1;\n\nint k(void) {\n    return sD;\n}\n"
+        F = layout.File(src)
+        self.assertEqual([f.name for f in F.funcs], ["h", "k"])
+        self.assertEqual([F.name(d) for d in F.data], ["sD"])
+        self.assertTrue(src[F.data[0].s:].startswith("static int sD = 1;"))
+        # a definition with a body before its `=` never moves
+        G = layout.File("struct P { int a; } sP = { 1 };\n\nint k(void) {\n    return sP.a;\n}\n")
+        self.assertEqual([G.name(d) for d in G.data], ["sP"])
+        self.assertIsNone(G.units[G.data[0].s])
+
+    def test_a_failed_compile(self):
+        """The worker deletes the object first and reads the command's own status: an old object is never scored."""
+        with tempfile.TemporaryDirectory() as td:
+            (Path(td) / "v.o").write_text("old")
+            job = dict(name="x", version="us", dir=td, obj="v.o", ref="/nonexistent.o",
+                       cmd="echo 'cfe: warning: w' >&2; echo 'cfe: Error: x.c, line 3: syntax' >&2; exit 1")
+            r = worker.object_one(job)
+            self.assertEqual(r["err"], "cfe: Error: x.c, line 3: syntax")
+            self.assertFalse((Path(td) / "v.o").exists())
+            # a command that fails with no output and leaves an object behind
+            job["cmd"] = "echo junk > v.o; exit 2"
+            self.assertEqual(worker.object_one(job)["err"], "exit status 2")
+
     def test_a_layout_score(self):
         base = {v: dict(rows=r, data="d") for v, r in (("us", 0), ("debug", 7))}
         self.assertEqual(idiom.layout_score({v: dict(rows=0, data="d") for v in base}, base), (0, ""))
@@ -360,6 +417,12 @@ class Layout(unittest.TestCase):
         # data at other addresses, or a version that does not build: never a candidate
         self.assertIsNone(idiom.layout_score({"us": dict(rows=0, data="x"), "debug": dict(rows=0, data="d")}, base)[0])
         self.assertIsNone(idiom.layout_score({"us": dict(err="cfe: Error"), "debug": dict(rows=0, data="d")}, base)[0])
+        # a zero whose relocated immediates differ from the main tree's build (a static at another offset): refused
+        sc, why = idiom.layout_score({"us": dict(rows=0, data="d", full=["g"]), "debug": dict(rows=0, data="d")}, base)
+        self.assertIsNone(sc)
+        self.assertIn("relocated immediates", why)
+        self.assertEqual(idiom.layout_score({"us": dict(rows=2, data="d", full=["g"]), "debug": dict(rows=0, data="d")}, base),
+                         (2, ""))
 
 
 class Text(unittest.TestCase):
@@ -404,6 +467,11 @@ class Text(unittest.TestCase):
         self.assertEqual(idiom.split_functions(asm), idiom.split_functions(c))
         self.assertEqual(idiom.split_functions(c)["f"], ["beqz\tv0,@+0x10", "lui\tat,R", "lw\tv0,R(at)", "jal\tR", "jr\tra"])
         self.assertNotEqual(idiom.split_functions(c), idiom.split_functions(c.replace("lw\tv0", "lw\tv1")))
+        # unmasked: the immediate stays and the relocation is named, so a static at another offset shows
+        full = idiom.split_functions(c, mask=False)["f"]
+        self.assertEqual(full[1:3], ["lui\tat,0x0 ~R_MIPS_HI16 .data", "lw\tv0,128(at) ~R_MIPS_LO16 .data"])
+        self.assertNotEqual(full, idiom.split_functions(c.replace("128(at)", "132(at)"), mask=False)["f"])
+        self.assertEqual(idiom.split_functions(c), idiom.split_functions(c.replace("128(at)", "132(at)")))
 
 
 @unittest.skipUnless(have_astgrep(), f"needs ast-grep {rules.ASTGREP_VERSION}")

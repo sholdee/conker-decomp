@@ -27,8 +27,9 @@ permuter output needs. A zero is still only a candidate:
                     [--exhaustive 2000] [--target-only]
         the file-level rule (layout.py): the place of the file's initialized data definitions between functions.
         Builds each layout of SRC.c (the whole file, every #if arm) for each version, keeps only layouts whose
-        data is the start form's (every symbol at the same address), and compares every function of the object
-        with the main tree's build. FUNC names a target of `idiom.py target` (it knows its object and file).
+        data digest is the start form's (data symbols, section bytes and relocations, function order), and
+        compares every function of the object with the main tree's build. A zero must also have the main tree's
+        code with every relocated immediate (IDO writes no symbol for a static: the offsets show where it is). FUNC names a target of `idiom.py target` (it knows its object and file).
         Every layout when there are at most --exhaustive of them, else a first round and a beam; --target-only
         counts only the places up to --func.
         Results in $CONKER_WS/idiom/layout/NAME: summary.json, results.jsonl, best.c, best.diff, zero-NN.c, zero-NN.diff
@@ -253,6 +254,12 @@ def cmd_run(a):
     R = Run(tdir, func, out, a.jobs, a.budget)
     meta = rules.all_rules()
     enabled = rules.enabled_rules(meta, a.all_rules, set(a.rules.split(",")) if a.rules else None)
+    if a.rules and enabled & rules.file_rules():
+        print(f"[{func}] {', '.join(sorted(enabled & rules.file_rules()))}: file-level, `run` does not run them: "
+              f"use `idiom.py layout {func}`")
+        enabled -= rules.file_rules()
+        if not enabled:
+            return 1
     base_r = R.score_texts([R.base])[0]
     if base_r.get("score") is None:
         sys.exit(f"the base form does not build: {base_r.get('err')}")
@@ -441,10 +448,13 @@ def cmd_sites(a):
 
 def cmd_rules(a):
     meta = rules.all_rules()
+    whole = rules.file_rules()
     for k, v in meta.items():
         cls = "" if v["cls"] == "natural" else f"  [{v['cls']}]"
-        print(f"{'on ' if v['default'] else 'off'}  {k:32s} {','.join(v['symptoms']):36s} {v['kind']}{cls}")
-    print(f"{len(meta)} rules, {sum(v['default'] for v in meta.values())} on by default")
+        state = "lay" if k in whole else "on " if v["default"] else "off"
+        print(f"{state}  {k:32s} {','.join(v['symptoms']):36s} {v['kind']}{cls}")
+    print(f"{len(meta)} rules: {sum(v['default'] for k, v in meta.items() if k not in whole)} on by default in `run`, "
+          f"{len(whole)} (lay) only in `layout`")
 
 
 # ----------------------------------------------------------------------------- target
@@ -529,10 +539,12 @@ def cmd_asmdiff(a):
                 print(f"     >  {'':42s} | {cand[k].expandtabs(8)}")
 
 
-def split_functions(dis):
+def split_functions(dis, mask=True):
     """{function: [rows]} of an `objdump -dr --no-show-raw-insn` text, in a form that two builds of the same code
     share: branch targets relative to the function, the immediate of a relocated instruction masked (asm names
-    an address by its own symbol where C has section + offset), labels inside a function and trailing nops dropped."""
+    an address by its own symbol where C has section + offset), labels inside a function and trailing nops dropped.
+    mask=False keeps the immediate and adds the relocation's type and symbol to the row: two C builds of one
+    layout then give the same rows only when every relocated address is the same (a static's offset in .data)."""
     out, cur, start = collections.OrderedDict(), None, 0
     for line in dis.splitlines():
         m = re.match(r"^([0-9a-f]+) <([^>]+)>:$", line)
@@ -542,7 +554,12 @@ def split_functions(dis):
             continue
         if cur is None:
             continue
-        if re.match(r"^\s*[0-9a-f]+: R_MIPS_\w+", line):
+        r = re.match(r"^\s*[0-9a-f]+: (R_MIPS_\w+)\s+(\S+)", line)
+        if r and not mask:
+            if cur:
+                cur[-1] += f" ~{r.group(1)} {r.group(2)}"
+            continue
+        if r:
             if cur:
                 row = cur[-1]
                 row = re.sub(r"^(jal?)\t.*$", r"\1\tR", row)
@@ -611,7 +628,8 @@ class Layouts:
     def __init__(self, obj, conker, versions, out, jobs):
         self.obj, self.conker, self.versions, self.out, self.jobs = obj, conker, versions, out, jobs
         self.tmp = out / "tmp"
-        self.tmp.mkdir(parents=True, exist_ok=True)
+        shutil.rmtree(self.tmp, ignore_errors=True)   # nothing of an earlier run can be read as a result
+        self.tmp.mkdir(parents=True)
         inc = " ".join(f"-I {conker / i}" for i in LAYOUT_INC + (f"src/{Path(obj).parent}",))
         self.cc = {v: LAYOUT_CC.format(V=v.upper(), inc=inc, flags=make_flags(obj)) for v in versions}
         self.batch, self.compiles = 0, 0
@@ -627,7 +645,7 @@ class Layouts:
             f.write_text(text, encoding="latin-1")
             for v in self.versions:
                 jobs.append(dict(name=name, version=v, dir=str(d), obj=f"{v}.o", ref=str(ref_object(self.conker, v, self.obj)),
-                                 cmd=f"{self.cc[v]} -o {v}.o src/{self.obj}.c 2>&1 | grep -v -i warning | head -20"))
+                                 cmd=f"{self.cc[v]} -o {v}.o src/{self.obj}.c"))
         jf, rf = self.tmp / f"jobs{self.batch}.json", self.tmp / f"res{self.batch}.jsonl"
         jf.write_text(json.dumps(jobs))
         o = crun(f"python3 {HERE}/worker.py objects {jf} {rf} -j {self.jobs}", self.out)
@@ -646,7 +664,8 @@ class Layouts:
 
 
 def layout_score(res, base):
-    """(total rows or None, why): None when a version does not build or its data is not the start form's."""
+    """(total rows or None, why): None when a version does not build or its data is not the start form's, and for
+    a zero whose code with relocated immediates is not the main tree's in some version."""
     total = 0
     for v, b in base.items():
         r = res.get(v)
@@ -655,6 +674,10 @@ def layout_score(res, base):
         if r["data"] != b["data"]:
             return None, f"{v}: the data moves"
         total += r["rows"]
+    if total == 0:
+        for v in base:
+            if res[v].get("full"):
+                return None, f"{v}: relocated immediates differ from the main tree's build in {', '.join(res[v]['full'][:3])}"
     return total, ""
 
 
@@ -675,6 +698,8 @@ def cmd_layout(a):
             sys.exit(f"{ref_object(m.MAIN, v, obj)}: no build of the object for {v} in the main tree")
     text = src.read_bytes().decode("latin-1")
     F = layout.File(text)
+    if a.target_only and func not in [f.name for f in F.funcs]:
+        sys.exit(f"{func}: not a function of {src} (as layout.py reads it): --target-only needs one")
     t0 = time.time()
     out = Path(a.out) if a.out else idiom_ws() / "layout" / (func or Path(obj).name)
     out.mkdir(parents=True, exist_ok=True)
@@ -761,8 +786,9 @@ def cmd_layout(a):
         frontier, depth = got, depth + 1
     log.close()
     shutil.rmtree(L.tmp, ignore_errors=True)
-    for old in list(out.glob("zero-*.c")) + list(out.glob("zero-*.diff")):
-        old.unlink()
+    for old in list(out.glob("zero-*.c")) + list(out.glob("zero-*.diff")) + [out / "best.c", out / "best.diff"]:
+        if old.exists():
+            old.unlink()
     rows.sort(key=lambda g: (g[0], g[1], g[2] != "data-place.reader"))
     zeros = [g for g in rows if g[0] == 0][:20]
     for k, (sc, n, rule, lay, t, row) in enumerate(zeros, 1):

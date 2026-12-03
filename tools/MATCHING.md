@@ -147,9 +147,10 @@ A zero is a candidate, not a match. Do these steps for each one:
 the next, and each initialized data definition at file scope is one tree node of the function after it. So the
 place of a definition between functions can decide a later function's code, with no change of data. `idiom.py
 layout` moves the definitions (just before their first readers, and the other places that keep the `.data`
-order), keeps only layouts whose data is the start form's, and scores every function of the object in each
-version. It found `beam_drawBolt`'s match from the old layout. tools/idiom/README.md, "The file-level rule", has
-the rules of a move and how to read a run.
+order and pass no static), keeps only layouts whose data is the start form's, and scores every function of the
+object in each version; a zero must also have the main tree's code with every relocated immediate. It found
+`beam_drawBolt`'s match from the old layout. tools/idiom/README.md, "The file-level rule", has the rules of a move
+and how to read a run.
 
 When the stage finds nothing, run the permuter from the stage's `best.c` (AGENTS.md, "Permuter results"). When
 a person finds a form that the stage missed, add it as a rule (tools/idiom/README.md, "The rules").
