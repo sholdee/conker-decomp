@@ -320,8 +320,8 @@ so the code generator (ugen) decides. To compare uopt's output (ucode) between f
 
 **Cause.** ugen keeps a list of up to 10 loads and stores of a basic block, so that a later read of the same
 place uses the register. A store through a pointer clears the list unless the memory type of its address
-operand is M (the frame) or P (the parameters). An operand that is a plain load must also be in ugen's table of
-register values (`check_vreg()`). After `vtx++`, the address of the next store is the operator
+operand is M (the frame) or P (the parameters). An operand that is a load or the address of a variable must also be in ugen's
+table of register values (`check_vreg()`). After `vtx++`, the address of the next store is the operator
 node of `vtx + 1`. ugen writes only the data type into an operator node and never clears its memory type (the
 top three bits of the node's byte at +33). ugen frees the tree memory after each function, and the next
 function gets the same memory in the same order. So node i of a function starts with what node i of the last
@@ -354,7 +354,7 @@ git clone -b v1.2 https://github.com/decompals/ido-static-recomp "$CONKER_WS/uge
 podman exec conker-tc bash "$PWD/tools/ugen-trace/build-ugen.sh" "$CONKER_WS/ugen-trace/recomp" "$CONKER_WS/ugen-trace"
 ```
 
-**Trace.** `trace.sh` compiles a file of the tree as the Makefile does, with the new ugen, and writes
+**Trace.** `trace.sh` compiles a file of the tree as the Makefile compiles a game file (`-O2 -g3 -Olimit 3000`), with the new ugen, and writes
 `ugen.trace`. It reads the real file, so the line numbers are those of the build. `ugt.py` reads the trace.
 Without a function, it prints each function of the file with its node count. With a function, it prints each
 store through a computed address, once per address node: the node index, the opcode, the memory type that the

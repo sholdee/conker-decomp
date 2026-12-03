@@ -9,7 +9,7 @@
 #   All paths absolute. Example: podman exec conker-tc bash "$PWD/tools/ugen-trace/trace.sh" "$PWD/conker" \
 #     "$PWD/conker/src/game/Beam/BoltChain/boltchain.c" DEBUG "$CONKER_WS/ugen-trace/boltchain" "$CONKER_WS/ugen-trace/ugen"
 set -uo pipefail
-[ $# -eq 5 ] || { sed -n '2,11p' "$0"; exit 2; }
+[ $# -eq 5 ] || { sed -n '2,10p' "$0"; exit 2; }
 conker=$1; src=$2; version=$3; out=$4; ugen=$5
 ido=/opt/ido/5.3
 for p in "$conker" "$src" "$out" "$ugen"; do
