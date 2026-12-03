@@ -46,27 +46,15 @@ static ZScanParams gZScanParams[4][4]; // per player
 /* Debug has an earlier form: collision_findFloorInRange, shad capped at 350 and used, no tank-tunnel or
  * ceiling checks, the water case sets floorY too, the rope case sets floorY, no eye clamp at the end. */
 void camera_updateFloorHeights(Camera *camera) {
-#if VERSION == VERSION_DEBUG
     f32 shad;
-#else
-    f32 unusedShad;
-#endif
     s32 transport;
     s16 height;
     s16 width;
     s16 depth;
     f32 targetHeight;
-#if VERSION == VERSION_DEBUG
-    f32 y; // matching: frame size, and the two copies below
-#else
-    f32 pad68; // matching: frame padding
-#endif
+    f32 y; // matching: frame size, and in debug the two copies below
 
-#if VERSION == VERSION_DEBUG
     shad = camera->CharPtr->shad;
-#else
-    unusedShad = camera->CharPtr->shad;
-#endif
     if (camera->mv != NULL) {
         transport = camera->mv->transport;
         targetHeight = camera->mv->height;
@@ -94,7 +82,7 @@ void camera_updateFloorHeights(Camera *camera) {
 #endif
     }
 #if VERSION >= VERSION_US
-    if (unusedShad) {} // matching: keeps the otherwise dead shad load
+    if (shad) {} // matching: keeps the otherwise dead shad load
     if (level == LEVEL_W2_TANKTUNNEL) {
         camera->zoneWaterY = -10000.0f;
         camera->waterY = -10000.0f;
@@ -220,16 +208,12 @@ void camera_updateFloorHeights(Camera *camera) {
     }
 #endif
     if ((camera->SpecialFlags & 0x40) && (camera->CharPtr->ledgeState == 0)) {
-#if VERSION == VERSION_DEBUG
         f32 dy;
 
+#if VERSION == VERSION_DEBUG
         dy = camera->focus.y - camera->lastPlayerPos.y;
         if (dy < -5.0f) {
 #else
-        // matching: 4 unused bytes of the frame; declaring them in this block keeps as1 from filling the
-        // branch delay slot
-        f32 pad64;
-
         if (camera->focus.y - camera->lastPlayerPos.y < -5.0f) {
 #endif
             camera->RopeDirection = 2;
