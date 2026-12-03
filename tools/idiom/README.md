@@ -118,9 +118,9 @@ Some rules change a group of sites at once, because a single change gives nothin
 
 - `local-reuse.split-group` gives one local to a group of assignments, and the old local keeps the rest. A group
   is the assignments that store the same value (and that set without one of them), or those in sibling loops of
-  one shape (the same head and the same kinds of body statements). The local is a new one, or a declared local of the same
-  type that nothing uses: that removes an unused local. A plain text test skips a group whose value can reach a
-  read of the old local (`collision_findFloorCore`: the two ceiling loops have their own local).
+  one shape (the same head and the same kinds of body statements). The local is a new one, or a declared local of
+  the same type that nothing uses: that removes an unused local. A plain text test skips a group whose value can
+  reach a read of the old local (`collision_findFloorCore`: the two ceiling loops have their own local).
 - `local-type.width-sign-group` changes the type of the locals that are masked or compared with the same
   constant, together (`collision_findFloorCore`: `(a & 0x1F) == 8` and `(b & 0x1F) == 8`; each alone changed
   nothing). A compare with 0, 1 or -1 makes no group.
