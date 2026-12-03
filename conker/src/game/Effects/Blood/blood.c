@@ -2041,7 +2041,7 @@ void blood_spawnFatalHit(Actor *actor, u8 owner, s32 list) {
     CollisionHit hit;
 
     kind = blood_getProfile(actor);
-#if VERSION != VERSION_DEBUG
+#if VERSION >= VERSION_US
     if (kind == BLOOD_PROFILE_NONE) {
         return;
     }
@@ -2089,8 +2089,8 @@ void blood_spawnFatalHit(Actor *actor, u8 owner, s32 list) {
         case 19:
             return;
         /* Profile 13 also comes here, through default. The debug build's register order needs exactly two
-         * explicit labels in this group (uopt gives each case label a block of its own); the bytes do not
-         * show which of 1, 12 and 13 the source left out. */
+         * explicit labels in this group (uopt gives each case label a block of its own). ECTS's 13-entry
+         * jump table shows an explicit case 12 and no 13. */
         case 1:
         case 12:
         default:
