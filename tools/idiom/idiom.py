@@ -23,6 +23,16 @@ permuter output needs. A zero is still only a candidate:
     idiom.py object WORKSPACE OBJECT [--version debug]
         build one object of a cw/mw workspace and name the functions whose code differs from the main tree's
         build of that object (which builds the ROM's bytes), relocations ignored. Seconds, not a full gate.
+    idiom.py layout FUNC|OBJECT [SRC.c] [--versions us,eu,debug] [--func F] [-j 4] [--budget 6000]
+                    [--exhaustive 2000] [--target-only]
+        the file-level rule (layout.py): the place of the file's initialized data definitions between functions.
+        Builds each layout of SRC.c (the whole file, every #if arm) for each version, keeps only layouts whose
+        data digest is the start form's (data symbols, section bytes and relocations, function order), and
+        compares every function of the object with the main tree's build. A zero must also have the main tree's
+        code with every relocated immediate (IDO writes no symbol for a static: the offsets show where it is). FUNC names a target of `idiom.py target` (it knows its object and file).
+        Every layout when there are at most --exhaustive of them, else a first round and a beam; --target-only
+        counts only the places up to --func.
+        Results in $CONKER_WS/idiom/layout/NAME: summary.json, results.jsonl, best.c, best.diff, zero-NN.c, zero-NN.diff
     idiom.py sites FUNC|DIR [--show RULE] [--all-rules]    match counts per rule; the variants of one rule
     idiom.py rules                                         every rule, its symptoms and whether it runs by default
 
@@ -244,6 +254,12 @@ def cmd_run(a):
     R = Run(tdir, func, out, a.jobs, a.budget)
     meta = rules.all_rules()
     enabled = rules.enabled_rules(meta, a.all_rules, set(a.rules.split(",")) if a.rules else None)
+    if a.rules and enabled & rules.file_rules():
+        print(f"[{func}] {', '.join(sorted(enabled & rules.file_rules()))}: file-level, `run` does not run them: "
+              f"use `idiom.py layout {func}`")
+        enabled -= rules.file_rules()
+        if not enabled:
+            return 1
     base_r = R.score_texts([R.base])[0]
     if base_r.get("score") is None:
         sys.exit(f"the base form does not build: {base_r.get('err')}")
@@ -252,6 +268,9 @@ def cmd_run(a):
     if a.targeted_only:
         enabled = {k for k in enabled if set(meta[k]["symptoms"]) & sym}
     print(f"[{func}] base score {base_score} (permuter score {base_r['raw']})  {base_r['bd']}  symptoms {sorted(sym)}")
+    if base_score == 0:
+        print(f"[{func}] the function alone matches. If it differs in its object, earlier functions of the file carry "
+              f"state into it: try `idiom.py layout {func}` (tools/idiom/README.md, \"The file-level rule\")")
     summary = dict(func=func, target=str(tdir), base=base_score, base_raw=base_r["raw"], base_bd=base_r["bd"],
                    symptoms=sorted(sym), levels=[], zeros=[])
     # the precedent index: which recorded case does this residue look like, and which rules matched it?
@@ -264,6 +283,11 @@ def cmd_run(a):
         # a precedent's rule runs even when it is off by default, but never against --rules or --targeted-only
         allowed = enabled if (a.rules or a.targeted_only) else set(meta)
         first = [r for r in index.precedent_rules(hits) if r in allowed]
+        whole = [r for r in first if r in rules.file_rules()]
+        if whole:
+            print(f"[{func}] a close precedent was matched by {', '.join(whole)}, a file-level rule: "
+                  f"run `idiom.py layout {func}` too (it scores the whole object)")
+            first = [r for r in first if r not in whole]
         summary["signature"] = toks
         summary["precedents"] = [dict(function=e["function"], score=round(s, 1), outcome=e["outcome"], rules=e.get("rules", []),
                                       where=e.get("where", [])) for s, e in hits]
@@ -424,10 +448,13 @@ def cmd_sites(a):
 
 def cmd_rules(a):
     meta = rules.all_rules()
+    whole = rules.file_rules()
     for k, v in meta.items():
         cls = "" if v["cls"] == "natural" else f"  [{v['cls']}]"
-        print(f"{'on ' if v['default'] else 'off'}  {k:32s} {','.join(v['symptoms']):36s} {v['kind']}{cls}")
-    print(f"{len(meta)} rules, {sum(v['default'] for v in meta.values())} on by default")
+        state = "lay" if k in whole else "on " if v["default"] else "off"
+        print(f"{state}  {k:32s} {','.join(v['symptoms']):36s} {v['kind']}{cls}")
+    print(f"{len(meta)} rules: {sum(v['default'] for k, v in meta.items() if k not in whole)} on by default in `run`, "
+          f"{len(whole)} (lay) only in `layout`")
 
 
 # ----------------------------------------------------------------------------- target
@@ -468,6 +495,7 @@ def cmd_target(a):
     if not (d / "base.c").exists() or find_def((d / "base.c").read_text(encoding="latin-1"), a.func) is None:
         sys.exit(f"cpp gave no definition of {a.func} from {src}")
     (d / "compile.sh").write_text("#!/bin/bash\n" + CC.format(flags=make_flags(a.object)) + "\n")
+    (d / "meta.json").write_text(json.dumps(dict(object=a.object, func=a.func, src=str(src), version=v)) + "\n")
     (d / "compile.sh").chmod(0o755)
     # settings.toml makes the directory a decomp-permuter directory too (stack-slot residue: no pad variables)
     (d / "settings.toml").write_text(f'compiler_type = "ido"\nfunc_name = "{a.func}"\n[weight_overrides]\nperm_pad_var_decl = 0\n')
@@ -511,10 +539,12 @@ def cmd_asmdiff(a):
                 print(f"     >  {'':42s} | {cand[k].expandtabs(8)}")
 
 
-def split_functions(dis):
+def split_functions(dis, mask=True):
     """{function: [rows]} of an `objdump -dr --no-show-raw-insn` text, in a form that two builds of the same code
     share: branch targets relative to the function, the immediate of a relocated instruction masked (asm names
-    an address by its own symbol where C has section + offset), labels inside a function and trailing nops dropped."""
+    an address by its own symbol where C has section + offset), labels inside a function and trailing nops dropped.
+    mask=False keeps the immediate and adds the relocation's type and symbol to the row: two C builds of one
+    layout then give the same rows only when every relocated address is the same (a static's offset in .data)."""
     out, cur, start = collections.OrderedDict(), None, 0
     for line in dis.splitlines():
         m = re.match(r"^([0-9a-f]+) <([^>]+)>:$", line)
@@ -524,7 +554,12 @@ def split_functions(dis):
             continue
         if cur is None:
             continue
-        if re.match(r"^\s*[0-9a-f]+: R_MIPS_\w+", line):
+        r = re.match(r"^\s*[0-9a-f]+: (R_MIPS_\w+)\s+(\S+)", line)
+        if r and not mask:
+            if cur:
+                cur[-1] += f" ~{r.group(1)} {r.group(2)}"
+            continue
+        if r:
             if cur:
                 row = cur[-1]
                 row = re.sub(r"^(jal?)\t.*$", r"\1\tR", row)
@@ -575,6 +610,210 @@ def cmd_object(a):
     return 1 if bad else 0
 
 
+# ----------------------------------------------------------------------------- layout (the file-level rule)
+LAYOUT_CC = ("/opt/ido/5.3/cc -c -32 -G 0 -Xcpluscomm -signed -nostdinc -non_shared -Wab,-r4300_mul -D_LANGUAGE_C "
+             "-D_FINALROM -DF3DEX_GBI_2 -D_MIPS_SZLONG=32 -DVERSION=VERSION_{V} -woff 649,838 -w {inc} {flags}")
+LAYOUT_INC = (".", "include", "include/2.0L", "include/2.0L/PR", "include/libc", "src/libultra/os", "src/libultra/audio",
+              "src/libultra/io", "src")
+
+
+def ref_object(conker, v, obj):
+    """The main tree's build of the object for version v: the ROM's bytes for a matched version."""
+    return conker / ("build" if v == "us" else f"build/{v}") / "src" / f"{obj}.c.o"
+
+
+class Layouts:
+    """Builds forms of one C file for several versions in the container (worker.py objects) and scores them."""
+
+    def __init__(self, obj, conker, versions, out, jobs):
+        self.obj, self.conker, self.versions, self.out, self.jobs = obj, conker, versions, out, jobs
+        self.tmp = out / "tmp"
+        shutil.rmtree(self.tmp, ignore_errors=True)   # nothing of an earlier run can be read as a result
+        self.tmp.mkdir(parents=True)
+        inc = " ".join(f"-I {conker / i}" for i in LAYOUT_INC + (f"src/{Path(obj).parent}",))
+        self.cc = {v: LAYOUT_CC.format(V=v.upper(), inc=inc, flags=make_flags(obj)) for v in versions}
+        self.batch, self.compiles = 0, 0
+
+    def build(self, texts):
+        """{name: {version: result}} for {name: file text}; a result is the worker's JSON line."""
+        self.batch += 1
+        jobs = []
+        for name, text in texts.items():
+            d = self.tmp / name
+            f = d / "src" / f"{self.obj}.c"
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(text, encoding="latin-1")
+            for v in self.versions:
+                jobs.append(dict(name=name, version=v, dir=str(d), obj=f"{v}.o", ref=str(ref_object(self.conker, v, self.obj)),
+                                 cmd=f"{self.cc[v]} -o {v}.o src/{self.obj}.c"))
+        jf, rf = self.tmp / f"jobs{self.batch}.json", self.tmp / f"res{self.batch}.jsonl"
+        jf.write_text(json.dumps(jobs))
+        o = crun(f"python3 {HERE}/worker.py objects {jf} {rf} -j {self.jobs}", self.out)
+        if not rf.exists():
+            sys.exit(f"the object worker failed: {o[-2000:]}")
+        res = collections.defaultdict(dict)
+        for line in rf.read_text().splitlines():
+            r = json.loads(line)
+            res[r["name"]][r["version"]] = r
+        for name in texts:
+            shutil.rmtree(self.tmp / name, ignore_errors=True)
+        jf.unlink()
+        rf.unlink()
+        self.compiles += len(jobs)
+        return res
+
+
+def layout_score(res, base):
+    """(total rows or None, why): None when a version does not build or its data is not the start form's, and for
+    a zero whose code with relocated immediates is not the main tree's in some version."""
+    total = 0
+    for v, b in base.items():
+        r = res.get(v)
+        if r is None or "err" in r:
+            return None, f"{v} does not build: {(r or {}).get('err', '')[:200]}"
+        if r["data"] != b["data"]:
+            return None, f"{v}: the data moves"
+        total += r["rows"]
+    if total == 0:
+        for v in base:
+            if res[v].get("full"):
+                return None, f"{v}: relocated immediates differ from the main tree's build in {', '.join(res[v]['full'][:3])}"
+    return total, ""
+
+
+def cmd_layout(a):
+    import layout
+    m = mw()
+    if a.src:
+        obj, src, func = a.target, Path(a.src).resolve(), a.func
+    else:
+        tdir, func = target_dir(a.target)
+        if not (tdir / "meta.json").exists():
+            sys.exit(f"{tdir}: no meta.json (made by `idiom.py target` since the file-level rule): give OBJECT and SRC.c")
+        meta = json.loads((tdir / "meta.json").read_text())
+        obj, src, func = meta["object"], Path(meta["src"]), a.func or meta["func"]
+    versions = a.versions.split(",")
+    for v in versions:
+        if not ref_object(m.MAIN, v, obj).exists():
+            sys.exit(f"{ref_object(m.MAIN, v, obj)}: no build of the object for {v} in the main tree")
+    text = src.read_bytes().decode("latin-1")
+    F = layout.File(text)
+    if a.target_only and func not in [f.name for f in F.funcs]:
+        sys.exit(f"{func}: not a function of {src} (as layout.py reads it): --target-only needs one")
+    t0 = time.time()
+    out = Path(a.out) if a.out else idiom_ws() / "layout" / (func or Path(obj).name)
+    out.mkdir(parents=True, exist_ok=True)
+    L = Layouts(obj, m.MAIN, versions, out, a.jobs)
+    movable = [d for d in F.data if F.units.get(d.s) is not None]
+    print(f"[{obj}] {len(F.funcs)} functions, {len(F.data)} initialized definitions ({len(movable)} may move): "
+          + ", ".join(F.name(d) for d in movable))
+    base = L.build({"base": text})["base"]
+    for v in versions:
+        if "err" in base.get(v, {"err": "no result"}):
+            sys.exit(f"the start form does not build for {v}: {base.get(v, {}).get('err')}")
+    base_total = sum(base[v]["rows"] for v in versions)
+
+    def show(res, label):
+        parts = []
+        for v in versions:
+            d = res[v]["diff"]
+            mark = f" ({func} {d.get(func, 0)})" if func else ""
+            parts.append(f"{v} {res[v]['rows']} rows in {len(d)} functions{mark}")
+        print(f"[{obj}] {label}: " + "; ".join(parts))
+
+    show(base, "start form")
+    log = open(out / "results.jsonl", "w")
+    rows, seen = [], {F.counts({})}
+
+    def evaluate(cands, level):
+        cands = cands[:max(0, (a.budget - L.compiles) // max(1, len(versions)))]
+        texts = {}
+        for k, (rule, lay) in enumerate(cands):
+            t = F.apply(lay)
+            if t is not None:
+                texts[f"l{level}-{k}"] = (rule, lay, t)
+        res = L.build({n: t for n, (_, _, t) in texts.items()}) if texts else {}
+        got = []
+        for n, (rule, lay, t) in texts.items():
+            sc, why = layout_score(res.get(n, {}), base)
+            row = dict(level=level, rule=rule, layout=F.describe(lay), moves=len(lay), score=sc, why=why,
+                       versions={v: dict(rows=res[n][v]["rows"], diff=res[n][v]["diff"]) for v in versions
+                                 if v in res.get(n, {}) and "rows" in res[n][v]}, t=round(time.time() - t0, 1))
+            log.write(json.dumps(row) + "\n")
+            if sc is not None:
+                got.append((sc, len(lay), rule, lay, t, row))
+        log.flush()
+        return got
+
+    k = None
+    if func:
+        k = next((i for i, f in enumerate(F.funcs) if f.name == func), None)
+        r = sorted(layout.reach(F))
+        if k is not None:
+            near = [F.funcs[g].name for g in r if g <= k][-3:]
+            print(f"[{obj}] a definition can stand in front of {len(r)} of the {len(F.funcs)} functions; the last ones "
+                  f"up to {func}: {', '.join(near) or 'none'}")
+    first = layout.every(F, a.exhaustive, upto=k if a.target_only else None)
+    exhaustive = first is not None
+    if first is None:
+        first = layout.layouts(F)
+    for rule, lay in first:
+        seen.add(F.counts(lay))
+    print(f"[{obj}] round 1: {len(first)} layouts" + (" (every layout)" if exhaustive else ""))
+    got = evaluate(first, 1)
+    rows += got
+    print(f"[{obj}] round 1 best {min([g[0] for g in got], default=None)} ({time.time() - t0:.0f} s, {L.compiles} compiles)")
+    frontier, depth, done = got, 2, set()
+    while not exhaustive and depth <= a.depth and L.compiles < a.budget and not any(g[0] == 0 for g in rows):
+        beam = []
+        for g in sorted(frontier, key=lambda g: (g[0], g[1])):
+            key = F.counts(g[3])
+            if key in done:
+                continue
+            done.add(key)
+            beam.append(g)
+            if len(beam) >= a.beam:
+                break
+        if not beam:
+            break
+        nxt = []
+        for g in beam:
+            nxt += layout.extend(F, g[3], seen)
+        got = evaluate(nxt, depth)
+        rows += got
+        print(f"[{obj}] depth {depth}: {len(nxt)} layouts, best {min([g[0] for g in got], default=None)} "
+              f"({time.time() - t0:.0f} s, {L.compiles} compiles)")
+        frontier, depth = got, depth + 1
+    log.close()
+    shutil.rmtree(L.tmp, ignore_errors=True)
+    for old in list(out.glob("zero-*.c")) + list(out.glob("zero-*.diff")) + [out / "best.c", out / "best.diff"]:
+        if old.exists():
+            old.unlink()
+    rows.sort(key=lambda g: (g[0], g[1], g[2] != "data-place.reader"))
+    zeros = [g for g in rows if g[0] == 0][:20]
+    for k, (sc, n, rule, lay, t, row) in enumerate(zeros, 1):
+        (out / f"zero-{k:02d}.c").write_text(t, encoding="latin-1")
+        (out / f"zero-{k:02d}.diff").write_text(f"# {rule}: {row['layout']}\n" + fdiff(text, t))
+    best = rows[0] if rows and rows[0][0] < base_total else None
+    if best:
+        (out / "best.c").write_text(best[4], encoding="latin-1")
+        (out / "best.diff").write_text(f"# {best[2]}: {best[5]['layout']}\n" + fdiff(text, best[4]))
+        show({v: dict(rows=best[5]["versions"][v]["rows"], diff=best[5]["versions"][v]["diff"]) for v in versions},
+             f"best ({best[2]}: {best[5]['layout']})")
+    summary = dict(object=obj, src=str(src), func=func, versions=versions, base=base_total,
+                   base_diff={v: base[v]["diff"] for v in versions}, best=best[0] if best else base_total,
+                   best_rule=best[2] if best else None, best_layout=best[5]["layout"] if best else None,
+                   zeros=[dict(file=f"zero-{k:02d}", rule=g[2], layout=g[5]["layout"]) for k, g in enumerate(zeros, 1)],
+                   layouts=len(rows), compiles=L.compiles, wall=round(time.time() - t0, 1))
+    (out / "summary.json").write_text(json.dumps(summary, indent=1))
+    print(f"[{obj}] start {base_total} -> best {summary['best']}; {len(zeros)} zero layouts; {L.compiles} compiles, "
+          f"{time.time() - t0:.0f} s; results in {out}")
+    if zeros:
+        print(f"[{obj}] a zero is a candidate: read {out}/zero-01.diff, write the comments by hand, and gate it "
+              "(tools/idiom/README.md, \"The file-level rule\")")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -604,13 +843,27 @@ def main():
     d = sub.add_parser("asmdiff")
     d.add_argument("target")
     d.add_argument("form", nargs="?")
+    lo = sub.add_parser("layout")
+    lo.add_argument("target", help="a target of `idiom.py target` (FUNC or its directory), or OBJECT when SRC.c follows")
+    lo.add_argument("src", nargs="?", help="the C file to start from (every version's arms)")
+    lo.add_argument("--func", help="the function to report on (the target's function by default)")
+    lo.add_argument("--versions", default="us,eu,debug", help="comma-separated; each needs the main tree's build")
+    lo.add_argument("-j", "--jobs", type=int, default=4)
+    lo.add_argument("--budget", type=int, default=6000, help="most compiles (one per layout and version)")
+    lo.add_argument("--exhaustive", type=int, default=2000,
+                    help="build every layout when there are at most this many; else a first round and a beam")
+    lo.add_argument("--target-only", action="store_true",
+                    help="one layout per count vector up to --func (the layouts that can change it), not per whole file")
+    lo.add_argument("--beam", type=int, default=3)
+    lo.add_argument("--depth", type=int, default=3)
+    lo.add_argument("--out")
     o = sub.add_parser("object")
     o.add_argument("workspace")
     o.add_argument("object")
     o.add_argument("--version", default="debug", choices=("us", "eu", "debug"))
     a = ap.parse_args()
     return {"run": cmd_run, "sites": cmd_sites, "rules": cmd_rules, "target": cmd_target, "asmdiff": cmd_asmdiff,
-            "object": cmd_object}[a.cmd](a)
+            "object": cmd_object, "layout": cmd_layout}[a.cmd](a)
 
 
 if __name__ == "__main__":
