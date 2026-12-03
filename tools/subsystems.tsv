@@ -374,10 +374,15 @@ src/game/Game/PendingCutscene/pendingcutscene.c	game	clears, resets and starts t
 src/game/Game/ScreenModeInit/screenmodeinit.c	game	only the debug build has it: sets the debug screen mode to 1 and sets the screen up again (a file of its own: debug pads the code on both sides)
 src/game/Effects/Trail/TrailPairClear/trailpairclear.c	trail	only the debug build has it: forgets the pending trail pair task (func_debug_15008D90 calls it)
 src/game/Effects/TrailPairReset/trailpairreset.c	effect	only the debug build has it: a reset callback of effect_clearObjectLists's mode 1 table (calls func_debug_15008BA0)
-src/game/Effects/FrameGreyscale/framegreyscale.s	game	hand-written asm, only the debug build has it: ORs each 8-byte word of a buffer with its 5-bit shifts (64-bit ld/sd)
+src/game/Effects/FrameGreyscale/framegreyscale.s	colourfb	hand-written asm, only the debug build has it: greyscale of a 292x216 16-bit framebuffer (copies the green bits into red and blue, as greyscale.s does)
 src/game/Debug/TaskMenuOverlay/taskmenuoverlay.c	debug	only the debug build has it: the task menu overlay of game_drawModeOverlayPass (taskmenu's func_debug_1503F888 and func_debug_1503FA64)
-src/game/Audio/BusPullStub/buspullstub.c	game	only the debug build has it: returns 0 (nothing calls it)
+src/game/Audio/BusPullStub/buspullstub.c	audio	only the debug build has it: a pull stub that returns 0 (n_alMainBusPull calls it after mp3_pullFrame)
 src/game/Boot/ScreenModes/screenmodes.c	boot	only the debug build has it: debug's screen modes (screen setup for mode D_debug_80098AF8, framebuffer fill)
+src/game/Debug/TimingBars/timingbars.c	debug	only the debug build has it: draws the frame and scheduler timings of the task menu as bars
+src/game/Debug/SoakTest/soaktest.c	debug	only the debug build has it: the soak test (loads each level, plays each chapter, task and cutscene)
+src/game/Audio/VoiceMarkers/voicemarkers.c	audio	only the debug build has it: steps a voice's marker list (n_alResamplePull calls it)
+src/debugger/Debugger/HeapScreen/heapscreen.c	debugger	only the debug build has it: the debugger's heap screen (heap map and heap check)
+src/debugger/Debugger/HeapBlockStats/heapblockstats.c	debugger	only the debug build has it: adds one heap block to the heap screen's totals
 src/game/Game/MainLoop/mainloop.c	game	main loop: frame message handling, display list head, per-frame draw
 src/game/Game/UpdateStub/updatestub.c	game	stub (empty)
 src/game/Gfx/DisplayListAlloc/displaylistalloc.c	gfx	allocates the per-frame display list buffers

@@ -5,8 +5,9 @@
 
 #if VERSION == VERSION_DEBUG
 /*
- * Only the debug build has this file: it follows debugger/Debugger/DebuggerCont/debuggercont, whose heap walk
- * func_debug_1600898C calls it for each block.
+ * Only the debug build has this file: it follows debugger/Debugger/HeapScreen/heapscreen, whose heap walk
+ * func_debug_1600898C calls it for each block. No padding lies between the two, but the debugger segment does
+ * not pad its objects, so that does not show that they are one file.
  */
 
 /* Adds a heap block's size (with its header) to D_debug_1600FF74, and for a free block (tag 0) to D_debug_1600FF70
