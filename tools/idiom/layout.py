@@ -51,7 +51,7 @@ MACRO_CALL = re.compile(r"[A-Z][A-Z0-9_]*\s*\(")
 # a function head with a word after its parameters: `int f(void) NOATTR {` or `ALIGNED(8) {`
 ATTR_HEAD = re.compile(r"\)\s*[A-Za-z_]\w*(?:\s*\([^()]*\))?\s*$")
 # an initialized static in a function body: data that a moved definition must not pass (IDO names no static)
-LOCAL_STATIC = re.compile(r"\bstatic\b[^;{}()]*=")
+LOCAL_STATIC = re.compile(r"\bstatic\b[^;{}]*=")
 # a K&R definition up to a `;` of its parameter declarations: `f(a, b) int a; char *b` (no call after the list)
 KNR_HEAD = re.compile(r"\b[A-Za-z_]\w*\s*\(\s*[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*\s*\)"
                       r"(?:\s*[A-Za-z_][\w\s*\[\],]*;)*\s*[A-Za-z_][\w\s*\[\],]*$")
