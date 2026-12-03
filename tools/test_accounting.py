@@ -311,6 +311,67 @@ class SplitHolds(unittest.TestCase):
 
 
 
+class NothingLeft(unittest.TestCase):
+    """leftover_problems: a version of NOTHING_LEFT has no list line and no unpinned unnamed data slice."""
+    # a game_data segment: one shared .data slice, one asset, one piece that no object owns, two .bss slices
+    YAML = """segments:
+  - name: game_data
+    type: code
+    start: 0x1000
+    vram: 0x80001000
+    bss_size: 0x40
+    subsegments:
+      - [0x1000, .data, game/A/a]
+      - [0x1010, data]
+      - [0x1030, rodata]
+      - {start: 0x1040, type: bss, vram: 0x80001040, name: bss_80001040}
+      - {start: 0x1040, type: .bss, vram: 0x80001060, name: game/A/a}
+  - [0x1040]
+"""
+    TABLES = {"ASSET_DATA": {"x": {0x1010: (0x20, "a font")}}, "PADDING_DATA": {},
+              "UNOWNED_DATA": {"x": {0x1030: (0x10, "a gap"), 0x80001040: (0x20, "a bss gap")}}}
+
+    def setUp(self):
+        import progress
+        for name, table in self.TABLES.items():
+            self.addCleanup(setattr, progress, name, getattr(progress, name))
+            setattr(progress, name, table)
+
+    def test_pinned_slices_pass(self):
+        self.assertEqual(accounting.leftover_problems("x", self.YAML), [])
+        self.assertEqual(accounting.leftover_problems("x", self.YAML, "# nothing\n\n"), [])
+
+    def test_list_lines_fail(self):
+        out = accounting.leftover_problems("x", self.YAML, "game/A/a:.data\ngame/B/b\ngame/C/c:func\n")
+        self.assertEqual(len(out), 3)
+        self.assertTrue(all("unmatched.x.txt lists game/" in p for p in out))
+
+    def test_unpinned_slice_fails(self):
+        import progress
+        progress.UNOWNED_DATA = {"x": {0x80001040: (0x20, "a bss gap")}}
+        out = accounting.leftover_problems("x", self.YAML)
+        self.assertEqual(len(out), 1)
+        self.assertIn("unnamed rodata slice at 0x1030 (0x10 bytes)", out[0])
+
+    def test_wrong_size_and_missing_position_fail(self):
+        import progress
+        progress.UNOWNED_DATA = {"x": {0x1030: (0x20, "a gap"), 0x80001040: (0x20, "a bss gap"),
+                                       0x2000: (0x10, "elsewhere")}}
+        out = accounting.leftover_problems("x", self.YAML)
+        self.assertEqual(len(out), 2)
+        self.assertIn("0x1030 (a gap) is 0x10 bytes, not 0x20", out[0])
+        self.assertIn("no data slice starts at 0x2000", out[1])
+
+    def test_unnamed_bss_is_not_an_asset(self):
+        import progress
+        progress.ASSET_DATA = {"x": {0x1010: (0x20, "a font"), 0x80001040: (0x20, "not a bss asset")}}
+        progress.UNOWNED_DATA = {"x": {0x1030: (0x10, "a gap")}}
+        out = accounting.leftover_problems("x", self.YAML)
+        self.assertTrue(any("unnamed bss slice at 0x80001040" in p for p in out), out)
+
+    def test_versions(self):
+        self.assertEqual(accounting.NOTHING_LEFT, ("us", "eu", "debug"))
+
 
 DOC = """| | US | Debug |
 |---|---:|---:|

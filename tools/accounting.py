@@ -38,6 +38,10 @@ REPO = Path(__file__).resolve().parent.parent
 M = REPO / "conker"
 CODE_SEGS = ("init", "game", "debugger")
 VERSION = "us"          # --version: the build that is checked
+# The versions with nothing left over (ACCOUNTING.md): their list (conker/unmatched.<v>.txt) has no line, and
+# every unnamed data slice of their yaml is an asset, padding or a piece that no object owns, pinned in
+# tools/progress.py (leftover_problems). Another version's list is its ROM's asm that is not matched yet.
+NOTHING_LEFT = ("us", "eu", "debug")
 SYMFILE = None          # another version: the symbol_addrs file that names function starts (the base's)
 
 
@@ -598,6 +602,25 @@ def source_asm(m):
     return problems, pads
 
 
+def leftover_problems(version, yaml_text, list_text=None):
+    """The problems of a version of NOTHING_LEFT: a line of its list (`list_text`, None if it has no list) and an
+    unnamed data slice of its yaml (`yaml_text`) that tools/progress.py does not pin (progress.leftover_data)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))   # the trusted copies next to this script
+    import progress
+    import unmatched as um
+    import yaml
+    problems = []
+    if list_text is not None:
+        try:
+            whole, funcs, data = um.parse(list_text, f"unmatched.{version}.txt")
+        except um.ListError as e:
+            return [str(e)]
+        lines = whole + [f"{o}:{f}" for o, fs in funcs.items() for f in fs] + [f"{o}:.data" for o in data]
+        problems += [f"unmatched.{version}.txt lists {n}: {version} has nothing left over (NOTHING_LEFT)"
+                     for n in lines]
+    return problems + progress.leftover_data(version, yaml.safe_load(yaml_text))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--repo", help="the tree to check (default: the one this script is in). CI runs the trusted "
@@ -634,6 +657,10 @@ def main():
                                           elf_reader(M / build_dir() / f"conker.{VERSION}.elf"), objects())
     if a.committed:
         problems += uncommitted_sources(a.committed, linked_src)
+    if VERSION in NOTHING_LEFT:
+        lp = M / f"unmatched.{VERSION}.txt"
+        problems += leftover_problems(VERSION, (M / f"conker.{VERSION}.yaml").read_text(),
+                                      lp.read_text() if lp.exists() else None)
     if VERSION == "debug":
         problems += doc_total_problems((REPO / "ACCOUNTING.md").read_text())
     unmatched, us_funcs, base_names, fparts, us_proofs, base_funcs = set(), {}, {}, {}, {}, []
