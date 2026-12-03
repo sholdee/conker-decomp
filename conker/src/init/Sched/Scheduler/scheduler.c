@@ -230,8 +230,8 @@ void sched_threadMain(void *arg) {
                 }
             }
         }
-        /* the high word of the fill pattern (sched_init writes 0x00000000FEFEFEFE): only that word is read here */
-        if (*(u32 *)gSchedThreadStack != 0) {
+        // matching: only the high word of the u64 fill pattern is tested (a u32 read); a u64 shift calls __ull_rshift
+        if (((u32 *)gSchedThreadStack)[0] != 0) {
             gDebugStatusCode = 0x0E000000;
             debug_fatalTrap();
         }
