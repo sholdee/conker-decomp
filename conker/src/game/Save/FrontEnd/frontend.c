@@ -946,7 +946,8 @@ void save_updateMenuPages(void) {
         }
 #if VERSION == VERSION_DEBUG
         // matching: the stick-Y block indexes through a copy of i (j); with i itself the a0/a1 pair swaps
-        if (gMenuState->stickY[j = i] > -50 && gMenuState->stickY[j] < 50) {
+        j = i;
+        if (gMenuState->stickY[j] > -50 && gMenuState->stickY[j] < 50) {
             gMenuState->repeatY[j] = 0;
         } else {
             gMenuState->repeatY[j] += gFrameTicks;
@@ -1116,7 +1117,7 @@ void save_updateMenuPages(void) {
         for (k = 0; k < 16; k++) {
             gRosterTeams[k] = 0;
         }
-#if VERSION == VERSION_DEBUG
+#if VERSION < VERSION_US
         gPauseCursor = 0;
 #endif
         D_8008FE34 = 0;
@@ -1125,7 +1126,7 @@ void save_updateMenuPages(void) {
         D_8008FDE8 = 0.0f;
         D_8008FDE4 = 0;
     }
-#if VERSION == VERSION_DEBUG
+#if VERSION < VERSION_US
     music_postEvent(4, gMenuState->menu);
 #endif
 }
