@@ -1223,6 +1223,7 @@ segments:
       - {start: 0x234830, type: .data, name: game/Save/FrontEnd/frontend, linker_section_order: .rodata}
       - {start: 0x234A80, type: .data, name: game/Hud/HudOverlay/hudoverlay, linker_section_order: .rodata}
       - {start: 0x234C10, type: .data, name: game/Texture/TextureTables/texturetables, linker_section_order: .rodata}
+      - {start: 0x236420, type: .data, name: game/Os/ContInit/continit, linker_section_order: .rodata}
       - {start: 0x236430, type: .data, name: game/Math/Random/random, linker_section_order: .rodata}
       - {start: 0x236440, type: .data, name: game/Audio/Mp3Decoder/mp3decoder, linker_section_order: .rodata}
       - [0x2364F0, .rodata, game/Audio/LevelMusic/levelmusic]

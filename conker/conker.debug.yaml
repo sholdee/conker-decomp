@@ -1173,7 +1173,8 @@ segments:
       - {start: 0x226CD0, type: .data, name: game/Particle/Steam/steam, linker_section_order: .rodata}
       - {start: 0x226D70, type: .data, name: game/Save/FrontEnd/frontend, linker_section_order: .rodata}
       - {start: 0x226FB0, type: .data, name: game/Hud/HudOverlay/hudoverlay, linker_section_order: .rodata}
-      - [0x227140, rodata]  # texturetables' debug data (US size 0x1820): its C does not build debug's asset ids yet
+      - {start: 0x227140, type: .data, name: game/Texture/TextureTables/texturetables, linker_section_order: .rodata}
+      - {start: 0x228950, type: .data, name: game/Os/ContInit/continit, linker_section_order: .rodata}
       - {start: 0x228960, type: .data, name: game/Math/Random/random, linker_section_order: .rodata}
       - {start: 0x228970, type: .data, name: libultra/io/siacs, linker_section_order: .rodata}
       - {start: 0x228980, type: .data, name: libultra/audio/n_sndplayer, linker_section_order: .rodata}

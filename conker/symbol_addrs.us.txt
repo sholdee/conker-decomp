@@ -7035,6 +7035,7 @@ __osMaxControllers2 = 0x800E0CD1;
 __osEepromTimer2 = 0x800E0CD8;
 __osEepromTimerQ2 = 0x800E0CF8;
 __osEepromTimerMsg2 = 0x800E0D10;
+__osContinitialized2 = 0x80091960;
 text_preDrawCashModel = 0x151D710C; // type:func
 text_updateCashModel = 0x151D6E60; // type:func
 effect_preDrawScreenCashModel = 0x150FB1E8; // type:func
