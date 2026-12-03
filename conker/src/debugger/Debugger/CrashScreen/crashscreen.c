@@ -1408,9 +1408,9 @@ s32 debugger_inputStack(void) {
 }
 
 #if VERSION == VERSION_DEBUG
-/* Debug's heap screen (debugger_drawMemMap in debugger/Debugger/MemMap/memmap.c) */
+/* Debug's heap screen (debugger_drawHeapMap in debugger/Debugger/MemMap/memmap.c) */
 void func_debug_16002504(void) {
-    debugger_drawMemMap();
+    debugger_drawHeapMap();
 }
 
 s32 func_debug_16002524(void) {

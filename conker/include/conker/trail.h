@@ -1072,8 +1072,9 @@ void trail_spawnTrackerTrail(TrackerEffect *effect);
 
 /* game/Effects/Trail/StreamFloorHit/streamfloorhit.c (data only; linked after
  * game/Script/ScriptInterp/scriptinterp) */
-extern CollisionHit gNearCameraFloorHit; /* the floor under the last spawn point of levelstream.c; a zone trigger of
-                                 * game/Level/ZoneSpawn/zonespawn.c clears its flags */
+/* The cached floor probe of trail_spawnNearCamera (levelstream.c) under its random point near the camera; a zone
+ * trigger of game/Level/ZoneSpawn/zonespawn.c clears its flags */
+extern CollisionHit gNearCameraFloorHit;
 
 /* game/Effects/Trail/TrackerTrail/trackertrail.c */
 s32 trail_sampleTrackerTrail(TrackerTrail *actor);

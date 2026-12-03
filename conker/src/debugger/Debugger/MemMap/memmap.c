@@ -17,12 +17,12 @@ s32 gHeapStatsLargestFree; /* the largest free block */
 #if VERSION == VERSION_DEBUG
 /*
  * Only the debug build has this file: the debugger's heap screen. It follows debugger/Debugger/DebuggerCont/debuggercont
- * (the struct dumpers), which the ROM pads to 16 bytes before debugger_drawMemMap, and the debug-only object
+ * (the struct dumpers), which the ROM pads to 16 bytes before debugger_drawHeapMap, and the debug-only object
  * debugger/Debugger/HeapBlockStats/heapblockstats follows it.
  */
 
 /* The heap map of the debugger's memory screen: a grid of cells, each for gHeapMapCellBytes bytes of the heap.
- * debugger_drawMemMap sets the layout each time it draws. */
+ * debugger_drawHeapMap sets the layout each time it draws. */
 u32 gHeapMapStart = 0; /* the heap's first address */
 u32 gHeapMapSize = 0; /* the heap's size in bytes */
 u8 gHeapMapRowHeight = 0;  /* the height of a row in pixels */
@@ -45,7 +45,7 @@ void debugger_fillHeapMap(u32 start, u32 end, u8 red, u8 green, u8 blue, s32 hal
 
 /* Debug: the debugger's heap screen. It checks the heap (debugger_checkHeap) and draws the heap map: the blocks in
  * the colour of their type, the heap's range and the grid lines. */
-void debugger_drawMemMap(void) {
+void debugger_drawHeapMap(void) {
     AllocatorBlock *block;
     AllocatorBlock *next;
     u32 size;
@@ -201,7 +201,8 @@ void debugger_fillHeapMap(u32 start, u32 end, u8 red, u8 green, u8 blue, s32 hal
     } while (!done);
 }
 
-/* Debug: 1 unless addr is a word-aligned address in the first 8 MB of KSEG0 (debugger_checkHeap's heap walk). */
+/* Debug: 1 unless addr is word-aligned and from 0x80000000 to 0x80800000, both included (debugger_checkHeap's
+ * heap walk). */
 s32 debugger_isBadHeapAddress(u32 addr) {
     if ((addr & 3) || (addr < 0x80000000) || (addr > 0x80800000)) {
         return 1;

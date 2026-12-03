@@ -6,8 +6,8 @@ void trail_clearTrailPairTask(void);
 
 /*
  * Only the debug build has this file: it lies between game/Level/ZoneSpray/zonespray and
- * game/Anim/MorphReset/morphreset. A reset callback of effect_clearObjectLists's mode 1 table
- * (game/Effects/ObjectReset/objectreset.c): it calls trail_clearTrailPairTask.
+ * game/Anim/MorphReset/morphreset. A reset callback of gEffectResetFuncsMode1, the mode 1
+ * table of effect_runResetCallbacks (game/Effects/ObjectReset/objectreset.c): it calls trail_clearTrailPairTask.
  */
 void effect_resetTrailPairTask(void) {
     trail_clearTrailPairTask();

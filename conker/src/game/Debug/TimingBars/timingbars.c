@@ -23,17 +23,17 @@ s32 gTimingBarRight;
  * writes the frame and scheduler timings in milliseconds and calls debug_drawTimingBars, which draws them as bars.
  */
 
-s32 gTimingBarFrames = 3; // the number of frames that the bars span (3, 5 or 7)
+s32 gTimingBarTicks = 3; // frame ticks (3, 5 or 7); the bars span one frame fewer
 
-/* Widens the bars' span (by 2 frames, up to 7) while the longer of gFrameTimeMs and D_debug_800A098C does not
- * fit in it. */
+/* Adds 2 ticks at a time (up to 7) until the bars' span, ticks - 1 frames, is about 1/0.7 of the longer of
+ * gFrameTimeMs and D_debug_800A098C (1.4285715 is 1/0.7). */
 void debug_fitTimingBarSpan(void) {
     f32 longest;
 
     longest = (D_debug_800A098C < gFrameTimeMs) ? gFrameTimeMs : D_debug_800A098C;
-    if (gTimingBarFrames < 1.4285715f * longest / 16.67f + 1.0f) {
-        while (gTimingBarFrames < 1.4285715f * longest / 16.67f + 1.0f && gTimingBarFrames != 7) {
-            gTimingBarFrames += 2;
+    if (gTimingBarTicks < 1.4285715f * longest / 16.67f + 1.0f) {
+        while (gTimingBarTicks < 1.4285715f * longest / 16.67f + 1.0f && gTimingBarTicks != 7) {
+            gTimingBarTicks += 2;
         }
     }
 }
@@ -58,9 +58,9 @@ Gfx *debug_drawTimingBars(Gfx *gfx) {
     debug_fitTimingBarSpan();
     gTimingBarLeft = 40;
     gTimingBarRight = 280;
-    scale = (gTimingBarRight - gTimingBarLeft) / (gTimingBarFrames - 1.0f);
+    scale = (gTimingBarRight - gTimingBarLeft) / (gTimingBarTicks - 1.0f);
     frameTime = 16.67f;
-    frameTime *= gTimingBarFrames - 1;
+    frameTime *= gTimingBarTicks - 1;
     bar4 = gFrameTimeMs / frameTime;
     bar2 = D_debug_800A0988 / frameTime;
     bar1 = D_debug_800A0984 / frameTime;
@@ -96,7 +96,7 @@ Gfx *debug_drawTimingBars(Gfx *gfx) {
     {
         s32 i;
 
-        for (i = 0; i < gTimingBarFrames; i++) {
+        for (i = 0; i < gTimingBarTicks; i++) {
             gDPFillRectangle(gfx++, gTimingBarLeft + i * (s32)scale, 190, gTimingBarLeft + i * (s32)scale, 200);
         }
     }

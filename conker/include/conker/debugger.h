@@ -104,7 +104,7 @@ void debugger_readTlb(void);
 #if VERSION == VERSION_DEBUG
 /* debugger/Debugger/DebuggerCont/debuggercont.c (debug only) */
 void func_debug_16003620(void *addr, s32 type, s32 y, s32 showName);
-void debugger_drawMemMap(void);
+void debugger_drawHeapMap(void);
 s32 debugger_isBadHeapAddress(u32 addr);
 s32 debugger_checkHeap(void);
 extern s32 D_debug_1600AE2C[]; /* the struct sizes, by type */
