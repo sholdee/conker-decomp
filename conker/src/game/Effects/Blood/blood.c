@@ -2041,9 +2041,11 @@ void blood_spawnFatalHit(Actor *actor, u8 owner, s32 list) {
     CollisionHit hit;
 
     kind = blood_getProfile(actor);
+#if VERSION >= VERSION_US
     if (kind == BLOOD_PROFILE_NONE) {
         return;
     }
+#endif
     valid = blood_getBloodPoint(actor, kind, &position);
     blood_startBleeding(actor, kind, 1);
     if (valid != 0) {
@@ -2086,9 +2088,11 @@ void blood_spawnFatalHit(Actor *actor, u8 owner, s32 list) {
         case 18:
         case 19:
             return;
+        /* Profile 13 also comes here, through default. The debug build's register order needs exactly two
+         * explicit labels in this group (uopt gives each case label a block of its own). ECTS's 13-entry
+         * jump table shows an explicit case 12 and no 13. */
         case 1:
         case 12:
-        case 13:
         default:
             blood_spawnDefaultGore(actor, &position, &hit, owner, list);
             break;
