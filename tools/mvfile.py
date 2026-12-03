@@ -11,7 +11,7 @@ asm unit (`.s`) moves the same way. The batch:
   2. under the land lock: git-moves the files, then rewrites every reference: the yaml entries (code and
      data slices) of every version, the unmatched lists of the other versions, per-file Makefile flags,
      tools/subsystems.tsv, tools/hasm_proofs.tsv,
-     tools/linkcheck_allow.tsv, and mentions of the
+     tools/linkcheck_allow.tsv, tools/devicecheck_allow.tsv, and mentions of the
      old name in conker/src and conker/include (header group comments, `game_X.c` in comments);
   3. re-runs splat (the yaml changed), rebuilds with make -B, and commits only if the whole-ROM sha1 still
      matches in every version that the tree has extracted (also regenerating tools/accounting.tsv and
@@ -137,6 +137,8 @@ def rewrite(moves):
         edit(REPO / "tools" / "hasm_proofs.tsv", lambda s: word.sub(rf"\g<1>{new}", s))
         # the reviewed exceptions of tools/linkcheck.py name the object: build/src/<path>.c.o, another version's
         # build/<v>/src/<path>.c.o, or its ROM data, build/<v>/asm/<v>/data/<path>.data.s.o
+        # the allow-list of tools/devicecheck.py names the file: src/<path>.c or .h
+        edit(REPO / "tools" / "devicecheck_allow.tsv", lambda s: re.sub(rf"^src/{o}(\.[ch]\t)", rf"src/{new}\g<1>", s, flags=re.M))
         edit(REPO / "tools" / "linkcheck_allow.tsv",
              lambda s: re.sub(rf"^(build/(?:(?:\w+/)?src|(\w+)/asm/\2/data)/){o}(\.[cs]\.o\t|\.(?:data|rodata)\.s\.o\t)",
                               rf"\g<1>{new}\g<3>", s, flags=re.M))
@@ -240,7 +242,8 @@ def main():
             sys.exit("MOVE-FAIL: viewer/scripts/gen.ts fails after the move (tree left as is: inspect)")
         git("add", "-A", "--", "conker/src", "conker/include", *[f"conker/{y}" for y in YAMLS + LISTS if (M / y).exists()],
             "conker/Makefile",
-            "tools/subsystems.tsv", "tools/hasm_proofs.tsv", "tools/linkcheck_allow.tsv", "tools/accounting.tsv", *gen)
+            "tools/subsystems.tsv", "tools/hasm_proofs.tsv", "tools/linkcheck_allow.tsv", "tools/devicecheck_allow.tsv",
+            "tools/accounting.tsv", *gen)
         msg = a.message or "move: " + ", ".join(f"{o} -> {n}" for o, n in moves[:4]) + (" ..." if len(moves) > 4 else "")
         git("commit", "-q", "-m", msg + "\n\nCo-Authored-By: " + COAUTHOR)
         print(f"MOVED {len(moves)} file(s): " + git("rev-parse", "--short", "HEAD").stdout.strip())

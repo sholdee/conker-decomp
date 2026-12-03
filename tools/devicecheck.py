@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Count the matching devices in the C code and fail if a count is above its limit (a ratchet).
 
-    devicecheck.py [CODE_DIR [LIMIT_FILE]] [--base BASE_LIMIT_FILE] [--list [CLASS]]
+    devicecheck.py [CODE_DIR [LIMIT_FILE]] [--base BASE_LIMIT_FILE] [--allow ALLOW_FILE]
+                   [--allow-base BASE_ALLOW_FILE] [--list [CLASS]]
 
 CODE_DIR is the code tree (default: conker/ next to tools/). LIMIT_FILE has one line `CLASS COUNT`
 for each class (default: tools/devices_max.txt). The check fails:
@@ -10,7 +11,8 @@ for each class (default: tools/devices_max.txt). The check fails:
   removes devices lowers the limit in the same change.
 CI passes the base branch's limit file as --base and the change's own file as LIMIT_FILE. So a change
 can lower a limit, but a higher limit must be merged on its own first (CONTRIBUTING.md, "Matching
-devices"). --list prints every site of CLASS (default: all classes) as `conker/file:line: class`.
+devices"). --list prints every site of CLASS (default: all classes) as `conker/file:line: class`; a site
+that the allow-list exempts is marked `(allowed: ...)`. ALLOW_FILE and BASE_ALLOW_FILE: see "The allow-list".
 
 What is read: every .c and .h file under CODE_DIR/src and CODE_DIR/include, libultra's sources
 (src/libultra) too. Not read: include/2.0L, the SDK's headers, whose typedefs and macros are the
@@ -32,8 +34,10 @@ follows one path through the conditionals, so its braces stay balanced. Macro bo
 expression classes (raw_offset, byte_pun, cast_view, volatile), not for the statement classes
 (pad_uncommented, empty_stmt): `do {} while (0)` is the macro idiom.
 
-The classes. Each site is counted in one class. A cast that fits several is counted as byte_pun
-first, then raw_offset, then cast_view; a volatile cast only as volatile.
+The classes. Each cast is counted in one class. A cast that fits several is counted as byte_pun
+first, then raw_offset, then cast_view; a volatile cast only as volatile. An outer pointer cast is a cast of
+its own: `*(s8 *)((u8 *)&x - 4)` is a byte_pun (the inner cast) and a cast_view (the outer one, read at
+index 0), as `((s8 *)((u8 *)&x - 4))[0]` is. To count such an access once is a follow-up.
 - matching_comments: each `matching:` in a comment (CONTRIBUTING.md, "Code that exists only to
   match"). It goes up when a device is added, so a new device needs its limit raised first.
 - raw_offset: a byte pointer cast (`u8 *`, `s8 *`, `char *`, `unsigned char *`, `signed char *`, also
@@ -46,8 +50,9 @@ first, then raw_offset, then cast_view; a volatile cast only as volatile.
   literal, is dereferenced with `*` or `[...]`. A member access `((T *)&x)->field` (a struct view of
   a data area) is not counted.
 - cast_view: a pointer cast of a value that is not `&x`, read at an integer literal index:
-  `((T *)p)[N]`, `*((T *)p + N)`, `&((T *)p)[N]`. A variable index (`((s16 *)tab)[i * 3 + j]`) is not
-  counted.
+  `((T *)p)[N]`, `*((T *)p + N)`, `&((T *)p)[N]`, and `*(T *)p` (also `*((T *)p)`), which reads index 0.
+  A variable index (`((s16 *)tab)[i * 3 + j]`) is not counted. What the cast takes may hold a variable:
+  `*(s32 *)(timers + off)` and `*(T *)((u8 *)p + i * 8)` are read at index 0, and are counted.
 - pad_uncommented: a local in a function body that is never named again in its scope and whose name
   starts with `pad`, `unused` or `dummy` (any case), without a `matching:` comment that covers it
   (see Source.pad_is_covered). A local with such a name that is used (`OSContPad *pad`) is not a pad.
@@ -64,7 +69,22 @@ first, then raw_offset, then cast_view; a volatile cast only as volatile.
   Not counted: the `;` after a label (`end:;`, needed before a `}`), and empty loop bodies
   (`while (busy()) {}`, `for (...);`).
 
-Known hits that are not devices (they are counted and the limits include them; --list shows them):
+The allow-list. tools/devicecheck_allow.tsv lists reviewed sites of the expression classes that are not
+devices; they are not counted. A row is (file, function, class, access, reason), with the function `#define
+NAME` for a site in a macro body and `-` outside any function, and the access as --list reads it (a space only
+between two words or numbers: `*(u32*)address`). A line number is not part of the key, so a line move does not
+break a row. Two equal sites in one function need two equal rows. The rows that exempt sites are those of
+BASE_ALLOW_FILE (default: the list next to this script, so CI uses the trusted copy, as tools/linkcheck.py
+does). ALLOW_FILE is the change's own list (default: tools/devicecheck_allow.tsv next to CODE_DIR). The check
+fails if a row of the change's own list matches no site (so the list cannot go stale), or if the change
+removes a row whose site is still there. A row of the change's own list that the base does not have is new:
+it exempts its site only in place of a base row whose site is gone (a rename or a move: rename.py and
+mvfile.py edit the list), and the check prints a NOTE either way. A new row for a new site is a change to
+the gate, which needs the owner's approval and a pull request of its own (CONTRIBUTING.md, "Matching
+devices").
+
+Known hits that are not devices and that the allow-list does not hold (they are counted and the limits
+include them; --list shows them):
 - libultra's own code (src/libultra, marked `(SDK)` in --list): the hardware register stores of
   io/aisetnextbuf.c and the `volatile` status of io/leointerrupt.c, the float bit reads of the gu
   files, the buffer arithmetic of the audio library, and the `if (0)`/`if (1)`, empty branches and
@@ -82,6 +102,7 @@ import argparse
 import bisect
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 CLASSES = ("matching_comments", "raw_offset", "byte_pun", "cast_view", "pad_uncommented", "volatile",
@@ -225,7 +246,7 @@ def version_test(directive, word, version, values, where):
 def preprocess(code, version=None, values=None, where=""):
     """Blank the preprocessor directives and the conditional branches that are not read. With a version,
     the branches of a version conditional that that version compiles are read; without one, its first.
-    Return (code, the set of 1-based line numbers that are not read, [(offset, #define body)])."""
+    Return (code, the set of 1-based line numbers that are not read, [(offset, #define body, macro name)])."""
     lines = code.split("\n")
     starts = [0]
     for line in lines:
@@ -265,9 +286,9 @@ def preprocess(code, version=None, values=None, where=""):
         elif word == "endif" and stack:
             stack.pop()
         elif word == "define" and reading:
-            head = re.match(r"define\s+\w+(\([^)]*\))?", directive)
+            head = re.match(r"define\s+(\w+)(\([^)]*\))?", directive)
             if head:
-                macros.append((starts[i], directive[head.end():]))
+                macros.append((starts[i], directive[head.end():], head.group(1)))
         for k in range(i, j + 1):
             blank.add(k)
             if not reading:
@@ -428,7 +449,8 @@ def literal_term(toks, k):
 def access(toks, start, end):
     """The cast expression toks[start:end] gives a pointer. Walk out through `+ N`, enclosing parentheses
     and pointer casts. Return (it is dereferenced, at an integer literal index or offset, it has `+ N`
-    before any outer cast)."""
+    before any outer cast, (first, end) of the whole access). A `*` dereference reads index 0, so
+    `*(T *)p` is read at an integer literal index, as `((T *)p)[0]` is."""
     offset = own_offset = False
     outer_cast = False
     while True:
@@ -451,14 +473,24 @@ def access(toks, start, end):
         break
     if end < len(toks) and toks[end].text == "[":
         close = match_close(toks, end)
-        return True, offset or (close == end + 2 and int_literal(toks[end + 1])), own_offset
+        return True, offset or (close == end + 2 and int_literal(toks[end + 1])), own_offset, (start, close + 1)
     if is_unary_star(toks, start - 1):
-        return True, offset, own_offset
-    return False, False, own_offset
+        return True, True, own_offset, (start - 1, end)
+    return False, False, own_offset, (start, end)
+
+
+def expression_text(toks, span):
+    """The tokens of span as one string, with a space only between two words or numbers: `*(u32*)addr`."""
+    out = []
+    for k in range(*span):
+        if out and toks[k].kind in ("id", "num") and toks[k - 1].kind in ("id", "num"):
+            out.append(" ")
+        out.append(toks[k].text)
+    return "".join(out)
 
 
 def expression_sites(toks):
-    """Yield (class, token index) for byte_pun, raw_offset and cast_view."""
+    """Yield (class, token index, text of the access) for byte_pun, raw_offset and cast_view."""
     for i, t in enumerate(toks):
         if t.text != "(":
             continue
@@ -471,13 +503,13 @@ def expression_sites(toks):
         end, amp = parse_operand(toks, close + 1)
         if end == close + 1:
             continue  # nothing follows: a declarator or a parameter list, not a cast
-        deref, literal_access, own_offset = access(toks, i, end)
+        deref, literal_access, own_offset, span = access(toks, i, end)
         if amp and deref:
-            yield "byte_pun", i
+            yield "byte_pun", i, expression_text(toks, span)
         elif base in BYTE_TYPES and own_offset:
-            yield "raw_offset", i
+            yield "raw_offset", i, expression_text(toks, span)
         elif not amp and deref and literal_access:
-            yield "cast_view", i
+            yield "cast_view", i, expression_text(toks, span)
 
 
 class Structure:
@@ -626,27 +658,46 @@ class Source:
         return any("matching:" in c for c in self.comment_lines.get(ln, []))
 
     def sites(self):
-        """Yield (class, line, key) for every site. The key (a file offset, and the token's index in a
-        macro body) is the same in every read of the file, so a site that several reads find counts once."""
+        """Yield (class, line, key, where) for every site. The key (a file offset, and the token's index in a
+        macro body) is the same in every read of the file, so a site that several reads find counts once.
+        where is (function, text of the access) for the expression classes (the allow-list's key), else
+        None. The function of a site in a macro body is `#define NAME`, and outside any function `-`."""
         for s, e, txt in self.comments:
             for m in re.finditer("matching:", txt):
-                yield "matching_comments", self.line(s + m.start()), s + m.start()
-        for cls, i in expression_sites(self.toks):
-            yield cls, self.line(self.toks[i].pos), self.toks[i].pos
+                yield "matching_comments", self.line(s + m.start()), s + m.start(), None
+        for cls, i, text in expression_sites(self.toks):
+            yield cls, self.line(self.toks[i].pos), self.toks[i].pos, (self.function_of(i), text)
         for t in self.toks:
             if t.text == "volatile":
-                yield "volatile", self.line(t.pos), t.pos
-        for off, body in self.macros:
+                yield "volatile", self.line(t.pos), t.pos, None
+        for off, body, name in self.macros:
             btoks = tokenize(body, off)
-            for cls, i in expression_sites(btoks):
-                yield cls, self.line(off), (off, i)
+            for cls, i, text in expression_sites(btoks):
+                yield cls, self.line(off), (off, i), (f"#define {name}", text)
             for i, t in enumerate(btoks):
                 if t.text == "volatile":
-                    yield "volatile", self.line(off), (off, i)
+                    yield "volatile", self.line(off), (off, i), None
         for ln, pos in self.pad_sites():
-            yield "pad_uncommented", ln, pos
+            yield "pad_uncommented", ln, pos, None
         for i in empty_sites(self.toks, self.st):
-            yield "empty_stmt", self.line(self.toks[i].pos), self.toks[i].pos
+            yield "empty_stmt", self.line(self.toks[i].pos), self.toks[i].pos, None
+
+    def params_open(self, fn):
+        """The index of the '(' of the parameter list of the definition whose body opens at toks[fn]."""
+        head = fn - 1
+        while head > 0 and not (self.toks[head].text == ")" and self.st.paren[head] == 1):
+            head -= 1  # K&R parameter declarations
+        return match_open(self.toks, head)
+
+    def function_of(self, i):
+        """The name of the function whose body holds toks[i], or `-`."""
+        fn = self.st.block_of[i]
+        while fn is not None and self.st.kind.get(fn) != "func":
+            fn = self.st.parent.get(fn)
+        if fn is None:
+            return "-"
+        k = self.params_open(fn) - 1
+        return self.toks[k].text if k >= 0 and self.toks[k].kind == "id" else "-"
 
     def pad_sites(self):
         toks, st = self.toks, self.st
@@ -717,10 +768,7 @@ class Source:
         body = range(self.line(toks[fn].pos), self.line(toks[self.st.close_of.get(fn, len(toks) - 1)].pos) + 1)
         if any("matching:" in c and own.search(c) for ln in body for c in self.comment_lines.get(ln, [])):
             return True
-        head = fn - 1
-        while head > 0 and not (toks[head].text == ")" and self.st.paren[head] == 1):
-            head -= 1  # K&R parameter declarations
-        head = match_open(toks, head)
+        head = self.params_open(fn)
         while head > 0 and (toks[head - 1].kind == "id" or toks[head - 1].text == "*"):
             head -= 1
         words = re.compile(r"(?i)\b(pads?|unused|dummy|%s)\b" % re.escape(name))
@@ -743,21 +791,21 @@ def looks_like_decl(code):
 
 
 def file_sites(path, rel, values):
-    """Return [(class, line)] for the file: the sites of one read, or of a read for each version if the
-    file has a version conditional, each site once."""
+    """Return [(class, line, where)] for the file (Source.sites): the sites of one read, or of a read for each
+    version if the file has a version conditional, each site once."""
     text = path.read_text(encoding="latin-1")
     stripped = strip(text)
     joined = stripped[0].replace("\\\n", " ")  # a directive's continuation lines
     versioned = any(VERSION_TEST.match(m.group(1)) for m in re.finditer(r"^[ \t]*#[ \t]*(.*)$", joined, re.M))
     found = {}
     for version in sorted(set(values.values())) if versioned else (None,):
-        for cls, ln, key in Source(rel, text, stripped, version, values).sites():
-            found.setdefault((cls, key), ln)
-    return [(cls, ln) for (cls, _), ln in found.items()]
+        for cls, ln, key, where in Source(rel, text, stripped, version, values).sites():
+            found.setdefault((cls, key), (ln, where))
+    return [(cls, ln, where) for (cls, _), (ln, where) in found.items()]
 
 
 def scan(code_dir):
-    """Return [(class, path relative to code_dir, line)]."""
+    """Return [(class, path relative to code_dir, line, where)] (Source.sites)."""
     values = version_values(code_dir)
     sites = []
     for top in ("src", "include"):
@@ -768,8 +816,67 @@ def scan(code_dir):
                 continue
             rel = path.relative_to(code_dir).as_posix()
             if path.is_file() and not rel.startswith(SKIPPED):
-                sites += [(cls, rel, ln) for cls, ln in file_sites(path, rel, values)]
+                sites += [(cls, rel, ln, where) for cls, ln, where in file_sites(path, rel, values)]
     return sites
+
+
+ALLOW_CLASSES = ("raw_offset", "byte_pun", "cast_view")
+
+
+def read_allow(path):
+    """The rows of an allow-list file, as a list of keys (file, function, class, access)."""
+    rows = []
+    path = Path(path)
+    if not path.exists():
+        return rows
+    for number, line in enumerate(path.read_text().splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        fields = line.split("\t")
+        if len(fields) != 5 or not all(f.strip() for f in fields) or fields[2] not in ALLOW_CLASSES:
+            sys.exit(f"FAIL: {path}:{number}: expected 'FILE<tab>FUNCTION<tab>CLASS<tab>ACCESS<tab>REASON' with CLASS "
+                     f"one of {', '.join(ALLOW_CLASSES)}, found {line!r}.")
+        rows.append(tuple(fields[:4]))
+    return rows
+
+
+def allow(sites, base_rows, own_rows):
+    """Apply the allow-list (module docstring, "The allow-list"). base_rows are the rows that CI trusts (the
+    base branch's list), own_rows the change's own. Return (counted sites, allowed sites, failures, notes)."""
+    found = {}
+    for site in sites:
+        cls, rel, _, where = site
+        if where is not None:
+            found.setdefault((rel, where[0], cls, where[1]), []).append(site)
+    base, own = Counter(base_rows), Counter(own_rows)
+    allowed, failures, notes, new = [], [], [], []
+    moved = Counter()  # per class: base rows whose sites are gone, which rows of renamed or moved sites can take
+    for key in sorted(set(base) | set(own)):
+        at = sorted(found.get(key, []), key=lambda site: site[2])
+        n, b, o = len(at), base[key], own[key]
+        allowed += at[:min(b, n)]
+        what = f"{key[0]}, {key[1]}, {key[2]} `{key[3]}`"
+        moved[key[2]] += max(0, b - max(n, o))  # removed from the list with their sites
+        if o > n:
+            failures.append(f"tools/devicecheck_allow.tsv: {o} row(s) for {what}, which has {n} site(s). Remove the "
+                            "rows of sites that are gone, in the change that removes them.")
+        if b > o and n > o:
+            failures.append(f"tools/devicecheck_allow.tsv: this change removes rows for {what}, whose site is still "
+                            "there. A row goes only with its site.")
+        if o > b and n > b:
+            new += [(key, what, site) for site in at[b:min(o, n)]]
+    for key, what, site in new:
+        if moved[key[2]] > 0:
+            moved[key[2]] -= 1
+            allowed.append(site)
+            notes.append(f"NOTE: tools/devicecheck_allow.tsv: the new row for {what} takes the place of a row whose "
+                         "site is gone (a rename or a move). The reviewer checks that it is the same site.")
+        else:
+            notes.append(f"NOTE: tools/devicecheck_allow.tsv: this change adds a row for {what}. A new row changes the "
+                         "gate and needs the owner's approval. CI reads the base branch's list, so the site counts "
+                         "until the row is merged (CONTRIBUTING.md, \"Matching devices\").")
+    allowed_ids = {id(site) for site in allowed}
+    return [s for s in sites if id(s) not in allowed_ids], allowed, failures, notes
 
 
 def read_limits(path):
@@ -791,26 +898,36 @@ def main():
     ap.add_argument("code_dir", nargs="?", default=str(tools.parent / "conker"))
     ap.add_argument("limit_file", nargs="?", default=str(tools / "devices_max.txt"))
     ap.add_argument("--base", help="the base branch's limit file (CI); default: LIMIT_FILE")
+    ap.add_argument("--allow", metavar="ALLOW_FILE",
+                    help="the change's own allow-list; default: tools/devicecheck_allow.tsv next to CODE_DIR")
+    ap.add_argument("--allow-base", metavar="BASE_ALLOW_FILE",
+                    help="the allow-list that exempts sites; default: devicecheck_allow.tsv next to this script")
     ap.add_argument("--list", nargs="?", const="all", metavar="CLASS", help="print the sites of CLASS or of all")
     args = ap.parse_args()
     if args.list and args.list != "all" and args.list not in CLASSES:
         sys.exit(f"unknown class {args.list}; the classes are: {', '.join(CLASSES)}")
-    sites = scan(Path(args.code_dir))
+    code_dir = Path(args.code_dir)
+    base_rows = read_allow(args.allow_base or tools / "devicecheck_allow.tsv")
+    own_rows = read_allow(args.allow or code_dir.resolve().parent / "tools" / "devicecheck_allow.tsv")
+    sites, allowed, failures, notes = allow(scan(code_dir), base_rows, own_rows)
     if args.list:
-        for cls, rel, ln in sorted(sites, key=lambda s: (CLASSES.index(s[0]), s[1], s[2])):
+        marked = [(s, "") for s in sites] + [(s, " (allowed: tools/devicecheck_allow.tsv)") for s in allowed]
+        for (cls, rel, ln, _), mark in sorted(marked, key=lambda m: (CLASSES.index(m[0][0]), m[0][1], m[0][2])):
             if args.list in ("all", cls):
                 sdk = " (SDK)" if rel.startswith(SDK_PATHS) else ""
-                print(f"{Path(args.code_dir).resolve().name}/{rel}:{ln}: {cls}{sdk}")
+                print(f"{code_dir.resolve().name}/{rel}:{ln}: {cls}{sdk}{mark}")
         return
+    for note in notes:
+        print(note)
     counts = {c: 0 for c in CLASSES}
     sdk = {c: 0 for c in CLASSES}
-    for cls, rel, _ in sites:
+    for cls, rel, _, _ in sites:
         counts[cls] += 1
         sdk[cls] += rel.startswith(SDK_PATHS)
     own = read_limits(args.limit_file)
     base = read_limits(args.base) if args.base else own
-    failures = [f"{name}: tools/devices_max.txt in this change names a class that does not exist."
-                for name in own if name not in CLASSES]
+    failures += [f"{name}: tools/devices_max.txt in this change names a class that does not exist."
+                 for name in own if name not in CLASSES]
     removed = any(cls in base and counts[cls] < base[cls] for cls in CLASSES)
     for cls in CLASSES:
         n, limit = counts[cls], base.get(cls)

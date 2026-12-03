@@ -1,0 +1,84 @@
+# tools/devicecheck.py allow-list: sites of an expression class that are not matching devices (reviewed
+# 2026-12-03, the census of the `*(T *)p` form of cast_view). They are not counted. file, function, class,
+# access, reason. file is under conker/; function is `#define NAME` in a macro body; access is the text that
+# `devicecheck.py --list` reads (a space only between two words or numbers). A row is keyed by these, not by a
+# line number, so a line move does not break it. Two equal sites need two equal rows.
+# A new row changes the gate: it needs the owner's approval, in a pull request of its own. CI reads the base
+# branch's copy of this list, so a new row applies only after it merges. A row that matches no site fails the
+# check: remove the row in the change that removes its site. rename.py and mvfile.py keep the names and paths.
+src/debugger/Debugger/CrashScreen/crashscreen.c	func_debug_16000DB0	cast_view	*(u32*)address	the crash screen's memory dump: a word at an address held in an integer
+src/debugger/Debugger/CrashScreen/crashscreen.c	func_debug_16000DB0	cast_view	*(u32*)address	the crash screen's memory dump: a word at an address held in an integer
+src/debugger/Debugger/CrashScreen/crashscreen.c	func_debug_16000DB0	cast_view	*(u32*)address	the crash screen's memory dump: a word at an address held in an integer
+src/debugger/Debugger/CrashScreen/crashscreen.c	func_debug_16000DB0	cast_view	*(u32*)physical	the crash screen's memory dump: a word at an address held in an integer
+src/debugger/Debugger/DebuggerCont/debuggercont.c	debugger_contGetReadData	cast_view	*(__OSContReadFormat*)ptr	the game's copy of an SDK routine, in the SDK's own form
+src/debugger/Debugger/DebuggerCont/debuggercont.c	debugger_packReadData	cast_view	*(__OSContReadFormat*)ptr	the game's copy of an SDK routine, in the SDK's own form
+src/game/Attach/Attachment/attachment.c	#define GFX_CMD	cast_view	*(s8*)(gfx)	the opcode byte or a word of a display-list command, an idiom of the time
+src/game/Attach/TextureScroll/texturescroll.c	#define GFX_OPCODE	cast_view	*(s8*)(gfx)	the opcode byte or a word of a display-list command, an idiom of the time
+src/game/Collision/QuadTree/quadtree.c	collision_addDlTris	cast_view	*(s8*)gfx	the opcode byte or a word of a display-list command, an idiom of the time
+src/game/Collision/QuadTree/quadtree.c	collision_countDlTris	cast_view	*(s8*)dl	the opcode byte or a word of a display-list command, an idiom of the time
+src/game/Collision/QuadTree/quadtree.c	#define W0	cast_view	*(s32*)CMD	the opcode byte or a word of a display-list command, an idiom of the time
+src/game/Collision/QuadTree/quadtree.c	#define W1	cast_view	*(s32*)(CMD+4)	the opcode byte or a word of a display-list command, an idiom of the time
+src/game/Collision/QuadTree/quadtree.c	collision_buildVertexRuns	cast_view	*(u8*)CMD	the opcode byte or a word of a display-list command, an idiom of the time
+src/game/Collision/QuadTree/quadtree.c	collision_buildVertexRuns	cast_view	*(u8*)(CMD+k+1)	the opcode byte or a word of a display-list command, an idiom of the time
+src/game/Collision/QuadTree/quadtree.c	collision_buildVertexRuns	cast_view	*(u8*)(CMD+m*4+k+1)	the opcode byte or a word of a display-list command, an idiom of the time
+src/game/Debug/DlCheck/dlcheck.c	debug_dumpDlAround	cast_view	*(u8*)addr	the opcode byte or a word of a display-list command, an idiom of the time
+src/game/Effects/ContactEffects/contacteffects.c	effect_spawnHitSplash	cast_view	*(u32*)addr	anti-tamper code as Rare wrote it (CONTRIBUTING.md, "Anti-tamper checks")
+src/game/Effects/ContactEffects/contacteffects.c	effect_spawnHitSplash	cast_view	*(s32*)addr	anti-tamper code as Rare wrote it (CONTRIBUTING.md, "Anti-tamper checks")
+src/game/Effects/ImpactRing/impactring.c	effect_spawnImpactRing	cast_view	*(s32*)addr	anti-tamper code as Rare wrote it (CONTRIBUTING.md, "Anti-tamper checks")
+src/game/Os/ContInit/continit.c	__osContGetInitData2	cast_view	*(__OSContRequesFormat*)ptr	the game's copy of an SDK routine, in the SDK's own form
+src/game/Os/ContInit/continit.c	__osPackRequestData2	cast_view	*(__OSContRequesFormat*)ptr	the game's copy of an SDK routine, in the SDK's own form
+src/game/Os/EepromRead/eepromread.c	osEepromRead	cast_view	*(__OSContEepromFormat*)ptr	the game's copy of an SDK routine, in the SDK's own form
+src/game/Os/EepromRead/eepromread.c	__osPackEepReadData	cast_view	*(__OSContEepromFormat*)ptr	the game's copy of an SDK routine, in the SDK's own form
+src/game/Os/EepromWrite/eepromwrite.c	osEepromWrite	cast_view	*(__OSContEepromFormat*)ptr	the game's copy of an SDK routine, in the SDK's own form
+src/game/Os/EepromWrite/eepromwrite.c	__osPackEepWriteData	cast_view	*(__OSContEepromFormat*)ptr	the game's copy of an SDK routine, in the SDK's own form
+src/game/Os/EepromWrite/eepromwrite.c	__osEepStatus	cast_view	*(__OSContRequesFormat*)ptr	the game's copy of an SDK routine, in the SDK's own form
+src/game/Os/EepromWrite/eepromwrite.c	__osEepStatus	cast_view	*(__OSContRequesFormat*)ptr	the game's copy of an SDK routine, in the SDK's own form
+src/game/Particle/MoveHitBurst/movehitburst.c	particle_spawnMoveHitBurst	cast_view	*(s32*)addr	anti-tamper code as Rare wrote it (CONTRIBUTING.md, "Anti-tamper checks")
+src/game/Particle/ViewBuffer/viewbuffer.c	particle_getViewBuffer	cast_view	*(void**)out	a store through a void * out-parameter
+src/game/Particle/ViewBuffer/viewbuffer.c	particle_getViewBuffer	cast_view	*(void**)out	a store through a void * out-parameter
+src/game/Rom/RomTable/romtable.c	rom_loadInto	cast_view	*(s32*)packed	the size word at the head of compressed data, read from a byte buffer
+src/game/Rom/RomTable/romtable.c	rom_loadInto	cast_view	*(s32*)packed	the size word at the head of compressed data, read from a byte buffer
+src/game/Rom/RomTable/romtable.c	rom_loadAlloc	cast_view	*(s32*)packed	the size word at the head of compressed data, read from a byte buffer
+src/game/Rom/RomTable/romtable.c	rom_loadAlloc	cast_view	*(s32*)packed	the size word at the head of compressed data, read from a byte buffer
+src/game/Rom/RomTable/romtable.c	rom_loadPathTo	cast_view	*(void**)data	a store through a void * out-parameter
+src/game/Rom/RomTable/romtable.c	rom_loadPathTo	cast_view	*(void**)data	a store through a void * out-parameter
+src/game/Save/FrontEnd/frontend.c	save_checkCodeTamper	cast_view	*(s32*)osSpTaskLoad	anti-tamper code as Rare wrote it (CONTRIBUTING.md, "Anti-tamper checks")
+src/game/Save/SaveData/savedata.c	save_readFile	cast_view	*(u16*)gEepromBuffer	the u16 checksum at the head of an EEPROM record, a byte buffer
+src/game/Save/SaveData/savedata.c	save_readModeSettings	cast_view	*(u16*)gModeSettingsRecord	the u16 checksum at the head of an EEPROM record, a byte buffer
+src/game/Save/SaveData/savedata.c	save_writeModeSettings	cast_view	*(u16*)gModeSettingsRecord	the u16 checksum at the head of an EEPROM record, a byte buffer
+src/game/Save/SaveData/savedata.c	save_readSettings	cast_view	*(u16*)gEepromBuffer	the u16 checksum at the head of an EEPROM record, a byte buffer
+src/game/Save/SaveData/savedata.c	save_writeSettings	cast_view	*(u16*)gEepromBuffer	the u16 checksum at the head of an EEPROM record, a byte buffer
+src/game/Texture/TextureLoad/textureload.c	#define GFX_OPCODE	cast_view	*(s8*)(gfx)	the opcode byte or a word of a display-list command, an idiom of the time
+src/game/Texture/UvWobble/uvwobble.c	#define GFX_OP	cast_view	*(s8*)(g)	the opcode byte or a word of a display-list command, an idiom of the time
+src/init/Audio/AudioMgr/audiomgr.c	audio_dmaNew	cast_view	*(void**)state	a store through a void * out-parameter
+src/init/Audio/AudioMgr/audiomgr.c	audio_dmaNew	cast_view	*(void**)state	a store through a void * out-parameter
+src/init/Boot/HardwareCheck/hardwarecheck.c	func_100038E0	cast_view	*(s16*)v	a store to a hardware address held in an integer
+src/init/Cont/Motor/motor.c	osMotorStop	cast_view	*(PakReply*)ptr	the game's copy of an SDK routine, in the SDK's own form
+src/init/Cont/Motor/motor.c	osMotorStart	cast_view	*(PakReply*)ptr	the game's copy of an SDK routine, in the SDK's own form
+src/init/Cont/MotorInit/motorinit.c	_MakeMotorData	cast_view	*(PakReply*)ptr	the game's copy of an SDK routine, in the SDK's own form
+src/init/Rom/RomDma/romdma.c	rom_copyUncached	cast_view	*(u16*)dest	the ROM copy routine: a halfword or word store to a byte destination
+src/init/Rom/RomDma/romdma.c	rom_copyUncached	cast_view	*(u16*)(writeAddr+2)	the ROM copy routine: a halfword or word store to a byte destination
+src/init/Rom/RomDma/romdma.c	rom_copyUncached	cast_view	*(u16*)writeAddr	the ROM copy routine: a halfword or word store to a byte destination
+src/init/Rom/RomDma/romdma.c	rom_copyUncached	cast_view	*(u16*)((u8*)dest+offset+2)	the ROM copy routine: a halfword or word store to a byte destination
+src/init/Rom/RomDma/romdma.c	rom_copyUncached	cast_view	*(u32*)writeAddr	the ROM copy routine: a halfword or word store to a byte destination
+src/init/Rom/RomDma/romdma.c	rom_copyUncached	cast_view	*(u16*)((u8*)dest+offset)	the ROM copy routine: a halfword or word store to a byte destination
+src/libultra/audio/n_reverb.c	n_alFxParamHdl	cast_view	*(s32*)param	libultra's own code (src/libultra), not a device
+src/libultra/io/contpfs.c	__osIdCheckSum	cast_view	*(u16*)((u32)ptr+j)	libultra's own code (src/libultra), not a device
+src/libultra/io/contpfs2.c	__osIdCheckSum	cast_view	*(u16*)((u32)ptr+j)	libultra's own code (src/libultra), not a device
+src/libultra/io/contreaddata.c	osContGetReadData	cast_view	*(__OSContReadFormat*)ptr	libultra's own code (src/libultra), not a device
+src/libultra/io/contreaddata.c	__osPackReadData	cast_view	*(__OSContReadFormat*)ptr	libultra's own code (src/libultra), not a device
+src/libultra/io/contreaddata2.c	osContGetReadData	cast_view	*(__OSContReadFormat*)ptr	libultra's own code (src/libultra), not a device
+src/libultra/io/contreaddata2.c	__osPackReadData	cast_view	*(__OSContReadFormat*)ptr	libultra's own code (src/libultra), not a device
+src/libultra/io/controller.c	__osContGetInitData	cast_view	*(__OSContRequesFormat*)ptr	libultra's own code (src/libultra), not a device
+src/libultra/io/controller.c	__osPackRequestData	cast_view	*(__OSContRequesFormat*)ptr	libultra's own code (src/libultra), not a device
+src/libultra/io/pfsisplug.c	__osPfsRequestData	cast_view	*((__OSContRequesFormat*)ptr)	libultra's own code (src/libultra), not a device
+src/libultra/io/pfsisplug.c	__osPfsGetInitData	cast_view	*((__OSContRequesFormat*)ptr)	libultra's own code (src/libultra), not a device
+src/libultra/io/pfsisplug2.c	__osPfsRequestData2	cast_view	*(__OSContRequesFormat*)ptr	libultra's own code (src/libultra), not a device
+src/libultra/io/pfsisplug2.c	__osPfsGetInitData2	cast_view	*(__OSContRequesFormat*)ptr	libultra's own code (src/libultra), not a device
+src/libultra/os/initialize.c	__osInitialize_common	cast_view	*(__osExceptionVector*)0x80000000	libultra's own code (src/libultra), not a device
+src/libultra/os/initialize.c	__osInitialize_common	cast_view	*(__osExceptionVector*)0x80000080	libultra's own code (src/libultra), not a device
+src/libultra/os/initialize.c	__osInitialize_common	cast_view	*(__osExceptionVector*)0x80000100	libultra's own code (src/libultra), not a device
+src/libultra/os/initialize.c	__osInitialize_common	cast_view	*(__osExceptionVector*)0x80000180	libultra's own code (src/libultra), not a device
+src/libultra/os/initialize.c	__osInitialize_common	cast_view	*(vu32*)0xA4600010	libultra's own code (src/libultra), not a device
+src/libultra/os/initialize.c	__osInitialize_common	cast_view	*(vu32*)0xA4600010	libultra's own code (src/libultra), not a device
+src/libultra/os/initialize.c	__osInitialize_common	cast_view	*(vu32*)0xA5000508	libultra's own code (src/libultra), not a device

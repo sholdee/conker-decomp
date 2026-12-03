@@ -75,9 +75,10 @@ def address_of(name, table):
 
 
 # files under tools/ that name symbols: the hand-written asm proofs (tools/accounting.py fails if they go
-# stale), the dyntrace inputs and the C code it adds to test builds (a stale name stops
+# stale), the allow-list of tools/devicecheck.py (its functions and accesses; it fails on a row that matches no
+# site), the dyntrace inputs and the C code it adds to test builds (a stale name stops
 # tools/dyntrace/instrument.py and the level runs of tools/shifttest)
-TOOL_FILES = ["tools/hasm_proofs.tsv"] + ["tools/dyntrace/" + n for n in ("candidates.txt", "probes.tsv", "runtime.c", "warp.c")]
+TOOL_FILES = ["tools/hasm_proofs.tsv", "tools/devicecheck_allow.tsv"] + ["tools/dyntrace/" + n for n in ("candidates.txt", "probes.tsv", "runtime.c", "warp.c")]
 
 # the viewer's audio engine compiles conker/src C to WebAssembly (viewer/scripts/build-wasm.sh). Its shims and
 # wrapper units name game symbols: viewer/wasm/audio/audiomgr_unit.c redefines five statics of audiomgr.c by
