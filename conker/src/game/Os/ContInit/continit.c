@@ -25,9 +25,10 @@
  * dummy 0x7C, ret 0x78, time 0x70, t 0x50, timerMesgQueue 0x38.
  */
 
-/* .bss, linked at 0x800E0C90..0x800E0D20: the globals of this copy of the SDK's controller.c, in the
- * SDK's layout (__osContPifRam, __osContLastCmd, __osMaxControllers, __osEepromTimer, __osEepromTimerQ,
- * __osEepromTimerMsg). Not referenced: the code below uses the BOOT-segment globals of those names.
+/* .bss, linked at 0x800E0C90..0x800E0D20, and .data, at 0x80091960 (after game/Texture/TextureTables/texturetables'):
+ * the globals of this copy of the SDK's controller.c, in the SDK's layout (__osContPifRam, __osContLastCmd,
+ * __osMaxControllers, __osEepromTimer, __osEepromTimerQ, __osEepromTimerMsg, __osContinitialized).
+ * Not referenced: the code below uses the BOOT-segment globals of those names.
  * Debug links no boot-segment controller.c, so there these are the SDK's globals themselves, which the
  * code below and the other controller code use. */
 #if VERSION == VERSION_DEBUG
@@ -37,6 +38,8 @@ u8 __osMaxControllers;
 OSTimer __osEepromTimer;
 OSMesgQueue __osEepromTimerQ;
 OSMesg __osEepromTimerMsg;
+
+s32 __osContinitialized = FALSE;
 #else
 OSPifRam __osContPifRam2;
 u8 __osContLastCmd2;
@@ -44,6 +47,8 @@ u8 __osMaxControllers2;
 OSTimer __osEepromTimer2;
 OSMesgQueue __osEepromTimerQ2;
 OSMesg __osEepromTimerMsg2;
+
+s32 __osContinitialized2 = FALSE;
 #endif
 
 /* This ROM predates the OS_CPU_COUNTER form in include/2.0L/PR/os_convert.h: golden loads the

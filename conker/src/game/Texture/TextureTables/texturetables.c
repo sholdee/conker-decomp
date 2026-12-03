@@ -3,8 +3,9 @@
 #include "conker/texture.h"
 
 /*
- * A data-only unit: the shared texture tables. Its .data lies at 0x80090150..0x80091970, after the
- * padded .data of game/Hud/HudOverlay/hudoverlay and before game/Math/Random/random's; nothing in it is padded but its end.
+ * A data-only unit: the shared texture tables. Its .data lies at 0x80090150..0x80091960, after the
+ * padded .data of game/Hud/HudOverlay/hudoverlay and before game/Os/ContInit/continit's; nothing in it is padded but its
+ * end (0x80091954..0x80091960, the 16-byte alignment that IDO gives the section).
  * The values are asset ids of textures (and of the frames of animated ones). A TextureDesc whose
  * frame count is above 1, or whose frames are listed, points at a list of such ids in this file.
  * Most of these words are their own objects: the code reads them by their own names (game/Hud/PlayerOverlay/playeroverlay.c
@@ -636,4 +637,3 @@ TextureDesc D_80091924 = { ASSET_1197, 1, 0, 16, 16, 4, 0 };
 TextureDesc D_80091930 = { ASSET_09E2, 1, 0, 32, 64, 0, 2 };
 TextureDesc D_8009193C = { ASSET_0A08, 1, 0, 32, 64, 0, 2 };
 TextureDesc D_80091948 = { ASSET_0A1A, 1, 0, 32, 64, 0, 2 };
-static s32 D_80091954[7] = { 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0 };
