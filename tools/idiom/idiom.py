@@ -23,11 +23,14 @@ permuter output needs. A zero is still only a candidate:
     idiom.py object WORKSPACE OBJECT [--version debug]
         build one object of a cw/mw workspace and name the functions whose code differs from the main tree's
         build of that object (which builds the ROM's bytes), relocations ignored. Seconds, not a full gate.
-    idiom.py layout FUNC|OBJECT [SRC.c] [--versions us,eu,debug] [--func F] [-j 4] [--budget 400]
+    idiom.py layout FUNC|OBJECT [SRC.c] [--versions us,eu,debug] [--func F] [-j 4] [--budget 6000]
+                    [--exhaustive 2000] [--target-only]
         the file-level rule (layout.py): the place of the file's initialized data definitions between functions.
         Builds each layout of SRC.c (the whole file, every #if arm) for each version, keeps only layouts whose
         data is the start form's (every symbol at the same address), and compares every function of the object
         with the main tree's build. FUNC names a target of `idiom.py target` (it knows its object and file).
+        Every layout when there are at most --exhaustive of them, else a first round and a beam; --target-only
+        counts only the places up to --func.
         Results in $CONKER_WS/idiom/layout/NAME: summary.json, results.jsonl, best.c, best.diff, zero-NN.c, zero-NN.diff
     idiom.py sites FUNC|DIR [--show RULE] [--all-rules]    match counts per rule; the variants of one rule
     idiom.py rules                                         every rule, its symptoms and whether it runs by default

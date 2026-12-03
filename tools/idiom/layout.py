@@ -44,6 +44,10 @@ RULES = {
 KIND = "file layout, whole object (idiom.py layout)"
 
 IDENT = re.compile(r"[A-Za-z_]\w*")
+MACRO_CALL = re.compile(r"[A-Z][A-Z0-9_]*\s*\(")
+# a K&R definition up to a `;` of its parameter declarations: `f(a, b) int a; char *b` (no call after the list)
+KNR_HEAD = re.compile(r"\b[A-Za-z_]\w*\s*\(\s*[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*\s*\)"
+                      r"(?:\s*[A-Za-z_][\w\s*\[\],]*;)*\s*[A-Za-z_][\w\s*\[\],]*$")
 KEYWORDS = {"static", "const", "volatile", "extern", "register", "unsigned", "signed", "struct", "union", "enum",
             "int", "char", "short", "long", "float", "double", "void", "typedef", "inline"}
 
@@ -204,6 +208,10 @@ def parse(src):
                 paren += 1
             elif c in ")]":
                 paren -= 1
+                if paren == 0 and brace == 0 and kind is None and MACRO_CALL.match(flat, s, i):
+                    i += 1   # a top-level macro call with no `;`, such as GLOBAL_ASM(...): an item of its own
+                    kind = "macro"
+                    break
             elif c == "{":
                 if brace == 0 and paren == 0 and kind is None:
                     head = flat[s:i]
@@ -221,8 +229,7 @@ def parse(src):
                     break
             elif c == ";" and brace == 0 and paren == 0:
                 head = flat[s:i]
-                if kind is None and re.search(r"\b[A-Za-z_]\w*\s*\(\s*[A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*\s*\)\s*[A-Za-z_]", head) \
-                        and not _depth0(head, "="):
+                if kind is None and KNR_HEAD.search(head) and not _depth0(head, "="):
                     i += 1   # a K&R parameter declaration: the function body follows
                     continue
                 i += 1

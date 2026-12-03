@@ -53,8 +53,9 @@ python3 tools/idiom/idiom.py layout mp_initRacers
 
 `target` does four things. It preprocesses the file for the version with `cpp -P`: no `#if VERSION` splits a
 statement, and the line layout is the source's. It assembles the function's asm alone. It writes a `compile.sh`
-with the object's flags from the Makefile. It writes `meta.json` with the object and the file, for `layout`. The directory is also a decomp-permuter directory. `run` takes a function name or any such
-directory. Everything is written under `$CONKER_WS/idiom`, nothing in the repository.
+with the object's flags from the Makefile. It writes `meta.json` with the object and the file, for `layout`. The
+directory is also a decomp-permuter directory. `run` takes a function name or any such directory. Everything is
+written under `$CONKER_WS/idiom`, nothing in the repository.
 
 Other commands: `asmdiff FUNC [FORM.c]` (the target rows that differ from a form), `sites FUNC [--show RULE]`
 (the variants of a rule, without a build), `rules` (the rule table).
@@ -174,14 +175,18 @@ python3 tools/idiom/idiom.py layout OBJECT path/to/file.c --func FUNC   # or nam
   version in `--versions` (default `us,eu,debug`) with the object's flags, and compares every function of the
   object with the main tree's build of that object: the ROM's bytes for a matched version. So the main tree must
   have a build of each version. A zero is zero rows in every function of every version.
+- **ECTS.** `--versions` takes `ects`, but `layout` compiles the C file as it is. The ECTS build compiles a copy
+  in which each listed function is the ROM's asm, through asm-processor's placeholder code, so the tree state of
+  the later functions is not the C file's. A result for `ects` is not what the ECTS build gives: the gate decides.
 - **Which moves.** A definition moves when it stands alone on its lines and outside `#if`. It moves with its
   comment when the comment is its own. It may not pass a function that reads it, in either direction, and it
   keeps its place among the other initialized definitions (also those under `#if`). The first reader is the
   first function whose body names it.
 - **The data guard.** A layout counts only if, in every version, the object's data is the start form's: each data
   symbol at the same section and offset, the same section sizes, the same bytes and relocations in `.data`,
-  `.rodata` and `.bss`. Then every symbol has its address after the link. A const table moved past a function
-  with `.rodata` literals fails it; so does a table moved above its struct type (it does not compile).
+  `.rodata` and `.bss`. Then every symbol has its address after the link. In the runs of 2026-12-03, a const
+  table (in `.rodata`) moved past other functions failed it, and a table moved above its struct type did not
+  compile.
 - **The layouts.** Only the number of definitions in front of each function matters to ugen, so the rule builds
   one layout per count vector. `data-place.reader` puts definitions just before their first readers, alone and
   in sets. `data-place.gap` puts them at the other places. When there are at most `--exhaustive` (2,000) count

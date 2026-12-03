@@ -274,7 +274,8 @@ class Rules(unittest.TestCase):
 
 class Layout(unittest.TestCase):
     """The file-level rule on testdata/layout.c: five tables at the top, a K&R function, an `if (...) {` written once
-    per version, braces in a string and a comment, and a debug-only block with its own definition at the end."""
+    per version, braces in a string and a comment, a debug-only block with its own definition, and at the end a
+    macro call with no `;` and a declaration that is two macro calls."""
 
     def setUp(self):
         self.F = layout.File(LSRC)
@@ -284,9 +285,10 @@ class Layout(unittest.TestCase):
 
     def test_the_top_level(self):
         self.assertEqual(self.names("func"), ["shape_new", "shape_draw", "shape_count", "shape_free", "shape_message",
-                                              "shape_check"])
+                                              "shape_check", "shape_reset"])
         self.assertEqual(self.names("data"), ["sOutlineDl", "sFillDl", "sDrawProcs", "sFreeProcs", "sMsgProcs", "sDebugLimit"])
-        self.assertEqual(self.names("decl"), ["gShapeCount"])   # no initializer: .bss, never a node
+        self.assertEqual(self.names("decl")[0], "gShapeCount")   # no initializer: .bss, never a node
+        self.assertEqual(len(self.names("decl")), 3)              # PAD_ASM(...) and STACK(...) ALIGNED(8) are not functions
         self.assertEqual([it.cond for it in self.F.data], [0, 0, 0, 0, 0, 1])
         self.assertEqual(layout.declared_names("static s32 (*tbl[])(Obj *o, s32 n) = { f, g }"), ["tbl"])
         self.assertEqual(layout.declared_names("u8 a[2] = { 1, 2 }, *b = a"), ["a", "b"])
@@ -296,8 +298,8 @@ class Layout(unittest.TestCase):
         self.assertEqual({F.name(d): F.readers[d.s] for d in F.data},
                          {"sOutlineDl": [1], "sFillDl": [], "sDrawProcs": [1], "sFreeProcs": [3], "sMsgProcs": [4], "sDebugLimit": [5]})
         self.assertEqual([F.gap_of(d.s) for d in F.data], [0, 0, 0, 0, 0, 5])
-        # the place of a function is before its own comment; shape_check's is before its #if; 6 is the end of the file
-        self.assertEqual(sorted(F.anchors), list(range(7)))
+        # the place of a function is before its own comment; shape_check's is before its #if; 7 is the end of the file
+        self.assertEqual(sorted(F.anchors), list(range(8)))
         self.assertTrue(LSRC[F.anchors[3]:].startswith("/* Frees a shape. */\nvoid shape_free("))
         self.assertTrue(LSRC[F.anchors[5]:].startswith("#if VERSION == VERSION_DEBUG"))
         # a comment moves with its definition only when it is the definition's own

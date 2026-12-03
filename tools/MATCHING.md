@@ -118,7 +118,7 @@ python3 tools/idiom/idiom.py target OBJECT FUNC path/to/your/file.c   # the form
 python3 tools/idiom/idiom.py run FUNC                                 # $CONKER_WS/idiom/runs/FUNC/
 python3 tools/idiom/idiom.py asmdiff FUNC                             # the target rows that still differ
 python3 tools/idiom/idiom.py object WORKSPACE OBJECT                  # whole object against the main tree's build
-python3 tools/idiom/idiom.py layout FUNC                              # the file-level rule: where the data definitions stand
+python3 tools/idiom/idiom.py layout FUNC                              # the file-level rule: places of data definitions
 ```
 
 How to read a run:

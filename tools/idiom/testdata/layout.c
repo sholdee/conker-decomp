@@ -65,3 +65,14 @@ void shape_check(void) {
     }
 }
 #endif
+
+PAD_ASM(
+glabel pad_shapes
+    nop
+)
+
+static STACK(sShapeStack, 64) ALIGNED(8);
+
+void shape_reset(void) {
+    gShapeCount = 0;
+}
