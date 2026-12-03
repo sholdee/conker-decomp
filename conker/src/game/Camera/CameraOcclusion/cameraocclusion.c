@@ -43,16 +43,18 @@ static ZScanParams gZScanParams[4][4]; // per player
 
 /* Updates the camera's floor heights (floorY, waterY; -10000 means none found) and the base y its heights are
  * measured from (baseY), with special cases for the camera modes and the tracked objects. */
+/* Debug has an earlier form: collision_findFloorInRange, shad capped at 350 and used, no tank-tunnel or
+ * ceiling checks, the water case sets floorY too, the rope case sets floorY, no eye clamp at the end. */
 void camera_updateFloorHeights(Camera *camera) {
-    f32 unusedShad;
+    f32 shad;
     s32 transport;
     s16 height;
     s16 width;
     s16 depth;
     f32 targetHeight;
-    f32 pad68; // matching: frame padding
+    f32 y; // matching: frame size, and in debug the two copies below
 
-    unusedShad = camera->CharPtr->shad;
+    shad = camera->CharPtr->shad;
     if (camera->mv != NULL) {
         transport = camera->mv->transport;
         targetHeight = camera->mv->height;
@@ -61,45 +63,72 @@ void camera_updateFloorHeights(Camera *camera) {
         actor_computeSize(camera->CharPtr, &height, &width, &depth);
         targetHeight = height;
     }
+#if VERSION == VERSION_DEBUG
+    if (camera->AvailableModes & 0x40) {
+#else
     if (!camera->AvailableModes & 0x40) { // sic: (!AvailableModes) & 0x40 is always 0, but the original computes it
+#endif
         camera->floorY = camera->baseY = camera->CharPtr->floorY;
         return;
     }
     if ((camera->Snap != 0) || (camera->AvailableModes & 0x400000) || (camera->SpecialFlags & 0x40) ||
         (collision_getTriHeightAt(camera->eye.x, camera->eye.z, camera->TrianglePtr, camera->floorTri.v, &camera->floorY) == 0)) {
+#if VERSION == VERSION_DEBUG
+        collision_findFloorInRange(&camera->TrianglePtr, camera->floorTri.v, &camera->floorY, &camera->waterY, &camera->Attributes, 0,
+                      camera->eye.x, camera->floorY, camera->eye.z, camera->prevEye.y, 0, (Actor *)1, -10000.0f, camera->eye.y);
+#else
         collision_findFloorEx(&camera->TrianglePtr, camera->floorTri.v, &camera->floorY, &camera->waterY, &camera->Attributes, 0,
                       camera->eye.x, camera->floorY, camera->eye.z, camera->prevEye.y, 0, 0, -10000.0f, camera->eye.y, 1);
+#endif
     }
-    if (unusedShad) {} // matching: keeps the otherwise dead shad load
+#if VERSION >= VERSION_US
+    if (shad) {} // matching: keeps the otherwise dead shad load
     if (level == LEVEL_W2_TANKTUNNEL) {
         camera->zoneWaterY = -10000.0f;
         camera->waterY = -10000.0f;
     }
+#endif
     if (-10000.0f != camera->zoneWaterY) {
         camera->waterY = camera->zoneWaterY;
     }
     camera_updateStatus(camera);
+#if VERSION >= VERSION_US
     if (!(camera->AvailableModes & 0x10) && (camera->CharPtr->unk102 == 0) && (gSpawnCutsceneActive == 0) && (camera->DoingRail == 0) &&
         (camera->CharPtr->ceilingY < camera->floorY)) {
         camera_placeAtObject(camera, camera->CharPtr);
     }
+#endif
     if (-10000.0f == camera->floorY) {
         if (gIsMultiplayer != 0) {
             camera->floorY = camera->CharPtr->floorY;
         } else {
             camera->floorY = 10000.0f;
             camera->AvailableModes |= 0x800000;
+#if VERSION == VERSION_DEBUG
+            collision_findFloorInRange(&camera->TrianglePtr, camera->floorTri.v, &camera->floorY, &camera->waterY, &camera->Attributes, 0,
+                          camera->eye.x, camera->eye.y, camera->eye.z, camera->prevEye.y, 0, (Actor *)1, -10000.0f, camera->eye.y);
+#else
             collision_findFloorEx(&camera->TrianglePtr, camera->floorTri.v, &camera->floorY, &camera->waterY, &camera->Attributes, 0,
                           camera->eye.x, camera->eye.y, camera->eye.z, camera->prevEye.y, 0, 0, -10000.0f, camera->eye.y, 1);
+#endif
         }
     } else {
         camera->AvailableModes &= ~0x800000;
     }
     if (-10000.0f != camera->zoneWaterY) {
+#if VERSION == VERSION_DEBUG
+        y = camera->zoneWaterY; // matching: copy through a local (register choice of baseY and floorY)
+        camera->waterY = y;
+#else
         camera->waterY = camera->zoneWaterY;
+#endif
     }
     if (camera->CharPtr->ledgeState != 0) {
+#if VERSION == VERSION_DEBUG
+        camera->floorY = camera->CharPtr->ypos;
+#else
         camera->floorY = camera->baseY = camera->CharPtr->ypos;
+#endif
     }
     if ((gSpawnCutsceneActive != 0) || (camera->transition.state != 0)) {
         camera->floorY = camera->baseY = camera->CharPtr->floorY;
@@ -112,6 +141,11 @@ void camera_updateFloorHeights(Camera *camera) {
     } else {
         camera->baseY = camera->floorY;
     }
+#if VERSION == VERSION_DEBUG
+    if (shad > 350.0f) {
+        shad = 350.0f;
+    }
+#endif
     if (camera->DoingRail != 0) {
         if (((-10000.0f == camera->baseY) && (camera->baseY < camera->CharPtr->floorY)) ||
             (camera->RailMagY < fabsf(camera->baseY - camera->CharPtr->floorY))) {
@@ -119,9 +153,15 @@ void camera_updateFloorHeights(Camera *camera) {
         }
     } else if (gSpawnCutsceneActive == 0) {
         if (!(camera->AvailableModes & 0x20000000)) {
+#if VERSION == VERSION_DEBUG
+            if (!(camera->AvailableModes & 0x10000000) || (camera->focus.y - shad < camera->baseY)) {
+                if (camera->baseY < camera->focus.y - shad) {
+                    camera->baseY = camera->focus.y - shad;
+#else
             if (camera->AvailableModes & 0x10000000) {
                 if (camera->baseY < camera->CharPtr->floorY) {
                     camera->floorY = camera->baseY = camera->CharPtr->floorY;
+#endif
                 }
             }
             if ((camera->Mode != 0x80) || ((camera->SpecialFlags & 0x80) && (camera->CharPtr->count3 != 0)) ||
@@ -152,20 +192,37 @@ void camera_updateFloorHeights(Camera *camera) {
         camera->baseY = camera->floorY;
     }
     camera->baseY = camera->floorY + (camera->baseY - camera->floorY);
+#if VERSION == VERSION_DEBUG
+    if (!(camera->AvailableModes & 0x4000) && (camera->CharPtr->inwater != 0) && (camera->Mode != 0x80) &&
+        (-10000.0f != camera->waterY)) {
+        camera->floorY = camera->waterY + 50.0f;
+        camera->baseY = camera->floorY;
+    }
+    if (camera->floorY) { // matching: empty if (register choice of floorY at the join above)
+    }
+#else
     if (!(camera->AvailableModes & 0x4000) || (camera_isInDeepWater(camera) == 0)) {
         if ((camera->CharPtr->inwater == 1) && (camera->Mode != 0x80) && (-10000.0f != camera->waterY)) {
             camera->baseY = camera->waterY + 50.0f;
         }
     }
+#endif
     if ((camera->SpecialFlags & 0x40) && (camera->CharPtr->ledgeState == 0)) {
-        // matching: 4 unused bytes of the frame; declaring them in this block keeps as1 from filling the
-        // branch delay slot
-        f32 pad64;
+        f32 dy;
 
+#if VERSION == VERSION_DEBUG
+        dy = camera->focus.y - camera->lastPlayerPos.y;
+        if (dy < -5.0f) {
+#else
         if (camera->focus.y - camera->lastPlayerPos.y < -5.0f) {
+#endif
             camera->RopeDirection = 2;
             camera->TargetRopeDisp += 10.0f;
+#if VERSION == VERSION_DEBUG
+        } else if (dy > 5.0f) {
+#else
         } else if (camera->focus.y - camera->lastPlayerPos.y > 5.0f) {
+#endif
             camera->RopeDirection = 1;
             camera->TargetRopeDisp -= 10.0f;
         } else {
@@ -177,21 +234,41 @@ void camera_updateFloorHeights(Camera *camera) {
         camera->baseY = camera->focus.y + camera->RopeDisp + (targetHeight * 0.8500000238f);
         camera->baseY = (camera->baseY < camera->CharPtr->floorY + camera->height) ? camera->CharPtr->floorY + camera->height : camera->baseY;
         camera->baseY = (camera->baseY < camera->floorY + 50.0f) ? camera->floorY + 50.0f : camera->baseY;
+#if VERSION == VERSION_DEBUG
+        y = camera->baseY; // matching: copy through a local (register choice of baseY in the clamps)
+        camera->baseY = (y < camera->waterY + 50.0f) ? camera->waterY + 50.0f : y;
+        camera->floorY = camera->baseY;
+#else
         camera->baseY = (camera->baseY < camera->waterY + 50.0f) ? camera->waterY + 50.0f : camera->baseY;
+#endif
         camera->CharTrackingSpeedTarget = 0.0f;
         camera->AvailableModes |= 0x10000000;
         camera->ropeActive = 1;
+#if VERSION == VERSION_DEBUG
+    } else {
+        if (camera->ropeActive != 0) {
+            camera->baseY = camera->CharPtr->floorY + camera->height;
+        }
+        camera->CharTrackingSpeedTarget = 1.0f;
+        camera->RopeDirection = 0;
+        camera->AvailableModes &= ~0x10000000;
+        camera->ropeActive = 0;
+    }
+#else
     } else if (camera->ropeActive != 0) {
         camera->CharTrackingSpeedTarget = 1.0f;
         camera->AvailableModes &= ~0x10000000;
         camera->RopeDirection = 0;
         camera->ropeActive = 0;
     }
+#endif
+#if VERSION >= VERSION_US
     if ((camera->Mode != 0x100) && (camera->CharPtr->ledgeState == 0)) {
         if (camera->eye.y < camera->floorY + 40.0f) {
             camera->eye.y = camera->floorY + 40.0f;
         }
     }
+#endif
 }
 
 /* Resets every player's z-buffer scan parameters from the defaults, narrowed for split screen and some maps,
