@@ -957,7 +957,7 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
     s32 vpWidth;
     s32 lapCount;
     s32 vpRight;
-    ActorCtl *a1; // matching: unused, yet removing it changes the register allocation
+    s32 digitY;
     Actor *player;
     s32 rowY;
     s32 cellShift;
@@ -1030,7 +1030,11 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
 #if VERSION >= VERSION_US
                     if (texOk) {
 #endif
-                        rowY = y; gSPScisTextureRectangle(gfx++, x * 4, rowY * 4, (scaled[5] + x) * 4, (scaled[7] + rowY) * 4, 0, texS, texT, step, step);
+                        // matching: the rectangle reads y through a copy. The code is the same without the copy, but the
+                        // debug ROM then has the spill slot of the packed step word at 0x50(sp), not 0x58(sp). The copy's
+                        // own stack slot is in the frame of every version.
+                        digitY = y;
+                        gSPScisTextureRectangle(gfx++, x * 4, digitY * 4, (scaled[5] + x) * 4, (scaled[7] + digitY) * 4, 0, texS, texT, step, step);
 #if VERSION >= VERSION_US
                     }
 #endif
@@ -1152,8 +1156,8 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
 #else
                         k = 0;
 #endif
-                        texS = ((icon % 3) * 25) << 5;
                         x = (vpRight - scaled[25]) * 4;
+                        texS = ((icon % 3) * 25) << 5;
                         texT = gHudIconSheetRows[icon / 3] << 5;
                         iconH = scaled[gHudIconRowHeights[icon / 3]] * 4;
                         if (icon == 4) {
@@ -1173,14 +1177,10 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
                         do {
 #if VERSION >= VERSION_US
                             if (texOk) {
-#endif
-#if VERSION >= VERSION_US
                                 gSPTextureRectangle(gfx++, x, y * 4 + j, scaled[22] * 4 + x, y * 4 + iconH + j, 0, texS, texT, step, step);
-#else
-                                gSPTextureRectangle(gfx++, x, y * 4 + k, scaled[22] * 4 + x, y * 4 + iconH + k, 0, texS, texT, step, step);
-#endif
-#if VERSION >= VERSION_US
                             }
+#else
+                            gSPTextureRectangle(gfx++, x, y * 4 + k, scaled[22] * 4 + x, y * 4 + iconH + k, 0, texS, texT, step, step);
 #endif
                             x -= 72;
                         } while (--n > 0);
@@ -1297,7 +1297,7 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
 #if VERSION >= VERSION_US
                         if (texOk) {
 #endif
-                            gSPTextureRectangle(gfx++, x << 2, y << 2, (x + scaled[22]) * 4, (scaled[gHudIconRowHeights[icon]] + y) * 4, 0, texS, texT, step, step);
+                            gSPTextureRectangle(gfx++, x << 2, y << 2, (x + scaled[22]) << 2, (scaled[gHudIconRowHeights[icon]] + y) << 2, 0, texS, texT, step, step);
 #if VERSION >= VERSION_US
                         }
 #endif
