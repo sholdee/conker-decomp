@@ -17,14 +17,13 @@ To check it, build and run the checker. It exits non-zero if anything is left ov
 per-function manifest to `tools/accounting.tsv`.
 
 The other versions are checked the same way with `--version` (EU: `python3 tools/accounting.py
---version eu` after the EU build). There, an object of `conker/unmatched.eu.txt` is EU asm that is not
-matched yet, not a problem, and the checker prints how many code bytes are shared C or hasm. The debug
-list also names single functions (`--version debug`): a listed function is debug asm inside its C object's
-C copy. A hand-written piece that a version shares is the same `.s` file with the same proof, its US one. A
-version's own hand-written file (`src/<path>_<v>.s`) needs its own proof: a computed rule, or a row
-`<v>:<function>` in `tools/hasm_proofs.tsv`. Only US has a committed manifest (CONTRIBUTING.md,
+--version eu` after the EU build), and the checker prints how many code bytes are shared C or hasm. The EU
+and debug lists (`conker/unmatched.<v>.txt`) are empty. If a line comes back, the checker fails (section
+"Debug", "Nothing left over"). A hand-written piece that a version shares is the same `.s` file with the same
+proof, its US one. A version's own hand-written file (`src/<path>_<v>.s`) needs its own proof: a computed rule,
+or a row `<v>:<function>` in `tools/hasm_proofs.tsv`. Only US has a committed manifest (CONTRIBUTING.md,
 "Versions"). Section "EU" has EU's figures, its data and the command for each check, and section "Debug"
-has debug's, with what remains on its list.
+has debug's.
 
 ```
 python3 tools/accounting.py
@@ -335,8 +334,8 @@ slice of a listed object, or an unnamed entry, is asm. The percentage leaves out
 The objdiff progress report that CI publishes for decomp.fun and bytematch.dev (US, EU, debug and ECTS) uses the
 same rule: `tools/objdiff_config.py` gives the extracted assets and padding no unit, so its `total_data` is the data
 in source plus the data that no object owns (US 519,304 bytes, 518,136 matched; EU 519,560, 518,392 matched), as in
-`progress.json`. In debug it also holds the data of the listed objects, which counts as not matched (master
-`4539c9150`: 534,316 bytes, 511,100 matched, as `versions.debug` of `progress.json`). Debug links the base spawn
+`progress.json`. Debug has no listed object now, so its `total_data` is the same sum (master `2e767a060`:
+534,316 bytes, 533,100 matched, as `versions.debug` of `progress.json`). Debug links the base spawn
 tables in their own output section (`.basespawns`); the report counts them in the debugger segment, as US does. A section that a version's link discards (EU: the 0x10 `.bss` of `n_synthesizer.c.o`) is not counted.
 
 EU's yaml has the US yaml's data entries in the same order, except that EU adds `.rodata` for screeninit and animplayback and has no n_synthesizer `.bss` (all three are named shared entries). Every unnamed EU entry is the
@@ -398,38 +397,26 @@ How to run each check for EU (after the EU build of AGENTS.md, "Versions"):
 
 ## Debug
 
-The debug ROM is the October 2000 prototype (`baserom.debug.z64`, sha1 `3b99222e…`). Debug is done when it
-meets the same standard as US and EU: every code byte is shared C or proven hand-written asm, its data is in
-source as far as US data is, the checks below pass, and the shift test passes. The figures below are those of
-origin/master `b5836db87` (2026-12-01). `tools/accounting.py --version debug` prints the code figures, and
+The debug ROM is the October 2000 prototype (`baserom.debug.z64`, sha1 `3b99222e…`). Debug is done: it meets
+the same standard as US and EU. Every code byte is shared C or proven hand-written asm, its data is in source as
+far as US data is, the checks below pass, and the shift test passes. The figures below are those of
+origin/master `2e767a060` (2026-12-02). `tools/accounting.py --version debug` prints the code figures, and
 `tools/progress.py OUT` writes the code and data figures to `OUT/progress.json` (`versions.debug`).
 
 ### The rule today
 
-`conker/unmatched.debug.txt` is the work that remains. Each line is one of three things, and the build takes
-it from the debug ROM's asm:
-- a whole object;
-- one function of a shared C object (`OBJECT:FUNCTION`);
-- the data of an object (`OBJECT:.data`).
-
-`tools/accounting.py --version debug` passes when every function is one of these:
-- shared C;
-- hand-written asm with a proof;
-- debug asm of a line of the list.
-
-So a line of the list is work still to do, not an error. `tools/listcheck.py` fails a change that adds a line to the
-list, so no new code or data can go onto it. (A whole-object line may become function and `.data` lines of the
-same object.)
+`conker/unmatched.debug.txt` has no line left. So the rule for debug is now the US rule: nothing is left over
+(below). Every function is shared C or hand-written asm with a proof. Every data slice is in source, or it is an
+asset, padding or a piece that no object owns, pinned in `tools/progress.py`. A line in the list is an error.
 
 | | US | Debug |
 |---|---:|---:|
-| Code bytes (without nop padding) | 2,250,852 | 2,227,024 |
-| Shared C or hand-written asm | 2,250,852 (100%) | 1,962,308 (88.11%) |
-| Debug asm: 138 listed functions | - | 251,576 |
-| Debug asm: 11 listed whole objects | - | 13,140 |
-| Data (`.data`, `.rodata`, `.bss` slices of the yaml) | 537,272 | 552,208 |
-| Data in source | 518,136 | 140,776 |
-| Data of the 135 `OBJECT:.data` lines and the 2 listed objects with data | - | 388,048 |
+| Code bytes (without nop padding) | 2,250,852 | 2,226,996 |
+| Shared C or hand-written asm | 2,250,852 (100%) | 2,226,996 (100%) |
+| Debug asm: the lines of `conker/unmatched.debug.txt` (none left) | - | 0 |
+| Data (`.data`, `.rodata`, `.bss` slices of the yaml) | 537,272 | 552,240 |
+| Data in source | 518,136 (99.78%) | 533,100 (99.77%) |
+| Data of listed objects (none left) | - | 0 |
 | Assets and padding (not counted) | 17,968 | 17,924 |
 | Data that no object owns (the six pieces of section "EU") | 1,168 | 1,168 |
 | Debug-only data that no object owns (the three pieces below) | - | 48 |
@@ -438,6 +425,12 @@ same object.)
 
 `tools/accounting.py --version debug` checks the last two totals: each must be the sum of the Size column of its
 table below.
+
+The code bytes are those of `tools/accounting.py --version debug`, which leaves out the 76 bytes of nop padding
+of the debug build (64 in `codeflags.c`, 12 in `debuggercont.c`). `versions.debug` of `progress.json` gives
+2,226,932, 64 bytes fewer. `tools/progress.py` takes the padding of each shared C object from the US manifest
+(140 bytes). But debug's `n_resample.c` has no padding (76 bytes in US), and US has no padding in
+`debuggercont.c`.
 
 `tools/progress.py` sets the debug assets and padding of the table "What stays outside the source" aside, as in
 US and EU (`ASSET_DATA` and `PADDING_DATA`), and so does the objdiff report.
@@ -473,13 +466,13 @@ The manifest is shorter.
 | debugger font | 0x253950 | 0x300 | same bytes |
 | padding after the anchoremitter `.rodata` | 0x23F1F8 | 0x8 | same bytes |
 
-A scan of the printable runs in the data of every listed object (`conker/conker.debug.bin`) finds one
-piece of player-visible text that US does not have in its data: the legal text of the front end
-(`frontend` `.rodata`, 0x242C88 to 0x242E00: "For mature audiences only", the Dolby and Miles Sound System
-notices). When the `frontend:.data` line comes off the list, that text stays extracted, as an unnamed slice
-with a debug row in `ASSET_DATA` (`tools/progress.py`). Any other game text found in a `.data` line is
-handled the same way. The other strings are format strings (`lap %d/%d`, which the US source already has),
-debug labels, source file paths and effect names.
+A scan of the printable runs in the data of every object that was on the list (`conker/conker.debug.bin`)
+found one piece of player-visible text that US does not have in its data: the legal lines of the startup
+screen (0x242C88 to 0x242E00: "For mature audiences only", the Dolby and Miles Sound System notices). Debug's
+code has these lines as string literals, where US and EU read them from the text bank. By owner decision
+(commit `f9a2a0068`) they are string literals in debug's `hud_drawStartupScene` (`hudoverlay.c`), and
+hudoverlay owns that `.rodata`. The other strings are format strings (`lap %d/%d`, which the US source already has), debug
+labels, source file paths and effect names.
 
 The debugger's lists of task and level names are identifiers (`D_TASKS_POO_BOSS`, `D_BACKGROUNDS_...`), not the
 game text of PERFILE.md rule 5: coordinator ruling 2026-12-02, from the owner's rule that developer identifiers,
@@ -507,8 +500,8 @@ The last one is the 16 bytes by which debug's block of `game_data_800D9920` is l
 The four variables of that block are at their US offsets, and the debug yaml gives the block its US size, so the
 C builds it. The extra bytes are a slice of their own after it.
 
-These unnamed slices of `conker.debug.yaml` have no line in the list. The last column names the object whose
-code reaches each one; each becomes a slice of that object:
+Every unnamed slice of `conker.debug.yaml` is now an asset, padding or a piece that no object owns, so the table
+of slices that no object has yet (below) has no row. A row names a slice and the object whose code reaches it.
 
 `tools/accounting_doc.py` writes this table, the table of debug pieces above and their two totals in the summary
 table from the debug yaml (sizes, neighbours) and `tools/debug_slices.tsv` (which table each unnamed slice is in,
@@ -521,31 +514,25 @@ script with `--check`.
 |---|---:|---|---|---|
 <!-- end generated: debug-slices -->
 
-The shift test on `b5836db87` (`--version debug --levels`, variants base, init, game and debugger, emulator modes 0
-and 2) passes. The base ROM matches the debug ROM. The pad files are the first C files that the list does not name:
-`xldtob` (init, 152 function symbols move), `levelmusic` (game, 5,702 move) and `debuggerprintf` (debugger,
-1,068 move). Every attract-mode and level run has all its screenshots and ends in its level. The test moves
-code; it does not move the addresses of the game data. The 16 bytes of padding stay inside the last 4 KB page
-of the game code (0x20BE50 is below 0x20C000), so the test does not exercise the page count of the handler.
+The shift test on `2e767a060` (`--version debug --levels`, variants base, init, game and debugger, emulator modes 0
+and 2) passes. The base ROM matches the debug ROM. The list is empty, so the pad files are the first C files of
+each segment: `bootmain` (init, 155 symbols move), `levelmusic` (game, 5,700 move, 5,702 in the level build) and
+`crashscreen` (debugger, 65 move). Every attract-mode and level run has all its screenshots, and every level run
+ends in its level. The test moves code; it does not move the addresses of the game data. The 16 bytes of
+padding stay inside the last 4 KB page of the game code (0x20BE50 is below 0x20C000), so the test does not
+exercise the page count of the handler.
 
 ### Nothing left over
 
-The rule for debug becomes the US rule: nothing is left over. Draft pull request #240 holds the change. It
-leaves draft only when the list is empty. Then `tools/accounting.py` fails for US, EU and debug in each of these
-cases:
+Pull request #240 added the check that nothing is left over to `tools/accounting.py` (`NOTHING_LEFT`). For
+US, EU and debug, the checker fails in each of these cases:
 - a line in `conker/unmatched.<v>.txt`;
 - an unnamed data slice of the yaml that `tools/progress.py` does not pin as an asset, as padding, or as a piece
   that no object owns (`UNOWNED_DATA`), or whose size is not the pinned size;
 - a pinned position with no slice.
 
-US and EU pass this check today. The order:
-1. The closeout agents take every line off the list. Each function becomes natural C, C with an accepted
-   device, or hand-written asm with a proof. Each `.data` line becomes C data, and any game text in it stays
-   extracted.
-2. The owner of the yaml gives each of the 15 slices above its object, or the evidence that no object owns it.
-3. Pull request #240 merges after an independent review. The gate runs the base branch's checker, so the rule
-   applies from the first gate run after the merge.
-4. Then this section gets its final figures, and the shift test runs again.
+The check passes for US, EU and debug on master `2e767a060`. The gate runs the base branch's checker, so the
+check applies to every pull request since #240 merged.
 
 ### Checks
 

@@ -3,9 +3,10 @@
 ## Current phase
 All US code matches: every function is byte-matching C (IDO 5.3, mostly `-O2 -g3`) or hand-written
 asm with a recorded proof (ACCOUNTING.md). No stubs remain. Readability work (names, types, layout)
-goes on. The multi-version phase has started: the shared source builds the EU ROM and the October 2000
-debug ROM too, and what they do not match yet is built from that ROM's asm: EU by object, debug also by
-single function (section "Versions"). The rules that matter most:
+goes on. The shared source builds the EU ROM and the October 2000 debug ROM too. US, EU and debug are all
+shared C or hand-written asm with a proof, with nothing left over: their lists are empty (ACCOUNTING.md,
+"Debug", "Nothing left over"). ECTS (August 2000) is the version still built partly from its ROM's asm, by
+object, by single function and by an object's data (section "Versions"). The rules that matter most:
 - **Every change is byte-identical, in every version.** The gate is the ROM sha1 (inner
   `conker/build/conker.us.bin` = `842e3d34…`, outer `build/conker.us.z64` = `4cbadd3c…`; EU inner
   `conker/build/eu/conker.eu.bin` = `c3904f30…`, outer `build/conker.eu.z64` = `ee7bc665…`; debug inner
@@ -122,7 +123,7 @@ podman exec -w "$PWD" conker-tc bash -c 'make VERSION=ects extract && make -C co
   (`c`, `hasm`, `.data`, `.rodata`, `.bss`, as in the US yaml), plus what only EU has: `osDpSetStatus`
   (ultralib's `io/dpsetstat.c`, linked by EU only) and unnamed `rodata` entries. `tools/vermap.py eu` wrote it from the US build and the EU bin (it matches every
   section with relocations masked); later changes are made by hand, like the US yaml.
-- `conker/unmatched.eu.txt` lists the objects whose shared source does not build EU's bytes yet.
+- `conker/unmatched.eu.txt` lists the objects whose shared source does not build EU's bytes. It is empty.
   `tools/unmatched.py split eu` (run by `make -C conker VERSION=eu extract`) writes
   `conker/build/eu/split.yaml`, in which those objects are `asm`/`data`/`rodata`/`bss` from the EU ROM.
   To match an object for EU, make its source build EU's bytes too (`#if VERSION ...`), remove its line,
@@ -139,7 +140,8 @@ podman exec -w "$PWD" conker-tc bash -c 'make VERSION=ects extract && make -C co
   are `func_eu_<addr>` and `D_eu_<addr>` until named (tools/RENAMING.md).
 - `tools/accounting.py --version eu` checks the EU build and prints how much of it is shared C or hasm.
   EU asm is allowed only for the objects of `unmatched.eu.txt`, a listed object must not link its
-  shared source, and its asm may hold only its own US functions and `func_eu_` code.
+  shared source, and its asm may hold only its own US functions and `func_eu_` code. For US, EU and debug,
+  a line in the list is an error (`NOTHING_LEFT`), so no EU asm is left.
   Only US has a committed manifest; `tools/progress.py` adds a per-version summary to `progress.json`.
 - `tools/linkcheck.py conker --version <v>` checks that the build of version v is fully linked (default us); an
   address name of another version is its tagged name (`D_eu_`, `D_debug_`), at that version's address. The shift
@@ -165,7 +167,8 @@ Debug (the October 2000 prototype) has the same files, with these differences:
   (init/Audio, libultra/audio, libultra/io and others) in its game segment, so those objects are in its game
   segment. The game's private libultra copies (`*2`) are not in it. After the mapping, a few lines of the list
   and `undefined_syms.debug.txt` were made by hand from the build; edit the files by hand from now on.
-- `conker/unmatched.debug.txt` has three line forms (tools/unmatched.py has the rules): `OBJECT` (the whole
+- `conker/unmatched.debug.txt` is empty, and a line in it is an error. It had three line forms, which ECTS
+  still uses (tools/unmatched.py has the rules): `OBJECT` (the whole
   object is the ROM's asm), `OBJECT:FUNCTION` (one function of a shared C object is) and `OBJECT:.data` (the
   object's `.data`, `.rodata` and `.bss` are). For the objects with function lines, `make -C conker
   VERSION=debug extract` writes a copy of each C file, `conker/build/debug/gen/src/<object>.c`, in which each
@@ -183,13 +186,13 @@ Debug (the October 2000 prototype) has the same files, with these differences:
   a ROM offset: pointers in data that splat wrote as numbers (a table of `.byte` or `.float`, or one that a
   folded label cut), and pairs that it paired wrongly. `undefined_syms.debug.txt` defines the folded address
   names (above) and the link-time values that the ROM's asm names by number (`D_debug_1520BE40 =
-  game_TEXT_END;`). `tools/linkcheck_allow.tsv` lists the reviewed words that are not pointers. After a change
-  to the list, run linkcheck for debug: a new listed function can bring a new raw address.
+  game_TEXT_END;`). `tools/linkcheck_allow.tsv` lists the reviewed words that are not pointers.
 - A hand-written file whose code differs in debug has a debug file of its own next to the US one,
   `src/<path>_debug.s` (yaml name `<path>_debug`), from the debug ROM's asm. Its proofs are the computed
   rules or rows `debug:<function>` in `tools/hasm_proofs.tsv`; a plain row is for the shared file only. A
   shared `.s` file keeps its US proof.
-- `tools/accounting.py --version debug` counts a listed function as debug asm, checks that each C copy is what
+- `tools/accounting.py --version debug` fails on a line of the list, as for US and EU (`NOTHING_LEFT`). For a
+  version with a list (ECTS), it counts a listed function as that version's asm, checks that each C copy is what
   the (trusted) `tools/unmatched.py` writes from the tree's C file and list, that each asm file of a copy
   holds the listed function alone, and that an `OBJECT:.data` object links no data of its own.
 - The warning limit is `tools/warnings_max.debug.txt` (`warncheck.py debug.log tools/warnings_max.debug.txt
