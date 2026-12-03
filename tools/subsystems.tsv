@@ -372,12 +372,12 @@ src/game/Game/LevelInit/levelinit.c	game	resets game globals and runs per-level 
 src/game/Game/LevelStart/levelstart.c	game	starts a level: sets map, runs subsystem setup
 src/game/Game/PendingCutscene/pendingcutscene.c	game	clears, resets and starts the pending cutscene at a level start (split from levelstart: debug pads the code between them)
 src/game/Game/ScreenModeInit/screenmodeinit.c	game	only the debug build has it: sets the debug screen mode to 1 and sets the screen up again (a file of its own: debug pads the code on both sides)
-src/game/Effects/Trail/TrailPairClear/trailpairclear.c	trail	only the debug build has it: forgets the pending trail pair task (func_debug_15008D90 calls it)
-src/game/Effects/Trail/TrailPairReset/trailpairreset.c	effect	only the debug build has it: a reset callback of effect_clearObjectLists's mode 1 table (calls func_debug_15008BA0)
+src/game/Effects/Trail/TrailPairClear/trailpairclear.c	trail	only the debug build has it: forgets the pending trail pair task (effect_resetTrailPairTask calls it)
+src/game/Effects/Trail/TrailPairReset/trailpairreset.c	effect	only the debug build has it: a reset callback of effect_clearObjectLists's mode 1 table (calls trail_clearTrailPairTask)
 src/game/Effects/FrameGreyscale/framegreyscale.s	colourfb	hand-written asm, only the debug build has it and nothing calls it: greyscale of a 292x216 16-bit framebuffer (its 64-bit mask 0xFFFFFFFF07C007C0 masks the low two pixels of each word to green; the shifts copy green into red and blue)
 src/debug_1503FD20.c	debug	only the debug build has it: behind code flag 0x200000, game_drawModeOverlayPass calls it; it runs the timing bars (func_debug_1503F888) and the heap block check (func_debug_1503FA64)
 src/game/Audio/BusPullStub/buspullstub.c	audio	only the debug build has it: a pull stub that returns 0 (n_alMainBusPull calls it after mp3_pullFrame)
-src/game/Boot/ScreenModes/screenmodes.c	boot	only the debug build has it: debug's screen modes (screen setup for mode D_debug_80098AF8, framebuffer fill)
+src/game/Boot/ScreenModes/screenmodes.c	boot	only the debug build has it: debug's screen modes (screen setup for mode gScreenMode, framebuffer fill)
 src/game/Debug/TimingBars/timingbars.c	debug	only the debug build has it: draws the frame and scheduler timings of the task menu as bars
 src/game/Debug/SoakTest/soaktest.c	debug	only the debug build has it: the soak test (loads each level, plays each chapter, task and cutscene)
 src/game/Audio/VoiceMarkers/voicemarkers.c	audio	only the debug build has it: steps a voice's marker list (n_alResamplePull calls it)
