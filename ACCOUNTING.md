@@ -324,8 +324,10 @@ when this section was written. `tools/accounting.py --version eu` prints the cod
 The code bytes of this table include the 140 bytes of nop padding between objects (the per-segment totals of
 `accounting.py`). `tools/progress.py` and the summary line of `accounting.py --version <v>` leave the padding
 out in every version, as the US figures in `progress.json` always have: US 2,250,852 and EU 2,253,700 code
-bytes, both 100% shared C or hand-written asm. For another version, the padding of a shared C object is its
-pad rows in the US manifest; a listed object's padding is that ROM's asm and counts as asm.
+bytes, both 100% shared C or hand-written asm. For another version, the padding is that version's own: its rows
+in `tools/padding.tsv`, which `accounting.py --version <v>` checks against its build. That run also fails if
+`progress.py` does not give the code bytes and the shared bytes that it prints, so the two tools give the same
+figures for EU, debug and ECTS. For US, the gate compares the manifest with the build. A listed object's padding is that ROM's asm and counts as asm.
 
 Data is counted as `tools/progress.py` counts it for US: the `.data`, `.rodata` and `.bss` slices of the
 `init_data`, `game_data` and `debugger` segments of the yaml. A slice of a shared object is in source; a
@@ -426,11 +428,9 @@ asset, padding or a piece that no object owns, pinned in `tools/progress.py`. A 
 `tools/accounting.py --version debug` checks the last two totals: each must be the sum of the Size column of its
 table below.
 
-The code bytes are those of `tools/accounting.py --version debug`, which leaves out the 76 bytes of nop padding
-of the debug build (64 in `codeflags.c`, 12 in `debuggercont.c`). `versions.debug` of `progress.json` gives
-2,226,932, 64 bytes fewer. `tools/progress.py` takes the padding of each shared C object from the US manifest
-(140 bytes). But debug's `n_resample.c` has no padding (76 bytes in US), and US has no padding in
-`debuggercont.c`.
+The code bytes leave out the 76 bytes of nop padding of the debug build (64 in `codeflags.c`, 12 in
+`debuggercont.c`: the debug rows of `tools/padding.tsv`). `tools/accounting.py --version debug` and
+`versions.debug` of `progress.json` give the same figures.
 
 `tools/progress.py` sets the debug assets and padding of the table "What stays outside the source" aside, as in
 US and EU (`ASSET_DATA` and `PADDING_DATA`), and so does the objdiff report.

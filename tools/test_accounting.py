@@ -373,6 +373,76 @@ class NothingLeft(unittest.TestCase):
         self.assertEqual(accounting.NOTHING_LEFT, ("us", "eu", "debug"))
 
 
+class CodeFigures(unittest.TestCase):
+    """figure_problems: tools/padding.tsv has exactly the pad rows of the build, and tools/progress.py gives the
+    code bytes and the shared bytes that accounting.py counts, for every version other than US."""
+    # 0x3000 code bytes: init/I/i (0x1000, with 0x40 of padding), game/G/g (0x800; its function g_two, 0x400, is
+    # listed), game/H/h (0x800, listed whole) and debugger/D/d (0x1000)
+    YAML = ("segments:\n"
+            "  - name: init\n    type: code\n    start: 0x1000\n    vram: 0x10001000\n    subsegments:\n"
+            "      - [0x1000, c, init/I/i]\n"
+            "  - name: game\n    type: code\n    start: 0x2000\n    vram: 0x15000000\n    subsegments:\n"
+            "      - [0x2000, c, game/G/g]\n"
+            "      - [0x2800, c, game/H/h]\n"
+            "  - name: debugger\n    type: code\n    start: 0x3000\n    vram: 0x16000000\n    subsegments:\n"
+            "      - [0x3000, c, debugger/D/d]\n"
+            "  - [0x4000]\n")
+    PADDING = ("# version\tobject\tlabel\tbytes\n"
+               "x\tinit/I/i\tpad_10001FC0\t64\n"
+               "y\tgame/G/g\tpad_150007C0\t64\n")
+    FOUND = [("init/I/i", "pad_10001FC0", 0x40)]
+    TOTAL, SHARED = 0x3000 - 0x40, 0x3000 - 0x40 - 0x800 - 0x400
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.m = Path(tmp.name)
+        (self.m / "conker.x.yaml").write_text(self.YAML)
+        (self.m / "unmatched.x.txt").write_text("game/G/g:g_two\ngame/H/h\n")
+        (self.m / "symbol_addrs.x.txt").write_text("g_one = 0x15000000; // type:func\n"
+                                                   "g_two = 0x15000400; // type:func\n")
+
+    def problems(self, padding=PADDING, found=FOUND, total=TOTAL, shared=SHARED):
+        return accounting.figure_problems("x", self.m, padding, found, total, shared)
+
+    def test_same_figures_pass(self):
+        self.assertEqual(self.problems(), [])
+
+    def test_a_missing_row_fails_and_names_it(self):
+        out = self.problems(padding=self.PADDING.replace("x\t", "z\t"))
+        self.assertEqual(len(out), 2, out)
+        self.assertIn("x\tinit/I/i\tpad_10001FC0\t64", out[0])
+        self.assertIn("tools/progress.py counts 9,216 of 12,288 x code bytes", out[1])
+
+    def test_a_row_that_the_build_does_not_have_fails(self):
+        out = self.problems(found=[])
+        self.assertEqual(len(out), 1, out)
+        self.assertIn("The build's rows are: (none)", out[0])
+
+    def test_another_total_fails(self):
+        out = self.problems(total=self.TOTAL + 4, shared=self.SHARED + 4)
+        self.assertEqual(len(out), 1, out)
+        self.assertIn("but this build has 9,156 of 12,228", out[0])
+
+    def test_another_shared_figure_fails(self):
+        self.assertEqual(len(self.problems(shared=self.SHARED - 4)), 1)
+
+    def test_a_bad_row_fails(self):
+        out = self.problems(padding=self.PADDING + "x\tgame/G/g\t64\n")
+        self.assertEqual(len(out), 1, out)
+        self.assertIn("tools/padding.tsv:4:", out[0])
+
+    def test_committed_rows_are_c_objects_of_their_version(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import listcheck
+        import progress
+        tools = Path(__file__).resolve().parent
+        for ver, pads in progress.padding_rows((tools / "padding.tsv").read_text()).items():
+            code = listcheck.code_entries((tools.parent / f"conker/conker.{ver}.yaml").read_text(), ver)
+            for obj in pads:
+                self.assertEqual(code.get(obj, (0, 0, None))[2], "c", f"padding.tsv: {ver} {obj}")
+
+
 DOC = """| | US | Debug |
 |---|---:|---:|
 | Debug-only data that no object owns (the three pieces below) | - | 32 |
