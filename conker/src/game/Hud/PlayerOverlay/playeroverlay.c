@@ -948,7 +948,7 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
     s32 y;
     s32 mapTop;
     s32 h;
-    s32 iconH;
+    s32 icon;
     s32 texT;
     s32 n;
     s32 s;
@@ -962,11 +962,13 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
     s32 rowY;
     s32 cellShift;
     s32 k;
-    s32 icon;
+    s32 iconH;
     s32 vpLeft;
     s32 barShift;
     s32 step;
+#if VERSION >= VERSION_US
     u8 texOk;
+#endif
     u8 texLoaded;
     u8 barMode;
     HudBars barLen;
@@ -992,7 +994,9 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
 
     if (gMatchHudFlags & 0xC02) {
         texLoaded = 0;
+#if VERSION >= VERSION_US
         texOk = 0;
+#endif
         for (i = 0; i <= gScreenLayout; i++) {
             if (gDefaultCharacters[i] != 10) {
                 vpLeft = gViews[i].left;
@@ -1001,7 +1005,9 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
                     if (!texLoaded) {
                         n = texture_getAddress((s32)AssetSym_0D14, 0, 3, 0);
                         texLoaded = 1;
+#if VERSION >= VERSION_US
                         if (n != 0x80000000) {
+#endif
                             gDPSetTextureImage(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 1, n);
                             gDPSetTile(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 0, 0, G_TX_LOADTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP, 5, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, 5, G_TX_NOLOD);
                             gDPLoadSync(gfx++);
@@ -1009,8 +1015,10 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
                             gDPPipeSync(gfx++);
                             gDPSetTile(gfx++, G_IM_FMT_RGBA, G_IM_SIZ_32b, 8, 0, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_CLAMP, 5, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_CLAMP, 5, G_TX_NOLOD);
                             gDPSetTileSize(gfx++, G_TX_RENDERTILE, 0, 0, 31 << G_TEXTURE_IMAGE_FRAC, 31 << G_TEXTURE_IMAGE_FRAC);
+#if VERSION >= VERSION_US
                             texOk = 1;
                         }
+#endif
                         gDPSetOtherMode(gfx++, 0x002C3F, 0x00504244);
                         gDPPipeSync(gfx++);
                         gDPSetEnvColor(gfx++, 255, 255, 255, 128);
@@ -1019,9 +1027,13 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
                     n = player_getStat(i, 3);
                     // matching: both on one line (as1 orders the two loads by line number)
                     texS = gHudDigitCols[n & 3] << 5; texT = gHudDigitRows[n >> 2] << 5;
+#if VERSION >= VERSION_US
                     if (texOk) {
-                        gSPScisTextureRectangle(gfx++, x * 4, y * 4, (scaled[5] + x) * 4, (scaled[7] + y) * 4, 0, texS, texT, step, step);
+#endif
+                        rowY = y; gSPScisTextureRectangle(gfx++, x * 4, rowY * 4, (scaled[5] + x) * 4, (scaled[7] + rowY) * 4, 0, texS, texT, step, step);
+#if VERSION >= VERSION_US
                     }
+#endif
                 }
                 if (gMatchHudFlags & 0x400) {
                     x = (vpWidth >> 1) + vpLeft - 8;
@@ -1043,7 +1055,9 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
 
     if (gMatchHudFlags & 0x14) {
         texLoaded = 0;
+#if VERSION >= VERSION_US
         texOk = 0;
+#endif
         for (i = 0; i <= gScreenLayout; i++) {
             if (gDefaultCharacters[i] != 10) {
                 vpLeft = gViews[i].left + scaled[5];
@@ -1125,42 +1139,77 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
                         icon = -1;
                     }
                     if (icon >= 0) {
-                        j = 0;
                         if (!texLoaded) {
                             texLoaded = 1;
+#if VERSION >= VERSION_US
                             gfx = hud_loadIconSheet(gfx, 0, &texOk);
+#else
+                            gfx = hud_loadIconSheet(gfx, 0);
+#endif
                         }
+#if VERSION >= VERSION_US
+                        j = 0;
+#else
+                        k = 0;
+#endif
+                        texS = ((icon % 3) * 25) << 5;
                         x = (vpRight - scaled[25]) * 4;
                         texT = gHudIconSheetRows[icon / 3] << 5;
                         iconH = scaled[gHudIconRowHeights[icon / 3]] * 4;
                         if (icon == 4) {
+#if VERSION >= VERSION_US
                             j = 4;
+#else
+                            k = 4;
+#endif
                             iconH -= 8;
                             texT += cellShift << 5;
                         }
+#if VERSION >= VERSION_US
                         if (icon == 1) {
                             iconH -= 4;
                         }
+#endif
                         do {
+#if VERSION >= VERSION_US
                             if (texOk) {
-                                gSPTextureRectangle(gfx++, x, y * 4 + j, scaled[22] * 4 + x, y * 4 + iconH + j, 0, ((icon % 3) * 25) << 5, texT, step, step);
+#endif
+#if VERSION >= VERSION_US
+                                gSPTextureRectangle(gfx++, x, y * 4 + j, scaled[22] * 4 + x, y * 4 + iconH + j, 0, texS, texT, step, step);
+#else
+                                gSPTextureRectangle(gfx++, x, y * 4 + k, scaled[22] * 4 + x, y * 4 + iconH + k, 0, texS, texT, step, step);
+#endif
+#if VERSION >= VERSION_US
                             }
+#endif
                             x -= 72;
                         } while (--n > 0);
                     }
                 }
                 if (gMatchHudFlags & 0x10) {
                     if (!texLoaded) {
+#if VERSION >= VERSION_US
                         gfx = hud_loadIconSheet(gfx, 0, &texOk);
+#else
+                        gfx = hud_loadIconSheet(gfx, 0);
+#endif
                     }
                     s = player_getStat(i, 4);
                     x = scaled[22] + vpLeft;
                     h = ((s + 1) >> 1) * 5;
+#if VERSION >= VERSION_US
                     if (h != 0 && texOk) {
+#else
+                    if (h != 0) {
+#endif
                         gSPTextureRectangle(gfx++, (x - scaled[h]) * 4, y * 4, x * 4, scaled[4] * 4 + y * 4, 0, 0x620, 0xA0, step, step);
                     }
                     h = (s >> 1) * 5;
+#if VERSION >= VERSION_US
                     if (h != 0 && texOk) {
+#else
+                    if (h != 0) {
+#endif
                         gSPTextureRectangle(gfx++, (x - scaled[h]) * 4, scaled[5] * 4 + y * 4, x * 4, scaled[9] * 4 + y * 4, 0, 0x620, 0xA0, step, step);
                     }
                 }
@@ -1173,7 +1222,9 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
         s32 cellOffset;
         s32 pad3b;
         texLoaded = 0;
+#if VERSION >= VERSION_US
         texOk = 0;
+#endif
         for (i = 0; i <= gScreenLayout; i++) {
             if (gDefaultCharacters[i] != 10) {
 
@@ -1230,7 +1281,11 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
                 if (icon >= 0) {
                     if (!texLoaded) {
                         texLoaded = 1;
+#if VERSION >= VERSION_US
                         gfx = hud_loadIconSheet(gfx, 1, &texOk);
+#else
+                        gfx = hud_loadIconSheet(gfx, 1);
+#endif
                     }
                     x = vpRight - scaled[25];
                     texS = (icon % 3) * 25;
@@ -1239,9 +1294,13 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
                     texS <<= 5;
                     texT <<= 5;
                     do {
+#if VERSION >= VERSION_US
                         if (texOk) {
-                            gSPTextureRectangle(gfx++, x * 4, y * 4, (x + scaled[22]) * 4, (scaled[gHudIconRowHeights[icon]] + y) * 4, 0, texS, texT, step, step);
+#endif
+                            gSPTextureRectangle(gfx++, x << 2, y << 2, (x + scaled[22]) * 4, (scaled[gHudIconRowHeights[icon]] + y) * 4, 0, texS, texT, step, step);
+#if VERSION >= VERSION_US
                         }
+#endif
                         x -= 18;
                     } while (--n > 0);
                 }
@@ -1298,45 +1357,69 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
                     cellW = 11;
                     cellH = 14;
                     texS = 0x200;
-                    v = 0x1E0;
+                    texT = 0x1E0;
+#if VERSION >= VERSION_US
                 } else if (movement_obj[i].character_type == MODEL_TEDIZ_VARIANT_2 || movement_obj[i].character_type == MODEL_TEDIZ_BROAD_SHOULDERED_VARIANT) {
+#else
+                } else if (movement_obj[i].character_type == MODEL_TEDIZ_VARIANT_2) {
+#endif
                     cellW = 5;
                     cellH = 20;
                     texS = 0xC0;
-                    v = 0x100;
+                    texT = 0x100;
+#if VERSION >= VERSION_US
                 } else if (movement_obj[i].character_type == MODEL_WEASEL_PATTERNED_SHIRT) {
                     cellW = 11;
                     cellH = 14;
                     texS = 0x200;
-                    v = 0x1E0;
+                    texT = 0x1E0;
+#endif
                 } else {
                     cellW = 8;
                     cellH = 9;
                     texS = 0x240;
-                    v = 0x60;
+                    texT = 0x60;
                 }
                 for (j = 0; j < movement_obj[i].mv->numGrenades; j++) {
-                    gSPScisTextureRectangle(gfx++, x, rowY, scaled[cellW] * 4 + x, scaled[cellH] * 4 + rowY, 0, texS, v, 0x400, step);
+                    gSPScisTextureRectangle(gfx++, x, rowY, scaled[cellW] * 4 + x, scaled[cellH] * 4 + rowY, 0, texS, texT, 0x400, step);
                     x -= 44;
                 }
             }
         }
     }
 
+#if VERSION >= VERSION_US
     if ((gMatchHudFlags & 0x80) && gRacers != NULL) {
+#else
+    if (gMatchHudFlags & 0x80) {
+#endif
         lapCount = gSettings[7];
         for (i = 0; i <= gScreenLayout; i++) {
             rowY = (s32)gViews[i].top + 5;
             text_setColor(255, 255, 255, 255);
+#if VERSION >= VERSION_US
             if (gRacers[i].lastLapTime > 0) {
                 x = gViews[i].left;
                 hud_printRaceTime(x + 23, rowY + 25, gRacers[i].lastLapTime, 0xC0);
             }
+#else
+            if (gRacers[i].lapStartTime > 0) {
+                x = gViews[i].left;
+                hud_printRaceTime(x + 23, rowY + 25, gRacers[i].lapStartTime, 0xC0);
+            }
+#endif
             x = (s32)gViews[i].left + (vpWidth >> 1);
+#if VERSION >= VERSION_US
             icon = (s8)(gRacers[i].lap + 1); /* the current lap */
             if (icon <= lapCount) {
                 text_printAt(x, rowY, 0xC1, "%s", gTextStrings[8 + gPlayerRanks[i]]);
                 text_printAt((s32)gViews[i].left + 29, rowY + 14, 0xC1, "lap %d/%d", icon, lapCount);
+#else
+            v = (s8)(gRacers[i].lap + 1); /* the current lap */
+            if (v <= lapCount) {
+                text_printAt(x, rowY, 0xC1, "%s", gTextStrings[8 + gPlayerRanks[i]]);
+                text_printAt((s32)gViews[i].left + 26, rowY + 14, 0xC1, "lap %d/%d", v, lapCount);
+#endif
                 hud_printRaceTime(x, (s32)gViews[i].bottom - 12, gRacers[i].raceTime, 0xC0);
             }
         }
@@ -1382,6 +1465,7 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
                 gSPScisTextureRectangle(gfx++, s, mapTop, size * 4 + s, size * 4 + mapTop, 0, 0, 0, step, step);
                 gDPPipeSync(gfx++);
                 gDPSetCombine(gfx++, 0x62FEC5, 0xFFFFFBFD);
+#if VERSION >= VERSION_US
                 for (k = 0, player = movement_obj; k != 25; k++, player++) {
                     if (k == i || (k < gPlayerCount && player_getStat(k, 3) > 0) || player->radarColor != 0) {
                         gDPPipeSync(gfx++);
@@ -1399,6 +1483,23 @@ Gfx *hud_drawMultiplayerHud(Gfx *gfx) {
                         gSPScisTextureRectangle(gfx++, n - shift, v - shift, n + shift, v + shift, 0, 0, 0, 0x400, 0x400);
                     }
                 }
+#else
+                for (j = 0; j < gPlayerCount; j++) {
+                    if (j == i || player_getStat(j, 3) > 0) {
+                        gDPPipeSync(gfx++);
+                        if (j == i) {
+                            gDPSetEnvColor(gfx++, 0, 255, 0, 255);
+                        } else {
+                            gDPSetEnvColor(gfx++, 255, 0, 0, 255);
+                        }
+                        ax = movement_obj[j].xpos * scale;
+                        az = movement_obj[j].zpos * scale;
+                        v = (rowY + 3.4f) + (s32)az;
+                        n = (x + 3.6f) + (s32)ax;
+                        gSPScisTextureRectangle(gfx++, n - shift, v - shift, n + shift, v + shift, 0, 0, 0, 0x400, 0x400);
+                    }
+                }
+#endif
             }
         }
     }
