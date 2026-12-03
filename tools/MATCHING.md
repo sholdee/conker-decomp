@@ -193,7 +193,8 @@ and 24-35 against compiled code.
   `((n - 2) >> 2) + 2`, so d steps up at n = 6, 10, 14, 18, ... One more use raises the priority. One block
   more lowers it only where n crosses a step. The formula gave the listing's value for 548 of the 580 ranges
   in the two files. The others are of three kinds. A split range shows its last piece with an older
-  priority. The record of a return register (R2, R32) and a range with no table entry can show garbage.
+  priority. The record of a return register (R2, R32) and a range with no table entry can show values
+  that the formula does not give.
 - Order. uopt colours the integer ranges marked `constrained` first, from the highest priority down. A tie
   goes to the lower bit number. Then it colours the float ranges in the same way. The `unconstrained` ranges
   do not follow that order. A range with a negative priority is `not colored (-ve save)`: it
@@ -231,15 +232,10 @@ and 24-35 against compiled code.
   a group that all three reach (`case 1: case 12: default:`). Then `&position`'s n is just below a step of d
   and theirs is on it. Its d is now smaller, so it wins. The jump table and the US bytes do not change.
 
-A limit (beam_drawBolt): every range was the same in all forms, except the record of the return register R2.
-Its priority and forbidden set were left-over memory from earlier functions. For the same input, our rebuilt
-uopt printed another value there than the uopt of the first trace. The listing does not explain a residue of
-that kind.
-
 **Measure in the real file.** A listing only guides you. `ut.sh` reads a preprocessed copy without line markers.
 The code also depends on things that the listing of one function does not show. At -g3 the line placement
-matters. The .bss order depends on the number of declarations in the headers. uopt carries state from the
-earlier functions of the file. A form is a result only after `idiom.py object`, `mw.py check` or `cw.py check`
+matters. The .bss order depends on the number of declarations in the headers. Some residue depends on the
+earlier functions of the same file, and this trace does not show it. A form is a result only after `idiom.py object`, `mw.py check` or `cw.py check`
 in the real file and the real build.
 
 ## Diagnosis checklist (check these before reshaping statements)
