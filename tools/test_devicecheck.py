@@ -210,11 +210,16 @@ class AllowList(unittest.TestCase):
         self.assertIn("this change adds a row for", notes[0])
 
     def test_one_gone_row_takes_one_new_row(self):
+        # one gone row and two new rows of one key: one pairs, the other adds a row, and its site stays counted. A
+        # move takes every site along, so the paired one fails and counts too.
         old = ("src/game/Old/old.c", "f", "cast_view", "*(void**)out")
-        counted, _, _, notes = self.run_allow([old], [OUT, OUT], gone={"src/game/Old/old.c"}, new={REL})
-        self.assertEqual(counted.count("*(void**)out"), 1)
+        counted, _, failures, notes = self.run_allow([old], [OUT, OUT], gone={"src/game/Old/old.c"}, new={REL})
+        self.assertEqual(counted.count("*(void**)out"), 2)
         self.assertEqual(sum("takes the place" in n for n in notes), 1)
         self.assertEqual(sum("adds a row" in n for n in notes), 1)
+        self.assertEqual(len(failures), 1)
+        self.assertIn("is paired with a gone row, but a site of the same class and access in its file is still counted",
+                      failures[0])
 
     def test_read_allow(self):
         with tempfile.TemporaryDirectory() as d:
@@ -385,6 +390,40 @@ class Gate(unittest.TestCase):
         self.assertNotIn("func_16000304, cast_view `*(u32*)address` takes the place", out)
         _, listed = gate("--list", "cast_view")
         self.assertIn("conker/src/debugger/Debugger/CrashScreen/crashscreen.c:8: cast_view\n", listed)  # the fake
+
+    def test_new_fake_cannot_take_a_row_by_a_second_rename(self):
+        # the fourth review's case: two renames in one file, a fake in the second renamed function with a row, one
+        # honest row dropped, and a counted device removed elsewhere
+        dump = ("void func_debug_16000DB0(u32 address, u32 physical) {\n" + "    f(*(u32 *)address);\n" * 3
+                + "    f(*(u32 *)physical);\n}\n")
+        other = "void func_16000304(u32 address) {\n    g(address);\n}\n"
+        row = lambda fn, acc="*(u32*)address": (CRASH, fn, "cast_view", acc)
+        base_rows = [row("func_debug_16000DB0")] * 3 + [row("func_debug_16000DB0", "*(u32*)physical"), SAVE_ROW]
+        files = dict(BASE_FILES)
+        files[CRASH] = (dump.replace("func_debug_16000DB0", "func_debug_zDump")
+                        + other.replace("func_16000304", "func_debug_aDump")
+                        .replace("g(address);", "g(*(u32 *)address);"))
+        files[LIGHT] = LIGHT_C.replace("((u8 *)effect)[0x12]", "effect->unk12")
+        rows = [row("func_debug_zDump")] * 2 + [row("func_debug_zDump", "*(u32*)physical"), row("func_debug_aDump"),
+                                                SAVE_ROW]
+        rc, out = self.gate(files, rows, BASE_LIMITS, base_rows=base_rows,
+                            base_files=dict(BASE_FILES, **{CRASH: dump + other}))
+        self.assertEqual(rc, 1)
+        self.assertIn("the new row for src/debugger/Debugger/CrashScreen/crashscreen.c, func_debug_aDump, cast_view "
+                      "`*(u32*)address` is paired with a gone row, but a site of the same class and access in its file "
+                      "is still counted", out)
+
+    def test_new_fake_cannot_take_the_row_of_a_renamed_global_reader(self):
+        # the one-row variant: save_readFile is renamed, save_clear is renamed to save_checkRecord and given a fake
+        # read with a row, and the honest row is dropped
+        files = dict(BASE_FILES)
+        files[SAVE] = (SAVE_C.replace("save_readFile", "save_readRecord")
+                       .replace("void save_clear(void) {\n",
+                                "s32 save_checkRecord(void) {\n    h(*(u16 *)gEepromBuffer);\n"))
+        rc, out = self.gate(files, [CRASH_ROW, (SAVE, "save_checkRecord") + SAVE_ROW[2:]], BASE_LIMITS)
+        self.assertEqual(rc, 1)
+        self.assertIn("the new row for src/game/Save/SaveData/savedata.c, save_checkRecord, cast_view "
+                      "`*(u16*)gEepromBuffer` is paired with a gone row", out)
 
     def test_swap_to_another_variable_is_not_a_rename(self):
         files = dict(BASE_FILES)

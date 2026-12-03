@@ -82,12 +82,14 @@ removes a row whose site is still there. A row of the change's own list that the
 It exempts its site only in place of a base row that the change removes with its site, one for one, and
 only for a move or a rename (rename.py and mvfile.py edit the list). Both rows have the same class, and
 either the same access in a file or a function (or both) that replaces the old one, or the same file and
-function with an access that differs in one identifier that replaces the old one (the rename of a global).
-A new name replaces an old one only if the old one is no longer in the code tree and the new one was not in
-the base branch's tree, BASE_CODE_DIR (default: conker/ next to this script, the trusted tree in CI). A site
-outside any function is never renamed. The check prints a NOTE for every new row, with the row it replaces.
-Any other new row is a change to the gate, which needs the owner's approval and a pull request of its own
-(CONTRIBUTING.md, "Matching devices"); its site counts until the row is merged.
+function with an access that differs in one identifier that replaces the old one (the rename of a global). A
+new name replaces an old one only if the old one is no longer in the code tree and the new one was not in the
+base branch's tree, BASE_CODE_DIR (default: conker/ next to this script, the trusted tree in CI). A site
+outside any function is never renamed. A move or a rename takes every site of its access along, so the check
+fails if a paired row's file still has a counted site of the same class and access, and counts the paired
+site. The check prints a NOTE for every new row, with the row it replaces. Any other new row is a change to
+the gate, which needs the owner's approval and a pull request of its own (CONTRIBUTING.md, "Matching
+devices"); its site counts until the row is merged.
 
 Known hits that are not devices and that the allow-list does not hold (they are counted and the limits
 include them; --list shows them):
@@ -908,11 +910,13 @@ def allow(sites, base_rows, own_rows, appears=lambda name: True, exists=lambda p
                             "is still there. A row goes only with its site.")
         if o > b and n > b:
             new += [(key, site) for site in at[b:min(o, n)]]
+    paired = []
     for key, site in new:
         old = next((g for g in gone if same_site(g, key, appears, exists, in_base, base_exists)), None)
         if old is not None:
             gone.remove(old)  # each base row takes one new row
             allowed.append(site)
+            paired.append((key, site))
             notes.append(f"NOTE: tools/devicecheck_allow.tsv: the new row for {describe(key)} takes the place of the "
                          f"row for {describe(old)}, whose site is gone (a move or a rename). The reviewer checks that "
                          "it is the same site.")
@@ -920,6 +924,15 @@ def allow(sites, base_rows, own_rows, appears=lambda name: True, exists=lambda p
             notes.append(f"NOTE: tools/devicecheck_allow.tsv: this change adds a row for {describe(key)}. A new row "
                          "changes the gate and needs the owner's approval. CI reads the base branch's list, so the "
                          "site counts until the row is merged (CONTRIBUTING.md, \"Matching devices\").")
+    # A real move or rename takes all the sites of its access along. If a site of the same file, class and access is
+    # still counted, the pairing may have given a new site the row of one that stays: count the paired site too.
+    allowed_ids = {id(site) for site in allowed}
+    counted = {(s[1], s[0], s[3][1]) for s in sites if id(s) not in allowed_ids and s[3] is not None}
+    for key, site in paired:
+        if (key[0], key[2], key[3]) in counted:
+            allowed = [a for a in allowed if a is not site]
+            failures.append(f"tools/devicecheck_allow.tsv: the new row for {describe(key)} is paired with a gone row, "
+                            "but a site of the same class and access in its file is still counted.")
     allowed_ids = {id(site) for site in allowed}
     return [s for s in sites if id(s) not in allowed_ids], allowed, failures, notes
 
