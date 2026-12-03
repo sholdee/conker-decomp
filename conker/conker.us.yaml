@@ -1718,7 +1718,7 @@ segments:
       - {start: 0x255880, type: .bss, vram: 0x800D3680, name: game/Shadow/ShadowFaces/shadowfaces}
       - {start: 0x255880, type: .bss, vram: 0x800D37E0, name: game/Collision/PropBoxQuery/propboxquery}
       - {start: 0x255880, type: .bss, vram: 0x800D3840, name: game/Script/ScriptInterp/scriptinterp}
-      - {start: 0x255880, type: .bss, vram: 0x800D9860, name: game_data_800D9860}
+      - {start: 0x255880, type: .bss, vram: 0x800D9860, name: game/Effects/Trail/StreamFloorHit/streamfloorhit}
       - {start: 0x255880, type: .bss, vram: 0x800D9890, name: game/Sprite/SpriteRoutines/spriteroutines}
       - {start: 0x255880, type: .bss, vram: 0x800D98C0, name: game/Prop/Pendulum/pendulum}
       - {start: 0x255880, type: .bss, vram: 0x800D98E0, name: game/Particle/SideDust/sidedust}
@@ -1758,7 +1758,7 @@ segments:
       - {start: 0x255880, type: .bss, vram: 0x800DC460, name: game/Particle/ModelParticle/modelparticle}
       - {start: 0x255880, type: .bss, vram: 0x800DC9F0, name: game/Flare/Glow/glow}
       - {start: 0x255880, type: .bss, vram: 0x800DCA00, name: game/Math/MathUtil/mathutil}
-      - {start: 0x255880, type: .bss, vram: 0x800DCA20, name: game_data_800DCA20}
+      - {start: 0x255880, type: .bss, vram: 0x800DCA20, name: game/Effects/EffectDetail/effectdetail}
       - {start: 0x255880, type: .bss, vram: 0x800DCA30, name: game/Particle/StreakParticle/streakparticle}
       - {start: 0x255880, type: .bss, vram: 0x800DCC10, name: game/Effects/ModelEffect/modeleffect}
       - {start: 0x255880, type: .bss, vram: 0x800DCD10, name: game/Lighting/PointLight/pointlight}

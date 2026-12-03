@@ -11,7 +11,7 @@
  * that these files define, grouped by file in address order:
  *   game/Game/ClearBss/clearbss.c
  *   game/Game/LevelStart/levelstart.c
- *   debug_150081B0.c (debug only)
+ *   game/Game/ScreenModeInit/screenmodeinit.c (debug only)
  *   game/Game/PendingCutscene/pendingcutscene.c
  *   game/Game/LevelInit/levelinit.c
  *   game/Game/MainLoop/mainloop.c
@@ -29,7 +29,7 @@ void game_startMatch(s16 arg0, s16 arg1, s16 arg2);
 void game_loadLevel(void);
 void game_clearLevelPointers(void);
 
-/* debug_150081B0.c */
+/* game/Game/ScreenModeInit/screenmodeinit.c */
 #if VERSION == VERSION_DEBUG
 void func_debug_150081B0(void);
 #endif
@@ -205,7 +205,7 @@ void func_1501C860(void);
 void func_1501C870(void);
 
 #if VERSION == VERSION_DEBUG
-/* Debug only: the soak test (the debug-only object debug_15041140). It starts from the front end with L, R and Z,
+/* Debug only: the soak test (the debug-only object game/Debug/SoakTest/soaktest). It starts from the front end with L, R and Z,
  * then loads each level, plays the tasks of each chapter, plays each task and plays each cutscene by itself. The
  * debugger's "Soak Test Information" screen (func_debug_16007E04) prints the record: the field names and the names
  * of the states and results are its labels. */
@@ -249,7 +249,7 @@ void func_debug_15041140(void);
 void func_debug_150412A0(void);
 void func_debug_150413E8(void);
 void func_debug_15041A64(void);
-Gfx *func_debug_1503FD20(Gfx *gfx); /* the debug-only object debug_1503FD20 */
+Gfx *func_debug_1503FD20(Gfx *gfx); /* the debug-only object game/Debug/TaskMenuOverlay/taskmenuoverlay */
 #endif
 
 #endif

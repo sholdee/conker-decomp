@@ -371,13 +371,13 @@ src/game/Game/LevelChange/levelchange.c	game	game mode / map switch requests
 src/game/Game/LevelInit/levelinit.c	game	resets game globals and runs per-level subsystem init
 src/game/Game/LevelStart/levelstart.c	game	starts a level: sets map, runs subsystem setup
 src/game/Game/PendingCutscene/pendingcutscene.c	game	clears, resets and starts the pending cutscene at a level start (split from levelstart: debug pads the code between them)
-src/debug_150081B0.c	game	only the debug build has it: sets the debug screen mode to 1 and sets the screen up again (a file of its own: debug pads the code on both sides)
-src/debug_15008BA0.c	trail	only the debug build has it: forgets the pending trail pair task (func_debug_15008D90 calls it)
-src/debug_15008D90.c	effect	only the debug build has it: a reset callback of effect_clearObjectLists's mode 1 table (calls func_debug_15008BA0)
-src/debug_150A6CD0.s	game	hand-written asm, only the debug build has it: ORs each 8-byte word of a buffer with its 5-bit shifts (64-bit ld/sd)
-src/debug_1503FD20.c	debug	only the debug build has it: the task menu overlay of game_drawModeOverlayPass (taskmenu's func_debug_1503F888 and func_debug_1503FA64)
-src/debug_151116F0.c	game	only the debug build has it: returns 0 (nothing calls it)
-src/debug_1501C2D0.c	boot	only the debug build has it: debug's screen modes (screen setup for mode D_debug_80098AF8, framebuffer fill)
+src/game/Game/ScreenModeInit/screenmodeinit.c	game	only the debug build has it: sets the debug screen mode to 1 and sets the screen up again (a file of its own: debug pads the code on both sides)
+src/game/Effects/Trail/TrailPairClear/trailpairclear.c	trail	only the debug build has it: forgets the pending trail pair task (func_debug_15008D90 calls it)
+src/game/Effects/TrailPairReset/trailpairreset.c	effect	only the debug build has it: a reset callback of effect_clearObjectLists's mode 1 table (calls func_debug_15008BA0)
+src/game/Effects/FrameGreyscale/framegreyscale.s	game	hand-written asm, only the debug build has it: ORs each 8-byte word of a buffer with its 5-bit shifts (64-bit ld/sd)
+src/game/Debug/TaskMenuOverlay/taskmenuoverlay.c	debug	only the debug build has it: the task menu overlay of game_drawModeOverlayPass (taskmenu's func_debug_1503F888 and func_debug_1503FA64)
+src/game/Audio/BusPullStub/buspullstub.c	game	only the debug build has it: returns 0 (nothing calls it)
+src/game/Boot/ScreenModes/screenmodes.c	boot	only the debug build has it: debug's screen modes (screen setup for mode D_debug_80098AF8, framebuffer fill)
 src/game/Game/MainLoop/mainloop.c	game	main loop: frame message handling, display list head, per-frame draw
 src/game/Game/UpdateStub/updatestub.c	game	stub (empty)
 src/game/Gfx/DisplayListAlloc/displaylistalloc.c	gfx	allocates the per-frame display list buffers
@@ -733,8 +733,8 @@ src/init/View/SetupDl/setupdl.c	view	the RDP setup display list (data only)
 src/debugger/Level/BaseSpawns/basespawns.c	level	the two base spawn tables that level_loadSpawnTable reads from ROM (data only)
 src/game/Level/LevelHeader/levelheader.c	level	one .bss word between quadtree and levelmodels
 src/game_data_800CBE10.c	cutscene	the RSP dram stack of the graphics tasks (data only, owner unknown; .bss after probe)
-src/game_data_800D9860.c	trail	the cached floor hit of the level stream (data only, owner unknown; .bss after scriptinterp)
+src/game/Effects/Trail/StreamFloorHit/streamfloorhit.c	trail	the cached floor hit of the level stream (data only, owner unknown; .bss after scriptinterp)
 src/game_data_800D9920.c	level	two flags and two byte arrays that the level setup clears (data only, owner unknown; .bss after tintedobject)
-src/game_data_800DCA20.c	weapon	the effect detail shift and scale pairs (data only, owner unknown; .bss after mathutil)
+src/game/Effects/EffectDetail/effectdetail.c	weapon	the effect detail shift and scale pairs (data only, owner unknown; .bss after mathutil)
 src/game_22D1B0.c	light	the daylight colours that light_setDaylight reads (data only, owner unknown; .data after attachedburst)
 src/game_22B560.c	anim	the actor code's cosine, angle, hit-route and hit-reaction tables (data only, owner unknown; .data and .rodata after objscript)

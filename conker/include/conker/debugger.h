@@ -114,9 +114,9 @@ extern s32 D_debug_1600AE2C[]; /* the struct sizes, by type */
 extern const u8 D_16003CE0[]; // 8x8 font from ' '
 
 #if VERSION == VERSION_DEBUG
-/* debug_16008BC0.c (debug only) */
+/* debugger/Debugger/HeapBlockStats/heapblockstats.c (debug only) */
 s32 func_debug_16008BC0(AllocatorBlock *block);
-/* debug_16008210.c (debug only, the heap screen): the heap walk's totals */
+/* debugger/Debugger/HeapScreen/heapscreen.c (debug only, the heap screen): the heap walk's totals */
 extern s32 D_debug_1600FF70; // free bytes
 extern s32 D_debug_1600FF74; // all bytes
 extern s32 D_debug_1600FF78; // the most bytes in use so far

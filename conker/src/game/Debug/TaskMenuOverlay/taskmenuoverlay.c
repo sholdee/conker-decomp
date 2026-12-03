@@ -6,7 +6,7 @@
 #if VERSION == VERSION_DEBUG
 /*
  * Only the debug build has this file: it lies between game/Debug/TaskMenu/taskmenu and the debug-only
- * object debug_1503FD50. game_drawModeOverlayPass calls it: it draws with taskmenu's func_debug_1503F888,
+ * object game/Debug/TimingBars/timingbars. game_drawModeOverlayPass calls it: it draws with taskmenu's func_debug_1503F888,
  * then runs func_debug_1503FA64 (which walks the heap blocks with func_debug_1503F9E8).
  */
 Gfx *func_debug_1503FD20(Gfx *gfx) {

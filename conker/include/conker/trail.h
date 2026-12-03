@@ -9,7 +9,7 @@
 /*
  * Subsystem "trail": prototypes of the non-static functions and declarations of the globals
  * that these files define, grouped by file in address order:
- *   game_data_800D9860.c (data only, owner unknown; linked after game/Script/ScriptInterp/scriptinterp)
+ *   game/Effects/Trail/StreamFloorHit/streamfloorhit.c (data only, owner unknown; linked after game/Script/ScriptInterp/scriptinterp)
  *   game/Effects/Trail/TrailSpray/trailspray.c
  *   game/Effects/Trail/ScatterTrail/scattertrail.c
  *   game/Effects/Trail/TrailRing/trailring.c
@@ -1069,7 +1069,7 @@ void trail_freeTracker(TrackerEffect *effect);
 void trail_dropTrackerTrail(TrackerEffect *effect);
 void trail_spawnTrackerTrail(TrackerEffect *effect);
 
-/* game_data_800D9860.c (data only, owner unknown; linked after game/Script/ScriptInterp/scriptinterp) */
+/* game/Effects/Trail/StreamFloorHit/streamfloorhit.c (data only, owner unknown; linked after game/Script/ScriptInterp/scriptinterp) */
 extern CollisionHit D_800D9860; /* the floor under the last spawn point of levelstream.c; a zone trigger of
                                  * game/Level/ZoneSpawn/zonespawn.c clears its flags */
 

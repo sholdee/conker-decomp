@@ -104,7 +104,7 @@ void debug_drawHollowMarker(s32 arg0);
 void debug_busyWait(void);
 
 #if VERSION == VERSION_DEBUG
-/* debug only: the debug-only object debug_1503FD50 */
+/* debug only: the debug-only object game/Debug/TimingBars/timingbars */
 Gfx *func_debug_1503FE0C(Gfx *gfx);
 /* debug only: the CPU counts of the last frame (game_processMessage writes it; unnamed .bss) */
 extern u32 D_debug_80098C1C;

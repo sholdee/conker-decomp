@@ -2212,7 +2212,7 @@ void func_debug_16007E04(SoakTest *soak, s32 y) {
 
 /* 12 bytes of padding at 0x16008204..0x16008210. Not code: in the debug ROM this file and crashscreen.c are one
  * object (crashscreen's code ends at 0x160032B4, which is not 16-aligned), and IDO pads that object's .text to 16
- * bytes. This file alone ends on a multiple of 16, so the padding must be stated, or debug_16008210 slides. */
+ * bytes. This file alone ends on a multiple of 16, so the padding must be stated, or debugger/Debugger/HeapScreen/heapscreen slides. */
 GLOBAL_ASM(
 glabel pad_debug_16008204
     nop

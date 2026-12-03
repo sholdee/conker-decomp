@@ -157,7 +157,7 @@ void func_debug_151F4CE4(s32 arg0);
 void mp3_setLowPass(s32 arg0, s32 arg1);
 s32 mp3_pullFrame(s32 nSamples, Acmd **cmdList);
 #if VERSION == VERSION_DEBUG
-s32 func_debug_151116F0(s32 nSamples, Acmd **cmdList, s32 dmem); /* debug_151116F0.c: a pull stub that returns 0 (n_alMainBusPull calls it) */
+s32 func_debug_151116F0(s32 nSamples, Acmd **cmdList, s32 dmem); /* game/Audio/BusPullStub/buspullstub.c: a pull stub that returns 0 (n_alMainBusPull calls it) */
 #endif
 void mp3_updateVolumeRamp(StreamVoice *v);
 void mp3_setTagCallback(void (*callback)(s32, void *, s32));
