@@ -2,7 +2,7 @@
 """Count the matching devices in the C code and fail if a count is above its limit (a ratchet).
 
     devicecheck.py [CODE_DIR [LIMIT_FILE]] [--base BASE_LIMIT_FILE] [--allow ALLOW_FILE]
-                   [--allow-base BASE_ALLOW_FILE] [--list [CLASS]]
+                   [--allow-base BASE_ALLOW_FILE] [--base-tree BASE_CODE_DIR] [--list [CLASS]]
 
 CODE_DIR is the code tree (default: conker/ next to tools/). LIMIT_FILE has one line `CLASS COUNT`
 for each class (default: tools/devices_max.txt). The check fails:
@@ -12,7 +12,8 @@ for each class (default: tools/devices_max.txt). The check fails:
 CI passes the base branch's limit file as --base and the change's own file as LIMIT_FILE. So a change
 can lower a limit, but a higher limit must be merged on its own first (CONTRIBUTING.md, "Matching
 devices"). --list prints every site of CLASS (default: all classes) as `conker/file:line: class`; a site
-that the allow-list exempts is marked `(allowed: ...)`. ALLOW_FILE and BASE_ALLOW_FILE: see "The allow-list".
+that the allow-list exempts is marked `(allowed: ...)`. ALLOW_FILE, BASE_ALLOW_FILE and BASE_CODE_DIR: see
+"The allow-list".
 
 What is read: every .c and .h file under CODE_DIR/src and CODE_DIR/include, libultra's sources
 (src/libultra) too. Not read: include/2.0L, the SDK's headers, whose typedefs and macros are the
@@ -80,11 +81,13 @@ fails if a row of the change's own list matches no site (so the list cannot go s
 removes a row whose site is still there. A row of the change's own list that the base does not have is new.
 It exempts its site only in place of a base row that the change removes with its site, one for one, and
 only for a move or a rename (rename.py and mvfile.py edit the list). Both rows have the same class, and
-either the same access with only the file or only the function changed, or the same file and function
-with an access that differs in one identifier, which no longer appears in the code tree (the rename of a
-global). The check prints a NOTE for every new row, with the row it replaces. Any other new row is a
-change to the gate, which needs the owner's approval and a pull request of its own (CONTRIBUTING.md,
-"Matching devices"); its site counts until the row is merged.
+either the same access, with a file that replaces one that no longer exists, a function that replaces one
+whose name no longer appears in the code tree, or both, or the same file and function with an access that
+differs in one identifier, which no longer appears in the code tree and whose new name is not in the base
+branch's tree, BASE_CODE_DIR (default: conker/ next to this script, the trusted tree in CI): the rename of a
+global. The check prints a NOTE for every new row, with the row it replaces. Any other new row is a change
+to the gate, which needs the owner's approval and a pull request of its own (CONTRIBUTING.md, "Matching
+devices"); its site counts until the row is merged.
 
 Known hits that are not devices and that the allow-list does not hold (they are counted and the limits
 include them; --list shows them):
@@ -850,32 +853,38 @@ def describe(key):
 
 def renamed_identifier(old, new):
     """If the access texts old and new differ in exactly one token, and both tokens are identifiers, return
-    the old identifier; else None."""
+    (the old identifier, the new one); else None."""
     a, b = tokenize(old), tokenize(new)
     diff = [(x, y) for x, y in zip(a, b) if x.text != y.text]
     if len(a) != len(b) or len(diff) != 1 or diff[0][0].kind != "id" or diff[0][1].kind != "id":
         return None
-    return diff[0][0].text
+    return diff[0][0].text, diff[0][1].text
 
 
-def same_site(old, new, appears):
+def same_site(old, new, appears, exists, in_base):
     """May the new row `new` take the place of the base row `old`, whose site is gone? Both have the same class,
-    and (i) the same access, with only the file (a move) or only the function (a rename) changed, or (ii) the
-    same file and function, with an access that differs in one identifier, which appears nowhere in the code
-    tree any more (the rename of a global). appears(name) tells if a word is in the tree."""
+    and (i) the same access, in another file whose old path no longer exists (a move), or in a function whose
+    old name appears nowhere in the code tree any more (a rename), or both, or (ii) the same file and function,
+    with an access that differs in one identifier, which appears nowhere in the code tree any more, and whose
+    new name the base branch's tree does not have (the rename of a global). appears(name) tells if a word is in
+    the tree, exists(path) if a file under CODE_DIR is, and in_base(name) if a word is in the base's tree."""
     if old[2] != new[2]:
         return False
     if old[3] == new[3]:
-        return (old[0] != new[0]) != (old[1] != new[1])
+        moved = old[0] != new[0] and not exists(old[0])
+        renamed = old[1] != new[1] and old[1] != "-" and not appears(old[1].split()[-1])  # NAME of `#define NAME`
+        return old[:2] != new[:2] and (old[0] == new[0] or moved) and (old[1] == new[1] or renamed)
     if old[:2] != new[:2]:
         return False
-    name = renamed_identifier(old[3], new[3])
-    return name is not None and not appears(name)
+    names = renamed_identifier(old[3], new[3])
+    return names is not None and not appears(names[0]) and not in_base(names[1])
 
 
-def allow(sites, base_rows, own_rows, appears=lambda name: True):
+def allow(sites, base_rows, own_rows, appears=lambda name: True, exists=lambda path: True,
+          in_base=lambda name: True):
     """Apply the allow-list (module docstring, "The allow-list"). base_rows are the rows that CI trusts (the
-    base branch's list), own_rows the change's own; appears(name) tells if a word is in the code tree (same_site).
+    base branch's list), own_rows the change's own; appears, exists and in_base tell what the code tree and the
+    base branch's tree have (same_site).
     Return (counted sites, allowed sites, failures, notes)."""
     found = {}
     for site in sites:
@@ -898,7 +907,7 @@ def allow(sites, base_rows, own_rows, appears=lambda name: True):
         if o > b and n > b:
             new += [(key, site) for site in at[b:min(o, n)]]
     for key, site in new:
-        old = next((g for g in gone if same_site(g, key, appears)), None)
+        old = next((g for g in gone if same_site(g, key, appears, exists, in_base)), None)
         if old is not None:
             gone.remove(old)  # each base row takes one new row
             allowed.append(site)
@@ -947,6 +956,8 @@ def main():
                     help="the change's own allow-list; default: tools/devicecheck_allow.tsv next to CODE_DIR")
     ap.add_argument("--allow-base", metavar="BASE_ALLOW_FILE",
                     help="the allow-list that exempts sites; default: devicecheck_allow.tsv next to this script")
+    ap.add_argument("--base-tree", metavar="BASE_CODE_DIR",
+                    help="the base branch's code tree (the allow-list's renames); default: conker/ next to tools/")
     ap.add_argument("--list", nargs="?", const="all", metavar="CLASS", help="print the sites of CLASS or of all")
     args = ap.parse_args()
     if args.list and args.list != "all" and args.list not in CLASSES:
@@ -954,14 +965,14 @@ def main():
     code_dir = Path(args.code_dir)
     base_rows = read_allow(args.allow_base or tools / "devicecheck_allow.tsv")
     own_rows = read_allow(args.allow or code_dir.resolve().parent / "tools" / "devicecheck_allow.tsv")
-    words = []
+    words = {}  # read only when a new row may replace a gone one
 
-    def appears(name):
-        if not words:
-            words.append(tree_words(code_dir))
-        return name in words[0]
+    def word_in(tree):
+        return lambda name: name in words.setdefault(tree, tree_words(tree))
 
-    sites, allowed, failures, notes = allow(scan(code_dir), base_rows, own_rows, appears)
+    base_tree = Path(args.base_tree) if args.base_tree else tools.parent / "conker"
+    sites, allowed, failures, notes = allow(scan(code_dir), base_rows, own_rows, word_in(code_dir),
+                                            lambda path: (code_dir / path).exists(), word_in(base_tree))
     if args.list:
         marked = [(s, "") for s in sites] + [(s, " (allowed: tools/devicecheck_allow.tsv)") for s in allowed]
         for (cls, rel, ln, _), mark in sorted(marked, key=lambda m: (CLASSES.index(m[0][0]), m[0][1], m[0][2])):

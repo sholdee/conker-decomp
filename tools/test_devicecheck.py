@@ -96,8 +96,11 @@ class AllowList(unittest.TestCase):
     def setUp(self):
         self.sites = file_sites(C_FILE)
 
-    def run_allow(self, base, own):
-        counted, allowed, failures, notes = devicecheck.allow(self.sites, base, own)
+    def run_allow(self, base, own, gone=()):
+        """allow() on the sites of C_FILE; gone: the words and paths that the tree no longer has (by default
+        every old name and path is still there)."""
+        counted, allowed, failures, notes = devicecheck.allow(self.sites, base, own, lambda name: name not in gone,
+                                                              lambda path: path not in gone)
         return sorted(s[3][1] for s in counted), sorted(s[3][1] for s in allowed), failures, notes
 
     def test_keys(self):
@@ -144,46 +147,66 @@ class AllowList(unittest.TestCase):
     def test_renamed_site_keeps_its_row(self):
         # the base names the function old_g; the change renamed it to g and its row with it
         old = (REL, "old_g", "cast_view", "*(s32*)p")
-        counted, allowed, failures, notes = self.run_allow([old], [G])
+        counted, allowed, failures, notes = self.run_allow([old], [G], gone={"old_g"})
         self.assertNotIn("*(s32*)p", counted)
         self.assertEqual(failures, [])
         self.assertIn("takes the place of the row for", notes[0])
 
     def test_renamed_site_is_noted_with_the_row_it_replaces(self):
         old = (REL, "old_g", "cast_view", "*(s32*)p")
-        notes = self.run_allow([old], [G])[3]
+        notes = self.run_allow([old], [G], gone={"old_g"})[3]
         self.assertIn("for src/game/X/x.c, g, cast_view `*(s32*)p` takes the place of the row for "
                       "src/game/X/x.c, old_g, cast_view `*(s32*)p`", notes[0])
 
     def test_a_new_row_needs_a_moved_or_renamed_site(self):
-        # a gone base row frees no slot for another site: another class, another access in another file, a file
-        # and a function both changed, an access that differs in more than one token or not in an identifier
+        # a gone base row frees no slot for another site: another class, another access in another file, an
+        # access that differs in more than one token or not in an identifier, or the same access in a function
+        # or a file that is still there (the old site was rewritten, and a new one written elsewhere)
         for old in ((REL, "old_g", "byte_pun", "*(s32*)p"),
                     ("src/game/Y/y.c", "h", "cast_view", "*(s32*)q"),
-                    ("src/game/Y/y.c", "old_g", "cast_view", "*(s32*)p"),
                     (REL, "g", "cast_view", "*(u32*)q"),
-                    (REL, "g", "cast_view", "*(s32*)(p+4)")):
-            counted, _, failures, notes = self.run_allow([old], [G])
+                    (REL, "g", "cast_view", "*(s32*)(p+4)"),
+                    (REL, "old_g", "cast_view", "*(s32*)p"),
+                    ("src/game/Y/y.c", "g", "cast_view", "*(s32*)p"),
+                    ("src/game/Y/y.c", "old_g", "cast_view", "*(s32*)p")):
+            counted, _, failures, notes = self.run_allow([old], [G], gone={"q"})
             self.assertIn("*(s32*)p", counted, old)
             self.assertEqual(failures, [])
             self.assertIn("this change adds a row for", notes[0])
 
     def test_moved_file_keeps_its_row(self):
         old = ("src/game/Old/old.c", "g", "cast_view", "*(s32*)p")
-        self.assertNotIn("*(s32*)p", self.run_allow([old], [G])[0])
+        self.assertNotIn("*(s32*)p", self.run_allow([old], [G], gone={"src/game/Old/old.c"})[0])
+
+    def test_renamed_and_moved_site_keeps_its_row(self):
+        # rename.py, then mvfile.py: the function and the file both changed, and both old ones are gone
+        old = ("src/game/Old/old.c", "old_g", "cast_view", "*(s32*)p")
+        self.assertNotIn("*(s32*)p", self.run_allow([old], [G], gone={"src/game/Old/old.c", "old_g"})[0])
+        self.assertIn("*(s32*)p", self.run_allow([old], [G], gone={"src/game/Old/old.c"})[0])
+        self.assertIn("*(s32*)p", self.run_allow([old], [G], gone={"old_g"})[0])
+
+    def test_renamed_macro_keeps_its_row(self):
+        old = (REL, "#define OLD_OPCODE", "cast_view", "*(s8*)(g)")
+        self.assertNotIn("*(s8*)(g)", self.run_allow([old], [MACRO], gone={"OLD_OPCODE"})[0])
+        self.assertIn("*(s8*)(g)", self.run_allow([old], [MACRO])[0])
 
     def test_renamed_global_keeps_its_row_only_if_the_old_name_is_gone(self):
         old = (REL, "g", "cast_view", "*(s32*)q")  # the base read *(s32 *)q; the change names it p
-        counted, _, _, notes = devicecheck.allow(self.sites, [old], [G], appears=lambda name: False)
-        self.assertNotIn(G, [(s[1], s[3][0], s[0], s[3][1]) for s in counted])
+        keys = lambda sites: [(s[1], s[3][0], s[0], s[3][1]) for s in sites]
+        no = lambda name: False
+        counted, _, _, notes = devicecheck.allow(self.sites, [old], [G], appears=no, in_base=no)
+        self.assertNotIn(G, keys(counted))
         self.assertIn("takes the place of the row for", notes[0])
-        counted, _, _, notes = devicecheck.allow(self.sites, [old], [G], appears=lambda name: name == "q")
-        self.assertIn(G, [(s[1], s[3][0], s[0], s[3][1]) for s in counted])  # q is still there: not a rename
+        counted, _, _, notes = devicecheck.allow(self.sites, [old], [G], appears=lambda name: name == "q", in_base=no)
+        self.assertIn(G, keys(counted))  # q is still there: not a rename
+        self.assertIn("this change adds a row for", notes[0])
+        counted, _, _, notes = devicecheck.allow(self.sites, [old], [G], appears=no, in_base=lambda name: name == "p")
+        self.assertIn(G, keys(counted))  # the base had p: q was replaced by another variable, not renamed
         self.assertIn("this change adds a row for", notes[0])
 
     def test_one_gone_row_takes_one_new_row(self):
         old = ("src/game/Old/old.c", "f", "cast_view", "*(void**)out")
-        counted, _, _, notes = self.run_allow([old], [OUT, OUT])
+        counted, _, _, notes = self.run_allow([old], [OUT, OUT], gone={"src/game/Old/old.c"})
         self.assertEqual(counted.count("*(void**)out"), 1)
         self.assertEqual(sum("takes the place" in n for n in notes), 1)
         self.assertEqual(sum("adds a row" in n for n in notes), 1)
@@ -223,7 +246,7 @@ class Gate(unittest.TestCase):
     """The check as CI runs it after this change merges: the base branch's limits and allow-list are the trusted
     ones, and the change brings its own code, limits and list. The base tree is BASE_FILES with BASE_ROWS."""
 
-    def gate(self, files, rows, limits):
+    def gate(self, files, rows, limits, base_rows=BASE_ROWS, base_limits=BASE_LIMITS):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)
 
@@ -237,11 +260,15 @@ class Gate(unittest.TestCase):
             limit_text = lambda ls: "".join(f"{c} {ls.get(c, 0)}\n" for c in devicecheck.CLASSES)
             write(d / "tools/devicecheck_allow.tsv", allow_rows(rows))
             write(d / "tools/devices_max.txt", limit_text(limits))
-            write(d / "base/devicecheck_allow.tsv", allow_rows(BASE_ROWS))
-            write(d / "base/devices_max.txt", limit_text(BASE_LIMITS))
+            write(d / "base/devicecheck_allow.tsv", allow_rows(base_rows))
+            write(d / "base/conker/include/version.h", VERSION_H)
+            for rel, text in BASE_FILES.items():
+                write(d / "base/conker" / rel, text)
+            write(d / "base/devices_max.txt", limit_text(base_limits))
             r = subprocess.run([sys.executable, "-I", str(Path(devicecheck.__file__)), str(d / "conker"),
                                 str(d / "tools/devices_max.txt"), "--base", str(d / "base/devices_max.txt"),
-                                "--allow-base", str(d / "base/devicecheck_allow.tsv")],
+                                "--allow-base", str(d / "base/devicecheck_allow.tsv"),
+                                "--base-tree", str(d / "base/conker")],
                                capture_output=True, text=True)
             return r.returncode, r.stdout + r.stderr
 
@@ -257,7 +284,8 @@ class Gate(unittest.TestCase):
     def test_new_fake_cannot_take_a_freed_row(self):
         files = self.rewrite_crash_screen()
         files[LIGHT] = LIGHT_C.replace("    }\n}", "    }\n    *(s32 *)((s32)effect + 0x20) = 0;\n}")
-        rc, out = self.gate(files, [SAVE_ROW, (LIGHT, "light_handleEffectEvent", "cast_view", "*(s32*)((s32)effect+0x20)")],
+        row = (LIGHT, "light_handleEffectEvent", "cast_view", "*(s32*)((s32)effect+0x20)")
+        rc, out = self.gate(files, [SAVE_ROW, row],
                             BASE_LIMITS)
         self.assertEqual(rc, 1)
         self.assertIn("this change adds a row for src/game/Effects/Light/light.c, light_handleEffectEvent", out)
@@ -267,7 +295,8 @@ class Gate(unittest.TestCase):
         # light.c's counted ((u8 *)effect)[0x12] rewritten as *(u8 *)((s32)effect + 0x12) with a row, limit lowered
         files = self.rewrite_crash_screen()
         files[LIGHT] = LIGHT_C.replace("((u8 *)effect)[0x12]", "*(u8 *)((s32)effect + 0x12)")
-        rc, out = self.gate(files, [SAVE_ROW, (LIGHT, "light_handleEffectEvent", "cast_view", "*(u8*)((s32)effect+0x12)")],
+        row = (LIGHT, "light_handleEffectEvent", "cast_view", "*(u8*)((s32)effect+0x12)")
+        rc, out = self.gate(files, [SAVE_ROW, row],
                             dict(BASE_LIMITS, cast_view=0))
         self.assertEqual(rc, 1)
         self.assertIn("this change adds a row for", out)
@@ -281,6 +310,51 @@ class Gate(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertIn("takes the place of the row for src/game/Save/SaveData/savedata.c, save_readFile, cast_view "
                       "`*(u16*)gEepromBuffer`", out)
+
+    def test_renamed_and_moved_function_keeps_its_row(self):
+        # tools/rename.py renames save_readFile, then tools/mvfile.py moves its file
+        moved = "src/game/Save/SaveFile/savefile.c"
+        files = {CRASH: CRASH_C, LIGHT: LIGHT_C, moved: SAVE_C.replace("save_readFile", "save_readRecord")}
+        rc, out = self.gate(files, [CRASH_ROW, (moved, "save_readRecord") + SAVE_ROW[2:]], BASE_LIMITS)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("takes the place of the row for src/game/Save/SaveData/savedata.c, save_readFile", out)
+
+    def test_same_access_in_another_function_of_the_file_is_not_a_rename(self):
+        # the review's case A: one crash-screen read is rewritten, and the same read is written in another
+        # function of the file, which is still there, as is func_debug_16000DB0
+        dump = "void func_debug_16000DB0(u32 address) {\n    f(*(u32 *)address);\n    f(*(u32 *)address);\n}\n"
+        other = "void func_16000304(u32 address) {\n    f(*(u32 *)address);\n}\n"
+        row = (CRASH, "func_debug_16000DB0", "cast_view", "*(u32*)address")
+        files = dict(BASE_FILES)
+        files[CRASH] = dump.replace("f(*(u32 *)address);\n}", "f(address);\n}") + other
+        rc, out = self.gate(files, [row, (CRASH, "func_16000304", "cast_view", "*(u32*)address"), SAVE_ROW],
+                            BASE_LIMITS, base_rows=[row, row, SAVE_ROW])
+        self.assertEqual(rc, 1)
+        self.assertIn("this change adds a row for src/debugger/Debugger/CrashScreen/crashscreen.c, func_16000304", out)
+        self.assertIn("cast_view: 1 above the limit 1", out)
+
+    def test_same_access_in_another_file_that_is_still_there_is_not_a_move(self):
+        # the review's case B: both files define osContGetReadData; the read of contreaddata.c is rewritten, and a
+        # second one is written in contreaddata2.c
+        one, two = "src/libultra/io/contreaddata.c", "src/libultra/io/contreaddata2.c"
+        read = "void osContGetReadData(u8 *ptr) {\n    readformat = *(__OSContReadFormat *)ptr;\n}\n"
+        row = lambda path: (path, "osContGetReadData", "cast_view", "*(__OSContReadFormat*)ptr")
+        files = dict(BASE_FILES)
+        files[one] = read.replace("*(__OSContReadFormat *)ptr", "ptr[0]")
+        files[two] = read.replace("}\n", "    readformat = *(__OSContReadFormat *)ptr;\n}\n")
+        rc, out = self.gate(files, BASE_ROWS + [row(two), row(two)], BASE_LIMITS,
+                            base_rows=BASE_ROWS + [row(one), row(two)])
+        self.assertEqual(rc, 1)
+        self.assertIn("this change adds a row for src/libultra/io/contreaddata2.c, osContGetReadData", out)
+        self.assertIn("cast_view: 1 above the limit 1", out)
+
+    def test_replacing_a_global_by_another_one_is_not_a_rename(self):
+        # every gEepromBuffer becomes gModeSettingsRecord: the old name is gone, but the base has the new one
+        files = dict(BASE_FILES)
+        files[SAVE] = SAVE_C.replace("gEepromBuffer", "gModeSettingsRecord")
+        rc, out = self.gate(files, [CRASH_ROW, SAVE_ROW[:3] + ("*(u16*)gModeSettingsRecord",)], BASE_LIMITS)
+        self.assertEqual(rc, 1)
+        self.assertIn("this change adds a row for", out)
 
     def test_swap_to_another_variable_is_not_a_rename(self):
         files = dict(BASE_FILES)
