@@ -621,6 +621,38 @@ def leftover_problems(version, yaml_text, list_text=None):
     return problems + progress.leftover_data(version, yaml.safe_load(yaml_text))
 
 
+def figure_problems(version, m, padding, found, total, shared):
+    """The problems of the code figures of another version: tools/progress.py must give the figures that this run
+    prints. `padding` is the text of tools/padding.tsv, whose rows of the version (version, object, label, bytes)
+    must be `found`, the pad rows of its build [(object, label, bytes)]; and progress.code_split, on the tree `m`,
+    must give `total` code bytes (without the padding), of which `shared` are shared C or hasm."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))   # the trusted copies next to this script
+    import progress
+    problems, have = [], []
+    for k, line in enumerate(padding.splitlines(), 1):
+        f = line.split("\t")
+        if not line.strip() or line.startswith("#"):
+            continue
+        if len(f) != 4 or not f[3].isdigit():
+            problems.append(f"tools/padding.tsv:{k}: not version, object, label and bytes, separated by tabs")
+        elif f[0] == version:
+            have.append((f[1], f[2], int(f[3])))
+    if problems:
+        return problems
+    if sorted(have) != sorted(found):
+        rows = "".join(f"\n  {version}\t{o}\t{n}\t{s}" for o, n, s in sorted(found)) or " (none)"
+        problems.append(f"tools/padding.tsv: the {version} rows are not the nop padding of the {version} build. "
+                        f"Its rows are:{rows}")
+    try:
+        fig = progress.code_split(m, version, padding)[0]
+    except (Exception, SystemExit) as e:   # listcheck exits on a yaml that it cannot read
+        return problems + [f"tools/progress.py cannot count the {version} code: {e}"]
+    if (fig["code_bytes"], fig["shared_bytes"]) != (total, shared):
+        problems.append(f"tools/progress.py counts {fig['shared_bytes']:,d} of {fig['code_bytes']:,d} {version} code "
+                        f"bytes as shared C or hasm, but this build has {shared:,d} of {total:,d}")
+    return problems
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--repo", help="the tree to check (default: the one this script is in). CI runs the trusted "
@@ -981,6 +1013,9 @@ def main():
         pad = sum(byseg[g]["pad"] for g in CODE_SEGS)
         print(f"{VERSION.upper()}: {done:,d} of {tot:,d} code bytes ({100 * done / tot:.2f}%) are shared C or hasm "
               f"(not counted: {pad:,d} bytes of nop padding)")
+        found = [(o[len(src_prefix):-len(".c.o")], name, size) for name, _, size, _, kind, _, o in rows if kind == "pad"]
+        pp = REPO / "tools/padding.tsv"
+        problems += figure_problems(VERSION, M, pp.read_text() if pp.is_file() else "", found, tot, done)
     if problems:
         print("\n".join(problems))
         sys.exit(f"NOT fully accounted: {len(problems)} problem(s)")
