@@ -21,7 +21,7 @@ export function DropScreen(props: {
         <h1>Conker Explorer</h1>
         <p>View and extract every asset of Conker&rsquo;s Bad Fur Day, from your own ROM.</p>
         <p>
-          Conker Explorer is part of the <a href={REPO}>Conker&rsquo;s Bad Fur Day decompilation</a> on GitHub.
+          Part of the <a href={REPO}>Conker&rsquo;s Bad Fur Day decompilation</a> on GitHub.
         </p>
         <div
           class={`dropzone${over ? ' over' : ''}`}
