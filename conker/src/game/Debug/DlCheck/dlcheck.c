@@ -547,12 +547,12 @@ void debug_dumpDlRange(Gfx *start, Gfx *from, Gfx *to) {
                 break;
             case G_DL:
                 stack[depth] = gfx + 1;
+                // matching: dead read of w0 (here and in the empty if below); it keeps
+                // w0's register busy, so w1 and segment get the ROM's registers
                 w0 = gfx->words.w0;
                 w1 = gfx->words.w1;
                 // matching: the empty ifs in this function look like compiled-out debug
-                // prints; removing them moves code. This one also reads w0, which G_DL
-                // uses nowhere else: the dead read keeps w0's register busy in this case,
-                // and only then does IDO give w1 and segment the ROM's registers
+                // prints; removing them moves code
                 if (inRange && w0) {
                 }
                 depth++;
@@ -577,7 +577,9 @@ void debug_dumpDlRange(Gfx *start, Gfx *from, Gfx *to) {
                 break;
             case G_MOVEWORD:
                 w0 = gfx->words.w0;
-                segment = gfx->words.w1; /* the new base, when the word is a segment's */
+                // matching: segment holds the data word here; this reuse of the variable
+                // gives the ROM's registers
+                segment = gfx->words.w1;
                 if ((w0 & 0xFFFF) == (w0 >> 16)) {
                 }
                 if (((w0 >> 16) & 0xFF) == G_MW_SEGMENT) {
@@ -595,8 +597,7 @@ void debug_dumpDlRange(Gfx *start, Gfx *from, Gfx *to) {
                 gfx++;
                 break;
             case G_MTX:
-                data = gfx->words.w1;
-                mtx = (gDlCheckSegments[(data >> 24) & 0xF] + (data & 0xFFFFFF)) | 0x80000000;
+                mtx = (gDlCheckSegments[(gfx->words.w1 >> 24) & 0xF] + (gfx->words.w1 & 0xFFFFFF)) | 0x80000000;
                 if (mtx == 0) {
                 }
                 gfx++;
