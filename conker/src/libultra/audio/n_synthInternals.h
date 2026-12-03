@@ -112,7 +112,8 @@ typedef struct N_PVoice_s {
     s32            em_motion;
     s32            offset;
     /* RARE CUSTOM */
-    /* 0x94 */ N_PVoiceMarker *unk94; /* debug: the marker list that audio_stepVoiceMarkers walks (cleared by alN_PVoiceNew) */
+    /* 0x94 */ N_PVoiceMarker *unk94; /* debug: the marker list that audio_stepVoiceMarkers walks (cleared by
+                                       * alN_PVoiceNew) */
     /* 0x98 */ u8             unk98;  /* debug: set from 'B' markers; n_alResamplePull loads D_debug_800C17F0 in place of the resampled voice */
     /* 0x99 */ s8             unk99;
     /* 0x9A */ u8             pad9A[0x6];

@@ -10,8 +10,9 @@
  * boundary (0x2510D0), where IDO adds no padding, so that does not show that they are one file.
  */
 
-/* Adds a heap block's size (with its header) to gHeapStatsTotalBytes, and for a free block (tag 0) to gHeapStatsFreeBytes
- * and to gHeapStatsLargestFree if it is the largest so far. Returns 1 if the block's tag is not a known type. */
+/* Adds a heap block's size (with its header) to gHeapStatsTotalBytes, and for a free block (tag 0) to
+ * gHeapStatsFreeBytes and to gHeapStatsLargestFree if it is the largest so far. Returns 1 if the block's tag is
+ * not a known type. */
 s32 debugger_addHeapBlockStats(AllocatorBlock *block) {
     s32 size;
     s32 tag;

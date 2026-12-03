@@ -72,8 +72,8 @@ void func_eu_10003C10(s32 x, s32 y, f32 scaleX, f32 scaleY);
 #endif
 #if VERSION == VERSION_DEBUG
 /* game/Boot/ScreenModes/screenmodes (debug only): debug has no init/Boot/ScreenInit; this game-segment object
- * holds its screen setup. boot_initScreenMode sets the screen up for the screen mode gScreenMode, and boot_clearFramebuffers
- * (declared above) follows it there. */
+ * holds its screen setup. boot_initScreenMode sets the screen up for the screen mode gScreenMode, and
+ * boot_clearFramebuffers (declared above) follows it there. */
 void boot_initScreenMode(s32 keepViews, s32 arg1);
 #endif
 
@@ -81,7 +81,8 @@ void boot_initScreenMode(s32 keepViews, s32 arg1);
 void boot_initPaging(s32 pageCount);
 #if VERSION == VERSION_DEBUG
 void boot_allocPagePool(void); // debug: init/Boot/Paging/pagesetup_debug.s
-/* debug: in game/Boot/ScreenModes/screenmodes's .bss; debugger_run widens its framebuffer to 456 pixels unless it is 1 */
+/* debug: in game/Boot/ScreenModes/screenmodes's .bss; debugger_run widens its framebuffer to 456 pixels unless it
+ * is 1 */
 extern u8 gScreenMode;
 #endif
 extern s32 gPageFreeBitmap;
