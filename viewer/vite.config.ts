@@ -17,7 +17,13 @@ export default defineConfig({
   define: { __COMMIT__: JSON.stringify(commit) },
   worker: { format: 'es' },
   // license: the bundled packages' licence texts go to dist/licenses.md (THIRD_PARTY.md).
-  build: { target: 'es2023', sourcemap: true, license: { fileName: 'licenses.md' } },
+  build: {
+    target: 'es2023',
+    sourcemap: true,
+    license: { fileName: 'licenses.md' },
+    // comments.legal: keep /*! ... */ and @license notices in the bundle (src/ui/GitHubMark.tsx carries the Octicons MIT licence).
+    rolldownOptions: { output: { comments: { legal: true } } },
+  },
   test: {
     include: ['test/**/*.test.ts'],
     testTimeout: 120_000,
