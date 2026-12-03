@@ -13,7 +13,6 @@ game/Collision/Floor/floor:collision_findFloorCore
 game/Debug/DlCheck/dlcheck:debug_dumpDlRange
 game/Effects/Blood/blood:blood_spawnFatalHit
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
-game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
 game/Beam/BoltChain/boltchain:.data
