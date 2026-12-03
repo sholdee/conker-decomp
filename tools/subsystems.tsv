@@ -381,7 +381,7 @@ src/game/Boot/ScreenModes/screenmodes.c	boot	only the debug build has it: debug'
 src/game/Debug/TimingBars/timingbars.c	debug	only the debug build has it: draws the frame and scheduler timings of the task menu as bars
 src/game/Debug/SoakTest/soaktest.c	debug	only the debug build has it: the soak test (loads each level, plays each chapter, task and cutscene)
 src/game/Audio/VoiceMarkers/voicemarkers.c	audio	only the debug build has it: steps a voice's marker list (n_alResamplePull calls it)
-src/debugger/Debugger/HeapScreen/heapscreen.c	debugger	only the debug build has it: the debugger's heap screen (heap map and heap check)
+src/debugger/Debugger/MemMap/memmap.c	debugger	only the debug build has it: the debugger's heap screen (heap map and heap check)
 src/debugger/Debugger/HeapBlockStats/heapblockstats.c	debugger	only the debug build has it: adds one heap block to the heap screen's totals
 src/game/Game/MainLoop/mainloop.c	game	main loop: frame message handling, display list head, per-frame draw
 src/game/Game/UpdateStub/updatestub.c	game	stub (empty)

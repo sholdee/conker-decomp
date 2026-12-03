@@ -1814,20 +1814,20 @@ segments:
     subsegments:
       - [0x248510, c, debugger/Debugger/CrashScreen/crashscreen]
       - [0x24B7C4, c, debugger/Debugger/DebuggerCont/debuggercont]
-      - [0x250720, c, debugger/Debugger/HeapScreen/heapscreen]  # only DEBUG has this code: the heap screen (16 bytes padding before it)
+      - [0x250720, c, debugger/Debugger/MemMap/memmap]  # only DEBUG has this code: the heap screen (16 bytes padding before it)
       - [0x2510D0, c, debugger/Debugger/HeapBlockStats/heapblockstats]  # only DEBUG has this code
       - [0x251170, c, debugger/Debugger/DebuggerPrintf/debuggerprintf]
       - [0x252CF0, hasm, debugger/Debugger/TlbSnapshot/tlbsnapshot_debug]
       - {start: 0x252D70, type: .data, name: debugger/Debugger/CrashScreen/crashscreen, linker_section_order: .rodata}
       - {start: 0x253310, type: .data, name: debugger/Debugger/DebuggerCont/debuggercont, linker_section_order: .rodata}
-      - {start: 0x253890, type: .data, name: debugger/Debugger/HeapScreen/heapscreen, linker_section_order: .rodata}
+      - {start: 0x253890, type: .data, name: debugger/Debugger/MemMap/memmap, linker_section_order: .rodata}
       - {start: 0x2538E0, type: .data, name: debugger/Debugger/DebuggerPrintf/debuggerprintf, linker_section_order: .rodata}
       - [0x253950, rodata]
       - [0x253C50, .rodata, debugger/Debugger/CrashScreen/crashscreen]
       - [0x254720, .rodata, debugger/Debugger/DebuggerCont/debuggercont]
-      - [0x2582F0, .rodata, debugger/Debugger/HeapScreen/heapscreen]
+      - [0x2582F0, .rodata, debugger/Debugger/MemMap/memmap]
       - [0x258320, .rodata, debugger/Debugger/DebuggerPrintf/debuggerprintf]
-      - {start: 0x258480, type: .bss, vram: 0x1600FF70, name: debugger/Debugger/HeapScreen/heapscreen}
+      - {start: 0x258480, type: .bss, vram: 0x1600FF70, name: debugger/Debugger/MemMap/memmap}
 
   # The base spawn tables: ROM-only data after the debugger image, which level_loadSpawnTable reads from the ROM
   # (D_1A33F0, D_1A34E0). Nothing uses their link address, which lies past the debugger's memory (image, .bss,

@@ -5,7 +5,7 @@
 
 #if VERSION == VERSION_DEBUG
 /*
- * Only the debug build has this file: it follows debugger/Debugger/HeapScreen/heapscreen, whose heap walk
+ * Only the debug build has this file: it follows debugger/Debugger/MemMap/memmap, whose heap walk
  * func_debug_1600898C calls it for each block. No padding lies between the two, but the debugger segment does
  * not pad its objects, so that does not show that they are one file.
  */

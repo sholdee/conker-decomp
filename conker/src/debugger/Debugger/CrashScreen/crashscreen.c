@@ -1408,7 +1408,7 @@ s32 debugger_inputStack(void) {
 }
 
 #if VERSION == VERSION_DEBUG
-/* Debug's heap screen (func_debug_16008210 in debugger/Debugger/HeapScreen/heapscreen.c) */
+/* Debug's heap screen (func_debug_16008210 in debugger/Debugger/MemMap/memmap.c) */
 void func_debug_16002504(void) {
     func_debug_16008210();
 }
