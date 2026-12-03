@@ -25,16 +25,20 @@ ZoneNode *gCurMapQuadTree;           // zone tree root
 s32 gCurMapTriCount;                 // world mesh: triangle count
 s32 gCurMap;                 // map whose triangle table is carved next
 f32 gFloorQueryFloorY;                 // last floor query: highest floor
+#if VERSION >= VERSION_US
 f32 gFloorQueryCeilingY;                 // last floor query: ceiling
+#endif
 u32 *gMeshTriMaterials;                // per world-mesh triangle: material / surface flags
 u16 gFloorQueryProp;                 // last floor query: prop hit (index + 1, 0: none)
 u8 gMeshBuilt;                  // set once the world mesh is built
 u8 gTriBoundsFull;
+#if VERSION >= VERSION_US
 f32 gFloorQueryReach;                 // floor query reach
 f32 gFloorQueryX;                 // last floor query: x
 f32 gFloorQueryY;                 // last floor query: y
 f32 gFloorQueryZ;                 // last floor query: z
 f32 gRayProbeBottom;                 // last ray probe: bottom
+#endif
 
 #include <math.h>
 #include "conker/actor.h"
@@ -138,6 +142,290 @@ void collision_findFloorEx(void **outTri, Vec3s *outVerts, f32 *outFloorY, f32 *
  * ceiling above the floor. With an object, also records what it stands on and the ceiling height.
  * Unless noFallback is set, the first upward-facing hit is used when none is within reach.
  */
+#if VERSION == VERSION_DEBUG
+void collision_findFloorCore(void **outTri, Vec3s *outVerts, s16 (*outPropVerts)[3], f32 *outFloorY, f32 *outPropFloorY,
+                   u32 *outFlags, s16 *outType, f32 x, f32 y, f32 z, f32 refY, u16 group, Actor *object,
+                   f32 minY, f32 maxY) {
+    s32 i;
+    s32 bestHit;
+    s32 inReach;
+    s32 first;
+    s32 type;
+    f32 noFloor;
+    s32 bestType;
+    s32 count;
+    s32 total;
+    s32 ix;
+    f32 bestY;
+    s32 iz;
+    s32 floorTri;
+    s32 found;
+    s32 floorVtxBase;
+    s32 numProbes;
+    f32 height;
+    f32 ceilingFrom;
+    f32 ceilingY;
+    s32 ceilingFlags;
+    s32 objectNum;
+    u32 dummyFlags;
+    s32 triIndex;
+    f32 fallbackY;
+    GroundCandidate *hit;
+    s32 *tri;
+    s32 noFallback;
+    s16 *propVtx;
+    s32 vtxBase;
+    s32 fallbackHit;
+    s32 fallbackType;
+    s32 haveFallback;
+    s32 allowFallback;
+    total = 0;
+    floorTri = 0;
+    ceilingFlags = 0;
+    noFallback = 0;
+    haveFallback = 0;
+    if (object == (Actor *)1) {
+        object = 0;
+        noFallback = 1;
+    }
+    noFloor = -10000.0f;
+    *outFloorY = noFloor;
+    if (outFlags == 0) {
+        dummyFlags = 0;
+        outFlags = &dummyFlags;
+    }
+    ceilingY = 20000.0f;
+    gFloorQueryFloorY = noFloor;
+    objectNum = 0;
+    gFloorQueryProp = 0;
+    if (object != 0) {
+        object->floorTriIndex = 0;
+    }
+    numProbes = 4;
+    first = 1;
+    inReach = 0;
+    allowFallback = 1;
+    if (outPropFloorY != 0) {
+        *outPropFloorY = noFloor;
+    }
+    fallbackY = noFloor;
+    for (type = 0; type < numProbes; type++) {
+        if (gFloorProbeTypeEnabled[type] == 1) {
+            if (type == 3 && object != 0 && (object->noshove & 0x200)) {
+                continue;
+            }
+            ix = x;
+            iz = z;
+            i = 0;
+            collision_selectMap(type);
+            found = 0;
+            if (type == 2) {
+                s32 floorProps;
+                s32 allProps;
+                s32 bestPropHit;
+                s32 propVtxBase;
+                floorProps = collision_findPropsInBox(ix, iz, &allProps, group, ix, iz, minY, maxY);
+                collision_transformPropTris(floorProps, gSurfSetA, 0);
+                if (outPropFloorY != 0) {
+                    f32 bestPropY;
+                    collision_transformPropTris(allProps, gSurfSetB, 0);
+                    bestPropHit = 0;
+                    count = collision_gatherPropGroundTris(ix, iz, allProps, gSurfSetB);
+                    if (count != 0) {
+                        bestPropY = noFloor;
+                        for (i = 0; i < count; i++) {
+                            height = gGroundCandidates[i].height * 0.00390625f;
+                            if (bestPropY < height && height < ceilingY) {
+                                bestPropHit = i;
+                                bestPropY = height;
+                            }
+                            if (!i) {} // matching: without this empty test IDO keeps &gFloorQueryProp in a2 across the function tail
+                        }
+                        *outPropFloorY = bestPropY;
+                    }
+                    if (*outPropFloorY == noFloor) {
+                        if (outFlags != 0 && ceilingY != 20000.0f && (ceilingFlags & 0x1F) == 8) {
+                            *outPropFloorY = 10000.0f;
+                        }
+                    } else if (outPropVerts != 0) {
+                        tri = gGroundCandidates[bestPropHit].tri;
+                        propVtxBase = gGroundCandidates[bestPropHit].vtxBase;
+                        for (i = 0; i < 3; i++) {
+                            propVtx = (s16 *)(tri[i] + propVtxBase);
+                            outPropVerts[i][0] = propVtx[0];
+                            outPropVerts[i][1] = propVtx[1];
+                            outPropVerts[i][2] = propVtx[2];
+                        }
+                    }
+                }
+                count = collision_gatherPropGroundTris(ix, iz, floorProps, gSurfSetA);
+            } else if (type == 3) {
+                count = collision_gatherActorGroundTris(ix, iz);
+            } else {
+                count = collision_gatherGroundTris(ix, iz);
+            }
+            total += count;
+            if (first) {
+                bestY = noFloor;
+                bestHit = -1;
+                bestType = type;
+                first = 0;
+            }
+            for (i = 0; i < count; i++) {
+                height = gGroundCandidates[i].height / 256.0f;
+                if (noFallback == 0 && allowFallback != 0 && *outFloorY == noFloor
+                    && (fallbackY == noFloor || height < fallbackY)) {
+                    if (collision_isHitFacingUp(i)) {
+                        haveFallback = 1;
+                        fallbackHit = i;
+                        fallbackType = type;
+                    }
+                }
+                if (gFloorQueryFloorY < height) {
+                    gFloorQueryFloorY = height;
+                }
+                if (((height < refY + 50.0f && (bestY < height || !inReach))
+                     || (refY + 50.0f <= height && height < bestY && !inReach))
+                    && collision_isHitFacingUp(i)) {
+                    bestType = type;
+                    found = 1;
+                    if (height < refY + 50.0f) {
+                        inReach = 1;
+                    }
+                    bestY = height;
+                    bestHit = i;
+                }
+            }
+            if (found || haveFallback) {
+                if (!found && haveFallback) {
+                    bestHit = fallbackHit;
+                    bestType = fallbackType;
+                }
+                haveFallback = 0;
+                if (outType != 0) {
+                    *outType = bestType;
+                }
+                if (bestHit != -1) {
+                    hit = &gGroundCandidates[bestHit];
+                    allowFallback = 0;
+                    *outFloorY = hit->height / 256.0f;
+                    if (*outFloorY < noFloor) {
+                        *outFloorY = noFloor;
+                    }
+                    floorTri = (s32)hit->tri;
+                    floorVtxBase = hit->vtxBase;
+                    if (type != 3) {
+                        if (object != 0 && floorVtxBase == 0) {
+                            object->floorTriIndex = (((s32)hit->tri - (s32)gCurMapTris) / 12);
+                        }
+                    } else if (object != 0) {
+                        object->floorTriIndex = ((s32)hit->tri - (s32)gModelTris[movement_obj[hit->owner].character_type]) / 12;
+                    }
+                    if (floorVtxBase == 0 && outTri != 0) {
+                        *outTri = hit->tri;
+                    }
+                } else {
+                    *outFloorY = noFloor;
+                    floorVtxBase = 0;
+                    if (outTri != 0) {
+                        *outTri = gCurMapTris;
+                    }
+                    floorTri = (s32)gCurMapTris;
+                }
+                triIndex = (((s32)(floorTri) - (s32)gCurMapTris) / 12);
+                if (type == 0 && outFlags != 0) {
+                    if (gMeshTriMaterials != 0) {
+                        *outFlags = gMeshTriMaterials[triIndex];
+                    } else {
+                        *outFlags = 0;
+                    }
+                } else if (type == 2 && outFlags != 0) {
+                    gFloorQueryProp = gGroundCandidates[bestHit].owner + 1;
+                    if (db_Object_array[gFloorQueryProp - 1].materials != 0) {
+                        *outFlags = db_Object_array[gFloorQueryProp - 1].materials[triIndex - db_Object_array[gFloorQueryProp - 1].firstTri];
+                    } else {
+                        *outFlags = db_Object_array[gFloorQueryProp - 1].floorHitAttrib;
+                    }
+                } else if (outFlags != 0) {
+                    *outFlags = 0;
+                }
+                if (type == 3) {
+                    objectNum = gGroundCandidates[bestHit].owner + 1;
+                }
+            }
+            if (type == 0 && outPropFloorY != 0) {
+                ceilingY = 20000.0f;
+                if (count >= 2) {
+                    for (i = 0; i < count; i++) {
+                        ceilingFrom = gGroundCandidates[i].height / 256.0f;
+                        if (y < ceilingFrom && ceilingFrom < ceilingY && !collision_isHitFacingUp(i)) {
+                            s32 ceilingTri;
+                            ceilingY = ceilingFrom;
+                            ceilingTri = (s32)gGroundCandidates[i].tri;
+                            triIndex = (((s32)(ceilingTri) - (s32)gCurMapTris) / 12);
+                            if (gMeshTriMaterials != 0) {
+                                ceilingFlags = gMeshTriMaterials[triIndex];
+                            } else {
+                                ceilingFlags = 0;
+                            }
+                        }
+                    }
+                }
+            } else if (type == 2) {
+                f32 propCeilingY;
+                s32 propNum;
+                s32 propCeilingFlags;
+                propCeilingY = 10000.0f;
+                if (outPropFloorY != 0 && outFlags != 0 && count != 0 && (*outFlags & 0x1F) == 8) {
+                    for (i = 0; i < count; i++) {
+                        ceilingFrom = gGroundCandidates[i].height / 256.0f;
+                        if (*outFloorY < ceilingFrom && ceilingFrom < propCeilingY) {
+                            propCeilingY = ceilingFrom;
+                            propCeilingFlags = db_Object_array[gGroundCandidates[i].owner].floorHitAttrib;
+                        }
+                    }
+                    if (propCeilingY != 10000.0f && (propCeilingFlags & 0x1F) == 8) {
+                        *outPropFloorY = 10000.0f;
+                    }
+                }
+            }
+        }
+    }
+    if (outPropFloorY != 0 && *outPropFloorY == noFloor && (*outFlags & 0x1F) == 8) {
+        *outPropFloorY = *outFloorY;
+    }
+    if (floorTri != 0 && outVerts != 0) {
+        s16 *vtx;
+        for (i = 0; i < 3; i++) {
+            vtx = (s16 *)(((s32 *)floorTri)[i] + floorVtxBase);
+            outVerts[i].x = vtx[0];
+            outVerts[i].y = vtx[1];
+            outVerts[i].z = vtx[2];
+        }
+        if (outTri != 0) {
+            *outTri = 0;
+        }
+    }
+    if (object != 0) {
+        object->propNum = gFloorQueryProp;
+        if (gFloorQueryProp != 0 && (y - *outFloorY) < 10.0f) {
+            db_Object_array[gFloorQueryProp - 1].object_status |= 0x84;
+            gWorldObjectContacts[gFloorQueryProp - 1] |= 1 << (object - movement_obj);
+        }
+        if (objectNum != 0 && (y - *outFloorY) < 10.0f) {
+            object->stand_on_char = objectNum;
+        } else {
+            object->stand_on_char = 0;
+        }
+    }
+    if (total == 0) {
+        *outFloorY = noFloor;
+        if (outFlags != 0) {
+            *outFlags = 0;
+        }
+    }
+}
+#else
 void collision_findFloorCore(void **outTri, Vec3s *outVerts, s16 (*outPropVerts)[3], f32 *outFloorY, f32 *outPropFloorY,
                    u32 *outFlags, s16 *outType, f32 x, f32 y, f32 z, f32 refY, u16 group, Actor *object,
 #if VERSION >= VERSION_US
@@ -463,6 +751,7 @@ void collision_findFloorCore(void **outTri, Vec3s *outVerts, s16 (*outPropVerts)
     }
     gFloorQueryCeilingY = ceilingY;
 }
+#endif
 
 /* Returns the height of the first prop surface found at (x, z) from height y, or -10000. */
 f32 collision_getPropSurfaceHeight(f32 x, f32 y, f32 z) {
