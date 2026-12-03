@@ -331,11 +331,13 @@ pad rows in the US manifest; a listed object's padding is that ROM's asm and cou
 Data is counted as `tools/progress.py` counts it for US: the `.data`, `.rodata` and `.bss` slices of the
 `init_data`, `game_data` and `debugger` segments of the yaml. A slice of a shared object is in source; a
 slice of a listed object, or an unnamed entry, is asm. The percentage leaves out the assets and the padding
-(`ASSET_DATA` and `PADDING_DATA` in `tools/progress.py`, with EU's positions).
-The objdiff progress report that CI publishes for decomp.fun and bytematch.dev uses the same rule:
-`tools/objdiff_config.py` gives the extracted assets and padding no unit, so its `total_data` is the data in
-source plus the data that no object owns (US 519,304 bytes, 518,136 matched; EU 519,560, 518,392 matched), as in
-`progress.json`. A section that a version's link discards (EU: the 0x10 `.bss` of `n_synthesizer.c.o`) is not counted.
+(`ASSET_DATA` and `PADDING_DATA` in `tools/progress.py`, with EU's and debug's positions).
+The objdiff progress report that CI publishes for decomp.fun and bytematch.dev (US, EU, debug and ECTS) uses the
+same rule: `tools/objdiff_config.py` gives the extracted assets and padding no unit, so its `total_data` is the data
+in source plus the data that no object owns (US 519,304 bytes, 518,136 matched; EU 519,560, 518,392 matched), as in
+`progress.json`. In debug it also holds the data of the listed objects, which counts as not matched (master
+`4539c9150`: 534,316 bytes, 511,100 matched, as `versions.debug` of `progress.json`). Debug links the base spawn
+tables in their own output section (`.basespawns`); the report counts them in the debugger segment, as US does. A section that a version's link discards (EU: the 0x10 `.bss` of `n_synthesizer.c.o`) is not counted.
 
 EU's yaml has the US yaml's data entries in the same order, except that EU adds `.rodata` for screeninit and animplayback and has no n_synthesizer `.bss` (all three are named shared entries). Every unnamed EU entry is the
 twin of an unnamed US entry with the same bytes: the six assets, the two padding pieces (the ROM fill
@@ -437,8 +439,8 @@ same object.)
 `tools/accounting.py --version debug` checks the last two totals: each must be the sum of the Size column of its
 table below.
 
-`tools/progress.py` on master does not set the debug assets and padding aside yet. It counts them as asm, so its
-debug data figure is 25.49%. Draft pull request #240 adds the debug rows; the figure is then 26.35%.
+`tools/progress.py` sets the debug assets and padding of the table "What stays outside the source" aside, as in
+US and EU (`ASSET_DATA` and `PADDING_DATA`), and so does the objdiff report.
 
 ### The page-fault handler
 
