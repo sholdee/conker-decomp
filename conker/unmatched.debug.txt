@@ -20,5 +20,4 @@ game/Camera/CameraOcclusion/cameraocclusion:.data
 game/Collision/Floor/floor:.data
 game/Debug/DlCheck/dlcheck:.data
 game/Effects/Blood/blood:.data
-game/Hud/PlayerOverlay/playeroverlay:.data
 game/Save/FrontEnd/frontend:.data
