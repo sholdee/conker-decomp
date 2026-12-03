@@ -259,11 +259,11 @@ for the expressions that it rewrites, and these get the highest bits of the func
 - Colouring ties. Of two ranges with the same priority, the lower bit takes its register first ("How to read
   them", "Order").
 
-How sure we are: the tie rule held in 85 of 86 cases (above). The hoisting rule and the copy propagation rule
-agree with the listing of hud_drawMultiplayerHud (the example below). We have not checked them in another
-function. The spill slot rule is unconfirmed: it comes from a simulation over a mode-5 listing that only
-approximates the blocks of each candidate (`tsim.py` in the example's folder), not from a listing that shows
-the slots.
+How sure we are: the tie rule is part of the colouring order, which held in 85 of 86 cases (above). The hoisting
+rule and the copy propagation rule agree with the listing of hud_drawMultiplayerHud (the example below). We have
+not checked them in another function. The spill slot rule is unconfirmed: it comes from a simulation over a mode-5
+listing that only approximates the blocks of each candidate (`tsim.py` in the example's folder), not from a listing
+that shows the slots.
 
 **Read the order.** Make a mode-5 or mode-6 listing as in "Register allocation trace". `table.py` prints the
 table in bit order. A store is an entry too: `str(k,{0|1})` is `k = 0`, and `{n|m}` is an operand with no
@@ -278,7 +278,8 @@ change the C so that an entry gets a lower or a higher bit, and check each form 
   exists at that place.
 - Higher: write the expression in a form that has no entry yet (`y << 2` where `y * 4` has one), or move the
   statement that first makes it. A copy of a local that only one statement reads makes the expressions of that
-  statement again, at the end of the table.
+  statement again, at the end of the table. Such a copy is a device (CONTRIBUTING.md, "Code that exists only to
+  match"): use it only when no natural form works.
 - A store: its place decides its bit. An assignment after an `if` can be hoisted into the block before the
   `if`, where it comes out in bit order with the other hoisted code. Before the `if`, it is a statement of
   that block and comes first.
@@ -290,8 +291,8 @@ digitY=M-64 k=M-80 step=M-96`.
 - Tank block, pre-header of its loop. The ROM sets up the packed s/t word, then `&gHudIconRowHeights[icon]`, then
   `(y << 2) & 0xfff`. These are bits 454, 620 and 644. The packed s/t entry is old because the 0x14 icon block,
   earlier in the function, passes the variable `texS` to its rectangle. The tank rectangle writes `y << 2` (bits
-  642 to 644). The 0x10 bar block before it writes `y * 4`, so `(y * 4) & 0xfff` has the older bit 504, and with
-  it the y part came before the row heights.
+  642 to 644). The 0x10 bar block before it writes `y * 4`, so `(y * 4) & 0xfff` already has bit 504, lower
+  than the row heights' 620.
 - 0x14 icon block, a delay slot. The zero store of the icon's y offset and the packed step word are both
   hoisted into one block, so they come out in bit order, and the ROM has the store after the word. The word's
   first entry is bit 275 (`step & 0xffff`). With `j` as the offset, the store is `str(j,{0|1})`, bit 37, from
@@ -319,7 +320,8 @@ so the code generator (ugen) decides. To compare uopt's output (ucode) between f
 
 **Cause.** ugen keeps a list of up to 10 loads and stores of a basic block, so that a later read of the same
 place uses the register. A store through a pointer clears the list unless the memory type of its address
-operand is M (the frame) or P (the parameters). After `vtx++`, the address of the next store is the operator
+operand is M (the frame) or P (the parameters). An operand that is a plain load must also be in ugen's table of
+register values (`check_vreg()`). After `vtx++`, the address of the next store is the operator
 node of `vtx + 1`. ugen writes only the data type into an operator node and never clears its memory type (the
 top three bits of the node's byte at +33). ugen frees the tree memory after each function, and the next
 function gets the same memory in the same order. So node i of a function starts with what node i of the last
@@ -365,8 +367,8 @@ python3 -I tools/ugen-trace/ugt.py "$CONKER_WS/ugen-trace/<object>/ugen.trace" [
 ```
 A file with GLOBAL_ASM stubs: trace the build's copy (`conker/build/<version>/src/<object>.c`), which is what
 the build compiles. Its stubs are dummy functions, and they make other nodes than the original functions did.
-So the state that a stub leaves is not the original's, and the result of a later function can change when the
-stub becomes C. We have not measured such a case.
+So the state that a stub leaves is not the original's (`ugt.py` names it `_asmpp_funcN`), and the result of a
+later function can change when the stub becomes C. We have not measured such a case.
 
 **Method.**
 1. Trace the C that should match. Compare keep and kill with the ROM: in the ROM, a kept group of stores has no
@@ -395,7 +397,7 @@ because a moved data definition changes no instruction. The comment at the top o
 Same symptom, not yet traced (US entries, both still on the ECTS list): flamethrower_drawFlame landed with an
 empty statement in flamethrower_emitFlame (its comment names uopt, but an empty statement is one ugen node),
 and trail_drawWaveRibbon with a statement written as two in the function itself. The `matching:` comments in
-quadparticle.c and regionemitter.c name the same ugen state.
+quadparticle.c and regionemitter.c name the same ugen state. They are not traced either.
 
 ## Diagnosis checklist (check these before reshaping statements)
 - **Callee contracts first.** Extra argument homes, odd int<->float moves, or a value kept

@@ -23,7 +23,8 @@ def rows(table, names, grep=None):
         entry = table.entries[table.bits[bit]]
         what = table.describe(table.bits[bit], names)
         if grep is None or grep in what:
-            out.append((bit, entry[1].split()[0] if entry[0] == "raw" else entry[0], what))
+            kind = (entry[1].split() or ["?"])[0] if entry[0] == "raw" else entry[0]
+            out.append((bit, kind, what))
     return out
 
 
