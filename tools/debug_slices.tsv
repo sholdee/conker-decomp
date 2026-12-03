@@ -12,7 +12,6 @@
 .rodata	0x21EBE0	unowned	`"%d\n"` (section "EU")
 .rodata	0x21F190	unowned	section "EU"
 .rodata	0x227140	slice	texturetables: its C does not build debug's asset ids yet
-.rodata	0x234D50	slice	scheduler: `sched_threadMain` (`"CPU LOCKUP"` and its jump table)
 .rodata	0x23553C	asset	resource manifest lists and names (game text)
 .rodata	0x236750	piece	`ffffffff 07c007c0 ffffffff 07c007c0`
 .rodata	0x23F1F8	padding	after the anchoremitter `.rodata`
