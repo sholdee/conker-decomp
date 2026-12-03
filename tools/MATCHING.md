@@ -235,8 +235,171 @@ and 24-35 against compiled code.
 **Measure in the real file.** A listing only guides you. `ut.sh` reads a preprocessed copy without line markers.
 The code also depends on things that the listing of one function does not show. At -g3 the line placement
 matters. The .bss order depends on the number of declarations in the headers. Some residue depends on the
-earlier functions of the same file, and this trace does not show it. A form is a result only after `idiom.py object`, `mw.py check` or `cw.py check`
-in the real file and the real build.
+earlier functions of the same file, and this trace does not show it ("Code generator trace"). A form is a
+result only after `idiom.py object`, `mw.py check` or `cw.py check` in the real file and the real build.
+
+## Expression table order (hoisted code, spill slots, ties)
+
+Use this when the instructions are right but a block holds them in another order, a value has another stack
+slot, or a tie of the colouring goes the other way. The cause can be the order of uopt's expression table, not
+the statement itself.
+
+**The table.** For each function, uopt keeps a table of the variables, expressions and stores of its code. The
+number of an entry is its bit, the `bit` column of the listings ("Register allocation trace"). uopt gives an
+entry its bit at its first place in the code, from the top. A later use of the same expression, in any block,
+uses the same entry. Copy propagation (uopt reads the source of a copy in place of the copy) builds new entries
+for the expressions that it rewrites, and these get the highest bits of the function.
+
+**What follows the bit order.**
+- Hoisted code. Code motion moves expressions and stores to the end of an earlier block, for example the
+  pre-header of a loop. uopt writes them there in ascending bit order.
+- Spill slots. Each register candidate gets a stack temporary. uopt gives them out in ascending bit order: a
+  candidate takes the lowest temporary that no candidate with a lower bit holds in the same blocks. The first
+  temporary has the highest address.
+- Colouring ties. Of two ranges with the same priority, the lower bit takes its register first ("How to read
+  them", "Order").
+
+How sure we are: the tie rule is part of the colouring order, which held in 85 of 86 cases (above). The hoisting
+rule and the copy propagation rule agree with the listing of hud_drawMultiplayerHud (the example below). We have
+not checked them in another function. The spill slot rule is unconfirmed: it comes from a simulation over a mode-5
+listing that only approximates the blocks of each candidate (`tsim.py` in the example's folder), not from a listing
+that shows the slots.
+
+**Read the order.** Make a mode-5 or mode-6 listing as in "Register allocation trace". `table.py` prints the
+table in bit order. A store is an entry too: `str(k,{0|1})` is `k = 0`, and `{n|m}` is an operand with no
+entry, such as a constant. A store has no live range, so `lr5.py` and `col.py` do not show it.
+```
+python3 -I tools/uopt-trace/table.py "$CONKER_WS/uopt-trace/FUNC-6/uoptlist" FUNC [NAME=VARIABLE ...] [--grep TEXT]
+```
+Find the entries of the instructions that differ. In the ROM they come in the bit order of the original. Then
+change the C so that an entry gets a lower or a higher bit, and check each form in the real build:
+- Lower: the expression comes first in an earlier statement that the code has anyway. For example, pass a
+  variable where the code wrote the expression. Copy propagation puts the expression back, but its entry now
+  exists at that place.
+- Higher: write the expression in a form that has no entry yet (`y << 2` where `y * 4` has one), or move the
+  statement that first makes it. A copy of a local that only one statement reads makes the expressions of that
+  statement again, at the end of the table. Such a copy is a device (CONTRIBUTING.md, "Code that exists only to
+  match"): use it only when no natural form works.
+- A store: its place decides its bit. An assignment after an `if` can be hoisted into the block before the
+  `if`, where it comes out in bit order with the other hoisted code. Before the `if`, it is a statement of
+  that block and comes first.
+
+**Worked example: hud_drawMultiplayerHud (debug, closeout round 3, 1389 diff rows to 0).** Notes and tools:
+`$CONKER_WS/permuter-results/game/Hud/PlayerOverlay/playeroverlay/hud_drawMultiplayerHud/closeout3-fb4/`. The
+bits are from our listing of the landed debug form, with the names `j=M-8 y=M-16 icon=M-28 texT=M-32 texS=M-48
+digitY=M-64 k=M-80 step=M-96`.
+- Tank block, pre-header of its loop. The ROM sets up the packed s/t word, then `&gHudIconRowHeights[icon]`, then
+  `(y << 2) & 0xfff`. These are bits 454, 620 and 644. The packed s/t entry is old because the 0x14 icon block,
+  earlier in the function, passes the variable `texS` to its rectangle. The tank rectangle writes `y << 2` (bits
+  642 to 644). The 0x10 bar block before it writes `y * 4`, so `(y * 4) & 0xfff` already has bit 504, lower
+  than the row heights' 620.
+- 0x14 icon block, a delay slot. The zero store of the icon's y offset and the packed step word are both
+  hoisted into one block, so they come out in bit order, and the ROM has the store after the word. The word's
+  first entry is bit 275 (`step & 0xffff`). With `j` as the offset, the store is `str(j,{0|1})`, bit 37, from
+  the `scaled[]` loops at the top, and it came first. The offset is `k` (`str(k,{0|1})`, bit 386), and `k = 0;`
+  is after the load-sheet `if`, where uopt hoists it.
+- 0xC02 block, a spill slot. The packed step word (bit 278) had its stack temporary at 0x50(sp), and the ROM has
+  it at 0x58(sp). By the simulation, five candidates of the digit rectangle had lower bits than the word, and in
+  the ROM only three did. The fix is a device: `digitY = y;`, and the rectangle reads `digitY`. Copy propagation
+  reads `y` again in the rectangle and builds those entries at the end of the table: two of the rectangle's y
+  expressions have live ranges at bits 1240 and 1338. No natural form was found (`clear-fake.md` lists the tries).
+
+Also from this function, not checked in a listing: the order of the hoisted code decides which t register the
+code generator gives to `& 0xffff` (it takes t6 to t9 again in the order it freed them), and as1 drops that
+`and` when its register is not the register of its source. So a hoisting order can also show as a register
+difference.
+
+## Code generator trace (carried state)
+
+**Symptom.** After a store through a local pointer whose address is taken (often a vertex pointer `vtx` that
+went to a call as `&vtx`), the ROM loads the local from the stack again in one place and keeps it in a register
+in another place, from the same C. The function matches alone, or with an empty statement in an earlier
+function, but not in its file. uopt's output is the same in every form, and the `cc -S` output already differs,
+so the code generator (ugen) decides. To compare uopt's output (ucode) between forms, build the disassembler
+`udis` from github.com/Synray/ido-ucode-utils.
+
+**Cause.** ugen keeps a list of up to 10 loads and stores of a basic block, so that a later read of the same
+place uses the register. A store through a pointer clears the list unless the memory type of its address
+operand is M (the frame) or P (the parameters). An operand that is a load or the address of a variable
+must also be in ugen's table of register values (`check_vreg()`). After `vtx++`, the address of the next
+store is the operator
+node of `vtx + 1`. ugen writes only the data type into an operator node and never clears its memory type (the
+top three bits of the node's byte at +33). ugen frees the tree memory after each function, and the next
+function gets the same memory in the same order. So node i of a function starts with what node i of the last
+earlier function with more than i nodes left there. If those bits are M or P, the list stays, and the later
+reads of the local in the block use the register. Otherwise the list is cleared, and each read loads the local
+again. Memory that no function used yet reads 0, and the list is cleared.
+
+The result depends on two counts: the nodes of the function before that operand, and what the earlier functions
+of the file left at that index.
+
+**What makes a node.** One node for each ucode record that ugen reads into its tree: each operator, load, store
+and constant, each `loc` (one per statement, not per line), each `lab`, `bgnb` and `endb` (a block with a
+declaration), each `comm` (one per function, and one per initialized data definition, counted in the function
+after it) and the entry records. Measured in beam_newBolt (debug):
+- +1: an empty statement `;`, or braces around a statement.
+- +2: an unused label. `if (0) {}` adds 2 and more, because it also splits the block.
+- +3: a block that holds only a declaration.
+- No change: blank lines, a statement over several lines, two statements on one line, a typedef, a prototype,
+  an `extern` declaration, a definition without an initializer (.bss).
+- An initialized data definition moved to another place between functions changes no byte itself (the .data
+  order stays). Every node of the function after the old place moves by -1, and of the function after the new
+  place by +1.
+
+**Setup (one time).** As for uopt: `tools/ugen-trace/build-ugen.sh` builds ugen again from ido-static-recomp
+v1.2, with the trace prints of `patch_ugen.py`. Without `UGEN_TRACE` in its environment it writes the same
+output as the image's ugen (for boltchain.c its binasm output and its listing are byte-identical). Use it for traces
+only, never for the build, and do not commit the binary. The clone of "Register allocation trace" serves too.
+```
+git clone -b v1.2 https://github.com/decompals/ido-static-recomp "$CONKER_WS/ugen-trace/recomp"
+podman exec conker-tc bash "$PWD/tools/ugen-trace/build-ugen.sh" "$CONKER_WS/ugen-trace/recomp" "$CONKER_WS/ugen-trace"
+```
+
+**Trace.** `trace.sh` compiles a file of the tree as the Makefile compiles a game file (`-O2 -g3 -Olimit 3000`),
+with the new ugen, and writes `ugen.trace`. The init/ objects use other flags, so do not trace them with it.
+It reads the real file, so the line numbers are those of the build. `ugt.py` reads the trace.
+Without a function, it prints each function of the file with its node count. With a function, it prints each
+store through a computed address, once per address node: the node index, the opcode, the memory type that the
+node's memory held, the earlier function that left it, and keep or kill. `FROM TO` adds the nodes in that
+range with their old bytes.
+```
+podman exec conker-tc bash "$PWD/tools/ugen-trace/trace.sh" "$PWD/conker" "$PWD/conker/src/<object>.c" DEBUG \
+    "$CONKER_WS/ugen-trace/<object>" "$CONKER_WS/ugen-trace/ugen"
+python3 -I tools/ugen-trace/ugt.py "$CONKER_WS/ugen-trace/<object>/ugen.trace" [FUNC [FROM TO]]
+```
+A file with GLOBAL_ASM stubs: trace the build's copy (`conker/build/<version>/src/<object>.c`), which is what
+the build compiles. Its stubs are dummy functions, and they make other nodes than the original functions did.
+So the state that a stub leaves is not the original's (`ugt.py` names it `_asmpp_funcN`), and the result of a
+later function can change when the stub becomes C. We have not measured such a case.
+
+**Method.**
+1. Trace the C that should match. Compare keep and kill with the ROM: in the ROM, a kept group of stores has no
+   `lw` of the local between its stores.
+2. For each operand that differs, the node index and the earlier function show what can change: the nodes of
+   this function before the index, or the nodes of that earlier function. Print the old bytes around the index
+   to see which shift gives the ROM's pattern. Do it for each version that shares the code. One layout must
+   give the patterns of all of them.
+3. Look for a natural layout that gives that shift. Try the places of the file's data definitions first.
+   Measure in the real build at the end.
+
+**Worked example: beam_drawBolt (debug, closeout round 3).** Notes:
+`$CONKER_WS/permuter-results/game/Beam/BoltChain/boltchain/beam_drawBolt/fb3-round3/notes.md`. With all six data
+definitions of boltchain.c at the top of the file, debug reloaded `vtx` in the third vertex of the head strip,
+where the debug ROM keeps it in a register (46 diff rows). beam_drawBolt has 869 nodes. The operands of the
+first stores of vertices 2 and 3 are nodes 385 and 420. Only beam_newBolt, the first function, has that many,
+so it left the bytes there. The trace (memory type, then the result):
+- debug, six definitions at the top: node 385 none, kill; node 420 R, kill. The ROM wants kill, keep.
+- debug, three at the top: node 385 none, kill; node 420 M, keep. This is the ROM.
+- US, both layouts: kill, kill, as the US ROM (six at the top: R and R; three at the top: R and none).
+With three definitions at the top, beam_newBolt has 430 nodes, not 433. So drawBolt's nodes 385 and 420 get the
+bytes of newBolt's nodes 388 and 423 of the old layout. The other three tables now come right before the
+functions that read them. The .data order and the US and EU bytes stay the same. No search found it before,
+because a moved data definition changes no instruction. The comment at the top of boltchain.c records it.
+
+Same symptom, not yet traced (US entries, both still on the ECTS list): flamethrower_drawFlame landed with an
+empty statement in flamethrower_emitFlame (its comment names uopt, but an empty statement is one ugen node),
+and trail_drawWaveRibbon with a statement written as two in the function itself. The `matching:` comments in
+quadparticle.c and regionemitter.c name the same ugen state. They are not traced either.
 
 ## Diagnosis checklist (check these before reshaping statements)
 - **Callee contracts first.** Extra argument homes, odd int<->float moves, or a value kept

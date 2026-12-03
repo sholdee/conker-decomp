@@ -4,7 +4,8 @@
     progress.py OUTDIR [--linked yes|no]
 
 Reads tools/accounting.tsv (every function: size, origin, object), conker/conker.us.yaml (every data
-slice), the headers and sources, and viewer/coverage.json (Conker Explorer's figures, numbers only). No
+slice), tools/padding.tsv (the nop padding of the other versions), the headers and sources, and
+viewer/coverage.json (Conker Explorer's figures, numbers only). No
 ROM and no build are needed. Writes into OUTDIR:
   progress.json          the figures (code, function names, field names, data names, data in source)
   treemap.svg            one rectangle per source file, sized by its code bytes, grouped by segment and
@@ -139,50 +140,67 @@ def set_aside(ver, key, size, bss=False):
 CODE_SEGS = ("init", "game", "debugger")
 
 
-def version_figures():
-    """{version: figures} of the code split and the data of every other version, from conker.<v>.yaml,
+def padding_rows(text):
+    """{version: {object: bytes}} of the text of tools/padding.tsv: the nop padding that each version's build
+    links, by object (see code_split)."""
+    out = {}
+    for line in text.splitlines():
+        if line.strip() and not line.startswith("#"):
+            ver, obj, _label, size = line.split("\t")[:4]
+            out.setdefault(ver, {})
+            out[ver][obj] = out[ver].get(obj, 0) + int(size)
+    return out
+
+
+def code_split(m, ver, padding):
+    """The code figures of version `ver` (not US) of the conker/ tree `m`, from its conker.<v>.yaml,
     unmatched.<v>.txt and symbol_addrs.<v>.txt (the sizes of the listed functions), as tools/listcheck.py
-    counts them. The code bytes leave out the nop padding between objects, as the US figures do: the padding
-    of a shared C object is its pad rows of the US manifest (a GLOBAL_ASM block of nops in the source, as
-    tools/accounting.py finds it; `accounting.py --version <v>` prints the same total); that ROM's asm has
-    no pad labels, so its padding counts as asm, as accounting.py counts it."""
+    counts them: (figures, the list's whole objects, the list's OBJECT:.data objects). `padding` is the text of
+    tools/padding.tsv. The code bytes leave out the nop padding between objects, as the US figures do. A
+    version's padding is its own rows of padding.tsv: the pad rows that `tools/accounting.py --version <v>`
+    finds in that version's build (a GLOBAL_ASM block of nops in a C file, from its label to the next symbol
+    or the end of the object). accounting.py fails if the rows are not its build's, or if this function does
+    not give its totals. That ROM's asm has no pad labels, so its padding counts as asm, as accounting.py
+    counts it. accounting.py passes the tree that it checks: REPO is not that tree in CI."""
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import listcheck
     import unmatched
+    yp, lp = m / f"conker.{ver}.yaml", m / f"unmatched.{ver}.txt"
+    whole, funcs, data = unmatched.parse(lp.read_text(), lp.name)
+    code = listcheck.code_entries(yp.read_text(), yp.name)
+    bad = []
+    fbytes = listcheck.listed_bytes(m, ver, code, funcs, bad, "", listcheck.func_addrs(m, ver))
+    pads = padding_rows(padding).get(ver, {})
+    fig = {"code_bytes": 0, "shared_bytes": 0, "asm_bytes": 0, "pad_bytes": 0, "objects": 0,
+           "objects_shared": 0,
+           "functions_listed": sum(map(len, funcs.values())), "listed_function_bytes": sum(fbytes.values()),
+           "objects_rom_data": len(data)}
+    for name, (start, size, typ) in code.items():
+        fig["objects"] += 1
+        if typ in ("c", "hasm") and name not in whole:
+            fig["objects_shared"] += 1
+            pad = pads.get(name, 0)
+            fig["pad_bytes"] += pad
+            fig["shared_bytes"] += size - pad - sum(v for k, v in fbytes.items() if k[0] == name)
+    # code entries without a name (code that only this version has) are the ROM's asm too
+    tot = sum(listcheck.code_bytes(yp.read_text(), yp.name).values()) - fig["pad_bytes"]
+    fig["code_bytes"] = tot
+    fig["asm_bytes"] = tot - fig["shared_bytes"]
+    fig["shared_pct"] = round(100 * fig["shared_bytes"] / tot, 2) if tot else 0.0
+    return fig, whole, data
+
+
+def version_figures():
+    """{version: figures} of the code split (code_split) and the data of every other version."""
     out = {}
     m = REPO / "conker"
-    pads = {}   # {object: nop padding bytes} of the US manifest
-    for r in code_figures()[0]:
-        if r[3] == "pad":
-            o = re.sub(r"^build/src/|\.c\.o$", "", r[4])
-            pads[o] = pads.get(o, 0) + r[1]
+    padding = (REPO / "tools" / "padding.tsv").read_text()
     for yp in sorted(m.glob("conker.*.yaml")):
         ver = yp.name.split(".")[1]
-        lp = m / f"unmatched.{ver}.txt"
-        if ver == "us" or not lp.exists():
+        if ver == "us" or not (m / f"unmatched.{ver}.txt").exists():
             continue
-        whole, funcs, data = unmatched.parse(lp.read_text(), lp.name)
-        code = listcheck.code_entries(yp.read_text(), yp.name)
-        bad = []
-        fbytes = listcheck.listed_bytes(m, ver, code, funcs, bad, "", listcheck.func_addrs(m, ver))
-        fig = {"code_bytes": 0, "shared_bytes": 0, "asm_bytes": 0, "pad_bytes": 0, "objects": 0,
-               "objects_shared": 0,
-               "functions_listed": sum(map(len, funcs.values())), "listed_function_bytes": sum(fbytes.values()),
-               "objects_rom_data": len(data)}
-        for name, (start, size, typ) in code.items():
-            fig["code_bytes"] += size
-            fig["objects"] += 1
-            if typ in ("c", "hasm") and name not in whole:
-                fig["objects_shared"] += 1
-                pad = pads.get(name, 0) if typ == "c" else 0
-                fig["pad_bytes"] += pad
-                fig["shared_bytes"] += size - pad - sum(v for k, v in fbytes.items() if k[0] == name)
-        # code entries without a name (code that only this version has) are the ROM's asm too
-        tot = sum(listcheck.code_bytes(yp.read_text(), yp.name).values()) - fig["pad_bytes"]
-        fig["code_bytes"] = tot
-        fig["asm_bytes"] = tot - fig["shared_bytes"]
-        fig["shared_pct"] = round(100 * fig["shared_bytes"] / tot, 2) if tot else 0.0
+        fig, whole, data = code_split(m, ver, padding)
         data = data_figures(ver, set(whole) | set(data))
         fig.update(data)
         denom = data["data_in_source_bytes"] + data["data_asm_bytes"]

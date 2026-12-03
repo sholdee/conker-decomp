@@ -142,7 +142,9 @@ podman exec -w "$PWD" conker-tc bash -c 'make VERSION=ects extract && make -C co
   EU asm is allowed only for the objects of `unmatched.eu.txt`, a listed object must not link its
   shared source, and its asm may hold only its own US functions and `func_eu_` code. For US, EU and debug,
   a line in the list is an error (`NOTHING_LEFT`), so no EU asm is left.
-  Only US has a committed manifest; `tools/progress.py` adds a per-version summary to `progress.json`.
+  Only US has a committed manifest; `tools/progress.py` adds a per-version summary to `progress.json`. The other
+  versions' nop padding is in `tools/padding.tsv`: `accounting.py --version <v>` fails if its rows are not the
+  build's padding (it prints the rows to write), or if `progress.py` does not give its code figures.
 - `tools/linkcheck.py conker --version <v>` checks that the build of version v is fully linked (default us); an
   address name of another version is its tagged name (`D_eu_`, `D_debug_`), at that version's address. The shift
   test moves the code and boots it: `tools/shifttest/shift_test.sh --version eu --levels` (CONTRIBUTING.md,

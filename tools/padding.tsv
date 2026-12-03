@@ -1,0 +1,12 @@
+# The nop padding between objects in the build of each version other than US (US: the pad rows of
+# tools/accounting.tsv). A row is one GLOBAL_ASM block of nops in a C file that the build links, with its bytes
+# in that build: from its label to the next symbol or the end of the object.
+# tools/progress.py reads the rows of a version to leave its padding out of the code bytes. tools/accounting.py
+# --version <v> fails if the rows of <v> are not its build's padding (it prints the rows to write), or if
+# progress.py does not give its code figures. A version without rows has no padding. The padding of an object
+# that is still that ROM's asm counts as asm and has no row.
+# version	object	label	bytes
+debug	debugger/Debugger/DebuggerCont/debuggercont	pad_debug_16008204	12
+debug	game/Hud/CodeFlags/codeflags	pad_151EF000	64
+eu	game/Hud/CodeFlags/codeflags	pad_151EF000	64
+eu	libultra/audio/n_resample	pad_100226B0	76
