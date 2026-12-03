@@ -6,7 +6,8 @@
 They need no build, no ROM, no container and no ast-grep: the procedural rules read the recorded node queries
 of tools/idiom/testdata/listwalk.c, groups.c and shifts.c (testdata/*.nodes.json, written with the pinned ast-grep). Where
 the pinned ast-grep is installed, more tests run it on the same files: the recordings are still what it gives,
-and a declarative rule gives its fix. The fixtures are made-up C, not game code.
+and a declarative rule gives its fix. The file-level rule (layout.py) reads testdata/layout.c by text and needs
+nothing. The fixtures are made-up C, not game code.
 """
 import json
 import sys
@@ -17,7 +18,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "idiom"))
 import idiom  # noqa: E402
+import layout  # noqa: E402
 import rules  # noqa: E402
+import worker  # noqa: E402  (its scorer import is lazy: these tests need no decomp-permuter)
 
 DATA = HERE / "idiom" / "testdata"
 SRC = (DATA / "listwalk.c").read_text()
@@ -26,6 +29,7 @@ GSRC = (DATA / "groups.c").read_text()
 GNODES = [tuple(n) for n in json.loads((DATA / "groups.nodes.json").read_text())]
 SSRC = (DATA / "shifts.c").read_text()
 SNODES = [tuple(n) for n in json.loads((DATA / "shifts.nodes.json").read_text())]
+LSRC = (DATA / "layout.c").read_text()
 
 RULE = """# symptoms: regalloc branch
 # source: a test
@@ -64,6 +68,10 @@ class Loader(unittest.TestCase):
         self.assertIn("list-walk.block-next", meta)
         self.assertEqual(meta["list-walk.block-next"]["kind"], "node queries + Python edit")
         self.assertEqual(meta["chain-assign.split"]["kind"], "ast-grep fix")
+        # the file-level rules too: idiom.py layout runs them, idiom.py run does not
+        self.assertEqual(rules.file_rules(), {"data-place.reader", "data-place.gap"})
+        self.assertEqual(meta["data-place.reader"]["kind"], layout.KIND)
+        self.assertFalse(rules.file_rules() & set(rules.P_RULES))
 
     def test_operand_order_and_spelling_rules_are_off_by_default(self):
         meta = rules.all_rules()
@@ -265,6 +273,158 @@ class Rules(unittest.TestCase):
         self.assertEqual(variants("name-value.local"), [])  # the types come from the container's gcc
 
 
+class Layout(unittest.TestCase):
+    """The file-level rule on testdata/layout.c: five tables at the top, a K&R function, an `if (...) {` written once
+    per version, braces in a string and a comment, a debug-only block with its own definition, and at the end a
+    macro call with no `;` and a declaration that is two macro calls."""
+
+    def setUp(self):
+        self.F = layout.File(LSRC)
+
+    def names(self, kind):
+        return [it.name or ",".join(it.names) for it in self.F.items if it.kind == kind]
+
+    def test_the_top_level(self):
+        self.assertEqual(self.names("func"), ["shape_new", "shape_draw", "shape_count", "shape_free", "shape_message",
+                                              "shape_check", "shape_reset"])
+        self.assertEqual(self.names("data"), ["sOutlineDl", "sFillDl", "sDrawProcs", "sFreeProcs", "sMsgProcs", "sDebugLimit"])
+        self.assertEqual(self.names("decl")[0], "gShapeCount")   # no initializer: .bss, never a node
+        self.assertEqual(len(self.names("decl")), 3)              # PAD_ASM(...) and STACK(...) ALIGNED(8) are not functions
+        self.assertEqual([it.cond for it in self.F.data], [0, 0, 0, 0, 0, 1])
+        self.assertEqual(layout.declared_names("static s32 (*tbl[])(Obj *o, s32 n) = { f, g }"), ["tbl"])
+        self.assertEqual(layout.declared_names("u8 a[2] = { 1, 2 }, *b = a"), ["a", "b"])
+
+    def test_readers_and_places(self):
+        F = self.F
+        self.assertEqual({F.name(d): F.readers[d.s] for d in F.data},
+                         {"sOutlineDl": [1], "sFillDl": [], "sDrawProcs": [1], "sFreeProcs": [3], "sMsgProcs": [4], "sDebugLimit": [5]})
+        self.assertEqual([F.gap_of(d.s) for d in F.data], [0, 0, 0, 0, 0, 5])
+        # the place of a function is before its own comment; shape_check's is before its #if; 7 is the end of the file
+        self.assertEqual(sorted(F.anchors), list(range(8)))
+        self.assertTrue(LSRC[F.anchors[3]:].startswith("/* Frees a shape. */\nvoid shape_free("))
+        self.assertTrue(LSRC[F.anchors[5]:].startswith("#if VERSION == VERSION_DEBUG"))
+        # a comment moves with its definition only when it is the definition's own
+        start, end, _ = F.units[F.data[4].s]
+        self.assertTrue(LSRC[start:end].startswith("/* Per Shape.kind: the message handlers. */\nstatic void (*sMsgProcs"))
+        start, end, _ = F.units[F.data[3].s]
+        self.assertTrue(LSRC[start:end].startswith("static void (*sFreeProcs"))
+        self.assertIsNone(F.units[F.data[5].s])   # under #if: never moves
+        # alone, only the last table may move (the others would pass it), and not past its reader
+        self.assertEqual([F.allowed(d) for d in F.data], [[], [], [], [], [1, 2, 3, 4], []])
+        self.assertEqual(layout.options(F, F.data[3]), [0, 1, 2, 3])
+        self.assertEqual(sorted(layout.reach(F)), [1, 2, 3, 4])
+
+    def test_layouts(self):
+        F = self.F
+        ls = layout.layouts(F)
+        # every definition before its first reader first, in sets, then the other places
+        self.assertEqual([F.describe(lay) for rule, lay in ls[:3]],
+                         ["sMsgProcs before shape_message",
+                          "sFreeProcs before shape_free; sMsgProcs before shape_message",
+                          "sDrawProcs before shape_draw; sFreeProcs before shape_free; sMsgProcs before shape_message"])
+        self.assertEqual({rule for rule, lay in ls[:3]}, {"data-place.reader"})
+        self.assertEqual(ls[3][0], "data-place.gap")
+        # one layout per count vector, never the start's, and each keeps the order of the definitions
+        counts = [F.counts(lay) for rule, lay in ls]
+        self.assertEqual(len(counts), len(set(counts)))
+        self.assertNotIn(F.counts({}), counts)
+        self.assertTrue(all(F.valid(lay) for rule, lay in ls))
+        self.assertFalse(F.valid({F.data[2].s: 1}))                  # sDrawProcs would pass sFreeProcs
+        self.assertFalse(F.valid({F.data[4].s: 5}))                  # past its reader
+        # every layout: 40, the reader layouts first; up to shape_draw only the counts up to it differ
+        every = layout.every(F)
+        self.assertEqual(len(every), 40)
+        self.assertEqual([lay for rule, lay in every[:3]], [lay for rule, lay in ls[:3]])
+        self.assertEqual(len(layout.every(F, upto=1)), 14)
+        self.assertIsNone(layout.every(F, cap=10))
+        new = layout.extend(F, ls[0][1], {F.counts(lay) for rule, lay in ls})
+        self.assertTrue(new and all(F.valid(lay) for rule, lay in new))
+
+    def test_the_text_of_a_layout(self):
+        F = self.F
+        lay = layout.layouts(F)[1][1]
+        out = F.apply(lay)
+        self.assertIn("static void (*sDrawProcs[])(Shape *shape) = { shape_drawBox, shape_drawRing };\n\ns32 gShapeCount;", out)
+        self.assertIn("\n\nstatic void (*sFreeProcs[])(Shape *shape) = { NULL, shape_freeRing };\n\n/* Frees a shape. */\n", out)
+        self.assertIn("}\n\n/* Per Shape.kind: the message handlers. */\nstatic void (*sMsgProcs[])(Shape *shape, s32 msg) = "
+                      "{ NULL, shape_ringMessage };\n\nvoid shape_message(", out)
+        self.assertEqual(out.count("\n"), LSRC.count("\n") + 2)
+        # the moved file parses to the same items, with the two tables one and two functions later
+        G = layout.File(out)
+        self.assertEqual([G.name(d) for d in G.data], [F.name(d) for d in F.data])
+        self.assertEqual(G.counts({}), F.counts(lay))
+
+    def test_a_static_in_a_function_is_a_barrier(self):
+        """Repro A: IDO names no static, so sA moved past f's sB keeps the data digest while their offsets trade."""
+        src = ("static int sA[2] = {0, 0};\n\nint f(void) {\n    static int sB[2] = {0, 0};\n    return sB[1];\n}\n\n"
+               "int g(void) {\n    return sA[1];\n}\n")
+        F = layout.File(src)
+        self.assertEqual(F.barriers, [(F.funcs[0].s, F.funcs[0].e)])
+        self.assertFalse(F.valid({F.data[0].s: 1}))
+        self.assertEqual(F.allowed(F.data[0]), [])
+        self.assertEqual(layout.every(F), [])
+        # with no static in f, the move is a layout
+        G = layout.File(src.replace("static int sB[2] = {0, 0};", "int sB[2];"))
+        self.assertEqual(G.barriers, [])
+        self.assertTrue(G.valid({G.data[0].s: 1}))
+
+    def test_an_if_block_with_a_definition_in_any_arm_is_a_barrier(self):
+        """Repro B: sC is in an #else arm, which the parse does not see; the block is a barrier all the same."""
+        src = ("static int sA[2] = {0, 0};\n\n#if VERSION >= VERSION_US\nint sX;\n#else\nstatic int sC[2] = {0, 0};\n"
+               "#endif\n\nint f(void) {\n    return 0;\n}\n\nint g(void) {\n    return sA[1];\n}\n")
+        F = layout.File(src)
+        self.assertEqual([F.name(d) for d in F.data], ["sA"])
+        self.assertEqual(len(F.barriers), 1)
+        self.assertTrue(src[F.barriers[0][0]:].startswith("#if VERSION >= VERSION_US"))
+        self.assertFalse(F.valid({F.data[0].s: 1}))
+        self.assertEqual(layout.every(F), [])
+        # a function-local static in an arm counts too; a block with neither does not
+        G = layout.File(src.replace("static int sC[2] = {0, 0};", "int h(void) {\n    static int sE = 1;\n    return sE;\n}"))
+        self.assertEqual(len(G.barriers), 1)
+        H = layout.File(src.replace("static int sC[2] = {0, 0};", "int sC[2];"))
+        self.assertEqual(H.barriers, [])
+        self.assertTrue(H.valid({H.data[0].s: 1}))
+
+    def test_a_head_with_a_word_after_its_parameters(self):
+        """`int h(void) NOATTR {`: a function, not the start of a data item that could move."""
+        src = "int h(void) NOATTR {\n    return 1;\n}\nstatic int sD = 1;\n\nint k(void) {\n    return sD;\n}\n"
+        F = layout.File(src)
+        self.assertEqual([f.name for f in F.funcs], ["h", "k"])
+        self.assertEqual([F.name(d) for d in F.data], ["sD"])
+        self.assertTrue(src[F.data[0].s:].startswith("static int sD = 1;"))
+        # a definition with a body before its `=` never moves
+        G = layout.File("struct P { int a; } sP = { 1 };\n\nint k(void) {\n    return sP.a;\n}\n")
+        self.assertEqual([G.name(d) for d in G.data], ["sP"])
+        self.assertIsNone(G.units[G.data[0].s])
+
+    def test_a_failed_compile(self):
+        """The worker deletes the object first and reads the command's own status: an old object is never scored."""
+        with tempfile.TemporaryDirectory() as td:
+            (Path(td) / "v.o").write_text("old")
+            job = dict(name="x", version="us", dir=td, obj="v.o", ref="/nonexistent.o",
+                       cmd="echo 'cfe: warning: w' >&2; echo 'cfe: Error: x.c, line 3: syntax' >&2; exit 1")
+            r = worker.object_one(job)
+            self.assertEqual(r["err"], "cfe: Error: x.c, line 3: syntax")
+            self.assertFalse((Path(td) / "v.o").exists())
+            # a command that fails with no output and leaves an object behind
+            job["cmd"] = "echo junk > v.o; exit 2"
+            self.assertEqual(worker.object_one(job)["err"], "exit status 2")
+
+    def test_a_layout_score(self):
+        base = {v: dict(rows=r, data="d") for v, r in (("us", 0), ("debug", 7))}
+        self.assertEqual(idiom.layout_score({v: dict(rows=0, data="d") for v in base}, base), (0, ""))
+        self.assertEqual(idiom.layout_score({"us": dict(rows=3, data="d"), "debug": dict(rows=7, data="d")}, base), (10, ""))
+        # data at other addresses, or a version that does not build: never a candidate
+        self.assertIsNone(idiom.layout_score({"us": dict(rows=0, data="x"), "debug": dict(rows=0, data="d")}, base)[0])
+        self.assertIsNone(idiom.layout_score({"us": dict(err="cfe: Error"), "debug": dict(rows=0, data="d")}, base)[0])
+        # a zero whose relocated immediates differ from the main tree's build (a static at another offset): refused
+        sc, why = idiom.layout_score({"us": dict(rows=0, data="d", full=["g"]), "debug": dict(rows=0, data="d")}, base)
+        self.assertIsNone(sc)
+        self.assertIn("relocated immediates", why)
+        self.assertEqual(idiom.layout_score({"us": dict(rows=2, data="d", full=["g"]), "debug": dict(rows=0, data="d")}, base),
+                         (2, ""))
+
+
 class Text(unittest.TestCase):
     def test_edits(self):
         self.assertEqual(rules.apply_edits("abcdef", [(4, 5, "E"), (0, 1, ""), (2, 2, "X")]), "bXcdEf")
@@ -307,6 +467,11 @@ class Text(unittest.TestCase):
         self.assertEqual(idiom.split_functions(asm), idiom.split_functions(c))
         self.assertEqual(idiom.split_functions(c)["f"], ["beqz\tv0,@+0x10", "lui\tat,R", "lw\tv0,R(at)", "jal\tR", "jr\tra"])
         self.assertNotEqual(idiom.split_functions(c), idiom.split_functions(c.replace("lw\tv0", "lw\tv1")))
+        # unmasked: the immediate stays and the relocation is named, so a static at another offset shows
+        full = idiom.split_functions(c, mask=False)["f"]
+        self.assertEqual(full[1:3], ["lui\tat,0x0 ~R_MIPS_HI16 .data", "lw\tv0,128(at) ~R_MIPS_LO16 .data"])
+        self.assertNotEqual(full, idiom.split_functions(c.replace("128(at)", "132(at)"), mask=False)["f"])
+        self.assertEqual(idiom.split_functions(c), idiom.split_functions(c.replace("128(at)", "132(at)")))
 
 
 @unittest.skipUnless(have_astgrep(), f"needs ast-grep {rules.ASTGREP_VERSION}")
