@@ -9,7 +9,8 @@ u8 gRainRequestedState;       /* requested rain state */
 s16 gRainDropCount;      /* number of live drops */
 Vec3s gRainCentre;    /* centre of the rain volume */
 /* RAIN_MAX_DROPS drop slots (QuadFx *), allocated while it rains.
- * matching: int-typed; a pointer-typed global changes effect_requestRainState's register allocation. */
+ * matching: int-typed; a pointer-typed global changes effect_requestRainState's register allocation.
+ * So RAIN_DROP reads a slot through a cast of its byte address. */
 s32 gRainDrops;
 s16 gRainStateTimer;      /* state timer */
 s8 gRainState;       /* rain state */

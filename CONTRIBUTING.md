@@ -33,7 +33,7 @@ succeeds only when every version's job succeeds; it is the check that a pull req
 | `tools/accounting.py` | Each function is matched C, or hand-written assembly with a recorded proof |
 | `tools/linkcheck.py` | The code and data can move. There is no pinned address, no pointer written as a number in data, no address built from numbers in code, and no jump without a relocation. An address name (`func_XXXXXXXX`, `D_XXXXXXXX`) is at its own address. Reviewed exceptions are listed in `tools/linkcheck_allow.tsv` |
 | `tools/warncheck.py` | The number of IDO warnings is not above the limit in `tools/warnings_max.txt`. If you remove warnings, lower the limit in the same change. A file that tests `VERSION` includes `version.h` |
-| `tools/devicecheck.py` | No class of matching device has more sites than its limit in `tools/devices_max.txt`, and a count that went down has its new limit in your change (see "Matching devices") |
+| `tools/devicecheck.py` | No class of matching device has more sites than its limit in `tools/devices_max.txt`, and a count that went down has its new limit in your change. Reviewed sites that are not devices are listed in `tools/devicecheck_allow.tsv` (see "Matching devices") |
 | `tools/assetids.py --check` | `conker/include/assetids.h` and `conker/assetsyms.<v>.txt` are what the script writes from `config/`, and every id in symbol form is used in `conker/src` (AGENTS.md, "Asset ids") |
 | `tools/accounting_doc.py --check` | The generated parts of ACCOUNTING.md (section "Debug": the tables of unnamed data slices and their totals) are what the script writes from `conker/conker.debug.yaml` and `tools/debug_slices.tsv`. Run `python3 tools/accounting_doc.py` and commit the result; never edit those numbers by hand |
 | `tools/listcheck.py` | No shared object or function of another version goes back to that ROM's asm, no `conker/unmatched.<v>.txt` gains a line, and a function of the debug list has no debug-only code in its C body (see "Versions") |
@@ -209,9 +209,9 @@ its limit in `tools/devices_max.txt`:
 | Class | What it counts |
 |---|---|
 | `matching_comments` | each `matching:` in a comment |
-| `raw_offset` | a byte pointer plus a constant: `(u8 *)p + 0x24`, `*(s16 *)((u8 *)p + 8)` |
+| `raw_offset` | a byte pointer plus a constant: `(u8 *)p + 0x24`, `*(s16 *)((u8 *)p + 8)` (its outer cast counts as a `cast_view` too) |
 | `byte_pun` | a read or write through a cast of `&x`: `*(u8 *)&x`, `((u8 *)&x)[3]`, `*(s32 *)&f` |
-| `cast_view` | a cast pointer read at a constant index: `((s16 *)mtx)[12]`, `*((s32 *)p + 2)` |
+| `cast_view` | a cast pointer read at a constant index: `((s16 *)mtx)[12]`, `*((s32 *)p + 2)`, `*(s32 *)p` (index 0) |
 | `pad_uncommented` | an unused local named `pad*`, `unused*` or `dummy*` without a `matching:` comment |
 | `volatile` | each `volatile` keyword |
 | `empty_stmt` | `if (1)`, `if (0)`, `if (x) {}`, an empty `else`, `while (0)`, a bare `;`, an empty `{}` |
@@ -228,6 +228,13 @@ python3 tools/devicecheck.py                     # counts and limits; fails as C
 python3 tools/devicecheck.py --list byte_pun     # every site of one class (--list alone: all classes)
 ```
 
+`tools/devicecheck_allow.tsv` lists reviewed sites of `raw_offset`, `byte_pun` and `cast_view` that are not
+devices: the SDK's own code, anti-tamper code, a word read from a byte buffer and others. They are not
+counted. Each row names the file, the function and the cast's text, not a line number. The check fails if a
+row matches no site, so remove a row in the change that removes its site. `tools/rename.py` and
+`tools/mvfile.py` keep the rows up to date. A new row takes the place of a removed row at once only when the
+same site moved to another file or was renamed; the docstring of `tools/devicecheck.py` has the rule.
+
 The rules:
 - If your change removes devices, lower each limit that went down to the new count, in the same
   change. CI fails if a count is below the base branch's limit and your `tools/devices_max.txt` does
@@ -239,6 +246,10 @@ The rules:
   count, or raises a limit in a change that removes devices. Raising the warning limit works in the
   same way.
 - An unused pad local always has a `matching:` comment, so `pad_uncommented` stays at 0.
+- A new row in `tools/devicecheck_allow.tsv` changes the gate, so it needs the owner's approval. Put it in a
+  pull request of its own, with the reason in its row. CI reads the base branch's list, as it does for
+  `tools/linkcheck_allow.tsv`, so the row applies only after it merges. Then the count is below the limit,
+  and the next change lowers it. A device never gets a row.
 
 ## Versions
 
