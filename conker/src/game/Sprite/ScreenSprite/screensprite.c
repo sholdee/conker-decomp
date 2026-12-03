@@ -93,7 +93,6 @@ void sprite_updateScreenSprite(ScreenSprite *sprite) {
 Gfx *sprite_drawScreenSprite(Gfx *gfx, ScreenSprite *sprite, s16 viewport) {
     s32 s;
     u8 update;
-    u16 texWidth;
     s32 t;
     s32 dsdx;
     s32 dtdy;
@@ -123,11 +122,13 @@ Gfx *sprite_drawScreenSprite(Gfx *gfx, ScreenSprite *sprite, s16 viewport) {
     if ((sprite->info.flags & 0x40) && (gCutsceneStates[0] == 1)) {
         return gfx;
     }
+#if VERSION >= VERSION_US
     /* flag bits 11 and up: per viewport, skip unless screen_isIrisOpen and screen_getViewFadeAlpha allow it */
     if ((sprite->info.flags & (1 << (viewport + 11))) &&
         ((screen_isIrisOpen(viewport) == 0) || (screen_getViewFadeAlpha(viewport) > 200))) {
         return gfx;
     }
+#endif
     if (sprite->info.texture != 0xFF) {
         // matching: the pointer goes through an integer (IDO keeps the converted value in a temporary)
         gfx = math_gfxLoadTextureFrame(gfx, (TextureDesc *)(s32)&gEffectTextures[sprite->info.texture], 0, (sprite->info.flags & 0x200) ? 0 : 2,
@@ -151,16 +152,13 @@ Gfx *sprite_drawScreenSprite(Gfx *gfx, ScreenSprite *sprite, s16 viewport) {
                         gEffectRenderModes[sprite->info.render.renderMode].cycle1 | gEffectRenderModes[sprite->info.render.renderMode].cycle2, &update);
     x = vp->centerX + sprite->info.pos.x * vp->scaleX;
     y = vp->centerY + sprite->info.pos.y * vp->scaleY;
-    while (0) {}  // matching: block boundary; without it IDO keeps vp in a different register
     halfWidth = sprite->info.halfWidth * vp->scaleX;
     halfHeight = sprite->info.halfHeight * vp->scaleY;
     xl = (x - halfWidth) * 4.0f;
     yl = (y - halfHeight) * 4.0f;
     xh = (x + halfWidth) * 4.0f;
     yh = (y + halfHeight) * 4.0f;
-    texWidth = gEffectTextures[sprite->info.texture].width;
     texWidthF = gEffectTextures[sprite->info.texture].width;
-    while (0) {}  // matching: block boundary steers the scheduling of the texture size loads
     texHeightF = gEffectTextures[sprite->info.texture].height;
     width = (xh - xl) + 1.0f;
     height = (yh - yl) + 1.0f;
@@ -181,11 +179,15 @@ Gfx *sprite_drawScreenSprite(Gfx *gfx, ScreenSprite *sprite, s16 viewport) {
     s = 0;
     t = 0;
     if (sprite->info.flags & 2) { /* mirror horizontally */
-        s = (texWidth - 1) << 5;
+        s = (gEffectTextures[sprite->info.texture].width - 1) << 5;
         dsdx = -dsdx & 0xFFFF;
     }
     if (sprite->info.flags & 4) { /* mirror vertically */
         t = (gEffectTextures[sprite->info.texture].height - 1) << 5;
+        // matching: an empty test of the texture height. The extra read gives the height a higher
+        // priority than the width in IDO's register allocation, and both then get the ROM's registers
+        if (gEffectTextures[sprite->info.texture].height) {
+        }
         dtdy = -dtdy & 0xFFFF;
     }
     if (sprite->info.flags & 0x100) {
