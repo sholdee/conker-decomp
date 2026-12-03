@@ -417,7 +417,7 @@ class CodeFigures(unittest.TestCase):
     def test_a_row_that_the_build_does_not_have_fails(self):
         out = self.problems(found=[])
         self.assertEqual(len(out), 1, out)
-        self.assertIn("Its rows are: (none)", out[0])
+        self.assertIn("The build's rows are: (none)", out[0])
 
     def test_another_total_fails(self):
         out = self.problems(total=self.TOTAL + 4, shared=self.SHARED + 4)
