@@ -99,7 +99,7 @@ Each variant is the function alone, after the file's declarations, with the othe
 
 ## The rules
 
-`python3 tools/idiom/idiom.py rules` prints the table: 76 rules in 27 families, 43 on by default.
+`python3 tools/idiom/idiom.py rules` prints the table: 80 rules in 28 families, 47 on by default.
 
 - **Declarative** (`rules/rewrite.yml`): ast-grep rules with a `fix`. One YAML document per rule, with two comment
   lines that `rules.py` reads: `# symptoms:` and `# source:`. `# default: off` switches a rule off by default.
@@ -114,9 +114,23 @@ cheap and pays:
 `list-walk.block-next` was written from the note on `sprite_resetActorTrackers` and matched four more functions
 in three files.
 
+Some rules change a group of sites at once, because a single change gives nothing:
+
+- `local-reuse.split-group` gives one local to a group of assignments, and the old local keeps the rest. A group
+  is the assignments that store the same value (and that set without one of them), or those in sibling loops of
+  one shape (the same head and the same kinds of body statements). The local is a new one, or a declared local of the same
+  type that nothing uses: that removes an unused local. A plain text test skips a group whose value can reach a
+  read of the old local (`collision_findFloorCore`: the two ceiling loops have their own local).
+- `local-type.width-sign-group` changes the type of the locals that are masked or compared with the same
+  constant, together (`collision_findFloorCore`: `(a & 0x1F) == 8` and `(b & 0x1F) == 8`; each alone changed
+  nothing). A compare with 0, 1 or -1 makes no group.
+- `case-label.drop-default` and `case-label.add-default` drop or add a `case` label on the body of `default`.
+  Every value still reaches the same code (`blood_spawnFatalHit`: two of the three labels).
+
 A rule must write a form a programmer writes. A rule never adds one of these:
 
-- a pad, an unused local, an empty statement or a label
+- a pad, an unused local, an empty statement or a `goto` label (a `case` label is natural code: the `case-label`
+  rules drop or add one on the default body)
 - a cast or `volatile`
 - a copy of a local or a parameter, or a statement written twice
 
@@ -147,10 +161,11 @@ python3 tools/idiom/index.py eval                 # leave-one-out on the cases t
   - From the source: `src:next-walk`, `src:switch`, `src:addr-of-local`, `src:label`.
 - **Ranking.** BM25 over the token counts, computed in `index.py`. There is no service and no package.
 - **Entries.** Two JSON-lines files hold the cases. `tools/idiom/precedents.jsonl` is committed: the 51 cases of
-  the pilot. `$CONKER_WS/idiom/precedents.jsonl` is yours: `add` writes it, and a case there replaces the committed
-  case of the same function. An entry holds tokens with counts, an outcome, a version, symptom names and rule ids.
-  It also holds one short note and folders under `permuter-results/` or `idiom/` in `$CONKER_WS`. It holds no ROM
-  bytes, no asm rows and no text from a notes file. The folders hold those, on the machine that has them.
+  the pilot and the cases recorded since (60 on 2026-12-02). `$CONKER_WS/idiom/precedents.jsonl` is yours: `add`
+  writes it, and a case there replaces the committed case of the same function. An entry holds tokens with counts,
+  an outcome, a version, symptom names and rule ids. It also holds one short note and folders under
+  `permuter-results/` or `idiom/` in `$CONKER_WS`. It holds no ROM bytes, no asm rows and no text from a notes
+  file. The folders hold those, on the machine that has them.
 - **The check.** `check_entry` tests every field against a list of permitted values: the token forms that
   `signature()` gives, the rule ids, the symptom names, the three versions, folder paths without a file name. It
   refuses a note that has an instruction, a register, an address or a hex number in it.
@@ -166,7 +181,9 @@ python3 tools/idiom/index.py eval                 # leave-one-out on the cases t
 How good is it? Leave-one-out on the 16 pilot cases that a rule matched: 9 share a rule with another case, so
 only those can hit. The closest precedent names one of the case's rules for 6 of them (the five list walks and
 one more). One of the five best rules of the eight closest precedents does for 8. With 51 cases the index knows
-families, not single cases, and it gets better with each recorded case.
+families, not single cases, and it gets better with each recorded case. With the 60 cases of 2026-12-02
+(`index.py eval --committed`): 23 cases that a rule matched, 15 of which share a rule; the closest precedent names
+one of the case's rules for 8, and one of the five best rules of the eight closest does for 13.
 
 ## What the pilot measured
 
@@ -176,12 +193,17 @@ families, not single cases, and it gets better with each recorded case.
 - 7 residue functions that the permuter did not solve naturally matched and passed the gate.
 - Rules that led to a match: `list-walk.block-next`, `stmt-order.swap`/`move`, `name-value.local`,
   `local-type.width-sign`, `decl-order.move`, `decl-scope.sink`, `inline-local.all`/`region`,
-  `loop-form.for-to-while`, `zero-literal.float-to-int`, `decl-init.merge`, `truthy.drop-ne0f`.
+  `loop-form.for-to-while`, `zero-literal.float-to-int`, `decl-init.merge`, `truthy.drop-ne0f`. Since the pilot
+  (round 3, function alone): `local-reuse.split-group` with `local-type.width-sign-group`
+  (`collision_findFloorCore` from its 13-row form before the fix, 902 to 0), `case-label.drop-default`
+  (`blood_spawnFatalHit` from three labels, 216 to 0) and `case-label.add-default` (from one label, 216 to 0).
 - **Off by default**, because they changed IDO's output at 71 of 1,122 sites and led to no match: `eq-swap`,
   `rel-mirror`, `truthy.drop-ne0`/`drop-eq0`/`add-ne0`/`add-eq0`, `compound`, `incdec`, `cond-nest`, `cast.drop`,
   `guard.to-nest`, `same-line.if-join`. IDO makes these forms equal before it allocates registers. Two of them
   lowered a score once each (`truthy.drop-eq0`, `compound.expand-add-commuted`). `--all-rules` runs them.
   `--rules eq-swap,cast.drop` runs only the named ones.
+- The round 3 rules have 25 sites in 59 targets (the pilot's and the round 3 start forms), and each changed IDO's
+  output. They add no variant to the 8 control functions.
 - The symptom tags were right for every zero, but coarse: `--targeted-only` saves about a quarter of the
   level-1 compiles.
 

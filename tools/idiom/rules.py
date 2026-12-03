@@ -7,10 +7,10 @@ Two kinds of rule give the variants of a function:
 A rule id is `<family>.<variant>`. Every rule names the asm-diff symptoms it is for and where the idiom
 comes from (tools/ido_cookbook.md, tools/MATCHING.md, or a note in $CONKER_WS/permuter-results).
 
-A rule writes only forms that a programmer writes: no pad, no unused local, no empty statement, no label,
-no cast, no volatile, no copy of a local or a parameter, no statement written twice. Rules that did not
-change IDO's output in the pilot (operand order and spelling) are off by default (`# default: off` in the
-YAML, default=False here); `idiom.py run --all-rules` turns them on.
+A rule writes only forms that a programmer writes: no pad, no unused local, no empty statement, no goto label
+(a case label is natural code), no cast, no volatile, no copy of a local or a parameter, no statement written
+twice. Rules that did not change IDO's output in the pilot (operand order and spelling) are off by default
+(`# default: off` in the YAML, default=False here); `idiom.py run --all-rules` turns them on.
 
 This module needs no build and no ROM. Only probe_types() runs a command, through ctx["crun"].
 """
@@ -960,12 +960,187 @@ def p_retype(T, ctx):
                           f"`{d.name}`: {d.type} -> {nt}")
 
 
+def _int_literal(text):
+    """The value of an integer literal (decimal, hex or octal, with a u/l suffix), else None."""
+    m = re.match(r"^(-?)\s*(0[xX][0-9a-fA-F]+|\d+)[uUlL]*$", text.strip())
+    return (-1 if m.group(1) else 1) * int(m.group(2), 0) if m else None
+
+
+def _unparen(n):
+    """The node that holds n, above any parentheses around it."""
+    p = n.parent
+    while p is not None and p.kind == "parenthesized_expression":
+        p = p.parent
+    return p
+
+
+def _binop(n):
+    """(operator, other operand) of a binary expression whose operand is n."""
+    p = _unparen(n)
+    if p is None or p.kind != "binary_expression" or len(p.kids) != 2:
+        return None, None
+    other = p.kids[1] if p.kids[0].s <= n.s < p.kids[0].e else p.kids[0]
+    return p.t.text[p.kids[0].e:p.kids[1].s].strip(), other
+
+
+def _const_tests(T, d):
+    """The constant tests of a local as keys: `x & K`, `(x & K) == C`, and `x == C` (or another compare) when C is
+    not 0, 1 or -1 (almost every local is compared with those, so they would group locals that share nothing)."""
+    keys = set()
+    for n in uses(T, d):
+        op, other = _binop(n)
+        if op is None or other.kind != "number_literal" or _int_literal(other.text) is None:
+            continue
+        k = _int_literal(other.text)
+        if op in ("&", "|", "^"):
+            op2, other2 = _binop(_unparen(n))
+            if op2 in ("==", "!=", "<", ">", "<=", ">=") and other2.kind == "number_literal" and _int_literal(other2.text) is not None:
+                keys.add((op, k, op2, _int_literal(other2.text)))
+            else:
+                keys.add((op, k))
+        elif op in ("==", "!=", "<", ">", "<=", ">=") and k not in (-1, 0, 1):
+            keys.add((op, k))
+    return keys
+
+
+@prule("local-type.width-sign-group", "insdel regalloc branch",
+       "notes collision_findFloorCore round 3 (FB2): two flag locals masked and compared with the same constant "
+       "(`(a & 0x1F) == 8`, `(b & 0x1F) == 8`) both became u32; one alone changed nothing")
+def p_retype_group(T, ctx):
+    ds = decls(T)
+    un = unique_names(T, ds)
+    groups = collections.defaultdict(list)
+    for d in un.values():
+        if d.ptr or d.arr or d.type not in RETYPE or not d.node.text.startswith(d.type):
+            continue
+        for key in _const_tests(T, d):
+            groups[(d.type, key)].append(d)
+    done = set()
+    for (ty, key), g in sorted(groups.items(), key=lambda x: x[1][0].node.s):
+        names = frozenset(d.name for d in g)
+        if not 2 <= len(g) <= 4 or names in done:
+            continue
+        done.add(names)
+        for nt in RETYPE[ty]:
+            yield Variant("local-type.width-sign-group", f"{site(T, g[0].node)}:{'+'.join(d.name for d in g)}:{nt}",
+                          [(d.node.s, d.node.s + len(ty), nt) for d in g],
+                          f"`{'`, `'.join(d.name for d in g)}` (each tested against the same constant): {ty} -> {nt}")
+
+
 def _stmt_assigns(T, d):
     out = []
     for n in uses(T, d):
         if is_lhs(n) and assign_op(n.parent) == "=" and n.parent.parent is not None and n.parent.parent.kind == "expression_statement":
             out.append(n.parent.parent)
     return out
+
+
+LOOPS = ("for_statement", "while_statement", "do_statement")
+
+
+def _loop_shape(T, st):
+    """(innermost loop that holds st, its shape): the loop head and the kinds of the body's statements, when st is a
+    statement of the loop body."""
+    k = st.anc(*LOOPS)
+    if k is None:
+        return None, None
+    body = next((c for c in k.kids if c.kind == "compound_statement"), None)
+    if body is None or st.parent is not body:
+        return None, None
+    norm = lambda s: re.sub(r"\s+", " ", s).strip()  # noqa: E731
+    head = norm(T.text[k.s:body.s]) if k.kind != "do_statement" else norm(T.text[body.e:k.e])
+    return k, (k.kind, head, tuple(c.kind for c in body.kids))
+
+
+def _value_range(T, d, st, us, group=()):
+    """The uses of local d that read the value that statement st assigns (st's own target included), or None when
+    a plain text test cannot tell: the uses from st up to the next statement of st's block that assigns d, or the
+    end of the block. After the block, the next use of d must be an assignment that always runs (a statement of a
+    block that holds st, or another assignment of the group, which writes the same new local), and a loop round
+    st must not read d before st."""
+    def plain_def(n, holder):
+        st2 = n.parent.parent if is_lhs(n) and assign_op(n.parent) == "=" else None
+        return (st2 is not None and st2.kind == "expression_statement" and st2.parent is not None
+                and st2.parent.s <= holder.s and holder.e <= st2.parent.e)
+    defs = [n.s for n in us if n.s > st.e and plain_def(n, st) and n.parent.parent.parent is st.parent]
+    end = min(defs + [st.parent.e])
+    occ = [n for n in us if st.s <= n.s < end]
+    after = [n for n in us if n.s >= end]
+    if after and end == st.parent.e and not plain_def(after[0], st.parent) and after[0].parent.parent not in group:
+        return None  # a read after the block, or an assignment that may not run: the value may reach a read
+    k = st.anc(*LOOPS)
+    while k is not None:
+        before = [n for n in us if k.s <= n.s < st.s]
+        if before and not (is_lhs(before[0]) and assign_op(before[0].parent) == "="):
+            return None  # the loop reads d before st: the value may come round
+        k = k.anc(*LOOPS)
+    return occ
+
+
+@prule("local-reuse.split-group", "frame stack regalloc",
+       "notes collision_findFloorCore round 3 (FB2): the two ceiling loops assign the candidate height to their own "
+       "local and the main loop keeps `height`; cookbook 'Split a reused variable to consume a pad'")
+def p_split_group(T, ctx):
+    if T.by["goto_statement"] or T.by["labeled_statement"]:
+        return
+    ds = decls(T)
+    un = unique_names(T, ds)
+    for d in un.values():
+        if d.arr:
+            continue
+        us = uses(T, d)
+        sts = [st for st in _stmt_assigns(T, d)
+               if not any(n.text == d.name for n in T.by["identifier"] if st.kids[0].kids[-1].s <= n.s and n.e <= st.kids[0].kids[-1].e)]
+        if len(sts) < 2:
+            continue
+        dls, dle, dclean = T.line_span(d.node.s, d.node.e)
+        if not dclean:
+            continue
+        # groups: the assignments that store the same value, that set without one of them, and those in sibling loops
+        # of one shape (whatever value they store)
+        groups = []
+        by_value, by_shape = collections.defaultdict(list), collections.defaultdict(list)
+        for st in sts:
+            by_value[re.sub(r"\s+", " ", st.kids[0].kids[-1].text)].append(st)
+            k, shape = _loop_shape(T, st)
+            if shape is not None:
+                by_shape[shape].append((k, st))
+        for g in by_value.values():
+            if len(g) >= 2:
+                groups.append(("value", g))
+            if 3 <= len(g) <= 6:
+                groups += [(f"value-L{T.lineno(x.s)}", [y for y in g if y is not x]) for x in g]
+        for g in by_shape.values():
+            loops = [k for k, _ in g]
+            if len(g) >= 2 and not any(a is not b and a.s <= b.s and b.e <= a.e for a in loops for b in loops):
+                groups.append(("loops", [st for _, st in g]))
+        seen = set()
+        spare = [x for x in ds if x is not d and (x.type, x.ptr) == (d.type, d.ptr) and not x.arr and not x.init
+                 and not uses(T, x) and x.name in un]
+        for gtag, g in groups:
+            key = frozenset(st.s for st in g)
+            if key in seen:
+                continue
+            seen.add(key)
+            occ = {}
+            for st in g:
+                r = _value_range(T, d, st, us, g)
+                if r is None:
+                    break
+                occ.update((n.s, n) for n in r)
+            else:
+                occ = list(occ.values())
+                if len(occ) == len(us):
+                    continue  # the old local keeps nothing: a rename, not a split
+                names = [(fresh(T, d.name + "2"), True)]
+                names += [(x.name, False) for x in spare if x.block.s <= min(st.s for st in g) and max(st.e for st in g) <= x.block.e][:2]
+                for name, new in names:
+                    edits = [(n.s, n.e, name) for n in occ]
+                    if new:
+                        edits.append((dle, dle, f"{T.indent(d.node.s)}{d.type} {d.ptr}{name};\n"))
+                    yield Variant("local-reuse.split-group", f"{site(T, g[0])}:{d.name}.{gtag}.{name if not new else 'new'}", edits,
+                                  f"{len(g)} assignments of `{d.name}` ({gtag}) and their reads use "
+                                  + (f"the new local `{name}`" if new else f"the unused local `{name}`"))
 
 
 @prule("local-reuse.split", "frame stack regalloc",
@@ -1153,6 +1328,73 @@ def p_case_swap(T, ctx):
             ea = (a.s + ma.start(1), a.s + ma.end(1), vb)
             eb = (b.s + mb.start(1), b.s + mb.end(1), va)
             yield Variant("case-order.swap-labels", site(T, a), [ea, eb], f"`case {va}: case {vb}:` -> `case {vb}: case {va}:`")
+
+
+BARE_CASE = re.compile(r"case\s+([^:]+):\s*$")
+
+
+def _default_group(T, sw):
+    """(case statements of the switch body, the labels that share the default's body, the default) or None.
+
+    `case 1: case 12: default: f();` and `default: case 12: f();` both give the label `case 12:`. A label must be a
+    line of its own."""
+    body = next((k for k in sw.kids if k.kind == "compound_statement"), None)
+    if body is None:
+        return None
+    cs = [k for k in body.kids if k.kind == "case_statement"]
+    di = next((i for i, k in enumerate(cs) if re.match(r"default\s*:", k.text)), None)
+    if di is None:
+        return None
+    group = []
+    i = di - 1
+    while i >= 0 and BARE_CASE.match(cs[i].text):
+        group.insert(0, cs[i])
+        i -= 1
+    i = di + 1
+    if re.match(r"default\s*:\s*$", cs[di].text):
+        while i < len(cs) and BARE_CASE.match(cs[i].text):
+            group.append(cs[i])
+            i += 1
+    return cs, [k for k in group if T.line_span(k.s, k.e)[2]], cs[di]
+
+
+@prule("case-label.drop-default", "regalloc reorder branch",
+       "notes blood_spawnFatalHit round 3 (M7): of the labels 1, 12 and 13 on the default body only two are in the "
+       "ROM (the ECTS jump table has an explicit case 12 and no case 13); a label on the default body is natural code")
+def p_case_drop(T, ctx):
+    for sw in T.by["switch_statement"]:
+        g = _default_group(T, sw)
+        if g is None:
+            continue
+        for k in g[1]:
+            ls, le, _ = T.line_span(k.s, k.e)
+            yield Variant("case-label.drop-default", site(T, k), [(ls, le, "")],
+                          f"drop `{k.text.strip()}`: its body is the default body, so every value reaches the same code")
+
+
+@prule("case-label.add-default", "regalloc reorder branch",
+       "notes blood_spawnFatalHit round 3 (M7): the labels on the default body change the register choice, and every "
+       "value reaches the same code; the inverse of case-label.drop-default")
+def p_case_add(T, ctx):
+    for sw in T.by["switch_statement"]:
+        g = _default_group(T, sw)
+        if g is None:
+            continue
+        cs, _, dflt = g
+        labels = [re.match(r"case\s+([^:]+):", k.text) for k in cs if k is not dflt]
+        vals = [_int_literal(m.group(1)) if m else None for m in labels]
+        ls = T.line_span(dflt.s, dflt.e)[0]
+        if not vals or None in vals or T.text[ls:dflt.s].strip():
+            continue  # a label that is not a number (an enum, a macro), or a default that is not at a line start
+        lo, hi = min(vals), max(vals)
+        gaps = sorted(set(range(lo, hi + 1)) - set(vals)) if hi - lo < 4096 else []
+        new = (gaps if len(gaps) <= 8 else []) + [hi + 1] + ([lo - 1] if lo > 0 else [])
+        hexa = any(m.group(1).strip().lower().startswith("0x") for m in labels)
+        ind = T.indent(dflt.s)
+        for v in new:
+            lab = f"case 0x{v:X}:" if hexa else f"case {v}:"
+            yield Variant("case-label.add-default", f"{site(T, dflt)}:{v}", [(ls, ls, f"{ind}{lab}\n")],
+                          f"add `{lab}` to the default body (a value that already goes there)")
 
 
 @prule("same-line.if-join", "reorder branch",
