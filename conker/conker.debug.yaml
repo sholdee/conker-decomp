@@ -164,7 +164,7 @@ segments:
       - [0xC3A0, .data, libultra/io/vimodentsclan1]
       - [0xC3F0, .rodata, init/Libc/Xldtob/xldtob]
       - [0xC450, .rodata, init/Libc/Xprintf/xprintf]
-      - [0xC550, .rodata, init/Os/DevMgr/devmgr]  # __osDevMgrMain's jump table (the debug scheduler has no .rodata)
+      - [0xC550, .rodata, init/Os/DevMgr/devmgr]  # __osDevMgrMain's jump table
       - [0xC570, .rodata, init/Boot/Inflate/inflateblock_debug]
       - [0xC660, .rodata, init/Boot/Exception/exceptasm_debug]
       - [0xC6B0, .rodata, libultra/os/setintmask]
@@ -1278,7 +1278,7 @@ segments:
       - [0x234AE0, .rodata, game/Mp/MpGame/mpgame]
       - [0x234D30, .rodata, debug_1508DC90]
       - [0x234D40, .rodata, game/Math/RotateAroundY/rotatearoundy]
-      - [0x234D50, rodata]  # 0x30 bytes that no US object has
+      - [0x234D50, .rodata, init/Sched/Scheduler/scheduler]  # sched_threadMain's "CPU LOCKUP (PC RA)" and jump table
       - [0x234D80, .rodata, game/Hud/PlayerOverlay/playeroverlay]
       - [0x234F90, .rodata, game/Sprite/PointGroup/pointgroup]
       - [0x234FA0, .rodata, game/Sprite/SpriteDraw/spritedraw]

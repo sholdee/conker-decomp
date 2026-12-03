@@ -12,9 +12,6 @@ game/Camera/CameraOcclusion/cameraocclusion:camera_updateFloorHeights
 game/Collision/Floor/floor:collision_findFloorCore
 game/Debug/DlCheck/dlcheck:debug_dumpDlRange
 game/Hud/PlayerOverlay/playeroverlay:hud_drawMultiplayerHud
-game/Save/FrontEnd/frontend:save_updateMenuPages
-game/Sprite/ScreenSprite/screensprite:sprite_drawScreenSprite
-init/Sched/Scheduler/scheduler:sched_threadMain
 
 # Data (object:.data): the object's .data, .rodata and .bss are the ROM's.
 game/Beam/BoltChain/boltchain:.data
@@ -22,5 +19,3 @@ game/Camera/CameraOcclusion/cameraocclusion:.data
 game/Collision/Floor/floor:.data
 game/Debug/DlCheck/dlcheck:.data
 game/Hud/PlayerOverlay/playeroverlay:.data
-game/Save/FrontEnd/frontend:.data
-init/Sched/Scheduler/scheduler:.data
