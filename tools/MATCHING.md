@@ -354,8 +354,8 @@ git clone -b v1.2 https://github.com/decompals/ido-static-recomp "$CONKER_WS/uge
 podman exec conker-tc bash "$PWD/tools/ugen-trace/build-ugen.sh" "$CONKER_WS/ugen-trace/recomp" "$CONKER_WS/ugen-trace"
 ```
 
-**Trace.** `trace.sh` compiles a file of the tree as the Makefile compiles a game file (`-O2 -g3 -Olimit 3000`), with the new ugen, and writes
-`ugen.trace`. It reads the real file, so the line numbers are those of the build. `ugt.py` reads the trace.
+**Trace.** `trace.sh` compiles a file of the tree as the Makefile compiles a game file (`-O2 -g3 -Olimit 3000`),
+with the new ugen, and writes `ugen.trace`. The init/ objects use other flags, so do not trace them with it. It reads the real file, so the line numbers are those of the build. `ugt.py` reads the trace.
 Without a function, it prints each function of the file with its node count. With a function, it prints each
 store through a computed address, once per address node: the node index, the opcode, the memory type that the
 node's memory held, the earlier function that left it, and keep or kill. `FROM TO` adds the nodes in that
