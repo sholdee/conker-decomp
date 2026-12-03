@@ -143,6 +143,11 @@ void collision_findFloorEx(void **outTri, Vec3s *outVerts, f32 *outFloorY, f32 *
  * Unless noFallback is set, the first upward-facing hit is used when none is within reach.
  */
 #if VERSION == VERSION_DEBUG
+/*
+ * The debug build has the older body. The caller asks for no fallback with object == (Actor *)1, the reach is a
+ * fixed 50, the world ceiling is searched only for a prop query (outPropFloorY), and props have their own ceiling
+ * pass. It writes no gFloorQueryX/Y/Z and no ceiling height.
+ */
 void collision_findFloorCore(void **outTri, Vec3s *outVerts, s16 (*outPropVerts)[3], f32 *outFloorY, f32 *outPropFloorY,
                    u32 *outFlags, s16 *outType, f32 x, f32 y, f32 z, f32 refY, u16 group, Actor *object,
                    f32 minY, f32 maxY) {
@@ -163,9 +168,9 @@ void collision_findFloorCore(void **outTri, Vec3s *outVerts, s16 (*outPropVerts)
     s32 floorVtxBase;
     s32 numProbes;
     f32 height;
-    f32 ceilingFrom;
+    f32 ceilingHeight; // a candidate height in the two ceiling loops
     f32 ceilingY;
-    s32 ceilingFlags;
+    u32 ceilingFlags;
     s32 objectNum;
     u32 dummyFlags;
     s32 triIndex;
@@ -174,23 +179,24 @@ void collision_findFloorCore(void **outTri, Vec3s *outVerts, s16 (*outPropVerts)
     s32 *tri;
     s32 noFallback;
     s16 *propVtx;
-    s32 vtxBase;
+    s32 vtxBase; // matching: unused in this body; the debug frame has its stack slot (the US body uses it)
     s32 fallbackHit;
     s32 fallbackType;
     s32 haveFallback;
     s32 allowFallback;
+
     total = 0;
     floorTri = 0;
     ceilingFlags = 0;
-    noFallback = 0;
-    haveFallback = 0;
+    noFallback = FALSE;
+    haveFallback = FALSE;
     if (object == (Actor *)1) {
-        object = 0;
-        noFallback = 1;
+        object = NULL;
+        noFallback = TRUE;
     }
     noFloor = -10000.0f;
     *outFloorY = noFloor;
-    if (outFlags == 0) {
+    if (outFlags == NULL) {
         dummyFlags = 0;
         outFlags = &dummyFlags;
     }
@@ -198,36 +204,38 @@ void collision_findFloorCore(void **outTri, Vec3s *outVerts, s16 (*outPropVerts)
     gFloorQueryFloorY = noFloor;
     objectNum = 0;
     gFloorQueryProp = 0;
-    if (object != 0) {
+    if (object != NULL) {
         object->floorTriIndex = 0;
     }
-    numProbes = 4;
-    first = 1;
-    inReach = 0;
-    allowFallback = 1;
-    if (outPropFloorY != 0) {
+    numProbes = NUM_PROBES;
+    first = TRUE;
+    inReach = FALSE;
+    allowFallback = TRUE;
+    if (outPropFloorY != NULL) {
         *outPropFloorY = noFloor;
     }
     fallbackY = noFloor;
     for (type = 0; type < numProbes; type++) {
         if (gFloorProbeTypeEnabled[type] == 1) {
-            if (type == 3 && object != 0 && (object->noshove & 0x200)) {
+            if (type == PROBE_OBJECT && object != NULL && (object->noshove & 0x200)) {
                 continue;
             }
             ix = x;
             iz = z;
             i = 0;
             collision_selectMap(type);
-            found = 0;
-            if (type == 2) {
+            found = FALSE;
+            if (type == PROBE_PROP) {
                 s32 floorProps;
                 s32 allProps;
                 s32 bestPropHit;
                 s32 propVtxBase;
+
                 floorProps = collision_findPropsInBox(ix, iz, &allProps, group, ix, iz, minY, maxY);
                 collision_transformPropTris(floorProps, gSurfSetA, 0);
-                if (outPropFloorY != 0) {
+                if (outPropFloorY != NULL) {
                     f32 bestPropY;
+
                     collision_transformPropTris(allProps, gSurfSetB, 0);
                     bestPropHit = 0;
                     count = collision_gatherPropGroundTris(ix, iz, allProps, gSurfSetB);
@@ -239,15 +247,14 @@ void collision_findFloorCore(void **outTri, Vec3s *outVerts, s16 (*outPropVerts)
                                 bestPropHit = i;
                                 bestPropY = height;
                             }
-                            if (!i) {} // matching: without this empty test IDO keeps &gFloorQueryProp in a2 across the function tail
                         }
                         *outPropFloorY = bestPropY;
                     }
                     if (*outPropFloorY == noFloor) {
-                        if (outFlags != 0 && ceilingY != 20000.0f && (ceilingFlags & 0x1F) == 8) {
+                        if (outFlags != NULL && ceilingY != 20000.0f && (ceilingFlags & 0x1F) == 8) {
                             *outPropFloorY = 10000.0f;
                         }
-                    } else if (outPropVerts != 0) {
+                    } else if (outPropVerts != NULL) {
                         tri = gGroundCandidates[bestPropHit].tri;
                         propVtxBase = gGroundCandidates[bestPropHit].vtxBase;
                         for (i = 0; i < 3; i++) {
@@ -259,7 +266,7 @@ void collision_findFloorCore(void **outTri, Vec3s *outVerts, s16 (*outPropVerts)
                     }
                 }
                 count = collision_gatherPropGroundTris(ix, iz, floorProps, gSurfSetA);
-            } else if (type == 3) {
+            } else if (type == PROBE_OBJECT) {
                 count = collision_gatherActorGroundTris(ix, iz);
             } else {
                 count = collision_gatherGroundTris(ix, iz);
@@ -269,14 +276,14 @@ void collision_findFloorCore(void **outTri, Vec3s *outVerts, s16 (*outPropVerts)
                 bestY = noFloor;
                 bestHit = -1;
                 bestType = type;
-                first = 0;
+                first = FALSE;
             }
             for (i = 0; i < count; i++) {
                 height = gGroundCandidates[i].height / 256.0f;
                 if (noFallback == 0 && allowFallback != 0 && *outFloorY == noFloor
                     && (fallbackY == noFloor || height < fallbackY)) {
                     if (collision_isHitFacingUp(i)) {
-                        haveFallback = 1;
+                        haveFallback = TRUE;
                         fallbackHit = i;
                         fallbackType = type;
                     }
@@ -288,9 +295,9 @@ void collision_findFloorCore(void **outTri, Vec3s *outVerts, s16 (*outPropVerts)
                      || (refY + 50.0f <= height && height < bestY && !inReach))
                     && collision_isHitFacingUp(i)) {
                     bestType = type;
-                    found = 1;
+                    found = TRUE;
                     if (height < refY + 50.0f) {
-                        inReach = 1;
+                        inReach = TRUE;
                     }
                     bestY = height;
                     bestHit = i;
@@ -301,69 +308,70 @@ void collision_findFloorCore(void **outTri, Vec3s *outVerts, s16 (*outPropVerts)
                     bestHit = fallbackHit;
                     bestType = fallbackType;
                 }
-                haveFallback = 0;
-                if (outType != 0) {
+                haveFallback = FALSE;
+                if (outType != NULL) {
                     *outType = bestType;
                 }
                 if (bestHit != -1) {
                     hit = &gGroundCandidates[bestHit];
-                    allowFallback = 0;
+                    allowFallback = FALSE;
                     *outFloorY = hit->height / 256.0f;
                     if (*outFloorY < noFloor) {
                         *outFloorY = noFloor;
                     }
                     floorTri = (s32)hit->tri;
                     floorVtxBase = hit->vtxBase;
-                    if (type != 3) {
-                        if (object != 0 && floorVtxBase == 0) {
-                            object->floorTriIndex = (((s32)hit->tri - (s32)gCurMapTris) / 12);
+                    if (type != PROBE_OBJECT) {
+                        if (object != NULL && floorVtxBase == 0) {
+                            object->floorTriIndex = WORLD_TRI_INDEX(hit->tri);
                         }
-                    } else if (object != 0) {
+                    } else if (object != NULL) {
                         object->floorTriIndex = ((s32)hit->tri - (s32)gModelTris[movement_obj[hit->owner].character_type]) / 12;
                     }
-                    if (floorVtxBase == 0 && outTri != 0) {
+                    if (floorVtxBase == 0 && outTri != NULL) {
                         *outTri = hit->tri;
                     }
                 } else {
                     *outFloorY = noFloor;
                     floorVtxBase = 0;
-                    if (outTri != 0) {
+                    if (outTri != NULL) {
                         *outTri = gCurMapTris;
                     }
                     floorTri = (s32)gCurMapTris;
                 }
-                triIndex = (((s32)(floorTri) - (s32)gCurMapTris) / 12);
-                if (type == 0 && outFlags != 0) {
-                    if (gMeshTriMaterials != 0) {
+                triIndex = WORLD_TRI_INDEX(floorTri);
+                if (type == PROBE_WORLD && outFlags != NULL) {
+                    if (gMeshTriMaterials != NULL) {
                         *outFlags = gMeshTriMaterials[triIndex];
                     } else {
                         *outFlags = 0;
                     }
-                } else if (type == 2 && outFlags != 0) {
+                } else if (type == PROBE_PROP && outFlags != NULL) {
                     gFloorQueryProp = gGroundCandidates[bestHit].owner + 1;
-                    if (db_Object_array[gFloorQueryProp - 1].materials != 0) {
+                    if (db_Object_array[gFloorQueryProp - 1].materials != NULL) {
                         *outFlags = db_Object_array[gFloorQueryProp - 1].materials[triIndex - db_Object_array[gFloorQueryProp - 1].firstTri];
                     } else {
                         *outFlags = db_Object_array[gFloorQueryProp - 1].floorHitAttrib;
                     }
-                } else if (outFlags != 0) {
+                } else if (outFlags != NULL) {
                     *outFlags = 0;
                 }
-                if (type == 3) {
+                if (type == PROBE_OBJECT) {
                     objectNum = gGroundCandidates[bestHit].owner + 1;
                 }
             }
-            if (type == 0 && outPropFloorY != 0) {
+            if (type == PROBE_WORLD && outPropFloorY != NULL) {
                 ceilingY = 20000.0f;
                 if (count >= 2) {
                     for (i = 0; i < count; i++) {
-                        ceilingFrom = gGroundCandidates[i].height / 256.0f;
-                        if (y < ceilingFrom && ceilingFrom < ceilingY && !collision_isHitFacingUp(i)) {
+                        ceilingHeight = gGroundCandidates[i].height / 256.0f;
+                        if (y < ceilingHeight && ceilingHeight < ceilingY && !collision_isHitFacingUp(i)) {
                             s32 ceilingTri;
-                            ceilingY = ceilingFrom;
+
+                            ceilingY = ceilingHeight;
                             ceilingTri = (s32)gGroundCandidates[i].tri;
-                            triIndex = (((s32)(ceilingTri) - (s32)gCurMapTris) / 12);
-                            if (gMeshTriMaterials != 0) {
+                            triIndex = WORLD_TRI_INDEX(ceilingTri);
+                            if (gMeshTriMaterials != NULL) {
                                 ceilingFlags = gMeshTriMaterials[triIndex];
                             } else {
                                 ceilingFlags = 0;
@@ -371,16 +379,17 @@ void collision_findFloorCore(void **outTri, Vec3s *outVerts, s16 (*outPropVerts)
                         }
                     }
                 }
-            } else if (type == 2) {
+            } else if (type == PROBE_PROP) {
                 f32 propCeilingY;
-                s32 propNum;
-                s32 propCeilingFlags;
+                s32 propNum; // matching: unused in this body; the debug frame has its stack slot (the US ceiling loop uses it)
+                u32 propCeilingFlags;
+
                 propCeilingY = 10000.0f;
-                if (outPropFloorY != 0 && outFlags != 0 && count != 0 && (*outFlags & 0x1F) == 8) {
+                if (outPropFloorY != NULL && outFlags != NULL && count != 0 && (*outFlags & 0x1F) == 8) {
                     for (i = 0; i < count; i++) {
-                        ceilingFrom = gGroundCandidates[i].height / 256.0f;
-                        if (*outFloorY < ceilingFrom && ceilingFrom < propCeilingY) {
-                            propCeilingY = ceilingFrom;
+                        ceilingHeight = gGroundCandidates[i].height / 256.0f;
+                        if (*outFloorY < ceilingHeight && ceilingHeight < propCeilingY) {
+                            propCeilingY = ceilingHeight;
                             propCeilingFlags = db_Object_array[gGroundCandidates[i].owner].floorHitAttrib;
                         }
                     }
@@ -391,22 +400,23 @@ void collision_findFloorCore(void **outTri, Vec3s *outVerts, s16 (*outPropVerts)
             }
         }
     }
-    if (outPropFloorY != 0 && *outPropFloorY == noFloor && (*outFlags & 0x1F) == 8) {
+    if (outPropFloorY != NULL && *outPropFloorY == noFloor && (*outFlags & 0x1F) == 8) {
         *outPropFloorY = *outFloorY;
     }
-    if (floorTri != 0 && outVerts != 0) {
+    if (floorTri != 0 && outVerts != NULL) {
         s16 *vtx;
+
         for (i = 0; i < 3; i++) {
             vtx = (s16 *)(((s32 *)floorTri)[i] + floorVtxBase);
             outVerts[i].x = vtx[0];
             outVerts[i].y = vtx[1];
             outVerts[i].z = vtx[2];
         }
-        if (outTri != 0) {
+        if (outTri != NULL) {
             *outTri = 0;
         }
     }
-    if (object != 0) {
+    if (object != NULL) {
         object->propNum = gFloorQueryProp;
         if (gFloorQueryProp != 0 && (y - *outFloorY) < 10.0f) {
             db_Object_array[gFloorQueryProp - 1].object_status |= 0x84;
@@ -420,7 +430,7 @@ void collision_findFloorCore(void **outTri, Vec3s *outVerts, s16 (*outPropVerts)
     }
     if (total == 0) {
         *outFloorY = noFloor;
-        if (outFlags != 0) {
+        if (outFlags != NULL) {
             *outFlags = 0;
         }
     }
