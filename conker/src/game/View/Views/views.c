@@ -46,7 +46,8 @@ static f32 gLayoutFrustumSlopesX[] = { 1.659999967f, 0.8299999833f, 1.679999948f
 #endif
 };
 #if VERSION == VERSION_DEBUG
-/* The VI mode that game/Boot/ScreenModes/screenmodes's screen modes edit, and the VI mode per player count (all four are it). */
+/* The VI mode that game/Boot/ScreenModes/screenmodes's screen modes edit, and the VI mode per player count (all
+ * four are it). */
 OSViMode D_debug_8005B58C = {
     0,
     { 0x3116, 0x124, 0x03E52239, 0x20D, 0xC15, 0x0C150C15, 0x008C02D5, 0x200, 0 },

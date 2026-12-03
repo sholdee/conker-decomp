@@ -205,8 +205,8 @@ void func_1501C860(void);
 void func_1501C870(void);
 
 #if VERSION == VERSION_DEBUG
-/* Debug only: the soak test (the debug-only object game/Debug/SoakTest/soaktest). It starts from the front end with L, R and Z,
- * then loads each level, plays the tasks of each chapter, plays each task and plays each cutscene by itself. The
+/* Debug only: the soak test (the debug-only object game/Debug/SoakTest/soaktest). It starts from the front end
+ * with L, R and Z, then loads each level, plays the tasks of each chapter, plays each task and plays each cutscene by itself. The
  * debugger's "Soak Test Information" screen (func_debug_16007E04) prints the record: the field names and the names
  * of the states and results are its labels. */
 enum SoakTestState {

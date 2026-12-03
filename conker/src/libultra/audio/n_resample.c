@@ -54,7 +54,8 @@ Acmd *n_alResamplePull(N_PVoice *f, s16 *outp, Acmd *p) {
     return ptr;
 }
 
-/* 0x40 of inter-TU padding at 0x100226B0..0x100226F0 -- see header. Debug has none: game/Audio/VoiceMarkers/voicemarkers follows at once. */
+/* 0x40 of inter-TU padding at 0x100226B0..0x100226F0 -- see header. Debug has none:
+ * game/Audio/VoiceMarkers/voicemarkers follows at once. */
 #if VERSION >= VERSION_US
 GLOBAL_ASM(
 glabel pad_100226B0
