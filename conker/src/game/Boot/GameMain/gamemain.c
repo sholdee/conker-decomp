@@ -48,7 +48,7 @@ void boot_runGame(void) {
     text_clearQueue();
 #if VERSION == VERSION_DEBUG
     D_debug_80098AF9 = 1;
-    func_debug_150081B0();
+    game_setDefaultScreenMode();
 #endif
     gLevelChangeRequest = 5;
     gNextMatchMode = 0;

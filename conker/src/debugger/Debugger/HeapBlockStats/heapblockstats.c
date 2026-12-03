@@ -6,13 +6,13 @@
 #if VERSION == VERSION_DEBUG
 /*
  * Only the debug build has this file: it follows debugger/Debugger/MemMap/memmap, whose heap walk
- * func_debug_1600898C calls it for each block. No padding lies between the two. But memmap ends on a 16-byte
+ * debugger_checkHeap calls it for each block. No padding lies between the two. But memmap ends on a 16-byte
  * boundary (0x2510D0), where IDO adds no padding, so that does not show that they are one file.
  */
 
-/* Adds a heap block's size (with its header) to D_debug_1600FF74, and for a free block (tag 0) to D_debug_1600FF70
- * and to D_debug_1600FF7C if it is the largest so far. Returns 1 if the block's tag is not a known type. */
-s32 func_debug_16008BC0(AllocatorBlock *block) {
+/* Adds a heap block's size (with its header) to gHeapStatsTotalBytes, and for a free block (tag 0) to gHeapStatsFreeBytes
+ * and to gHeapStatsLargestFree if it is the largest so far. Returns 1 if the block's tag is not a known type. */
+s32 debugger_addHeapBlockStats(AllocatorBlock *block) {
     s32 size;
     s32 tag;
     s32 bad;
@@ -29,12 +29,12 @@ s32 func_debug_16008BC0(AllocatorBlock *block) {
         bad = TRUE;
     }
     if (tag == 0) {
-        D_debug_1600FF70 += size;
-        if (D_debug_1600FF7C < size) {
-            D_debug_1600FF7C = size;
+        gHeapStatsFreeBytes += size;
+        if (gHeapStatsLargestFree < size) {
+            gHeapStatsLargestFree = size;
         }
     }
-    D_debug_1600FF74 += size;
+    gHeapStatsTotalBytes += size;
     return bad;
 }
 #endif

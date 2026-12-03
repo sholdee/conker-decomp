@@ -79,7 +79,7 @@ s32 screen_updateMosaic(MosaicEffect *effect) {
             mosaic->bottom = mosaic->center[1] + dy;
 #if VERSION == VERSION_DEBUG
             {
-                const f32 *size = gScreenModeSizes[D_debug_80098AF8];
+                const f32 *size = gScreenModeSizes[gScreenMode];
 
                 maxX = size[0] - 1.0f;
                 maxY = size[1] - 1.0f;

@@ -264,7 +264,7 @@ s32 func_15142A5C(Actor *actor) {
 const Vec3f gZeroVec3f = { 0.0f, 0.0f, 0.0f };
 
 #if VERSION == VERSION_DEBUG
-/* Width and height of each screen mode (D_debug_80098AF8). */
+/* Width and height of each screen mode (gScreenMode). */
 const f32 gScreenModeSizes[7][2] = {
     { 160.0f, 120.0f }, { 292.0f, 216.0f }, { 400.0f, 300.0f }, { 456.0f, 342.0f },
     { 512.0f, 384.0f }, { 600.0f, 450.0f }, { 640.0f, 480.0f },

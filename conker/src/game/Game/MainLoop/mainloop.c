@@ -146,7 +146,7 @@ s32 game_processMessage(void) {
             save_updateFrontEnd();
             if (gLevelChangeRequest == 0) {
 #if VERSION == VERSION_DEBUG
-                func_debug_150413E8();
+                debug_updateSoakTest();
 #endif
                 if (gRebuildFrameDisplayLists != 0) {
                     view_initFrameDisplayLists();

@@ -104,9 +104,9 @@ void debugger_readTlb(void);
 #if VERSION == VERSION_DEBUG
 /* debugger/Debugger/DebuggerCont/debuggercont.c (debug only) */
 void func_debug_16003620(void *addr, s32 type, s32 y, s32 showName);
-void func_debug_16008210(void);
-s32 func_debug_16008954(u32 addr);
-s32 func_debug_1600898C(void);
+void debugger_drawMemMap(void);
+s32 debugger_isBadHeapAddress(u32 addr);
+s32 debugger_checkHeap(void);
 extern s32 D_debug_1600AE2C[]; /* the struct sizes, by type */
 #endif
 
@@ -115,13 +115,13 @@ extern const u8 D_16003CE0[]; // 8x8 font from ' '
 
 #if VERSION == VERSION_DEBUG
 /* debugger/Debugger/HeapBlockStats/heapblockstats.c (debug only) */
-s32 func_debug_16008BC0(AllocatorBlock *block);
+s32 debugger_addHeapBlockStats(AllocatorBlock *block);
 /* debugger/Debugger/MemMap/memmap.c (debug only, the heap screen): the heap walk's totals */
-extern s32 D_debug_1600FF70; // free bytes
-extern s32 D_debug_1600FF74; // all bytes
-extern s32 D_debug_1600FF78; // the most bytes in use so far
-extern s32 D_debug_1600FF7C; // the largest free block
-extern s32 D_debug_1600B3C8; // the smallest largest free block seen
+extern s32 gHeapStatsFreeBytes; // free bytes
+extern s32 gHeapStatsTotalBytes; // all bytes
+extern s32 gHeapStatsPeakUsed; // the most bytes in use so far
+extern s32 gHeapStatsLargestFree; // the largest free block
+extern s32 gHeapStatsLowestLargestFree; // the smallest largest free block seen
 #endif
 
 #endif

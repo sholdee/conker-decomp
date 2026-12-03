@@ -58,7 +58,7 @@ typedef struct {
     struct N_PVoice_s     *pvoice;
 } N_ALFreeParam;
 
-/* Debug: one record of the list that N_PVoice.unk94 points to. func_debug_1520BDD0 steps it as the voice plays:
+/* Debug: one record of the list that N_PVoice.unk94 points to. audio_stepVoiceMarkers steps it as the voice plays:
  * when dc_sample reaches `sample`, a kind 'B' record sets N_PVoice.unk98 to `value`; sample 0xFFFF ends the list. */
 typedef struct N_PVoiceMarker_s {
     /* 0x0 */ u16 sample;
@@ -112,7 +112,7 @@ typedef struct N_PVoice_s {
     s32            em_motion;
     s32            offset;
     /* RARE CUSTOM */
-    /* 0x94 */ N_PVoiceMarker *unk94; /* debug: the marker list that func_debug_1520BDD0 walks (cleared by alN_PVoiceNew) */
+    /* 0x94 */ N_PVoiceMarker *unk94; /* debug: the marker list that audio_stepVoiceMarkers walks (cleared by alN_PVoiceNew) */
     /* 0x98 */ u8             unk98;  /* debug: set from 'B' markers; n_alResamplePull loads D_debug_800C17F0 in place of the resampled voice */
     /* 0x99 */ s8             unk99;
     /* 0x9A */ u8             pad9A[0x6];
@@ -179,7 +179,7 @@ s32     n_alLoadParam(N_PVoice *filter, s32 paramID, void *param);
 
 Acmd    *n_alResamplePull(N_PVoice *f, s16 *outp, Acmd *p); /* Conker: libultra/audio/n_resample.c */
 #if VERSION == VERSION_DEBUG
-void     func_debug_1520BDD0(N_PVoice *f); /* game/Audio/VoiceMarkers/voicemarkers.c */
+void     audio_stepVoiceMarkers(N_PVoice *f); /* game/Audio/VoiceMarkers/voicemarkers.c */
 #endif
 s32     n_alResampleParam(N_PVoice *f, s32 paramID, void *param);
 

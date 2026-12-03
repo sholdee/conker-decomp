@@ -1118,8 +1118,8 @@ void trail_spawnNearCamera(Actor *obj, f32 probeY, f32 bottom) {
             spawnPos.y = probeY;
             spawnPos.z = camPos->z - (cosf(angle) * distance);
 
-            if (collision_probeFloorSurfABSet0Cached(&spawnPos, 0, bottom, &D_800D9860) != 0) {
-                spawnPos.y = D_800D9860.height;
+            if (collision_probeFloorSurfABSet0Cached(&spawnPos, 0, bottom, &gStreamFloorHit) != 0) {
+                spawnPos.y = gStreamFloorHit.height;
                 data.pos = spawnPos;
                 data.unkC = 0.0f;
 

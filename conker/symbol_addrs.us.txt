@@ -8463,3 +8463,4 @@ event_moveMouthForTicks = 0x150730A4; // type:func
 event_lightHelmetLamp = 0x15073F1C; // type:func
 event_clearReactionFlags = 0x15073F78; // type:func
 event_setBone7TargetAim = 0x150730D0; // type:func
+gStreamFloorHit = 0x800D9860;

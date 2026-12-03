@@ -91,8 +91,8 @@ s32 script_taskCommand(s32 id, s32 opcode, ScriptCmd *cmd) {
         return 0;
     case TASK_CMD_CHANGE_LEVEL:
 #if VERSION == VERSION_DEBUG
-        if (D_debug_800A09F0.state != SOAK_NOT_STARTED) {
-            func_debug_15041A64();
+        if (gSoakTest.state != SOAK_NOT_STARTED) {
+            debug_advanceSoakTest();
             return 1;
         }
 #endif
@@ -103,8 +103,8 @@ s32 script_taskCommand(s32 id, s32 opcode, ScriptCmd *cmd) {
         break;
     case TASK_CMD_WARP_PLAYER:
 #if VERSION == VERSION_DEBUG
-        if (D_debug_800A09F0.state != SOAK_NOT_STARTED) {
-            func_debug_15041A64();
+        if (gSoakTest.state != SOAK_NOT_STARTED) {
+            debug_advanceSoakTest();
             return 1;
         }
 #endif
@@ -183,8 +183,8 @@ s32 script_taskCommand(s32 id, s32 opcode, ScriptCmd *cmd) {
         break;
     case TASK_CMD_START_CREDITS:
 #if VERSION == VERSION_DEBUG
-        if (D_debug_800A09F0.state != SOAK_NOT_STARTED) {
-            func_debug_15041A64();
+        if (gSoakTest.state != SOAK_NOT_STARTED) {
+            debug_advanceSoakTest();
             return 0;
         }
 #endif

@@ -47,7 +47,7 @@ Acmd *n_alResamplePull(N_PVoice *f, s16 *outp, Acmd *p) {
             n_aLoadBuffer(ptr++, N_AL_DIVIDED, *outp, osVirtualToPhysical(D_debug_800C17F0));
         }
         if (f->unk94 != NULL) {
-            func_debug_1520BDD0(f);
+            audio_stepVoiceMarkers(f);
         }
 #endif
     }
