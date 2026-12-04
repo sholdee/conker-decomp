@@ -11,9 +11,6 @@ u8 gUvWobbleCount;                  // number of registered UV wobbles
 #include "conker/texture.h"
 
 
-/* The opcode byte of a display-list command, read signed (G_ENDDL is -0x21). */
-#define GFX_OP(g) (*(s8 *)(g))
-
 /*
  * Finds the vertices that `dl` draws with texture `tex` (its `skip`-th G_SETTIMG of gTextureAddrs[tex]):
  * stores the first one in *outVtx and returns how many there are (0 if the texture is never loaded).
@@ -41,7 +38,7 @@ s32 texture_findTexVerts(Gfx *dl, s32 tex, Vtx **outVtx, s32 skip) {
     depth = 0;
     rebase = 0;
     for (;;) {
-        op = GFX_OP(dl);
+        op = GFX_OPCODE(*dl);
         if (state == 0) {
             if (op == (s8)G_ENDDL) {
                 return 0;
@@ -60,7 +57,7 @@ s32 texture_findTexVerts(Gfx *dl, s32 tex, Vtx **outVtx, s32 skip) {
                     found = 1;
                     break;
                 }
-                op = GFX_OP(++dl);
+                op = GFX_OPCODE(*++dl);
             }
             state++;
             if (found == 0) {
@@ -69,7 +66,7 @@ s32 texture_findTexVerts(Gfx *dl, s32 tex, Vtx **outVtx, s32 skip) {
                     if (op == (s8)G_SETTIMG) {
                         depth--;
                     }
-                    op = GFX_OP(--dl);
+                    op = GFX_OPCODE(*--dl);
                 }
             }
             dl--;

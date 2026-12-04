@@ -48,9 +48,6 @@ struct ListNode {
 };
 
 
-/* The opcode byte of a display-list command. */
-#define DL_OPCODE(cmd) (*(s8 *)&(cmd))
-
 /* A G_SETTILESIZE run inside some display list that a TexScroll rewrites every frame. */
 typedef struct TexScrollRef {
     /* 0x00 */ ListNode link;
@@ -126,26 +123,26 @@ s32 flamethrower_findTileSizeCmd(Gfx *dl, s32 texture, s32 occurrence, s32 *leve
     i = -1;
     for (;;) {
         i++;
-        while (DL_OPCODE(dl[i]) != (s8)G_SETTIMG && DL_OPCODE(dl[i]) != (s8)G_ENDDL) {
+        while (GFX_OPCODE(dl[i]) != (s8)G_SETTIMG && GFX_OPCODE(dl[i]) != (s8)G_ENDDL) {
             i++;
         }
-        if (DL_OPCODE(dl[i]) == (s8)G_ENDDL) {
+        if (GFX_OPCODE(dl[i]) == (s8)G_ENDDL) {
             return -1;
         }
         if ((dl[i].words.w1 == gTextureAddrs[texture] || texture == 0) && occurrence-- <= 0) {
             break;
         }
     }
-    op = DL_OPCODE(dl[i]);
+    op = GFX_OPCODE(dl[i]);
     while (op != (s8)G_SETTILESIZE) {
         i++;
-        op = DL_OPCODE(dl[i]);
+        op = GFX_OPCODE(dl[i]);
     }
     c = i;
     do {
         (*levels)++;
-        op = DL_OPCODE(dl[++c]);
-        nextOp = DL_OPCODE(dl[++c]);
+        op = GFX_OPCODE(dl[++c]);
+        nextOp = GFX_OPCODE(dl[++c]);
     } while (op == (s8)G_SETTILE && nextOp == (s8)G_SETTILESIZE);
     return i;
 }

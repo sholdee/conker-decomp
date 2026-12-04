@@ -15,10 +15,6 @@ void attach_emptyLevelUpdateHookBoilerRoom(s32 unused) {
 }
 
 
-/* First byte of a Gfx command: its opcode, read as a signed byte. */
-#define GFX_OPCODE(gfx) (*(s8 *)(gfx))
-
-
 /* Model attachment hook 1 (gAttachHooks[1]). While the actor runs action 13 with anim->unk8 in 23..40,
  * scrolls the texture of the first G_SETTILESIZE command in the display list horizontally. */
 s32 attach_hookScrollTexH(ModelAttachment *att, Actor *actor) {
@@ -39,7 +35,7 @@ s32 attach_hookScrollTexH(ModelAttachment *att, Actor *actor) {
             t = anim->frame[0] - 23.0f;
             t *= 1.0f / 17.0f;
             list = *att->dlists;
-            for (i = 0; GFX_OPCODE(&list[i]) != (s8)G_SETTILESIZE; i++) {
+            for (i = 0; GFX_OPCODE(list[i]) != (s8)G_SETTILESIZE; i++) {
             }
             w0 = list[i].words.w0;
             uls = 70.0f * t + 2.0f;
@@ -92,7 +88,7 @@ s32 attach_hookScrollTexV(ModelAttachment *att, Actor *actor) {
     }
     t = att->hookState2 * 0.01f;
     list = *att->dlists;
-    for (i = 0; GFX_OPCODE(&list[i]) != (s8)G_SETTILESIZE; i++) {
+    for (i = 0; GFX_OPCODE(list[i]) != (s8)G_SETTILESIZE; i++) {
     }
     list[i].words.w0 = _SHIFTL(G_SETTILESIZE, 24, 8) | _SHIFTL(2, 12, 12) | _SHIFTL((s32)(120.0f * t + 2.0f), 0, 12);
     return 0;

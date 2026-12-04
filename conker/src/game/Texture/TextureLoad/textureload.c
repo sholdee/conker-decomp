@@ -38,8 +38,6 @@ s32 gTexLastFreed;      // last texture id freed by texture_updateAging (-1 whil
 #include "conker/rom.h"
 #include "conker/texture.h"
 
-#define GFX_OPCODE(gfx) (*(s8 *)(gfx))
-
 /* Bytes of texture_resolveDl's seen-texture bit table: one bit per texture id. */
 #define USED_SIZE ((ASSET_COUNT + 7) / 8)
 
@@ -78,9 +76,9 @@ s32 texture_resolveDl(Gfx *dl, s32 strict, u32 countUse, s32 lifetime, s16 **use
         }
         count = 0;
     }
-    for (i = 0; GFX_OPCODE(&dl[i]) != (s8)G_ENDDL; i++) {
+    for (i = 0; GFX_OPCODE(dl[i]) != (s8)G_ENDDL; i++) {
         gfx = &dl[i];
-        if (GFX_OPCODE(&dl[i]) == (s8)G_SETTIMG) {
+        if (GFX_OPCODE(dl[i]) == (s8)G_SETTIMG) {
             dram = gfx->words.w1;
             if ((strict == 0 || !(dram & 0xFF000000)) && (dram & 0xFF000000) < 0x06000000) {
                 flags = dram >> 22;

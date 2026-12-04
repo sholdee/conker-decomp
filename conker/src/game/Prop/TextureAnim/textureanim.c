@@ -18,9 +18,9 @@ s32 prop_findSetTimg(Gfx *dl, s32 *second) {
     found[0] = 0;
     found[1] = 0;
     count = 0;
-    for (i = 0; *(s8 *)&dl[i] != (s8)G_ENDDL && count < 2; i++) {
+    for (i = 0; GFX_OPCODE(dl[i]) != (s8)G_ENDDL && count < 2; i++) {
         // matching: IDO emits the target branch layout only for a one-case switch, not an if
-        switch (*(s8 *)&dl[i]) {
+        switch (GFX_OPCODE(dl[i])) {
         case (s8)G_SETTIMG:
             found[count++] = i;
             break;
