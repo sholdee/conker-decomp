@@ -4,7 +4,7 @@
 # earlier limits.
 matching_comments 1854
 raw_offset 10
-byte_pun 73
+byte_pun 72
 cast_view 79
 pad_uncommented 0
 volatile 30
