@@ -1414,6 +1414,12 @@ void effect_handleOwnerActorEvent(s32 event, u8 eventType, Actor **owner, u8 *ow
 
 /* game/Effects/ModelBurst/modelburst.c */
 typedef struct ModelBurstPiece ModelBurstPiece;
+/* One piece of the effect_throwBurstPieces burst. */
+struct ModelBurstPiece {
+    /* 0x00 */ u16 modelId;
+    /* 0x04 */ f32 offset[3];
+    /* 0x10 */ f32 rotation[3];
+};
 void effect_spawnModelBurst(WorldObject *actor, s32 modelId, s32 kind, s32 mode, u8 owner, s32 list);
 void effect_spawnLevelModelBurst(WorldObject *actor, u8 owner, s32 list);
 void effect_throwBurstPieces(WorldObject *actor, u8 owner, s32 list);

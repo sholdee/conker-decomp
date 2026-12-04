@@ -11,13 +11,6 @@
 #include "conker/trail.h"
 #include "attachmodel.h"
 
-/* One piece of the effect_throwBurstPieces burst. */
-struct ModelBurstPiece {
-    /* 0x00 */ u16 modelId;
-    /* 0x04 */ f32 offset[3];
-    /* 0x10 */ f32 rotation[3];
-};
-
 /* Start offsets of the six burst models of effect_spawnModelBurst. */
 const f32 gModelBurstOffsets[6][3] = {
     { 37.2f, -15.0f, -46.8f },
