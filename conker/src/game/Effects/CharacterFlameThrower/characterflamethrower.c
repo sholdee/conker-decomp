@@ -484,43 +484,6 @@ struct CharacterFlamethrowerActor {
     /* 0x00 */ EffectObjHead head;
 };
 
-/* Preset in gJetTemplates that flamethrower_spawnJet copies into a CharacterFlamethrowerJet. */
-struct CharacterFlamethrowerJetTemplate {
-    /* 0x00 */ s16 lifetime;
-    /* 0x04 */ f32 gravity;
-    /* 0x08 */ f32 emitRate;
-    /* 0x0C */ u8 shade;
-    /* 0x10 */ s32 id;
-    /* 0x14 */ u8 bone;
-    /* 0x18 */ Vec3f startOffset;
-    /* 0x24 */ Vec3f endOffset;
-    /* 0x30 */ s8 speedFn;
-    /* 0x31 */ u8 fadeRate;
-    /* 0x32 */ u8 life;
-    /* 0x33 */ u8 holdTime;
-    /* 0x34 */ f32 sizeRate;
-    /* 0x38 */ f32 size;
-    /* 0x3C */ s8 initFn;
-    /* 0x3D */ s8 updateFn;
-    /* 0x3E */ s8 destroyFn;
-    /* 0x3F */ s8 soundFn;
-    /* 0x40 */ s8 soundUpdateFn;
-    /* 0x41 */ s8 soundStopFn;
-    /* 0x42 */ s8 unk42;
-    /* 0x44 */ u16 kind;
-    /* 0x46 */ u8 childPreset;
-    /* 0x47 */ u8 childLife;
-    /* 0x48 */ f32 childRate;
-    /* 0x4C */ u8 scatterPreset;
-    /* 0x50 */ f32 scatterRate;
-    /* 0x54 */ u8 spritePreset;
-    /* 0x58 */ f32 spriteRate;
-    /* 0x5C */ u8 headFadeCount;
-    /* 0x5D */ u8 headFadeStep;
-    /* 0x5E */ u8 tailFadeCount;
-    /* 0x5F */ u8 tailFadeStep;
-};
-
 /* State block (0x90 bytes) of a jet effect: emits particles between two bone-relative points. */
 typedef struct CharacterFlamethrowerJet {
     /* 0x00 */ Actor *owner;
@@ -615,27 +578,6 @@ void flamethrower_freeJet(CharacterFlamethrowerActor *actor) {
     }
     effect_defaultFreeEffectObj(actor);
 }
-
-/* Preset in gJetChildPresets for the child particles a jet point spawns (flamethrower_shedJetLines). */
-struct JetChildPreset {
-    /* 0x0 */ f32 sizeScale;
-    /* 0x4 */ f32 heightScale; /* scales the height terms of flamethrower_shedJetLines (sizeScale scales the widths) */
-    /* 0x8 */ s16 lifeMin;
-    /* 0xA */ s16 lifeRange;
-};
-
-/* Sprite preset in gJetSpritePresets (flamethrower_emitSprites). */
-struct JetSpritePreset {
-    f32 radius;
-    f32 speed;
-    f32 speed_range;
-    s16 acceleration;
-    s16 acceleration_range;
-    s16 fade;
-    s16 fade_range;
-    s16 size;
-    s16 size_range;
-};
 
 const JetChildPreset gJetChildPresets[] = {
     { 1.0f, 1.0f, 9, 12 },
