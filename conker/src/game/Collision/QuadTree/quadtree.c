@@ -120,10 +120,10 @@ void collision_addDlTris(Gfx *dl) {
         return;
     }
     count = gMapTriCollected;
-    for (i = 0; *(s8 *)&dl[i] != (s8)G_ENDDL; i++) {
+    for (i = 0; GFX_OPCODE(dl[i]) != (s8)G_ENDDL; i++) {
         gfx = &dl[i];
         numTris = 0;
-        opcode = *(s8 *)gfx;
+        opcode = GFX_OPCODE(*gfx);
         if ((opcode >> 4) == 1) {
             // Conker's G_TRI4 (opcodes 0x10-0x1F): four triangles, 5-bit vertex indices
             tris[0][0] = (gfx->words.w1 >> 25) & 0x1F;
@@ -693,7 +693,7 @@ s32 collision_countDlTris(Gfx *dl) {
     }
     i = 0;
     numTris = 0;
-    for (opcode = *(s8 *)dl; opcode != (s8)G_ENDDL; opcode = *(s8 *)&dl[i]) {
+    for (opcode = GFX_OPCODE(*dl); opcode != (s8)G_ENDDL; opcode = GFX_OPCODE(dl[i])) {
         i++;
         if ((opcode >> 4) == 1) {
             numTris += 4;

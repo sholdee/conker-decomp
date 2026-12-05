@@ -127,8 +127,8 @@ void func_150C7C90(WorldObject *obj) {
     index = WORK(obj)->count;
     if (index == 0) {
         last = obj->displayList;
-        // matching: reading the opcode byte through a cast keeps IDO from strength-reducing last[count] to a cursor
-        for (count = 0; *(s8 *)&last[count] != -14; count++) {
+        // matching: reading the opcode byte through GFX_OPCODE's cast keeps IDO from strength-reducing last[count] to a cursor
+        for (count = 0; GFX_OPCODE(last[count]) != (s8)G_SETTILESIZE; count++) {
         }
         WORK(obj)->count = count;
         index = count;

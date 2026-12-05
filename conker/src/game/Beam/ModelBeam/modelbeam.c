@@ -227,7 +227,7 @@ s32 beam_hookSlideTexture(ModelAttachment *att, Actor *actor) {
     i = 0;
     do {
         count--;
-        while (*(s8 *)&gfx[i] != (s8)G_SETTILESIZE) {
+        while (GFX_OPCODE(gfx[i]) != (s8)G_SETTILESIZE) {
             i++;
         }
         if (count != 0) {

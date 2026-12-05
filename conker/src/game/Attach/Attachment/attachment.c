@@ -1144,9 +1144,6 @@ s32 attach_hookCycleTexture(ModelAttachment *att, Actor *owner) {
     return 0;
 }
 
-/* First byte of a display list command, read signed as the game does. */
-#define GFX_CMD(gfx) (*(s8 *)(gfx))
-
 /* Hook: sets the tile t of the first display list's 4th G_SETTILESIZE from the owner's
  * animation frame (0..120 maps to 27..2). */
 s32 attach_hookFrameTile(ModelAttachment *att, Actor *owner) {
@@ -1181,7 +1178,7 @@ s32 attach_hookFrameTile(ModelAttachment *att, Actor *owner) {
     count = 4;
     do {
         count--;
-        while (GFX_CMD(&gfx[i]) != (s8)G_SETTILESIZE) {
+        while (GFX_OPCODE(gfx[i]) != (s8)G_SETTILESIZE) {
             i++;
         }
         if (count != 0) {
@@ -2562,7 +2559,7 @@ s32 attach_scrollTile(ModelAttachment *att, Actor *owner) {
         i = 0;
         while (count != 0) {
             count--;
-            while (GFX_CMD(&gfx[i]) != (s8)G_SETTILESIZE) {
+            while (GFX_OPCODE(gfx[i]) != (s8)G_SETTILESIZE) {
                 i++;
             }
             if (count != 0) {

@@ -14,10 +14,6 @@ src/debugger/Debugger/CrashScreen/crashscreen.c	func_debug_16000DB0	cast_view	*(
 src/debugger/Debugger/CrashScreen/crashscreen.c	func_debug_16000DB0	cast_view	*(u32*)physical	the crash screen's memory dump: a word at an address held in an integer
 src/debugger/Debugger/DebuggerCont/debuggercont.c	debugger_contGetReadData	cast_view	*(__OSContReadFormat*)ptr	the game's copy of an SDK routine, in the SDK's own form
 src/debugger/Debugger/DebuggerCont/debuggercont.c	debugger_packReadData	cast_view	*(__OSContReadFormat*)ptr	the game's copy of an SDK routine, in the SDK's own form
-src/game/Attach/Attachment/attachment.c	#define GFX_CMD	cast_view	*(s8*)(gfx)	the opcode byte or a word of a display-list command, an idiom of the time
-src/game/Attach/TextureScroll/texturescroll.c	#define GFX_OPCODE	cast_view	*(s8*)(gfx)	the opcode byte or a word of a display-list command, an idiom of the time
-src/game/Collision/QuadTree/quadtree.c	collision_addDlTris	cast_view	*(s8*)gfx	the opcode byte or a word of a display-list command, an idiom of the time
-src/game/Collision/QuadTree/quadtree.c	collision_countDlTris	cast_view	*(s8*)dl	the opcode byte or a word of a display-list command, an idiom of the time
 src/game/Collision/QuadTree/quadtree.c	#define W0	cast_view	*(s32*)CMD	the opcode byte or a word of a display-list command, an idiom of the time
 src/game/Collision/QuadTree/quadtree.c	#define W1	cast_view	*(s32*)(CMD+4)	the opcode byte or a word of a display-list command, an idiom of the time
 src/game/Collision/QuadTree/quadtree.c	collision_buildVertexRuns	cast_view	*(u8*)CMD	the opcode byte or a word of a display-list command, an idiom of the time
@@ -48,8 +44,6 @@ src/game/Save/SaveData/savedata.c	save_readModeSettings	cast_view	*(u16*)gModeSe
 src/game/Save/SaveData/savedata.c	save_writeModeSettings	cast_view	*(u16*)gModeSettingsRecord	the u16 checksum at the head of an EEPROM record, a byte buffer
 src/game/Save/SaveData/savedata.c	save_readSettings	cast_view	*(u16*)gEepromBuffer	the u16 checksum at the head of an EEPROM record, a byte buffer
 src/game/Save/SaveData/savedata.c	save_writeSettings	cast_view	*(u16*)gEepromBuffer	the u16 checksum at the head of an EEPROM record, a byte buffer
-src/game/Texture/TextureLoad/textureload.c	#define GFX_OPCODE	cast_view	*(s8*)(gfx)	the opcode byte or a word of a display-list command, an idiom of the time
-src/game/Texture/UvWobble/uvwobble.c	#define GFX_OP	cast_view	*(s8*)(g)	the opcode byte or a word of a display-list command, an idiom of the time
 src/init/Audio/AudioMgr/audiomgr.c	audio_dmaNew	cast_view	*(void**)state	a store through a void * out-parameter
 src/init/Audio/AudioMgr/audiomgr.c	audio_dmaNew	cast_view	*(void**)state	a store through a void * out-parameter
 src/init/Cont/Motor/motor.c	osMotorStop	cast_view	*(PakReply*)ptr	the game's copy of an SDK routine, in the SDK's own form

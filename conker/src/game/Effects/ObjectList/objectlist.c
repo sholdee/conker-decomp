@@ -1357,7 +1357,7 @@ void effect_relocateDisplayList(Gfx *dl, s32 offset) {
     DLCommand *cmd;
 
     // matching: indexing the Gfx array (not a DLCommand array) gives the target's saved-register use
-    for (i = 0; ((DLCommand *)&dl[i])->opcode != (s8)G_ENDDL; i++) {
+    for (i = 0; GFX_OPCODE(dl[i]) != (s8)G_ENDDL; i++) {
         cmd = (DLCommand *)&dl[i];
         if (IS_RELOCATABLE(cmd)) {
             effect_relocateAddress((s32 *)&cmd->addr, offset);

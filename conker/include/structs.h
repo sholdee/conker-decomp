@@ -32,6 +32,9 @@ union ActorMsg;
  * docs/formats/displaylist.md, section 2). The SDK's gbi.h calls this index G_MV_MATRIX. */
 #define G_MV_NORMALS 14
 
+/* The opcode byte of a display list command. */
+#define GFX_OPCODE(cmd) (*(s8 *)&(cmd))
+
 /* Three-float vector: positions, directions, velocities, scales. */
 typedef struct Vec3f {
     /* 0x0 */ f32 x;
