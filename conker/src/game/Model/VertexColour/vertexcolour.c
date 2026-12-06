@@ -6,21 +6,17 @@
 
 /* The number of colours in the ramp of each vertex group (groups 1..5). */
 static const u8 gVtxRampLengths[] = { 4, 4, 3, 3, 2 };
-/* The colour ramps. */
-static const Color24 gVtxRamp0[4] = {
+/* Store the ramps in their original order. At the last step of groups 1 and 2,
+ * the interpolation reads the first colour of group 3 as its second sample. */
+static const Color24 gVtxRampColours[] = {
     { 0xFF, 0x64, 0x00 }, { 0xFF, 0x00, 0x00 }, { 0xFF, 0xFF, 0xFF }, { 0xFF, 0xFF, 0xFF },
+    { 0xFF, 0x5A, 0x00 }, { 0xFF, 0x1E, 0x00 }, { 0xFF, 0xFF, 0xFF }, { 0, 0, 0 },
+    { 0xB4, 0x3C, 0x00 }, { 0xB4, 0x00, 0x00 }, { 0xFF, 0xFF, 0xFF }, { 0, 0, 0 },
+    { 0xFF, 0xFF, 0xFF }, { 0xFF, 0x00, 0x00 }, { 0, 0, 0 }, { 0, 0, 0 },
 };
-static const Color24 gVtxRamp2[4] = {
-    { 0xFF, 0x5A, 0x00 }, { 0xFF, 0x1E, 0x00 }, { 0xFF, 0xFF, 0xFF },
+static const Color24 *gVtxRamps[] = {
+    gVtxRampColours, gVtxRampColours, gVtxRampColours + 4, gVtxRampColours + 8, gVtxRampColours + 12,
 };
-static const Color24 gVtxRamp3[4] = {
-    { 0xB4, 0x3C, 0x00 }, { 0xB4, 0x00, 0x00 }, { 0xFF, 0xFF, 0xFF },
-};
-static const Color24 gVtxRamp4[4] = {
-    { 0xFF, 0xFF, 0xFF }, { 0xFF, 0x00, 0x00 },
-};
-/* The colour ramp of each vertex group. */
-static const Color24 *gVtxRamps[] = { gVtxRamp0, gVtxRamp0, gVtxRamp2, gVtxRamp3, gVtxRamp4 };
 
 void model_rampVertexGroupColours(Actor *arg0, f32 *arg1, s32 arg2) {
     Vtx *vertices;

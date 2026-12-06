@@ -942,6 +942,8 @@ void particle_spawnTrailBurst(config, owner, list)
     EffectTemplate param;
     TrailBurstParams spawn;
     s32 count;
+    u32 yawRoll;
+    u32 pitchRoll;
 
     count = (math_random() % (config->countRange + 1)) + config->countBase;
     param.pos = config->pos;
@@ -966,8 +968,10 @@ void particle_spawnTrailBurst(config, owner, list)
         param.life = (math_random() % (config->lifeRange + 1)) + config->lifeBase;
         spawn.width = (math_randomFloat() * config->sizeRange) + config->sizeBase;
         spawn.gravity = (math_randomFloat() * config->gravityRange) + config->gravityBase;
-        math_dirFromBinAngles((math_random() % (config->angles.yawRange + 1)) + config->angles.yawBase,
-                      (math_random() % (config->angles.pitchRange + 1)) + config->angles.pitchBase,
+        yawRoll = math_random();
+        pitchRoll = math_random();
+        math_dirFromBinAngles((yawRoll % (config->angles.yawRange + 1)) + config->angles.yawBase,
+                      (pitchRoll % (config->angles.pitchRange + 1)) + config->angles.pitchBase,
                       (math_randomFloat() * config->speedRange) + config->speedBase,
                       &spawn.vel);
         spawn.color.red = (math_random() % (config->colorRange.red + 1)) + config->colorBase.red;
