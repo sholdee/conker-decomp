@@ -575,7 +575,7 @@ void func_1504BA38(Actor *obj) {
 
     if (obj->shad > 10.0f) {
         obj->targetHeightOffset = 0;
-        unk1 = entry->unk1; // matching: dead use of entry here sets the register allocation
+        unk1 = 0; // matching: the assignment before returning keeps the register allocation
         return;
     }
     entry = &D_80099140[obj->floorMaterial & 0x1F];

@@ -86,10 +86,10 @@ void effect_updateRain(s32 player) {
     gustTimer -= gFrameTicks;
     if (gustTimer <= 0) {
         if (gWindStrength < 40) {
-            gustTimer = (math_randomU8() % 31U) + 20;
+            gustTimer = (math_random() % 31U) + 20;
             gWindStrength = (math_randomU8() & 0xF) + 170;
         } else {
-            gustTimer = (math_randomU8() % 63U) + 60;
+            gustTimer = (math_random() % 63U) + 60;
             gWindStrength = (math_randomU8() & 0xF) + 20;
         }
     }
@@ -236,15 +236,15 @@ void effect_spawnRainDrop(s32 scatterY, s32 dropFlags) {
     baseY = camera_global_Cameras->eye.y;
     baseZ = camera_global_Cameras->eye.z;
 
-    x = (math_randomU8() % 500) + baseX;
-    z = (math_randomU8() % 500) + baseZ;
+    x = ((s32)math_random() % 500) + baseX;
+    z = ((s32)math_random() % 500) + baseZ;
     if (scatterY == 0) {
         y = baseY + 500;
     } else {
-        y = (math_randomU8() % 500) + baseY;
+        y = ((s32)math_random() % 500) + baseY;
     }
 
-    rand = math_randomU8() % 10U;
+    rand = math_random() % 10U;
     packet.unk9C = 0;
     packet.heading = 0;
     packet.y = y;
@@ -381,8 +381,8 @@ void effect_spawnRainSplashes(s32 count) {
     centerX = gRainCentre.x;
     centerZ = gRainCentre.z;
     for (i = 0; i < count; i++) {
-        x = (math_randomU8() % 500) + centerX;
-        z = (math_randomU8() % 500) + centerZ;
+        x = ((s32)math_random() % 500) + centerX;
+        z = ((s32)math_random() % 500) + centerZ;
         groundY = collision_findMeshFloorNear(x, 10000, z, 0);
         if (groundY != -10000.0f) {
             packet.cb.rain.dropFlags = 0;

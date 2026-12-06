@@ -333,7 +333,7 @@ void script_setSpotWideScript(void) {
 
 /* Jumps to arg0 with a chance of arg2 percent. */
 void script_jumpRandom(void) {
-    if ((math_randomU8() % 100U) < gScriptArg2) {
+    if ((math_random() % 100U) < gScriptArg2) {
         script_jump(gScriptArg0);
     }
 }

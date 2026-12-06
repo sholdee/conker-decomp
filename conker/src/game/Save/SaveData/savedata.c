@@ -4,12 +4,13 @@
 /* This file's .bss, defined before the headers declare the globals: IDO lays out .bss in the order
  * it first sees each name. */
 static u8 gModeSettingsRecord[0x68]; /* the EEPROM record of blocks 0x44-0x51: a u16 checksum, then gModeSettings */
+/* The transfer buffer holds a complete save file, starting with its u16 checksum. */
 #if VERSION >= VERSION_US
-#define SAVE_FILE_SIZE 0x80 /* a save file: 16 EEPROM blocks */
+static u8 gEepromBuffer[0x80]; /* 16 EEPROM blocks */
 #else
-#define SAVE_FILE_SIZE 0x78 /* debug: a save file is 15 EEPROM blocks (save_eraseSlot's i * 15 + 4) */
+static u8 gEepromBuffer[0x78]; /* 15 EEPROM blocks */
 #endif
-static u8 gEepromBuffer[SAVE_FILE_SIZE]; /* EEPROM transfer buffer; [0..1] is a u16 checksum */
+#define SAVE_FILE_SIZE ((s32)sizeof(gEepromBuffer))
 static s8 gEepromFileSlots[4]; /* save slot loaded from each EEPROM save file, -1 if none */
 s16 gScanBestFlagCount;
 #if VERSION >= VERSION_US
@@ -39,7 +40,7 @@ SaveSlotInfo gSaveSlots[3]; // the three save slots
  * EEPROM save data. The EEPROM is addressed in 8-byte blocks:
  *   blocks 0x00-0x03  settings (gSettings, range-checked by save_validateSettings), 0x20 bytes
  *   blocks 0x04-0x43  four save files of 0x80 bytes (16 blocks) each
- *   blocks 0x44-0x51  gModeSettingsRecord, 0x70 bytes (the array has 0x68)
+ *   blocks 0x44-0x51  gModeSettingsRecord, 0x70 bytes (the last block overlaps gEepromBuffer)
  * Every record starts with a u16 checksum of its remaining bytes (see the checksum loops below).
  * gEepromBuffer is the 0x80-byte transfer buffer.
  * Under -g3 the line table steers the scheduling of the unrolled loops, so short loop bodies stay on

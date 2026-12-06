@@ -24,8 +24,8 @@ u8 gDaylight;
 #include "conker/sound.h"
 #include "libc/string.h"
 
-/* Update callbacks per LightEffect.update; 0 ends the effect. Declared without a prototype: the
- * caller passes no argument, the callbacks take the effect and some return u8 or nothing. */
+/* Update callbacks per LightEffect.update; 0 ends the effect. The callbacks take the effect
+ * under their own types, and some return u8 or nothing. */
 static s32 (*gLightEffectUpdates[])() = {
     light_updateDebugScale, light_updatePulse, light_updateJitter, light_updateMounted,
     light_updateFlicker, light_followActor, light_updateBeam, light_updateLampParticleLight,
@@ -150,7 +150,7 @@ void light_updateEffect(LightEffect *effect) {
             done = TRUE;
         }
     }
-    if (!done && effect->update != -1 && gLightEffectUpdates[effect->update]() == 0) {
+    if (!done && effect->update != -1 && ((s32 (*)(LightEffect *))gLightEffectUpdates[effect->update])(effect) == 0) {
         done = TRUE;
     }
     if (done) {
