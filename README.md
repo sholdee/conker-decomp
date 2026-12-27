@@ -13,6 +13,10 @@ You need your own copy of the game for both. This repository contains no ROM, no
 
 Download the `.exe` for Windows or the AppImage for Linux, start it, and choose your US ROM (`.z64`).
 
+> **NVIDIA graphics cards:** version 1.1.3 runs only in N64 mode on them. RT64 stops with the message "RT64 Vulkan setup",
+> because this version needs a Vulkan extension that NVIDIA drivers do not have. A new driver does not help. We are
+> working on a fix, and test versions will be on the [releases page](https://github.com/sholdee/conker-decomp/releases).
+
 - High resolutions, widescreen and high frame rates with [RT64](https://github.com/rt64/rt64)
 - Free camera and modern aiming, with the right stick or the mouse
 - All seven multiplayer modes in split screen
