@@ -438,4 +438,9 @@ s32 script_effectQuery(s32 cmdId, s32 phase, s32 cmd) {
             }
             break;
     }
+    /* port: every path that ends here leaves 4 in v0 (li v0,4 at 0x1509DBD4, for the compare with case 4), and the
+       script interpreter keeps it as the query's result. Return it (question 81) */
+#ifdef NATIVE_PORT
+    return 4;
+#endif
 }

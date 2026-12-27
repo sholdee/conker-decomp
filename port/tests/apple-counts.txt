@@ -1,0 +1,4 @@
+# Fixed i32 arguments that need truncation on Apple arm64.
+# applecheck.py compares the total across the game with this count.
+# Change this file in a commit of its own.
+window_r9_narrow_arguments 232

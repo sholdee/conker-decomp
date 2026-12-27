@@ -175,7 +175,11 @@ s32 particle_fadeMotionTrailByLife(MotionTrail *trail) {
     return 1;
 }
 
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 func_150C2558(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 angle, s32 baseAngle, f32 radius, s32 argB, f32 argC, void *data, u8 owner) {
+#else
 s32 func_150C2558(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 angle, s32 baseAngle, f32 radius, s32 argB, s32 argC, void *data, u8 owner) {
+#endif
     PuffSpray params;
 
     params.pos.x = x;
@@ -226,7 +230,11 @@ s32 func_150C2558(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 or
     return 1;
 }
 
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 func_150C2700(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 angle, s32 baseAngle, f32 radius, s32 argB, f32 argC, void *data, u8 owner) {
+#else
 s32 func_150C2700(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 angle, s32 baseAngle, f32 radius, s32 argB, s32 argC, void *data, u8 owner) {
+#endif
     DropSpraySpec params;
 
     params.spray.pos.x = x;

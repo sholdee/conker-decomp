@@ -1,0 +1,4 @@
+{
+    global: conker_gpu_*;
+    local: *;
+};

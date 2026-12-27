@@ -31,7 +31,11 @@ StreamTask *trail_createStreamTask(TriggerZone *source, u8 owner, s32 list) {
     spawner.emitter = NULL;
     spawner.textureIndex = source->data2;
 
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): StreamSpawner grows from 16 to 32 bytes with wider pointers */
+    task = effect_newTimedEffect(0x12C, -1, -1, -1, 0, 0x1E, sizeof(StreamSpawner), owner, list);
+#else
     task = effect_newTimedEffect(0x12C, -1, -1, -1, 0, 0x1E, 0x10, owner, list);
+#endif
     if (task != NULL) {
         memcpy(&task->spawner, &spawner, sizeof(spawner));
     }
@@ -705,7 +709,11 @@ WaveTrail *trail_spawnWaveTrail(Actor *owner, DescParticleHead *anchor, u8 smoot
     }
 
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): the first trail point must follow all of WaveTrailData, which grows from 40 to 56 bytes at 64 bits */
+    trail = effect_newEffectObj(&spawn, sizeof(info), 40, 0, 15, 15, 0, 0, 0, fxOwner, fxList);
+#else
     trail = effect_newEffectObj(&spawn, 40, 40, 0, 15, 15, 0, 0, 0, fxOwner, fxList);
+#endif
 #else
     trail = effect_newEffectObj(&spawn, spawn.itemCount * 2 + 4, 40, 0, 15, 15, 0, 0, 0, 40, fxOwner, fxList);
 #endif
@@ -1203,7 +1211,20 @@ void trail_breakApart(Actor *obj, u8 owner, s32 list) {
                 piece.rotVel.z = (math_randomFloat() * 19.75200081f) + -9.876000404f;
                 piece.gravity = (math_randomFloat() * 0.5180000067f) + -1.539000034f;
                 piece.lifetime = (math_random() % 101U) + 100;
+                /* port: the particle copies a whole ParticleSpawn (0x7C bytes), 4 past piece. The N64 copies stale stack
+                   bytes into sound, which only update 5 and 22, update2 7 and destroy 2 read, and these pieces use
+                   update 13; give 0 (question 77) */
+#ifdef NATIVE_PORT
+                {
+                    ParticleSpawn full;
+
+                    bcopy(&piece, &full, sizeof(piece));
+                    full.sound = 0;
+                    particle_newModelParticle(&full, 3, 0xFF, 0, owner, list);
+                }
+#else
                 particle_newModelParticle(&piece, 3, 0xFF, 0, owner, list);
+#endif
             }
         }
         {
@@ -1251,7 +1272,19 @@ void trail_breakApart(Actor *obj, u8 owner, s32 list) {
             cfg.render.envMode = 7;
             cfg.fadeStart = 10;
             cfg.fadeRate = 25;
+            /* port: particle_spawnPuffSpray reads material, 4 bytes past cfg. The N64 reads stale stack bytes, which
+               the draw uses only with template flag 0x20, and headerFlags is 1; give 0 (question 77) */
+#ifdef NATIVE_PORT
+            {
+                PuffSpray full;
+
+                bcopy(&cfg, &full, sizeof(cfg));
+                full.material = 0;
+                particle_spawnPuffSpray(&full, owner, list);
+            }
+#else
             particle_spawnPuffSpray(&cfg, owner, list);
+#endif
         }
         {
             DecalSpray cfg2;

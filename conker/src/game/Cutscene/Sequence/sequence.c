@@ -40,7 +40,11 @@ typedef struct {
 
 /* A block of the cutscene file; size >> 3 is its count of 8-byte elements. */
 typedef struct SeqFileEntry {
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7): each cutscene file entry holds a 32-bit address and size */
+    u32 data;
+#else
     void *data;
+#endif
     u32 size;
 } SeqFileEntry;
 
@@ -434,7 +438,11 @@ void cutscene_start(s32 map, s32 cutscene, s32 scene, s32 callback, s32 callback
         cutscene_resetScene(scene);
         if (cutscene_loadFile(map, cutscene, scene) != 0) {
             file = gCutsceneFiles[scene];
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the header address from the first file entry */
+            hdr = (SeqFileHeader *)(size_t)file[0].data;
+#else
             hdr = file[0].data;
+#endif
             gSeqPathKeyCounts[scene] = allocate_memory(hdr->numTracks * sizeof(u16), 1, 0, 0);
             k = 1;
             for (i = 0; i < hdr->numTracks; i++) {
@@ -474,30 +482,54 @@ void cutscene_start(s32 map, s32 cutscene, s32 scene, s32 callback, s32 callback
             k = 1;
             for (i = 0; i < hdr->numTracks; i++) {
                 gSeqPathKeyCounts[scene][i] = file[k].size >> 3;
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the path keys from a 32-bit file address */
+                gSeqPathKeys[scene][i] = (SeqPathKey *)(size_t)file[k].data;
+#else
                 gSeqPathKeys[scene][i] = file[k].data;
+#endif
                 k++;
             }
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the track table from a 32-bit file address */
+            gSeqTrackInfos[scene] = (SeqTrackInfo *)(size_t)file[k].data;
+#else
             gSeqTrackInfos[scene] = file[k].data;
+#endif
             k += hdr->numTracks;
             for (i = 0; i < hdr->numChannelLists; i++) {
                 gSeqChannelKeyCounts[scene][i] = file[k].size >> 3;
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the channel keys from a 32-bit file address */
+                gSeqChannelKeys[scene][i] = (SeqChannelKey *)(size_t)file[k].data;
+#else
                 gSeqChannelKeys[scene][i] = file[k].data;
+#endif
                 k++;
             }
             for (i = 0; i < hdr->numEventLists; i++) {
                 gSeqTrackEventCounts[scene][i] = file[k].size >> 3;
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the event track from a 32-bit file address */
+                gSeqEventTracks[scene][i] = (SeqEvent *)(size_t)file[k].data;
+#else
                 gSeqEventTracks[scene][i] = file[k].data;
+#endif
                 k++;
             }
             for (i = 0; i < hdr->numTexts; i++) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the text list from a 32-bit file address */
+                gSeqTextLists[scene][i] = (u8 *)(size_t)file[k].data;
+#else
                 gSeqTextLists[scene][i] = file[k].data;
+#endif
                 k++;
             }
             if (callback != 0) {
                 gCutsceneStartCallbacks[callback](map, cutscene, scene, callbackArg);
             }
             gSeqEventQueueSize = cutscene_countEvents(scene);
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): each queue entry holds an event pointer */
+            gSeqEventQueue = allocate_memory(gSeqEventQueueSize * sizeof(SeqQueueEntry), 1, 0, 0);
+#else
             gSeqEventQueue = allocate_memory(gSeqEventQueueSize * 12, 1, 0, 0);
+#endif
             gCutsceneTimes[scene] = 0;
             cutscene_clearActiveEvents(scene);
             cutscene_computeEndTime(scene);
@@ -855,7 +887,11 @@ void cutscene_freeScene(s32 scene) {
     if (file != NULL)
 #endif
     {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the header address from the first file entry */
+        hdr = (SeqFileHeader *)(size_t)file[0].data;
+#else
         hdr = file[0].data;
+#endif
         for (track = 0; track < hdr->numTracks; track++) {
             if (gSeqPathKeyCounts[scene][track] != 0) {
                 heap_free(gSeqTrackPaths[scene][track].keyDistance);
@@ -1421,7 +1457,13 @@ void cutscene_getTrackHeading(s32 track, f32 percent, f32 *heading, s32 scene) {
     f32 dx;
     f32 positions[6];
     s32 segment[3];
+    /* port: cutscene_getSegmentKeys(points - 2) writes 12 floats; on the N64 points[-2] and [-1] are the unused 48(sp) and 52(sp). */
+#ifdef NATIVE_PORT
+    f32 pointsBuf[12];
+    f32 *points = pointsBuf + 2;
+#else
     f32 points[10];
+#endif
     f32 dz;
     register f32 dist;
 

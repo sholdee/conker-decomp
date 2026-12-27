@@ -22,7 +22,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from '
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { VersionId } from '../src/core/versions.ts';
-import { normalizeNewlines, parseVersionMacros, perVersionOpaque, VERSION_IDS, type OpaqueBlock, type VersionMacros } from './versioncond.ts';
+import { dropPortEdits, normalizeNewlines, parseVersionMacros, perVersionOpaque, VERSION_IDS, type OpaqueBlock, type VersionMacros } from './versioncond.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../..');
@@ -39,10 +39,10 @@ let VERSION_MACROS: VersionMacros;
 let textCache = new Map<string, string>();
 let viewCache = new Map<string, FileView>();
 
-/** The text of `file` with LF line ends (a carriage return that does not end a CRLF line throws). */
+/** The text of `file` with LF line ends (a carriage return that does not end a CRLF line throws), port edits left out. */
 function readC(file: string): string {
   let t = textCache.get(file);
-  if (t === undefined) textCache.set(file, (t = normalizeNewlines(readRaw(file), file)));
+  if (t === undefined) textCache.set(file, (t = dropPortEdits(normalizeNewlines(readRaw(file), file), file)));
   return t;
 }
 

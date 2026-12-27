@@ -21,6 +21,21 @@ const s32 gTimedEffectTypes[2] = { OBJ_TYPE_23, OBJ_TYPE_5F };
  * This file's .data. The render setup and reset display lists of the timed effects; their entry in the object
  * type table gObjectTypes points to them.
  */
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillTimedEffect writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+Gfx gTimedEffectRenderSetupDl[] = {
+    gsDPPipeSync(),
+    gsSPMatrix(0, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW),
+    gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
+    gsDPSetConvert(0, 0, 0, 0, 0, 255),
+    gsSPEndDisplayList(),
+};
+void port_fillTimedEffect(void);
+void port_fillTimedEffect(void) {
+    gSPMatrix(&gTimedEffectRenderSetupDl[1], &gIdentityMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+}
+#else
 Gfx gTimedEffectRenderSetupDl[] = {
     gsDPPipeSync(),
     gsSPMatrix(&gIdentityMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW),
@@ -28,6 +43,7 @@ Gfx gTimedEffectRenderSetupDl[] = {
     gsDPSetConvert(0, 0, 0, 0, 0, 255),
     gsSPEndDisplayList(),
 };
+#endif
 Gfx gTimedEffectRenderResetDl[] = {
     gsDPPipeSync(),
     gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF),

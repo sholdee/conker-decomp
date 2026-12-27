@@ -188,8 +188,13 @@ s32 particle_fadeSideDustSprite(QuadSprite *sprite) {
 }
 
 /* Spawns one particle_newModelParticle particle at (x, y, z), its velocity built by math_dirFromBinAngles from `angle`. */
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 particle_spawnYawModelParticle(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 angle,
+                  s32 baseAngle, f32 radius, s32 arg11, f32 arg12, void *data, u8 owner) {
+#else
 s32 particle_spawnYawModelParticle(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 angle,
                   s32 baseAngle, f32 radius, s32 arg11, s32 arg12, void *data, u8 owner) {
+#endif
     s32 pad; // matching: unused stack slot
     ParticleSpawn desc;
     f32 fraction;
@@ -269,8 +274,13 @@ s32 particle_updateDustPuff(DustPuff *dust) {
  * Spawns one particle_newOwnedSpriteParticle particle at (x, y, z), its velocity built by math_dirFromBinAngles from
  * `angle`. It stores the damping factor that particle_dampSparkXZ applies each frame step.
  */
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 particle_spawnYawSpark(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 angle,
+                  s32 baseAngle, f32 radius, s32 argB, f32 argC, void *data, u8 owner) {
+#else
 s32 particle_spawnYawSpark(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 angle,
                   s32 baseAngle, f32 radius, s32 argB, s32 argC, void *data, u8 owner) {
+#endif
     SparkParticle *particle;
     ParticleDesc desc;
     f32 size;

@@ -94,6 +94,18 @@ s32 mp3_startTrackAt(u16 id, Actor *obj, s32 volume, s16 nearDistance, u16 farDi
     } else {
         sound_getPanVolumeAt(obj->xpos, obj->ypos, obj->zpos, volume, farDistance, nearDistance,
                       &pan, &attenuatedVolume, &unused);
+        /* port: out of range, sound_getPanVolumeAt writes no pan and a volume of 0 (both callers pass 24000 or
+           more, so 0 means exactly that case). The N64 then reads the stale word at 60($sp), a STALE read
+           (question 69, site 4) */
+#ifdef NATIVE_PORT
+        if (attenuatedVolume == 0) {
+            extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+            unsigned char stale[4]; /* the N64 word at 60($sp) */
+
+            port_staleBytes(4, stale, sizeof(stale));
+            pan = (s32)((u32)stale[0] << 24 | (u32)stale[1] << 16 | (u32)stale[2] << 8 | stale[3]);
+        }
+#endif
         mp3_startTrack(id, attenuatedVolume, pan);
     }
     return 1;

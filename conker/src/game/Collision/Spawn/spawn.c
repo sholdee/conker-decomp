@@ -332,7 +332,25 @@ s32 collision_spawnObject(SpawnRecord *spawn, s32 spawnIdx, s32 arg2, s32 arg3, 
     }
     obj->modelTypeIndex = collision_getSpawnModelTypeIndex(type);
     if (gIsMultiplayer != 0) {
+        /* port: an object with no player (playernumber 0xFF) reads gRosterTeams[255], past the 16 entries. On the N64
+           that is the byte at 0x800E0CFF, in __osEepromTimerQ2, a bss copy of the SDK's controller globals that no
+           code uses, so it reads 0 (measured 0 at both hits of a multiplayer recording), and the team is 0. Another
+           index past the table was never measured, so the run stops (question 77) */
+#ifdef NATIVE_PORT
+        if (obj->playernumber == 0xFF) {
+            t = 0;
+        } else {
+            if (obj->playernumber >= sizeof(gRosterTeams)) {
+                extern void port_fatal(const char *fmt, ...);
+
+                port_fatal("check: collision_spawnObject: player %d is past gRosterTeams (question 77)",
+                           (int)obj->playernumber);
+            }
+            t = save_getTeam(obj->playernumber);
+        }
+#else
         t = save_getTeam(obj->playernumber);
+#endif
         if (t >= 4) {
             t = 3;
         }
@@ -594,11 +612,19 @@ s32 collision_allocAnimState(Actor *obj, s32 anim, s32 flag8000, f32 speed) {
     if (gModelAnimCounts[modelId] == 0) {
         return 0;
     }
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the actor's part of an AnimInstance, which holds pointers */
+    obj->anim = allocate_memory((s32)(size_t)&((AnimInstance *)0)->matrices, 1, 2, 0);
+    if (obj->anim == NULL) {
+        return 1;
+    }
+    bzero(obj->anim, (s32)(size_t)&((AnimInstance *)0)->header);
+#else
     obj->anim = allocate_memory(0x3E0, 1, 2, 0);
     if (obj->anim == NULL) {
         return 1;
     }
     bzero(obj->anim, 0x40);
+#endif
     actor_playAnim(obj, anim, speed, 0.0f, 0.0f, 0.0f, flag8000);
     return 0;
 }
@@ -800,6 +826,90 @@ s32 collision_findSlotBySpawnIndex(s32 id) {
 
 /* Sets up obj's two data pointers for its model'th model: shared with gModelData[id] or private
    copies, depending on the owning spawn record's mode (drawFlags & 3). Returns 1 if an allocation failed. */
+#ifdef NATIVE_PORT /* port: phase 6, byte-view rewrite (question 54): each modelData row holds two pointers, so index it at the host pointer width */
+s32 collision_initModelData(Actor *obj, s32 model) {
+    u8 **row;
+    SpawnRecord *spawn;
+    s32 mode;
+    u8 id;
+    s32 ret;
+    s32 i;
+    s32 size;
+
+    /* matching: integer arithmetic keeps the 32-bit loads. Copy the full host address into row. */
+    size_t rowAddr = (size_t)obj->modelData + model * sizeof(obj->modelData[0]);
+
+    __builtin_memcpy(&row, &rowAddr, sizeof(row));
+    if (obj->attach_char != 0) {
+        spawn = movement_obj[obj->attach_char - 1].listpos_ptr;
+    } else {
+        spawn = obj->listpos_ptr;
+    }
+    id = obj->modelIds[model];
+    mode = (spawn != NULL) ? (spawn->drawFlags & 3) : 0;
+    if (id == MODEL_CONKER) {
+        mode = 2;
+    }
+    if (row[0] != NULL && row[1] != NULL) {
+        return 0;
+    }
+    if (gModelData[id] == NULL) {
+        return 0;
+    }
+    ret = 0;
+    if (mode == 0) {
+        row[0] = row[1] = gModelData[id];
+        gModelDataRefCounts[id] += 2;
+    } else if (mode == 1) {
+        if (row[0] == NULL || row[0] == gModelData[id]) {
+            if (gModelDataRefCounts[id] != 0) {
+                size = gModelVertexCounts[id] * 16;
+                row[0] = allocate_memory(size, 1, 2, 2);
+                if (row[0] == NULL) {
+                    ret = 1;
+                } else {
+                    bcopy(gModelData[id], row[0], size);
+                }
+            } else {
+                row[0] = row[1] = gModelData[id];
+                gModelDataRefCounts[id] += 2;
+            }
+        }
+        row[1] = row[0];
+    } else if (mode == 2) {
+        for (i = 0; i < 2; i++) {
+            if (obj->modelData[model][i] == NULL || obj->modelData[model][i] == gModelData[id] || (i == 1 && row[0] == row[1])) {
+                if (gModelDataRefCounts[id] != 0) {
+                    size = gModelVertexCounts[id] * 16;
+                    obj->modelData[model][i] = allocate_memory(size, 1, 2, 2);
+                    if (obj->modelData[model][i] == NULL) {
+                        ret = 1;
+                        if (i == 1) {
+                            /* matching: load the full address as an integer to keep the 32-bit branch order. */
+                            size_t first;
+
+                            __builtin_memcpy(&first, &row[0], sizeof(first));
+                            if (first != (size_t)gModelData[id]) {
+                                heap_free(row[0]);
+                            } else {
+                                gModelDataRefCounts[id] -= 1;
+                            }
+                            row[0] = NULL;
+                        }
+                        break;
+                    } else {
+                        bcopy(gModelData[id], obj->modelData[model][i], size);
+                    }
+                } else {
+                    obj->modelData[model][i] = gModelData[id];
+                    gModelDataRefCounts[id] += 1;
+                }
+            }
+        }
+    }
+    return ret;
+}
+#else
 s32 collision_initModelData(Actor *obj, s32 model) {
     u8 *slot;
     SpawnRecord *spawn;
@@ -892,6 +1002,7 @@ s32 collision_initModelData(Actor *obj, s32 model) {
     }
     return ret;
 }
+#endif
 
 /* Releases the data pointers of all of obj's models. */
 void collision_releaseAllModelData(Actor *obj) {
@@ -1019,7 +1130,11 @@ void collision_freeObjectModels(Actor *self) {
             if (freeData && gModelAnimTables[list[i]] != NULL) {
                 data = gModelAnimTables[list[i]];
                 {
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the animation header starts four words before the table */
+                    heap_setTag((s32 *)data - 4, 3);
+#else
                     heap_setTag((s32 *)ANIM_HEADER(data), 3);
+#endif
                     for (k = 0; k < 187; k++) {
                         if (data == gModelAnimTables[k]) {
                             gModelAnimTables[k] = NULL;

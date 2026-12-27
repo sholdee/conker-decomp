@@ -1,0 +1,49 @@
+diff --git a/src/common/rt64_user_configuration.h b/src/common/rt64_user_configuration.h
+--- a/src/common/rt64_user_configuration.h
++++ b/src/common/rt64_user_configuration.h
+@@ -100,6 +100,7 @@ namespace RT64 {
+         Filtering filtering;
+         AspectRatio aspectRatio;
+         WideAspect conkerTarget{}; // Private session value, never serialized.
++        WideAspect conkerWindowShape{}; // The same for the window, also at the original shape. None in a comparison.
+         double aspectTarget;
+         AspectRatio extAspectRatio;
+         double extAspectTarget;
+diff --git a/src/hle/rt64_present_queue.cpp b/src/hle/rt64_present_queue.cpp
+--- a/src/hle/rt64_present_queue.cpp
++++ b/src/hle/rt64_present_queue.cpp
+@@ -112,7 +112,7 @@ namespace RT64 {
+             resolutionScale = ext.sharedResources->resolutionScale;
+             presentationMode = ext.sharedResources->enhancementConfig.presentation.mode;
+             removeBlackBorders = ext.sharedResources->enhancementConfig.presentation.removeBlackBorders;
+-            conkerTarget = ext.sharedResources->userConfig.conkerTarget;
++            conkerTarget = ext.sharedResources->userConfig.conkerWindowShape;
+             refreshRate = ext.sharedResources->userConfig.refreshRate;
+             filtering = ext.sharedResources->userConfig.filtering;
+             viOriginalRate = ext.sharedResources->viOriginalRate;
+diff --git a/src/hle/rt64_workload_queue.cpp b/src/hle/rt64_workload_queue.cpp
+--- a/src/hle/rt64_workload_queue.cpp
++++ b/src/hle/rt64_workload_queue.cpp
+@@ -219,6 +219,8 @@ namespace RT64 {
+             workloadConfig.aspectRatioScale = wide_scale(target);
+         const hlslpp::float2 oldScale = workloadConfig.resolutionScale;
+         workloadConfig.resolutionScale = { resolutionMultiplier * workloadConfig.aspectRatioScale, resolutionMultiplier };
++        if (ext.sharedResources->userConfig.conkerTarget.height)
++            workloadConfig.resolutionScale.x = Conker::wideScaleX(ext.sharedResources->userConfig.conkerTarget, int(resolutionMultiplier), ext.sharedResources->userConfig.downsampleMultiplier);
+         // The targets depend on the scale, not on the window.
+         sizeChanged = sizeChanged && (oldScale.x != workloadConfig.resolutionScale.x || oldScale.y != workloadConfig.resolutionScale.y);
+         workloadConfig.downsampleMultiplier = ext.sharedResources->userConfig.downsampleMultiplier;
+diff --git a/src/render/rt64_vi_renderer.cpp b/src/render/rt64_vi_renderer.cpp
+--- a/src/render/rt64_vi_renderer.cpp
++++ b/src/render/rt64_vi_renderer.cpp
+@@ -70,7 +70,9 @@ namespace RT64 {
+         RenderViewport viewport;
+         RenderRect scissor;
+         if (p.conkerTarget.height) {
+-            if (!Conker::presentArea(p.conkerTarget, p.swapChain->getWidth(), p.swapChain->getHeight(), viewport, scissor)) return;
++            const auto fb = p.vi->fbSize();
++            if (!Conker::presentArea(p.conkerTarget, p.swapChain->getWidth(), p.swapChain->getHeight(), Conker::pictureSize(fb.x, p.resolutionScale.x, p.downsamplingScale),
++                                     Conker::pictureSize(fb.y, p.resolutionScale.y, p.downsamplingScale), viewport, scissor)) return;
+         }
+         else {
+             getViewportAndScissor(p.swapChain, *p.vi, p.resolutionScale, p.downsamplingScale, p.removeBlackBorders, viewport, scissor);

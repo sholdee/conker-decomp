@@ -48,9 +48,18 @@ void env_fadeVtxColours(s32 colorSet, s32 isProp, s32 blend, s32 group, s32 prop
     }
     groups = gVtxColorGroups[colorSet];
     for (i = start; i < end; i++) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read both addresses from the level file's vertex color group */
+        indices = (u16 *)(size_t)((u32 (*)[3])groups)[i][1];
+        targets = (Color24 *)(size_t)((u32 (*)[3])groups)[i][0];
+#else
         indices = groups[i].vertexIndices;
         targets = groups[i].colors;
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the vertex count is the last of three file words */
+        for (j = 0; j < ((s32 (*)[3])groups)[i][2]; j++) {
+#else
         for (j = 0; j < groups[i].count; j++) {
+#endif
             index = indices[j];
             if (!(sVtxColorFlags & 4)) {
                 // matching: the byte offset index * 3 from the start row; IDO multiplies it (multu)

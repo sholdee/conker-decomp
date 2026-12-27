@@ -33,7 +33,11 @@ void beam_spawnTracer(s32 unused, f32 x0, f32 y0, f32 z0, f32 x1, f32 y1, f32 z1
     s32 tMax;
 
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the size of a Tracer, which holds pointers: it grows with the struct at 64 bits (0x100 bytes at 32 bits) */
+    effect = effect_newObject(OBJ_TYPE_0B, 0, sizeof(Tracer), 1, 0xFF, 1);
+#else
     effect = effect_newObject(OBJ_TYPE_0B, 0, 0x100, 1, 0xFF, 1);
+#endif
 #else
     effect = effect_newObject(OBJ_TYPE_0B, 0, 0x100, 1, 0xFF);
 #endif
@@ -135,7 +139,11 @@ void beam_updateTracer(Tracer *effect) {
 
     // matching: dead stores; first mentions order uopt'len CSE temp slots
     impact = (s32)gAimImpacts[aim].normal;
+    /* port: the US build has no load here (IDO removed the dead store), and fire is set again before any read. Clang
+       -O0 makes the loads, and they fault when owner is NULL; do not make them (questions 52 and 77) */
+#ifndef NATIVE_PORT
     fire = effect->owner->angle - effect->owner->mv->pssd_waist_tilt;
+#endif
     i = (s32)&effect->target_x;
     bone = (void *)&effect->target_z;
     texture = 0x23;

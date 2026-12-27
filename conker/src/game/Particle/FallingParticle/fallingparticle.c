@@ -91,6 +91,20 @@ void particle_spawnFallingParticle(s32 animIndex, s32 kind, s16 x, s16 y, s16 z,
     template.primR = r;
     template.primG = g;
     template.primB = b;
+    /* port: this routine never writes subX, subZ and subY, the fractions of the particle's position, and
+       effect_spawnBillboard copies them into the particle. The N64 reads the stale bytes at 116($sp), a STALE read
+       (question 69, site 15) */
+#ifdef NATIVE_PORT
+    {
+        extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+        unsigned char stale[3]; /* the N64 bytes at 116($sp) */
+
+        port_staleBytes(15, stale, sizeof(stale));
+        template.subX = stale[0];
+        template.subZ = stale[1];
+        template.subY = stale[2];
+    }
+#endif
     effect_spawnBillboard(&template, 0, 0, -1, owner, list);
 }
 

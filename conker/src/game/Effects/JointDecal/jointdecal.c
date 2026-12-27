@@ -89,8 +89,13 @@ void effect_spawnJointStepEffects(Actor *obj, u8 side, u8 owner) {
 }
 
 /* Spawns one particle at (x, y, z) flying off along `yaw` at a random pitch; it slows down by 0.95 per frame. */
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 effect_spawnJointSpark(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 yaw,
+                  s32 baseAngle, f32 radius, s32 argB, f32 argC, void *data, u8 owner) {
+#else
 s32 effect_spawnJointSpark(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 yaw,
                   s32 baseAngle, f32 radius, s32 argB, s32 argC, void *data, u8 owner) {
+#endif
     f32 speed;
     SparkParticle *particle;
     ParticleDesc68 desc;
@@ -148,7 +153,20 @@ s32 effect_spawnJointSpark(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 origin
     desc.scaleStart = 1;
     desc.scaleRate = 1.02f;
     damping = 0.95f;
+    /* port: the particle copies a whole ParticleDesc (0x70 bytes), 8 past desc. The N64 copies stale stack bytes
+       into minSize, unk6A and maxSize, which the particle code reads only with PARTICLE_MIN_SIZE and
+       PARTICLE_MAX_SIZE, and these sparks have neither; give 0 (question 77) */
+#ifdef NATIVE_PORT
+    {
+        ParticleDesc full;
+
+        bcopy(&desc, &full, sizeof(desc));
+        bzero((u8 *)&full + sizeof(desc), sizeof(full) - sizeof(desc));
+        particle = particle_newOwnedSpriteParticle(&full, 0, sizeof(damping), owner, 1);
+    }
+#else
     particle = particle_newOwnedSpriteParticle(&desc, 0, sizeof(damping), owner, 1);
+#endif
     if (particle != NULL) {
         memcpy(&particle->damping, &damping, sizeof(damping));
     }
@@ -190,8 +208,13 @@ s32 effect_updateFadeQuadSprite(FadeQuadSprite *sprite) {
 }
 
 /* Spawns one piece at (x, y, z) thrown along `yaw` at a random pitch, with random spin and size. */
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 effect_spawnJointPiece(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 yaw,
+                  s32 baseAngle, f32 radius, s32 arg11, f32 arg12, void *data, u8 owner) {
+#else
 s32 effect_spawnJointPiece(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 yaw,
                   s32 baseAngle, f32 radius, s32 arg11, s32 arg12, void *data, u8 owner) {
+#endif
     s16 pitch;
     f32 cosYaw;
     f32 sinYaw;

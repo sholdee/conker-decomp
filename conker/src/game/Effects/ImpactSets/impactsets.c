@@ -140,8 +140,13 @@ void effect_spawnImpact(Vec3f *pos, CollisionHit *hit, s32 type, u8 owner, s32 l
 
 /* Spawn callback: launches one spray particle at (x, y, z) heading along `yaw`, with random
  * pitch and speed from the impact type's spray parameters. */
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): a callback called through EmitterCallback. x86-64 passes f32 and integer arguments in separate registers, so each f32 position of EmitterCallback is f32 here (unused parameters) */
+s32 effect_spawnImpactSprayParticle(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 yaw, s32 baseAngle,
+                  f32 radius, s32 type, f32 argC, FxSpawnPayload *payload, u8 owner) {
+#else
 s32 effect_spawnImpactSprayParticle(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 yaw, s32 baseAngle,
                   f32 radius, s32 type, s32 argC, FxSpawnPayload *payload, u8 owner) {
+#endif
     const FxSprayParams *params;
     EffectTemplate18 spawn;
     TrailMotion part;
@@ -214,7 +219,21 @@ s32 effect_spawnImpactSprayParticle(s32 shape, s32 index, f32 x, f32 y, f32 z, f
     part.halfWidth = math_randomFloat() * params->halfWidthRange + params->halfWidthBase;
     part.gravity = math_randomFloat() * params->gravityRange + params->gravityBase;
 #if VERSION >= VERSION_US
+    /* port: the trail copies a whole EffectTemplate (0x1C bytes), 4 past spawn. The N64 copies stale stack bytes
+       into its material, which the draw reads only with flag 0x20, and spray trails never have it; give 0
+       (question 77) */
+#ifdef NATIVE_PORT
+    {
+        EffectTemplate full;
+
+        bcopy(&spawn, &full, sizeof(spawn));
+        full.material = 0;
+        trail_createMotionTrail(&full, &part, 0, 1, 8, 0, firstFlag, secondFlag, 0, 0, 0, &style, payload->hit, owner,
+                                payload->list);
+    }
+#else
     trail_createMotionTrail(&spawn, &part, 0, 1, 8, 0, firstFlag, secondFlag, 0, 0, 0, &style, payload->hit, owner, payload->list);
+#endif
 #else
     trail_createMotionTrail(&spawn, &part, 1, 8, 0, firstFlag, secondFlag, 0, 0, 0, &style, payload->hit, 0, owner, payload->list);
 #endif

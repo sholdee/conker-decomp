@@ -1,0 +1,112 @@
+# Every line of the two package notices, with the license of each part. test_package_checks.py builds the notices from
+# this table and compares them and THIRD_PARTY.md, character by character. Read the license text of a part before you
+# change its row here. A row without a license is plain text or an empty line of the notice.
+# used: the license that this project chose, if the notice names one of two.
+notice	part	license	used	the rest of the notice row	part in THIRD_PARTY.md
+windows	Licenses of the parts of this package				
+windows	=====================================				
+windows					
+windows	Each line names a part, its license and the license text in this folder.				
+windows					
+windows	Our own code				
+windows	Sloprano 64, all files that are not named below	MIT		Sloprano64.txt. The game programs are built from a decompilation. The MIT license does not cover the game itself, and it does not cover material of other projects. Sloprano64-third-party.md lists that material.	
+windows					
+windows	In sloprano64.exe, conker.exe, conker-play.exe, conker-gpu.dll and presenter.exe				
+windows	mingw-w64 runtime	ZPL 2.1, BSD and similar permissive licenses, and public domain parts		mingw-w64.txt, mingw-w64-runtime.txt	mingw-w64 runtime, from llvm-mingw 20240619 (Windows)
+windows	LLVM's runtime libraries (compiler-rt, and in the C++ programs libc++, libc++abi and libunwind), from llvm-mingw 20240619	Apache 2.0 with LLVM exceptions, and older parts under NCSA or MIT		llvm.txt, llvm-runtimes.txt	LLVM's runtime libraries, from llvm-mingw 20240619 (Windows)
+windows					
+windows	In conker.exe, conker-play.exe and conker-gpu.dll				
+windows	The formula of the RSP's divide table, the same as in the RSP of ares, github.com/ares-emulator/ares	ISC		ares.txt	The formula of the RSP's divide table, the same as in ares, <https://github.com/ares-emulator/ares>
+windows					
+windows	In sloprano64.exe, conker-gpu.dll and presenter.exe				
+windows	SDL 2.32.10 (in the Linux programs without its key table for Xvnc)	zlib License		SDL2.txt	SDL 2.32.10, <https://github.com/libsdl-org/SDL>
+windows	yuv2rgb by Adrien Descamps, inside SDL	BSD 3-clause		SDL2-yuv2rgb.txt	yuv2rgb by Adrien Descamps, in SDL
+windows					
+windows	In sloprano64.exe				
+windows	Character tables made from the Unicode Character Database 15.0.0 (through the unicodedata module of Python 3.12.3)	Unicode License		Unicode.txt (Unicode, Inc., 1991-2022) is the file unicode-license.txt of github.com/unicode-org/cldr at tag release-42, the license text of the time of Unicode 15.0.	Character tables made from the Unicode Character Database 15.0.0
+windows					
+windows	In conker-gpu.dll and presenter.exe				
+windows	The font ProggyClean.ttf by Tristan Grimmer, from Dear ImGui, without its table of glyph names	MIT		ProggyClean.txt is the LICENSE file of github.com/bluescan/proggyfonts at commit 139ec08a3809. Dear ImGui names the same copyright and license.	The font ProggyClean by Tristan Grimmer, from Dear ImGui
+windows					
+windows	In presenter.exe				
+windows	Dear ImGui 1.91.9b, commit f5befd2d29e6	MIT		Dear-ImGui.txt	Dear ImGui, <https://github.com/ocornut/imgui>, in two versions
+windows					
+windows	In conker-gpu.dll				
+windows	RT64 d9817c68ffd7, with changes of this project	MIT		RT64.txt	RT64, <https://github.com/rt64/rt64>, with the changes above
+windows	plume d890ac899e50, with changes of this project	MIT		plume.txt	plume, <https://github.com/renderbag/plume>, with the changes above
+windows	volk be3dbd49bf77	MIT		volk.txt	volk
+windows	Vulkan Memory Allocator 29b35ea42326	MIT		VulkanMemoryAllocator.txt	Vulkan Memory Allocator
+windows	re-spirv 5d6b756ee627	MIT		re-spirv.txt	re-spirv
+windows	Dear ImGui ed73ef4e84c9	MIT		rt64-imgui.txt	Dear ImGui, <https://github.com/ocornut/imgui>, in two versions
+windows	ImPlot 09e2ba71766e	MIT		implot.txt	ImPlot
+windows	Im3d d03941725fd0	MIT		im3d.txt	Im3d
+windows	Native File Dialog Extended 17b6e8ce219c	zlib License		nativefiledialog-extended.txt	Native File Dialog Extended
+windows	hlsl++ 6f5274c66132	MIT		hlslpp.txt	hlsl++
+windows	ddspp 21ca0c4319df	MIT		ddspp.txt	ddspp
+windows	stb ae721c50eaf7	MIT or public domain		stb.txt	stb
+windows	xxHash 1864a50c9b5c	BSD 2-clause		xxHash.txt	xxHash
+windows	JSON for Modern C++ 3.12.0, src/contrib/json/json.hpp of RT64 d9817c68ffd7	MIT		json.txt holds the top comment of that file and the MIT text.	JSON for Modern C++
+windows	utf8conv by Giovanni Dicanio	MIT		utf8conv.txt	utf8conv by Giovanni Dicanio
+windows	The function decomposeMatrix of RT64 (src/common/rt64_math.cpp) and its two helpers are adapted from GLM, the file glm/gtx/matrix_decompose.inl of github.com/g-truc/glm	MIT		GLM.txt	The function `decomposeMatrix` in RT64, adapted from GLM, <https://github.com/g-truc/glm>
+windows	Vulkan-Headers 2fa203425eb4 of Khronos	Apache 2.0 or MIT	MIT	Vulkan-Headers.txt, Vulkan-Headers-MIT.txt	Vulkan-Headers of Khronos
+windows	The SPIR-V headers of Khronos give declarations only.				
+linux	Licenses of the parts of this package				
+linux	=====================================				
+linux					
+linux	Each line names a part, its license and the license text in this folder, usr/share/licenses/sloprano64 of the AppImage.				
+linux					
+linux	Our own code				
+linux	Sloprano 64, all files that are not named below	MIT		Sloprano64.txt. The game programs are built from a decompilation. The MIT license does not cover the game itself, and it does not cover material of other projects. Sloprano64-third-party.md lists that material.	
+linux					
+linux	The programs use the C library, the C++ library of GCC, GTK 3 and the Vulkan loader of the system. The package does not hold them.				
+linux					
+linux	In usr/lib/sloprano64/conker, usr/lib/sloprano64/conker-play and usr/lib/libconker-gpu.so				
+linux	The formula of the RSP's divide table, the same as in the RSP of ares, github.com/ares-emulator/ares	ISC		ares.txt	The formula of the RSP's divide table, the same as in ares, <https://github.com/ares-emulator/ares>
+linux					
+linux	In usr/lib/libconker-gpu.so, usr/lib/sloprano64/presenter and usr/lib/sloprano64/sloprano64				
+linux	SDL 2.32.10, without its key table for Xvnc, linked into the program	zlib License		SDL2.txt	SDL 2.32.10, <https://github.com/libsdl-org/SDL>
+linux	yuv2rgb by Adrien Descamps, inside SDL	BSD 3-clause		SDL2-yuv2rgb.txt	yuv2rgb by Adrien Descamps, in SDL
+linux	The parts of SDL for X11 and Wayland	MIT, and HPND-sell-variant for one protocol file		SDL2-edid-parse.txt is for src/video/x11/edid-parse.c, SDL2-imKStoUCS.txt for src/events/imKStoUCS.c, and SDL2-wayland-protocols.txt for the code that wayland-scanner makes from SDL's wayland-protocols folder. These three files name conker-live, the program of the development build. In this package the same code of SDL is in libconker-gpu.so, presenter and sloprano64.	The parts of SDL for X11 and Wayland (Linux): `src/video/x11/edid-parse.c`, `src/events/imKStoUCS.c` and code from 16 protocol files
+linux	The math functions of SDL (its src/libm) are not in these programs: on Linux, SDL uses those of the C library. appimage.py checks this in the symbol tables of the programs.				
+linux					
+linux	In usr/lib/sloprano64/sloprano64				
+linux	Small functions of the header files of PipeWire 0.3.48, inside SDL's sound driver for PipeWire	MIT		pipewire.txt is the license of these header files. The library PipeWire itself is not in the package, and neither are ALSA, PulseAudio and libudev. The launcher loads those of the system, if they are there.	Small functions of the header files of PipeWire 0.3.48, in SDL (Linux)
+linux	Character tables made from the Unicode Character Database 15.0.0 (through the unicodedata module of Python 3.12.3)	Unicode License		Unicode.txt (Unicode, Inc., 1991-2022) is the license file of github.com/unicode-org/cldr at tag release-42, the license text of the time of Unicode 15.0.	Character tables made from the Unicode Character Database 15.0.0
+linux					
+linux	In usr/lib/libconker-gpu.so and usr/lib/sloprano64/presenter				
+linux	The font ProggyClean.ttf by Tristan Grimmer, from Dear ImGui, without its table of glyph names	MIT		ProggyClean.txt is the LICENSE file of github.com/bluescan/proggyfonts at commit 139ec08a3809. Dear ImGui names the same copyright and license.	The font ProggyClean by Tristan Grimmer, from Dear ImGui
+linux					
+linux	In usr/lib/sloprano64/presenter				
+linux	Dear ImGui 1.91.9b, commit f5befd2d29e6	MIT		Dear-ImGui.txt	Dear ImGui, <https://github.com/ocornut/imgui>, in two versions
+linux					
+linux	In usr/lib/libconker-gpu.so				
+linux	RT64 d9817c68ffd7, with changes of this project	MIT		RT64.txt	RT64, <https://github.com/rt64/rt64>, with the changes above
+linux	plume d890ac899e50, with changes of this project	MIT		plume.txt	plume, <https://github.com/renderbag/plume>, with the changes above
+linux	volk be3dbd49bf77	MIT		volk.txt	volk
+linux	Vulkan Memory Allocator 29b35ea42326	MIT		VulkanMemoryAllocator.txt	Vulkan Memory Allocator
+linux	re-spirv 5d6b756ee627	MIT		re-spirv.txt	re-spirv
+linux	Dear ImGui ed73ef4e84c9	MIT		rt64-imgui.txt	Dear ImGui, <https://github.com/ocornut/imgui>, in two versions
+linux	ImPlot 09e2ba71766e	MIT		implot.txt	ImPlot
+linux	Im3d d03941725fd0	MIT		im3d.txt	Im3d
+linux	Native File Dialog Extended 17b6e8ce219c	zlib License		nativefiledialog-extended.txt	Native File Dialog Extended
+linux	hlsl++ 6f5274c66132	MIT		hlslpp.txt	hlsl++
+linux	ddspp 21ca0c4319df	MIT		ddspp.txt	ddspp
+linux	stb ae721c50eaf7	MIT or public domain		stb.txt	stb
+linux	xxHash 1864a50c9b5c	BSD 2-clause		xxHash.txt	xxHash
+linux	JSON for Modern C++ 3.12.0, src/contrib/json/json.hpp of RT64 d9817c68ffd7	MIT		json.txt holds the top comment of that file and the MIT text.	JSON for Modern C++
+linux	utf8conv by Giovanni Dicanio	MIT		utf8conv.txt	utf8conv by Giovanni Dicanio
+linux	The function decomposeMatrix of RT64 (src/common/rt64_math.cpp) and its two helpers are adapted from GLM, the file glm/gtx/matrix_decompose.inl of github.com/g-truc/glm	MIT		GLM.txt	The function `decomposeMatrix` in RT64, adapted from GLM, <https://github.com/g-truc/glm>
+linux	Vulkan-Headers 2fa203425eb4 of Khronos	Apache 2.0 or MIT	MIT	Vulkan-Headers.txt, Vulkan-Headers-MIT.txt	Vulkan-Headers of Khronos
+linux	The SPIR-V headers of Khronos give declarations only.				
+linux					
+linux	The AppImage runtime, at the start of the .AppImage file: a small static program that opens the rest of the file. It is the type 2 runtime of the AppImage project, tag 20251108 (github.com/AppImage/type2-runtime), built by this project without Zstandard. Its parts:				
+linux	the runtime itself, with a change of this project (it deletes the folder of --appimage-extract-and-run, and only one start at a time unpacks into it)	MIT		appimage-runtime.txt. The runtime can print a text about its licenses that also names libzstd. This build does not hold libzstd.	AppImage type 2 runtime `20251108` (Linux)
+linux	libfuse 3.15.0, with the patch mount.c.diff of the AppImage project	GNU Lesser General Public License, version 2.1		libfuse.txt	libfuse 3.15.0, <https://github.com/libfuse/libfuse>, in that runtime, with a patch of the AppImage project
+linux	squashfuse 0.5.2	BSD 2-clause		squashfuse.txt	squashfuse 0.5.2, <https://github.com/vasi/squashfuse>, in that runtime
+linux	zlib 1.4, from Alpine Linux 3.21	zlib License		zlib.txt	zlib from Alpine Linux 3.21, in that runtime
+linux	mimalloc 2.1.7, from Alpine Linux 3.21	MIT		mimalloc.txt	mimalloc 2.1.7 from Alpine Linux 3.21, in that runtime
+linux	the C library musl 1.2.5, from Alpine Linux 3.21	MIT		musl.txt is its COPYRIGHT file at tag v1.2.5, from the mirror github.com/kraj/musl.	musl 1.2.5 from Alpine Linux 3.21, in that runtime
+linux	start code and helper functions of GCC 14.2	GPL 3 with the GCC Runtime Library Exception		GCC-runtime-exception.txt. The exception allows them in a program under any license.	Start code and helper functions of GCC 14.2, in that runtime
+linux					
+linux	Your rights for libfuse				
+linux	The runtime uses the library libfuse, and the GNU Lesser General Public License covers libfuse and its use. You can change libfuse and build the runtime again with your version. The archive Sloprano64-...-runtime-source.tar has the same version number as the AppImage, and whoever gives you the AppImage must also give you this archive. It holds the complete source of libfuse, the patch of the AppImage project for it, the source of the runtime and of squashfuse, and the steps of the build, with a text that also says how to put your runtime into the AppImage. You may study how the runtime works, in any way that you need to find errors in your changes.				

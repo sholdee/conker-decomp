@@ -65,7 +65,12 @@ void audio_applyChannelLowPass(N_ALCSPlayer *seqp, u8 chan) {
             audio_setVoiceLowPassGain(&vs->voice, gain);
             if (gain != 0) {
                 audio_setVoiceLowPassCutoff(&vs->voice,
+                    /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                    audio_semitonesToRatio((vs->key - ((ALKeyMap *)(size_t)vs->sound->keyMap)->keyBase) + keyoff) * 440.0f * pb);
+#else
                     audio_semitonesToRatio((vs->key - vs->sound->keyMap->keyBase) + keyoff) * 440.0f * pb);
+#endif
             }
         }
     }
@@ -117,9 +122,19 @@ void audio_ctrlSustain(N_ALCSPlayer *seqp, N_ALEvent *event, s32 chan, s32 arg3)
                             : seqp->chanState[chan].releaseTime);
                 } else {
                     __n_seqpReleaseVoice((N_ALSeqPlayer *)seqp, &vs->voice,
+                        /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                        (((ALEnvelope *)(size_t)vs->sound->envelope)->releaseTime < 0x3E80)
+#else
                         (vs->sound->envelope->releaseTime < 0x3E80)
+#endif
                             ? 0x3E80
+                            /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                            : ((ALEnvelope *)(size_t)vs->sound->envelope)->releaseTime);
+#else
                             : vs->sound->envelope->releaseTime);
+#endif
                 }
             }
         }

@@ -2521,14 +2521,26 @@ static ScriptEntry gDefaultObjScripts[3] = {
 /* Returns script `scriptId` of the current object's type, falling back to the default table. */
 const ObjScriptCmd *script_getScript(s32 arg0, s32 scriptId) {
     ActorAnim *typeData;
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7): each script entry in the file occupies eight bytes */
+    struct FileScriptEntry { u32 script; u8 id; };
+    struct FileScriptEntry *table;
+#else
     ScriptEntry *table;
+#endif
     s32 i;
 
     typeData = gModelAnimTables[gCurrentActor->character_type];
     if (typeData == NULL) {
         return gFallbackObjScript;
     }
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the first word of the 16-byte animation header holds the script table address */
+    table = NULL;
+    __builtin_memcpy(&table, (u8 *)typeData - 0x10, sizeof(u32));
+    /* R1 restores the window base for both the table and the script. */
+    table = (struct FileScriptEntry *)(size_t)(u32)(size_t)table;
+#else
     table = ANIM_HEADER(typeData)->scripts;
+#endif
     if (table == NULL) {
         return gFallbackObjScript;
     }
@@ -2550,7 +2562,16 @@ const ObjScriptCmd *script_getScript(s32 arg0, s32 scriptId) {
         }
         i++;
     }
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): copy the four-byte script address into the low word of the pointer to keep the 32-bit load */
+    {
+        const ObjScriptCmd *script = NULL;
+
+        __builtin_memcpy(&script, &table[i].script, sizeof(u32));
+        return (const ObjScriptCmd *)(size_t)(u32)(size_t)script;
+    }
+#else
     return table[i].script;
+#endif
 }
 
 /*

@@ -38,7 +38,16 @@ void light_reset(void) {
     }
     gDirLightAmount = 0;
     gDirLightAmbientAmount = 0;
+    /* port: 56 bytes also clear D_800DCD70 (u8[8], pointlight.c), next to gPadLight on the N64 only; clear both */
+#ifndef NATIVE_PORT
     bzero(&gPadLight, 56);
+#else
+    {
+        extern u8 D_800DCD70[8];
+        bzero(&gPadLight, sizeof(gPadLight));
+        bzero(D_800DCD70, sizeof(D_800DCD70));
+    }
+#endif
 }
 
 /** Applies every level point (see light_applyZone). */

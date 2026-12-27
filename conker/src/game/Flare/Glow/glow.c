@@ -409,7 +409,11 @@ void flare_sampleGlowDepths(void) {
 #endif
 
 /* Moves the attachment, if any, to the glow's position. */
+#ifdef NATIVE_PORT /* port: phase 6, missing return value (question 81): particle_updateQuadParticle tests this update's result (gQuadParticleUpdate2Funcs index 3) and expires the glow on 0. The N64 leaves a value that is not 0 in v0 on both paths (addiu v0,a0,0x110 with an attachment; without one the caller's v0, the updateFn2 index 3 from lbu v0,0x71(a0)). Return 1, the success value */
+s32 flare_moveGlowAttachment(GlowObj *obj) {
+#else
 void flare_moveGlowAttachment(GlowObj *obj) {
+#endif
     GlowParams *params;
 
     if (obj->params.shape.attach != NULL) {
@@ -421,6 +425,9 @@ void flare_moveGlowAttachment(GlowObj *obj) {
         params->shape.attach->pos[1] = obj->pos[1];
         params->shape.attach->pos[2] = obj->pos[2];
     }
+#ifdef NATIVE_PORT /* port: phase 6, missing return value (question 81): the success value (see above) */
+    return 1;
+#endif
 }
 
 /* Flicker: every random interval, picks a new random target scale; the scale eases towards it. */

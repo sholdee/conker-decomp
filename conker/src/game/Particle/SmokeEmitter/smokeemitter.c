@@ -98,7 +98,7 @@ void particle_updateSmokeEmitter(SmokeEmitter *emitter) {
             wobble.amplitude[1] = math_randomFloat() * 11.0f;
             spawn.gravity = math_randomFloat() * 0.172f + 0.09800000489f;
             spawn.flags &= ~0xC0;
-            spawn.flags |= ((math_random() & 1) ? 0x40 : 0) | ((math_random() & 1) ? 0x80 : 0);
+            spawn.flags |= PARTICLE_RANDOM_FLIPS();
             spawn.alpha = math_random() % 101U + 100;
             spawn.timer = math_random() % 51U + 80;
             spawn.size.width = spawn.size.height = math_randomFloat() * 71.0f + 80.0f;
@@ -424,7 +424,11 @@ void particle_fireTrailProjectile(Vec3f *from, Vec3f *to, u8 owner, s32 list) {
         packet.fadeRate = 0xFF;
         packet.sound = 0;
         packet.gravity = 0.0f;
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): the projectile stores a pointer to its ribbon trail */
+        projectile = particle_newModelParticleWithFloor(&packet, 3, 0xFF, 0, sizeof(projectile->trail), owner, list);
+#else
         projectile = particle_newModelParticleWithFloor(&packet, 3, 0xFF, 0, 4, owner, list);
+#endif
         if (projectile != NULL) {
             trail = &projectile->trail;
             memcpy(trail, &trailArgs.unk4, sizeof(trailArgs.unk4));

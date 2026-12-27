@@ -25,6 +25,41 @@ static Vtx gSpinDebrisVerts[6] = {
 };
 
 /* The particle drawn by particle_drawSpinDebris. */
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillSpinDebris writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+static Gfx gSpinDebrisDl[] = {
+    gsSPVertex(0, 6, 0),
+    gsSP1Triangle(0, 1, 2, 0),
+    gsSP1Triangle(0, 3, 1, 0),
+    gsSP1Triangle(4, 1, 3, 0),
+    gsSP1Triangle(5, 4, 3, 0),
+    gsSPEndDisplayList(),
+};
+
+static Gfx gSpinDebrisCommonSetupDl[9];
+
+/* Render setups of the object types (drawBeginDL in gObjectTypes): types 8 and 9 draw in the z-buffered
+ * translucent mode, types 12 and 89 without the z-buffer. */
+Gfx gSpinDebrisZbSetupDl[] = {
+    gsDPPipeSync(),
+    gsDPSetRenderMode(G_RM_AA_ZB_XLU_SURF, G_RM_AA_ZB_XLU_SURF2),
+    gsSPDisplayList(0),
+    gsSPEndDisplayList(),
+};
+Gfx gSpinDebrisNoZSetupDl[] = {
+    gsDPPipeSync(),
+    gsDPSetRenderMode(G_RM_XLU_SURF, G_RM_XLU_SURF2),
+    gsSPDisplayList(0),
+    gsSPEndDisplayList(),
+};
+void port_fillSpinDebris(void);
+void port_fillSpinDebris(void) {
+    gSPVertex(&gSpinDebrisDl[0], gSpinDebrisVerts, 6, 0);
+    gSPDisplayList(&gSpinDebrisZbSetupDl[2], gSpinDebrisCommonSetupDl);
+    gSPDisplayList(&gSpinDebrisNoZSetupDl[2], gSpinDebrisCommonSetupDl);
+}
+#else
 static Gfx gSpinDebrisDl[] = {
     gsSPVertex(gSpinDebrisVerts, 6, 0),
     gsSP1Triangle(0, 1, 2, 0),
@@ -50,6 +85,7 @@ Gfx gSpinDebrisNoZSetupDl[] = {
     gsSPDisplayList(gSpinDebrisCommonSetupDl),
     gsSPEndDisplayList(),
 };
+#endif
 static Gfx gSpinDebrisCommonSetupDl[9] = {
     gsDPSetCycleType(G_CYC_1CYCLE),
     gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, TEXEL0, 0, PRIMITIVE, 0, TEXEL0, 0, SHADE, 0, TEXEL0, 0, PRIMITIVE, 0),
@@ -172,8 +208,12 @@ Gfx *particle_drawSpinDebris(Gfx *gfx, SpinDebrisParticle *particle, s16 view) {
     if (gDebrisPrimAlpha != particle->alpha) {
         gDPPipeSync(gfx++);
         gDPSetPrimColor(gfx++, 0, 0, 0, 0, 0, particle->alpha);
+#ifdef NATIVE_PORT /* port: N64 index -8 is gDebrisPrimAlpha, 0x800DD450 (question 40) */
+        gDebrisPrimAlpha = particle->alpha;
+#else
         // matching: gDebrisPrimAlpha spelled via its neighbour so IDO does not CSE its address with the read above
         ((s16 *)gVtxMorphCache)[-8] = particle->alpha;
+#endif
     }
     {
         s32 pad; // matching: unused stack slot (needSync lands at sp+0x43)

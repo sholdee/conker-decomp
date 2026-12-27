@@ -187,7 +187,11 @@ void actor_hitSpawnRibbon(Actor *obj, s32 arg) {
     ref.actor = obj;
     ref.uniqueId = obj->unique_id;
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): ActorRef grows from 8 to 16 bytes with its actor pointer, and the ribbon reads uniqueId after it */
+    trail_spawnRibbon(&ref, 0, sizeof(ref), 0xFF, 1);
+#else
     trail_spawnRibbon(&ref, 0, 8, 0xFF, 1);
+#endif
 #else
     trail_spawnRibbon(arg, &ref, 8, 0, 0xFF, 1);
 #endif

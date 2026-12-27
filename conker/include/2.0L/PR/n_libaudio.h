@@ -88,14 +88,25 @@ typedef struct {
  * (_pullSubFrame, libultra/audio/n_env.c) see it: the ADPCM wave info, then a word the loader clears.
  */
 typedef struct WaveTable {
+    /* port: the file stores each address in a four-byte slot */
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7) */
+    /* 0x00 */  u32                 base;
+#else
     /* 0x00 */  u8                  *base;
+#endif
     /* 0x04 */  s32                 len;
     /* 0x08 */  u8                  type;       /* AL_ADPCM_WAVE / AL_RAW16_WAVE */
     /* 0x09 */  u8                  flags;      /* 1 once relocated */
     /* 0x0A */  u8                  inUse;      /* Rare's "wave is in use" marker, in the byte ALWaveTable's union alignment leaves free */
     /* 0x0B */  u8                  padB;
+    /* port: the file stores each address in a four-byte slot */
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7) */
+    /* 0x0C */  u32                 loop;
+    /* 0x10 */  u32                 book;
+#else
     /* 0x0C */  void                *loop;      /* ALADPCMloop or ALRawLoop */
     /* 0x10 */  ALADPCMBook         *book;
+#endif
     /* 0x14 */  s32                 unk14;
 } WaveTable;
 
@@ -500,7 +511,12 @@ void    func_1001E350(N_ALVoice *v, u8 value);
 void    osSyncPrintf(const char *fmt, ...);
 
 /* Conker: Rare's instrument loading in libultra/audio/n_seqplayer.c (subsystem audio), used by n_sndplayer.c. */
+/* port: the loader receives the address of a four-byte instrument slot */
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7) */
+void   *audio_loadInstrument(N_ALSynth *drvr, u32 *instSlot, s32 soundIdx);
+#else
 void   *audio_loadInstrument(N_ALSynth *drvr, ALInstrument **instSlot, s32 soundIdx);
+#endif
 void    audio_releaseInstrument(N_ALSynth *drvr, ALInstrument *inst, s32 soundIdx);
 
 

@@ -1,0 +1,232 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -558,6 +558,7 @@ build_pixel_shader(  rt64 "src/shaders/RtCopyDepthToColorPS.hlsl")
+ build_pixel_shader(  rt64 "src/shaders/RtCopyDepthToColorPS.hlsl" "src/shaders/RtCopyDepthToColor2XPS.hlsl" "-D SAMPLES_2X")
+ build_pixel_shader(  rt64 "src/shaders/RtCopyDepthToColorPS.hlsl" "src/shaders/RtCopyDepthToColor4XPS.hlsl" "-D SAMPLES_4X")
+ build_pixel_shader(  rt64 "src/shaders/RtCopyDepthToColorPS.hlsl" "src/shaders/RtCopyDepthToColor8XPS.hlsl" "-D SAMPLES_8X")
++build_pixel_shader(  rt64 "src/shaders/ConkerGreyPS.hlsl")
+ build_pixel_shader(  rt64 "src/shaders/TextureCopyPS.hlsl")
+ build_compute_shader(rt64 "src/shaders/TextureDecodeCS.hlsl")
+ build_pixel_shader(  rt64 "src/shaders/TextureResolvePS.hlsl" "src/shaders/TextureResolveSamples2XPS.hlsl" "-D SAMPLES_2X")
+diff --git a/src/hle/rt64_present_queue.cpp b/src/hle/rt64_present_queue.cpp
+--- a/src/hle/rt64_present_queue.cpp
++++ b/src/hle/rt64_present_queue.cpp
+@@ -8,6 +8,7 @@
+ #include "rhi/rt64_render_hooks.h"
+ 
+ #include "rt64_workload_queue.h"
++#include "screen_effects.h"
+ 
+ namespace RT64 {
+     // PresentQueue
+@@ -588,6 +589,21 @@
+                 else if (tick.task) {
+                     skipPresent = ext.swapChain->isEmpty() || (tick.skip && !needsResize && present.fbOperations.empty());
+                 }
++                // Conker: the game greyed this frame on the CPU, so not in RT64's picture. Grey that one in place, also
++                // for a skipped present, before its ID is released (screen_effects.h, greysTarget).
++                if (Conker::greysTarget(tick.grey, tick.scratch, skipPresent)) {
++                    const std::scoped_lock workloadLock(ext.sharedResources->workloadMutex);
++                    Framebuffer *fb = ext.sharedResources->framebufferManager.find(present.screenVI.fbAddress());
++                    RenderTarget *target = nullptr;
++                    if (fb != nullptr) {
++                        RenderTargetKey key(fb->addressStart, fb->width, fb->siz, Framebuffer::Type::Color);
++                        target = &ext.sharedResources->renderTargetManager.get(key, true);
++                    }
++                    if ((target != nullptr) && !target->isEmpty()) {
++                        RenderWorkerExecution workerExecution(ext.presentGraphicsWorker);
++                        target->conkerGrey(ext.presentGraphicsWorker, ext.shaderLibrary);
++                    }
++                }
+                 if (skipPresent) {
+                     skipInterpolation();
+                     notifyPresentId(present);
+diff --git a/src/render/rt64_render_target.cpp b/src/render/rt64_render_target.cpp
+--- a/src/render/rt64_render_target.cpp
++++ b/src/render/rt64_render_target.cpp
+@@ -12,6 +12,7 @@
+ #include "shared/rt64_texture_copy.h"
+ 
+ #include "rt64_raster_shader.h"
++#include "screen_effects.h"
+ 
+ #define PRINT_CONSTRUCTOR_DESTRUCTOR 0
+ 
+@@ -49,6 +50,10 @@ namespace RT64 {
+         downsampledTexture.reset();
+         dummyTexture.reset();
+         decalDepthCopy.reset();
++        conkerGreyDescSet.reset();
++        conkerGreySource = nullptr;
++        conkerGreyCopyView.reset();
++        conkerGreyCopy.reset();
+         textureFramebuffer.reset();
+         resolveFramebuffer.reset();
+         targetCopyDescSet.reset();
+@@ -312,9 +317,9 @@ namespace RT64 {
+         float targetWidth, targetHeight, targetLeft, targetTop;
+         const bool pillarBox = resolutionScale[0] > resolutionScale[1];
+         if (pillarBox) {
+-            targetWidth = fbWidth * resolutionScale.y;
++            // Conker: a wide screen image takes the whole width.
++            Conker::changeColumns(addressForName, fbWidth, float(resolutionScale.x), float(resolutionScale.y), targetLeft, targetWidth);
+             targetHeight = fbHeight * resolutionScale.y;
+-            targetLeft = ((fbWidth * resolutionScale.x) / 2.0f) - (targetWidth / 2.0f);
+             targetTop = rowStart * resolutionScale.y;
+         }
+         else {
+@@ -363,6 +368,60 @@ namespace RT64 {
+         });
+     }
+ 
++    // Conker: grey the picture in place. A pass cannot read the target that it writes, so it reads
++    // the resolved picture with MSAA, or else a copy. Each pixel takes the grey of its resolved color in all of its
++    // samples, so the next resolve gives the grey of the old picture.
++    void RenderTarget::conkerGrey(RenderWorker *worker, const ShaderLibrary *shaderLibrary) {
++        assert(worker != nullptr);
++        assert(format == colorBufferFormat(usesHDR));
++
++        RenderTexture *source = nullptr;
++        RenderTextureView *sourceView = nullptr;
++        if (usesResolve()) {
++            resolveTarget(worker, shaderLibrary);
++            source = resolvedTexture.get();
++            sourceView = resolvedTextureView.get();
++        }
++        else {
++            if (conkerGreyCopy == nullptr) {
++                RenderClearValue clearValue = RenderClearValue::Color(RenderColor(), format);
++                conkerGreyCopy = worker->device->createTexture(RenderTextureDesc::ColorTarget(width, height, format, RenderMultisampling(), &clearValue));
++                conkerGreyCopyView = conkerGreyCopy->createTextureView(RenderTextureViewDesc::Texture2D(format));
++                conkerGreyCopy->setName("Render Target Grey Copy #" + std::to_string(addressForName));
++            }
++
++            worker->commandList->barriers(RenderBarrierStage::COPY, {
++                RenderTextureBarrier(texture.get(), RenderTextureLayout::COPY_SOURCE),
++                RenderTextureBarrier(conkerGreyCopy.get(), RenderTextureLayout::COPY_DEST)
++            });
++            worker->commandList->copyTexture(conkerGreyCopy.get(), texture.get());
++            source = conkerGreyCopy.get();
++            sourceView = conkerGreyCopyView.get();
++        }
++
++        if ((conkerGreyDescSet == nullptr) || (conkerGreySource != source)) {
++            conkerGreyDescSet = std::make_unique<RenderTargetCopyDescriptorSet>(worker->device);
++            conkerGreyDescSet->setTexture(conkerGreyDescSet->gInput, source, RenderTextureLayout::SHADER_READ, sourceView);
++            conkerGreySource = source;
++        }
++
++        worker->commandList->barriers(RenderBarrierStage::GRAPHICS, {
++            RenderTextureBarrier(texture.get(), RenderTextureLayout::COLOR_WRITE),
++            RenderTextureBarrier(source, RenderTextureLayout::SHADER_READ)
++        });
++        setupColorFramebuffer(worker);
++        worker->commandList->setFramebuffer(textureFramebuffer.get());
++        worker->commandList->setViewports(RenderViewport(0.0f, 0.0f, float(width), float(height)));
++        worker->commandList->setScissors(RenderRect(0, 0, long(width), long(height)));
++        worker->commandList->setPipeline(shaderLibrary->conkerGrey.pipeline.get());
++        worker->commandList->setGraphicsPipelineLayout(shaderLibrary->conkerGrey.pipelineLayout.get());
++        worker->commandList->setGraphicsDescriptorSet(conkerGreyDescSet->get(), 0);
++        worker->commandList->setVertexBuffers(0, nullptr, 0, nullptr);
++        worker->commandList->drawInstanced(3, 1, 0, 0);
++
++        markForResolve();
++    }
++
+     void RenderTarget::clearColorTarget(RenderWorker *worker) {
+         assert(worker != nullptr);
+ 
+diff --git a/src/render/rt64_render_target.h b/src/render/rt64_render_target.h
+--- a/src/render/rt64_render_target.h
++++ b/src/render/rt64_render_target.h
+@@ -30,6 +30,10 @@ namespace RT64 {
+         uint32_t downsampledTextureMultiplier = 0;
+         std::unique_ptr<RenderTexture> dummyTexture;
+         std::unique_ptr<RenderTexture> decalDepthCopy;
++        std::unique_ptr<RenderTexture> conkerGreyCopy;
++        std::unique_ptr<RenderTextureView> conkerGreyCopyView;
++        std::unique_ptr<RenderTargetCopyDescriptorSet> conkerGreyDescSet;
++        const RenderTexture *conkerGreySource = nullptr;
+ #ifdef RT64_PRIMITIVE_DEPTH_DELTA
+         std::unique_ptr<RenderTextureView> decalStencilView;
+         static std::unique_ptr<RenderTextureView> createStencilView(RenderTexture *image);
+@@ -69,6 +73,7 @@ namespace RT64 {
+         void resolveFromTarget(RenderWorker *worker, RenderTarget *src, const ShaderLibrary *shaderLibrary);
+         void copyFromChanges(RenderWorker *worker, const FramebufferChange &fbChange, uint32_t fbWidth, uint32_t fbHeight, uint32_t rowStart, const ShaderLibrary *shaderLibrary);
+         void copyDepthForDecal(RenderWorker *worker);
++        void conkerGrey(RenderWorker *worker, const ShaderLibrary *shaderLibrary);
+         void clearColorTarget(RenderWorker *worker);
+         void clearDepthTarget(RenderWorker *worker);
+         void downsampleTarget(RenderWorker *worker, const ShaderLibrary *shaderLibrary);
+diff --git a/src/render/rt64_shader_library.cpp b/src/render/rt64_shader_library.cpp
+--- a/src/render/rt64_shader_library.cpp
++++ b/src/render/rt64_shader_library.cpp
+@@ -39,6 +39,7 @@
+ #include "shaders/RtCopyDepthToColor2XPS.hlsl.spirv.h"
+ #include "shaders/RtCopyDepthToColor4XPS.hlsl.spirv.h"
+ #include "shaders/RtCopyDepthToColor8XPS.hlsl.spirv.h"
++#include "shaders/ConkerGreyPS.hlsl.spirv.h"
+ #include "shaders/TextureCopyPS.hlsl.spirv.h"
+ #include "shaders/TextureDecodeCS.hlsl.spirv.h"
+ #include "shaders/TextureResolveSamples2XPS.hlsl.spirv.h"
+@@ -82,6 +83,7 @@
+ #   include "shaders/RtCopyColorToDepth4XPS.hlsl.dxil.h"
+ #   include "shaders/RtCopyColorToDepth8XPS.hlsl.dxil.h"
+ #   include "shaders/RtCopyDepthToColorPS.hlsl.dxil.h"
++#   include "shaders/ConkerGreyPS.hlsl.dxil.h"
+ #   include "shaders/RtCopyDepthToColor2XPS.hlsl.dxil.h"
+ #   include "shaders/RtCopyDepthToColor4XPS.hlsl.dxil.h"
+ #   include "shaders/RtCopyDepthToColor8XPS.hlsl.dxil.h"
+@@ -127,6 +129,7 @@
+ #   include "shaders/RtCopyColorToDepth4XPS.hlsl.metal.h"
+ #   include "shaders/RtCopyColorToDepth8XPS.hlsl.metal.h"
+ #   include "shaders/RtCopyDepthToColorPS.hlsl.metal.h"
++#   include "shaders/ConkerGreyPS.hlsl.metal.h"
+ #   include "shaders/RtCopyDepthToColor2XPS.hlsl.metal.h"
+ #   include "shaders/RtCopyDepthToColor4XPS.hlsl.metal.h"
+ #   include "shaders/RtCopyDepthToColor8XPS.hlsl.metal.h"
+@@ -832,6 +835,26 @@ namespace RT64 {
+             }
+         }
+ 
++        // Conker: the greyscale of a screen picture (ConkerGreyPS.hlsl, RenderTarget::conkerGrey).
++        {
++            RenderTargetCopyDescriptorSet descriptorSet;
++            layoutBuilder.begin();
++            layoutBuilder.addDescriptorSet(descriptorSet);
++            layoutBuilder.end();
++            conkerGrey.pipelineLayout = layoutBuilder.create(device);
++
++            std::unique_ptr<RenderShader> greyShader = device->createShader(CREATE_SHADER_INPUTS(ConkerGreyPSBlobDXIL, ConkerGreyPSBlobSPIRV, ConkerGreyPSBlobMSL, "PSMain", shaderFormat));
++            RenderGraphicsPipelineDesc pipelineDesc;
++            pipelineDesc.pipelineLayout = conkerGrey.pipelineLayout.get();
++            pipelineDesc.renderTargetBlend[0] = RenderBlendDesc::Copy();
++            pipelineDesc.renderTargetFormat[0] = RenderTarget::colorBufferFormat(usesHDR);
++            pipelineDesc.renderTargetCount = 1;
++            pipelineDesc.vertexShader = fullScreenVertexShader.get();
++            pipelineDesc.pixelShader = greyShader.get();
++            pipelineDesc.multisampling = multisampling;
++            conkerGrey.pipeline = device->createGraphicsPipeline(pipelineDesc);
++        }
++
+         // Post process.
+         {
+             PostProcessDescriptorSet descriptorSet(samplerLibrary);
+diff --git a/src/shaders/ConkerGreyPS.hlsl b/src/shaders/ConkerGreyPS.hlsl
+new file mode 100644
+--- /dev/null
++++ b/src/shaders/ConkerGreyPS.hlsl
+@@ -0,0 +1,12 @@
++//
++// RT64: local changes for Conker. MIT license: see port/rt64/LICENSE.rt64.
++//
++
++// The greyscale of the game's picture: red and blue take green, as colourfb_toGreyscale does to
++// the game's frame. The input is a copy of the target, or its resolved picture with MSAA.
++Texture2D<float4> gInput : register(t1);
++
++float4 PSMain(in float4 pos : SV_Position, in float2 uv : TEXCOORD0) : SV_TARGET {
++    const float4 color = gInput.Load(uint3(pos.xy, 0));
++    return float4(color.g, color.g, color.g, color.a);
++}

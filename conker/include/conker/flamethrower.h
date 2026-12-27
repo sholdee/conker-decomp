@@ -225,7 +225,7 @@ void flamethrower_shedJetLines(CharacterFlamethrowerActor *actor, s32 index);
 s32 flamethrower_hitPlayer(CharacterFlamethrowerActor *actor);
 s32 flamethrower_hitObjects(CharacterFlamethrowerActor *actor);
 s32 flamethrower_burnSwarm(CharacterFlamethrowerActor *actor);
-void flamethrower_startJetSound(void);
+u16 flamethrower_startJetSound(void);
 void flamethrower_moveJetSound(CharacterFlamethrowerActor *actor);
 void flamethrower_stopJetSound(CharacterFlamethrowerActor *actor);
 void flamethrower_emptyJetProc(CharacterFlamethrowerActor *actor);
@@ -251,7 +251,7 @@ Gfx *flamethrower_drawFlame(CharacterFlamethrowerActor *actor, Gfx *gfx, s16 vie
 void flamethrower_integratePoint(Vec3f *pos, Vec3f *vel, f32 gravity, f32 dt);
 void flamethrower_activateFlameZone(CharacterFlamethrowerActor *actor);
 void flamethrower_deactivateFlameZone(CharacterFlamethrowerActor *actor);
-void flamethrower_startFlameSound(void);
+u16 flamethrower_startFlameSound(void);
 void flamethrower_moveFlameSound(CharacterFlamethrowerActor *actor);
 void flamethrower_stopFlameSound(CharacterFlamethrowerActor *actor);
 LightEffect *flamethrower_createFlameLight(CharacterFlamethrowerActor *flame, Vec3f *pos, u8 red, u8 green, u8 blue, u8 alpha, u8 fxOwner,

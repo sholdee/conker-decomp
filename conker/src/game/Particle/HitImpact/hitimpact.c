@@ -599,7 +599,7 @@ void particle_updatePointSmoke(ObjEmitterEffect *effect) {
                 extra.amplitude[1] = math_randomFloat() * 6.0f;
                 spawn.gravity = math_randomFloat() * 0.1800000072f + 0.1300000101f;
                 spawn.flags &= ~0xC0;
-                spawn.flags |= ((math_random() & 1) ? 0x40 : 0) | ((math_random() & 1) ? 0x80 : 0);
+                spawn.flags |= PARTICLE_RANDOM_FLIPS();
                 spawn.alpha = math_random() % 61U + 60;
                 spawn.timer = math_random() % 11U + 70;
                 spawn.size.width = spawn.size.height = math_randomFloat() * 40.0f + 40.0f;

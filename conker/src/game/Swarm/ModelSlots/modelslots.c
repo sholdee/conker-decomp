@@ -30,6 +30,15 @@ Gfx *gEffectModelSecondDls[11];
 
 /* Model resource returned by the loader rom_loadPathTable. */
 typedef struct ModelResource {
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7): ModelResource uses the addresses and offsets in the model file */
+    /* 0x00 */ u32 unk0; /* Vtx * */
+    /* 0x04 */ s32 unk4;
+    /* 0x08 */ u32 unk8; /* Vtx * */
+    /* 0x0C */ s32 unkC;
+    /* 0x10 */ u32 secondDisplayList;
+    /* 0x14 */ s32 unk14;
+    /* 0x18 */ u32 displayList;
+#else
     /* 0x00 */ Vtx *unk0;
     /* 0x04 */ s32 unk4;
     /* 0x08 */ Vtx *unk8;
@@ -37,6 +46,7 @@ typedef struct ModelResource {
     /* 0x10 */ Gfx *secondDisplayList;
     /* 0x14 */ s32 unk14;
     /* 0x18 */ Gfx *displayList;
+#endif
 } ModelResource;
 
 /* The object type of each slot (swarm_callModelSecondDl looks its drawBegin type up here). */
@@ -182,8 +192,13 @@ void swarm_loadModelWithAltVerts(s32 slot) {
 #endif
         {
             gEffectModelSlots[slot + 1].resource = res;
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the alternate vertex addresses from the model file */
+            gEffectModelSlots[slot + 1].unk4 = (Vtx *)(size_t)res->unk0;
+            gEffectModelSlots[slot + 1].unk8 = (Vtx *)(size_t)res->unk8;
+#else
             gEffectModelSlots[slot + 1].unk4 = res->unk0;
             gEffectModelSlots[slot + 1].unk8 = res->unk8;
+#endif
             gEffectModelSlots[slot + 1].usedTextures = NULL;
             gEffectModelSlots[slot + 1].displayList = gEffectModelSlots[slot].displayList;
             gEffectModelSlotStates[slot + 1] = 1;
@@ -221,9 +236,15 @@ void swarm_loadModelWithExtra(s32 slot, s32 extraSlot) {
 #endif
         {
             gEffectModelSlots[extraSlot].resource = res;
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the extra slot's vertex and display list addresses from the model file */
+            gEffectModelSlots[extraSlot].unk4 = (Vtx *)(size_t)res->unk0;
+            gEffectModelSlots[extraSlot].unk8 = (Vtx *)(size_t)res->unk8;
+            gEffectModelSlots[extraSlot].displayList = (Gfx *)(size_t)res->displayList;
+#else
             gEffectModelSlots[extraSlot].unk4 = res->unk0;
             gEffectModelSlots[extraSlot].unk8 = res->unk8;
             gEffectModelSlots[extraSlot].displayList = res->displayList;
+#endif
             gEffectModelSlots[extraSlot].usedTextures = NULL;
             gEffectModelSlotStates[extraSlot] = 1;
         }
@@ -246,10 +267,17 @@ void swarm_loadModel(s32 slot) {
 #endif
         {
             gEffectModelSlots[slot].resource = res;
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read both vertex and display list pairs from the model file */
+            gEffectModelSlots[slot].unk4 = (Vtx *)(size_t)res->unk0;
+            gEffectModelSlots[slot].unk8 = (Vtx *)(size_t)res->unk8;
+            gEffectModelSlots[slot].displayList = (Gfx *)(size_t)res->displayList;
+            gEffectModelSecondDls[slot] = (Gfx *)(size_t)res->secondDisplayList;
+#else
             gEffectModelSlots[slot].unk4 = res->unk0;
             gEffectModelSlots[slot].unk8 = res->unk8;
             gEffectModelSlots[slot].displayList = res->displayList;
             gEffectModelSecondDls[slot] = res->secondDisplayList;
+#endif
             texture_resolveDl(gEffectModelSecondDls[slot], 0, 1, 0x3E, &gEffectModelSlots[slot].usedTextures);
             gEffectModelSlotStates[slot] = 1;
         }

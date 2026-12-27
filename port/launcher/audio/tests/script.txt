@@ -1,0 +1,155 @@
+# The sound script of the native-against-Python test: audio_reference.py prints Python's answers (live_audio.Player),
+# audio_trace.cpp the native ones, and the two outputs must be equal byte for byte. One step per line, # starts a
+# comment.
+#
+#   clock SECONDS          the time that the next packets read (time.monotonic)
+#   drain BYTES            the device plays this much of its queue
+#   reply ok|wait|closed   the answers of the next replies to the game (default ok): sent, must wait, game gone
+#   failopen, failqueue    the next device open or queue call fails
+#   packet RATE SIZE SEED  a message from the game: the rate word and SIZE bytes of samples made from SEED
+#   command TEXT           a menu message
+#   close                  the end of the helper (the closing line)
+#   state                  the counts
+#   volume LEVEL           adjust_volume of all 65,536 samples at LEVEL: the SHA-256
+
+volume 0
+volume 1
+volume 33
+volume 50
+volume 99
+volume 100
+
+# 22,018 Hz: 88,072 bytes a second. Ahead above 4,403 bytes (50 ms), back below 1,467 bytes; drop above 11,009 bytes.
+clock 100.0
+packet 22018 2944 1
+state
+clock 100.0334
+drain 2944
+packet 22018 2944 2
+clock 100.0668
+packet 22018 2208 3
+state
+# More than 50 ms queued: the reply asks for short DMAs. The first send must wait, the next goes out.
+reply wait
+clock 100.08
+packet 22018 2208 4
+state
+clock 100.09
+packet 22018 2208 5
+state
+# Over 125 ms: dropped.
+clock 100.1
+packet 22018 2944 6
+packet 22018 2944 7
+state
+drain 9000
+clock 100.2
+packet 22018 2944 8
+drain 100000
+# Starved: the queue ran out well before this packet. The ends of rounding: 6.5 ms rounds to 6 in Python.
+clock 100.3
+packet 22018 2944 9
+state
+drain 100000
+clock 100.3399
+packet 22018 2944 10
+drain 100000
+clock 100.4
+packet 22018 2944 11
+drain 100000
+clock 100.4399265
+packet 22018 2944 12
+drain 100000
+clock 100.47336
+packet 22018 2944 13
+state
+# The menu: drop clears and pauses, packets are thrown away, resume goes on; keep pauses and keeps the queue.
+command volume 50
+clock 101.0
+packet 22018 2944 14
+command drop
+packet 22018 2944 15
+packet 22018 2944 16
+state
+command resume
+clock 102.0
+packet 22018 2944 17
+command keep
+clock 102.03
+packet 22018 2944 18
+command resume
+command volume 0
+clock 102.06
+packet 22018 2944 19
+command volume 100
+clock 102.09
+packet 22018 2944 20
+state
+# Bad menu messages: Python raises ValueError, the helper ends with status 1.
+command volume 101
+command volume -1
+command volume abc
+command volume 7_5
+command volume  +42
+state
+command volume 100
+command pause
+command keepx
+# A new rate opens a new device; a closed game at the reply ends the stream.
+clock 103.0
+packet 32000 2944 21
+packet 32000 2048 22
+drain 100000
+clock 103.5
+packet 32000 2944 23
+clock 103.5001
+packet 32000 8000 24
+reply closed
+packet 32000 2944 25
+state
+# The device open and the queue call can fail.
+failqueue
+packet 32000 2944 26
+failopen
+packet 44100 2944 27
+state
+close
+state
+close
+# A second run after close: a fresh device for the same rate is opened only if the rate differs.
+clock 200.0
+packet 44100 2944 28
+packet 22018 0 29
+command drop
+command keep
+close
+# Exact half-way silences: 8.5 ms rounds to 8 and 7.5 ms to 8 (Python's round, half to even).
+clock 0.0
+packet 16384 2944 40
+drain 100000
+clock 0.053421875
+packet 16384 2944 41
+drain 100000
+clock 0.10584375
+packet 16384 2944 42
+state
+close
+# Sound off: a muted helper counts the packets and opens no device. It is never ahead, so a mute ends a
+# request for short DMAs. A mute closes the device; an unmute opens one at the next packet.
+command resume
+command mute
+clock 300.0
+packet 22018 2944 50
+state
+command unmute
+packet 22018 2944 51
+packet 22018 2944 52
+packet 22018 2944 53
+state
+command mute
+packet 22018 2208 54
+state
+command unmute
+packet 22018 2944 55
+state
+close

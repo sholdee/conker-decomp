@@ -40,7 +40,12 @@ static u16 gAcosTableMedium[64] = {
     2609, 2441, 2259, 2062,
     1844, 1597, 1304, 922 };
 
+/* port: math_acosFixedAbs reads entry 4 for x >= 32760; on the N64 that is this file's .data padding, 0 */
+#ifndef NATIVE_PORT
 static u16 gAcosTableFine[4] = { 922, 798, 652, 461 };
+#else
+static u16 gAcosTableFine[5] = { 922, 798, 652, 461, 0 };
+#endif
 
 /*
  * Fixed-point arc cosine / arc sine. Inputs are s16 with 0x7FFF ~ 1.0; angles use 0x10000 = 2*pi,

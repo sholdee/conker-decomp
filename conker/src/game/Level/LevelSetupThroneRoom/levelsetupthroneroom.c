@@ -71,7 +71,17 @@ void level_setupThroneRoom(void) {
     params.type = 0;
 
 #if VERSION >= VERSION_US
+    /* port: params is 0x5C bytes. The N64 copies 0x20 more, and only pad5C keeps them, which no code reads (question 64) */
+#ifdef NATIVE_PORT
+    {
+        GlowParams full = { { 0 } };
+
+        full.shape = params;
+        emitter = flare_spawnGlow(&full, (s32)(size_t)&((GlowParams *)0)->anim + (s32)sizeof(extra), &packet, 0, 32, 0, 0, -1, 255, 1);
+    }
+#else
     emitter = flare_spawnGlow(&params, 0x7C, &packet, 0, 32, 0, 0, -1, 255, 1);
+#endif
 #else
     emitter = flare_spawnGlow(&params, 0x5C, &packet, 0, 32, 0, 0, -1, 255, 1);
 #endif
@@ -86,7 +96,17 @@ void level_setupThroneRoom(void) {
     packet.pos.z = 2337.0f;
     packet.rot.z = 2220.0f;
 #if VERSION >= VERSION_US
+    /* port: params is 0x5C bytes. The N64 copies 0x20 more, and only pad5C keeps them, which no code reads (question 64) */
+#ifdef NATIVE_PORT
+    {
+        GlowParams full = { { 0 } };
+
+        full.shape = params;
+        emitter = flare_spawnGlow(&full, (s32)(size_t)&((GlowParams *)0)->anim + (s32)sizeof(extra), &packet, 0, 32, 0, 0, -1, 255, 1);
+    }
+#else
     emitter = flare_spawnGlow(&params, 0x7C, &packet, 0, 32, 0, 0, -1, 255, 1);
+#endif
 #else
     emitter = flare_spawnGlow(&params, 0x5C, &packet, 0, 32, 0, 0, -1, 255, 1);
 #endif
@@ -101,7 +121,17 @@ void level_setupThroneRoom(void) {
     packet.pos.x = -710.0f;
     packet.rot.x = -584.0f;
 #if VERSION >= VERSION_US
+    /* port: params is 0x5C bytes. The N64 copies 0x20 more, and only pad5C keeps them, which no code reads (question 64) */
+#ifdef NATIVE_PORT
+    {
+        GlowParams full = { { 0 } };
+
+        full.shape = params;
+        emitter = flare_spawnGlow(&full, (s32)(size_t)&((GlowParams *)0)->anim + (s32)sizeof(extra), &packet, 0, 32, 0, 0, -1, 255, 1);
+    }
+#else
     emitter = flare_spawnGlow(&params, 0x7C, &packet, 0, 32, 0, 0, -1, 255, 1);
+#endif
 #else
     emitter = flare_spawnGlow(&params, 0x5C, &packet, 0, 32, 0, 0, -1, 255, 1);
 #endif
@@ -116,7 +146,17 @@ void level_setupThroneRoom(void) {
     packet.pos.z = -339.0f;
     packet.rot.z = -208.0f;
 #if VERSION >= VERSION_US
+    /* port: params is 0x5C bytes. The N64 copies 0x20 more, and only pad5C keeps them, which no code reads (question 64) */
+#ifdef NATIVE_PORT
+    {
+        GlowParams full = { { 0 } };
+
+        full.shape = params;
+        emitter = flare_spawnGlow(&full, (s32)(size_t)&((GlowParams *)0)->anim + (s32)sizeof(extra), &packet, 0, 32, 0, 0, -1, 255, 1);
+    }
+#else
     emitter = flare_spawnGlow(&params, 0x7C, &packet, 0, 32, 0, 0, -1, 255, 1);
+#endif
 #else
     emitter = flare_spawnGlow(&params, 0x5C, &packet, 0, 32, 0, 0, -1, 255, 1);
 #endif

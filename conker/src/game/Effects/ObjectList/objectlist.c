@@ -101,10 +101,23 @@ static Gfx gQuadFxRenderSetupDl[] = {
 };
 
 /* Render teardown of object type 16 (ModelFx): back to the fixed modelview matrix. */
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillObjectList writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+static Gfx gModelFxRenderTeardownDl[] = {
+    gsSPMatrix(0, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH),
+    gsSPEndDisplayList(),
+};
+void port_fillObjectList(void);
+void port_fillObjectList(void) {
+    gSPMatrix(&gModelFxRenderTeardownDl[0], &gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+}
+#else
 static Gfx gModelFxRenderTeardownDl[] = {
     gsSPMatrix(&gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH),
     gsSPEndDisplayList(),
 };
+#endif
 
 /*
  * The object types: per type its update, draw, event and destroy handlers and the display lists drawn
@@ -704,7 +717,11 @@ void effect_spawnSpriteFx(SpriteFxTemplate *src, u8 owner, s32 list) {
     fx = effect_newObject(OBJ_TYPE_03, list, sizeof(SpriteFx), 0, owner);
 #endif
     if (fx != NULL) {
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): SpriteFxTemplate grows from 24 to 32 bytes with wider pointers */
+        bcopy(src, &fx->anim, sizeof(SpriteFxTemplate));
+#else
         bcopy(src, &fx->anim, 0x18);
+#endif
         fx->alpha = 0xFF;
     }
 }
@@ -763,8 +780,14 @@ Gfx *effect_drawSpriteFx(Gfx *gdl, SpriteFx *fx, u8 view) {
     update.needSync = 1;
     frame = fx->frame;
     anim = fx->anim;
+    /* port: update.needSync is a host-order s32; the N64 passes its byte 0, the top byte, which is byte 3 on the host */
+#ifndef NATIVE_PORT
     gfx = math_gfxLoadTextureFrame(gdl, anim, frame << 8, 2, 0x100, 0x100,
                         ((s32 *)anim->addr)[frame >> 8], 5, &params, (u8 *)&update, 3);
+#else
+    gfx = math_gfxLoadTextureFrame(gdl, anim, frame << 8, 2, 0x100, 0x100,
+                        ((s32 *)anim->addr)[frame >> 8], 5, &params, (u8 *)&update + 3, 3);
+#endif
     params.x = fx->x;
     params.y = fx->y;
     params.z = fx->z;
@@ -778,7 +801,12 @@ Gfx *effect_drawSpriteFx(Gfx *gdl, SpriteFx *fx, u8 view) {
     } else if (fx->fadeStep == 0xFF) {
         renderMode = 9;
     }
+    /* port: as above, the N64 passes the top byte of update.needSync */
+#ifndef NATIVE_PORT
     gfx = math_gfxSetOtherMode(gfx, 0x2C00, gEffectRenderModes[renderMode].cycle1 | gEffectRenderModes[renderMode].cycle2 | 4, (u8 *)&update);
+#else
+    gfx = math_gfxSetOtherMode(gfx, 0x2C00, gEffectRenderModes[renderMode].cycle1 | gEffectRenderModes[renderMode].cycle2 | 4, (u8 *)&update + 3);
+#endif
     return sprite_drawWorld(gfx, &params);
 }
 /* Spawns a particle (type 0x42 when `altType` is set, else 5) from the 0x38-byte template at `src`. */
@@ -793,7 +821,11 @@ BillboardParticle *effect_spawnBillboard(src, altType, extra, onDeath, owner, li
     BillboardParticle *particle;
 
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the size of a BillboardParticle, which holds pointers: it grows with the struct at 64 bits (0x50 bytes at 32 bits) */
+    particle = effect_newObject((altType == 0) ? OBJ_TYPE_05 : OBJ_TYPE_42, list, extra + sizeof(BillboardParticle), 0, owner, 1);
+#else
     particle = effect_newObject((altType == 0) ? OBJ_TYPE_05 : OBJ_TYPE_42, list, extra + 0x50, 0, owner, 1);
+#endif
 #else
     particle = effect_newObject((altType == 0) ? OBJ_TYPE_05 : OBJ_TYPE_42, list, extra + 0x50, 0, owner);
 #endif
@@ -1341,10 +1373,18 @@ void effect_relocateAddress(s32 *addr, s32 offset) {
 
 /* One display list command seen as bytes: opcode, two parameter bytes, a third (G_MOVEMEM index), w1. */
 struct DLCommand {
+    /* port: w0 is in host order. Its low byte holds the G_MOVEMEM index. */
+#ifndef NATIVE_PORT
     /* 0x0 */ s8 opcode;
     /* 0x1 */ s8 unk1;
     /* 0x2 */ s8 unk2;
     /* 0x3 */ u8 index;
+#else
+    /* 0x0 */ u8 index;
+    /* 0x1 */ s8 unk2;
+    /* 0x2 */ s8 unk1;
+    /* 0x3 */ s8 opcode;
+#endif
     /* 0x4 */ u32 addr;
 };
 
@@ -1610,7 +1650,11 @@ Gfx *effect_beginBillboardDraw(Gfx *gfx, s32 type, s32 list, s16 view) {
 void effect_handleOwnerEvent(EffectHeader *obj, u8 *event, u8 eventType) {
     if (eventType == MSG_0F || eventType == MSG_10) {
         // matching: obj->owner read as a byte array; the struct field form swaps the two loads
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 49): byte 0xC is EffectHeader.owner at 32 bits */
+        if (event[0] == ((u8 *)obj)[(int)(size_t)&((EffectHeader *)0)->owner]) {
+#else
         if (event[0] == ((u8 *)obj)[0xC]) {
+#endif
             effect_destroyObject(obj);
         }
     }

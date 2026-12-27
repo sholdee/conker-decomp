@@ -26,6 +26,12 @@ drop in your own ROM (US, EU, or the debug and ECTS prototypes), and it never le
 [viewer/README.md](viewer/README.md) explains how to run and develop it, and
 [docs/formats/](docs/formats/) has the format specs.
 
+## The PC port
+
+[port/README.md](port/README.md) describes a native port of the US version for Linux and Windows. It compiles
+the decompiled C for a computer, with host code in place of the N64 hardware. The page explains how to build
+the port from source and how to play it with your own ROM. The port does not change the ROM build.
+
 ## Status
 
 <picture>

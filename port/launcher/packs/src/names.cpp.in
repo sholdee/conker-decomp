@@ -1,0 +1,13 @@
+// Generated from port/textures/names.txt.
+#include "launcher/packs.h"
+
+namespace launcher {
+namespace packs {
+
+std::string_view textureNames() {
+    static const char text[] = R"names(@TEXTURE_NAMES@)names";
+    return {text, sizeof(text) - 1};
+}
+
+}  // namespace packs
+}  // namespace launcher

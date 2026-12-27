@@ -65,7 +65,11 @@ void trail_spawnCharacterTrail(Actor *owner, u8 fxOwner, s32 fxList) {
     }
     // matching: one local holds the actor and then its state (a separate actor local adds a stack slot)
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): the user data is a CharacterTrailState (0x1C bytes at 32 bits, holds pointers) and 4 more bytes */
+    state = effect_newEffectObj(&spawn, (s32)sizeof(CharacterTrailState) + 4, 0x14, 0, 0xD, 0xD, 0, 0, 0, fxOwner, fxList);
+#else
     state = effect_newEffectObj(&spawn, 0x20, 0x14, 0, 0xD, 0xD, 0, 0, 0, fxOwner, fxList);
+#endif
 #else
     state = effect_newEffectObj(&spawn, spawn.itemCount * 2 + 4, 0x14, 0, 0xD, 0xD, 0, 0, 0, sizeof(CharacterTrailState), fxOwner, fxList);
 #endif
@@ -159,7 +163,18 @@ void trail_spawnCharacterTrail(Actor *owner, u8 fxOwner, s32 fxList) {
         desc.envMode = 6;
         desc.zone = 0;
         desc.viewportMask = 0xFF;
+        /* port: params is 0x5C bytes. The N64 copies 4 more, and only pad5C keeps them, which no code reads
+           (question 64) */
+#ifdef NATIVE_PORT
+        {
+            GlowParams full = { { 0 } };
+
+            full.shape = params;
+            state->effects[0] = flare_spawnGlow(&full, offsetof(GlowParams, anim), &desc, 0, 0, 0, 0, -1, fxOwner, fxList);
+        }
+#else
         state->effects[0] = flare_spawnGlow(&params, offsetof(GlowParams, anim), &desc, 0, 0, 0, 0, -1, fxOwner, fxList);
+#endif
     }
     {
         GlowShape params;
@@ -243,7 +258,18 @@ void trail_spawnCharacterTrail(Actor *owner, u8 fxOwner, s32 fxList) {
         desc.scale.y = 1.0f;
         desc.scale.z = 1.0f;
 #endif
+        /* port: params is 0x5C bytes. The N64 copies 0xC more: the tail copy below writes 0x60 and up again, and
+           only pad5C keeps 4 of them, which no code reads (question 64) */
+#ifdef NATIVE_PORT
+        {
+            GlowParams full = { { 0 } };
+
+            full.shape = params;
+            state->effects[1] = flare_spawnGlow(&full, offsetof(GlowParams, anim) + sizeof(TrailGlowData), &desc, 0, 0x27, 0, 0, -1, fxOwner, fxList);
+        }
+#else
         state->effects[1] = flare_spawnGlow(&params, offsetof(GlowParams, anim) + sizeof(TrailGlowData), &desc, 0, 0x27, 0, 0, -1, fxOwner, fxList);
+#endif
         if (state->effects[1] != NULL) {
             memcpy(&state->effects[1]->tail, &tail, sizeof(TrailGlowData));
         }

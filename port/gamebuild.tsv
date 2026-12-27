@@ -1,0 +1,12 @@
+# Extra compiler flags of the port's game build (port/tools/gamebuild.py), one row FILE<TAB>FLAGS<TAB>REASON.
+# FILE is under conker/, or * for every game file. The census (port/tools/census.py) does not use these
+# flags: it measures the source as it is. Each row is a build change, not a source change.
+# A -include of a header under port/include is a layout header, with a rule and a limit (port/CONTRIBUTING.md, "Layout
+# headers"). Each option must be in the allowed list of port/tools/porteditcheck.py (GAMEBUILD_ALLOWED). Any other
+# option fails.
+*	-DGLOBAL_ASM(...)=	asm-processor's GLOBAL_ASM blocks of MIPS padding (codeflags.c, n_resample.c, debuggercont.c) give the IDO build its layout. The host has no such layout, so the block is empty.
+src/init/Audio/Tune/tune.c	-include conker/music.h	tuneArray is defined before conker/music.h completes struct MusicTrack, for IDO's .bss order (the comment at the top of the file). C needs the complete type first, and the host has no .bss order to keep.
+src/game/Sprite/LevelSprites/levelsprites.c	-include conker/sprite.h	The arrays of SpriteTexSize and LevelSprite are defined before conker/sprite.h completes the types, for IDO's .bss order. C needs the complete types first.
+src/init/Audio/AudioMgr/audiomgr.c	-include port/banklayout.h	BANK_STATE reads five static variables as one struct from gBankListsReady on. The header gives them their N64 layout with port/src/data/banklayout.ld, and keeps the variables that the code only writes by name.
+src/game/Save/SaveData/savedata.c	-include port/savelayout.h	Retail mode-settings transfers include the first eight bytes of the following save-file buffer.
+src/game/Effects/Blood/blood.c	-include port/bloodlayout.h	gBloodProfiles[kind] reads past its two entries into the next eight tables, as on the N64 (Debug Bronto 9,833). The header gives the nine tables their N64 order with port/src/data/bloodlayout.ld, with no gap and no redzone.

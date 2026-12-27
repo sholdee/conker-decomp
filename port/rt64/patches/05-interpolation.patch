@@ -1,0 +1,425 @@
+diff --git a/src/hle/rt64_game_frame.cpp b/src/hle/rt64_game_frame.cpp
+--- a/src/hle/rt64_game_frame.cpp
++++ b/src/hle/rt64_game_frame.cpp
+@@ -40,6 +40,11 @@ namespace RT64 {
+         return true;
+     }
+ 
++    static uint32_t projectionId(const Workload &workload, const Projection &proj) {
++        const auto &data = workload.drawData;
++        return data.transformGroups[data.viewProjTransformGroups[proj.transformsIndex]].matrixId;
++    }
++
+     bool GameFrame::isSceneCompatible(const WorkloadQueue &workloadQueue, const GameScene &scene, const GameIndices::Projection &proj) {
+         assert(!scene.projections.empty());
+ 
+@@ -55,6 +60,9 @@ namespace RT64 {
+         const Workload &cmpWorkload = workloadQueue.workloads[firstProj.workloadIndex];
+         const FramebufferPair &cmpFbPair = cmpWorkload.fbPairs[firstProj.fbPairIndex];
+         const Projection &cmpProj = cmpFbPair.projections[firstProj.projectionIndex];
++        // matchScene shares the first mapping. Never share it across views or tasks.
++        if (firstProj.workloadIndex != proj.workloadIndex ||
++            projectionId(workload, fbProj) != projectionId(cmpWorkload, cmpProj)) return false;
+         const interop::float4x4 &cmpViewMatrix = cmpWorkload.drawData.viewTransforms[cmpProj.transformsIndex];
+         const interop::float4x4 &fbViewMatrix = workload.drawData.viewTransforms[fbProj.transformsIndex];
+         const float viewMatrixDiff = matrixDifference(cmpViewMatrix, fbViewMatrix);
+@@ -261,7 +269,10 @@ namespace RT64 {
+         workloadsModified.clear();
+ 
+         for (uint32_t w = 0; w < workloads.size(); w++) {
+-            if (w >= prevFrame.workloads.size()) {
++            // Even an unmatched picture can be the next picture's reference.
++            Workload &curWorkload = workloadQueue.workloads[workloads[w]];
++            buildTransformIdMap(curWorkload, curWorkload.transformIdMap, curWorkload.transformIgnoredIds);
++            if (workloads.size() != prevFrame.workloads.size()) {
+                 continue;
+             }
+ 
+@@ -273,4 +284,3 @@ namespace RT64 {
+-            Workload &curWorkload = workloadQueue.workloads[workloads[w]];
+             const Workload &prevWorkload = workloadQueue.workloads[workloadMap.prevWorkloadIndex];
+             workloadMap.viewProjections.clear();
+             workloadMap.viewProjections.resize(curWorkload.drawData.viewProjTransforms.size());
+@@ -290,5 +300,3 @@ namespace RT64 {
+-            buildTransformIdMap(curWorkload, curWorkload.transformIdMap, curWorkload.transformIgnoredIds);
+-
+             // Retrieve the matching maps for the current and previous workload.
+             GameFrameMap::WorkloadMap &curWorkloadMap = frameMap.workloads[workloads[w]];
+             const GameFrameMap::WorkloadMap *prevWorkloadMap = nullptr;
+@@ -346,6 +354,10 @@ namespace RT64 {
+                     const Workload &prevWorkload = workloadQueue.workloads[prevFirstProj.workloadIndex];
+                     const FramebufferPair &prevFbPair = prevWorkload.fbPairs[prevFirstProj.fbPairIndex];
+                     const Projection &prevProj = prevFbPair.projections[prevFirstProj.projectionIndex];
++                    const auto &pair = frameMap.workloads[curFirstProj.workloadIndex];
++                    const uint32_t id = projectionId(curWorkload, curProj);
++                    if (!pair.mapped || pair.prevWorkloadIndex != prevFirstProj.workloadIndex ||
++                        id == G_EX_ID_IGNORE || id == G_EX_ID_AUTO || id != projectionId(prevWorkload, prevProj)) continue;
+                     const hlslpp::float4x4 &prevViewTransform = prevWorkload.drawData.viewTransforms[prevProj.transformsIndex];
+                     const hlslpp::float4x4 &prevProjTransform = prevWorkload.drawData.projTransforms[prevProj.transformsIndex];
+                     matchCandidates.emplace_back(i, j, matrixDifference(curViewTransform, prevViewTransform) + matrixDifference(curProjTransform, prevProjTransform));
+diff --git a/src/render/rt64_transform_processor.h b/src/render/rt64_transform_processor.h
+--- a/src/render/rt64_transform_processor.h
++++ b/src/render/rt64_transform_processor.h
+@@ -23,3 +23,4 @@
+             float curFrameWeight = 1.0f;
+             float prevFrameWeight = 0.0f;
++            bool positionsOnly = false;
+         };
+diff --git a/src/render/rt64_transform_processor.cpp b/src/render/rt64_transform_processor.cpp
+--- a/src/render/rt64_transform_processor.cpp
++++ b/src/render/rt64_transform_processor.cpp
+@@ -46,3 +46,4 @@
+                         curMatrix = transformMap.rigidBody.lerp(p.curFrameWeight, prevTransform, curTransform, true);
+-                        invMatrix = hlslpp::inverse(curMatrix);
++                        // Conker keeps the endpoint shade. Never invert a held or singular bone for normals.
++                        invMatrix = p.positionsOnly ? hlslpp::float4x4::identity() : hlslpp::inverse(curMatrix);
+                         invTMatrix = hlslpp::transpose(invMatrix);
+@@ -53,3 +54,3 @@
+                     else {
+-                        invMatrix = hlslpp::inverse(drawData.worldTransforms[t]);
++                        invMatrix = p.positionsOnly ? hlslpp::float4x4::identity() : hlslpp::inverse(drawData.worldTransforms[t]);
+                         invTMatrix = hlslpp::transpose(invMatrix);
+diff --git a/src/render/rt64_projection_processor.h b/src/render/rt64_projection_processor.h
+--- a/src/render/rt64_projection_processor.h
++++ b/src/render/rt64_projection_processor.h
+@@ -25,3 +25,4 @@
+             float prevFrameWeight = 0.0f;
+             float aspectRatioScale = 1.0f;
++            bool includeClipped = false;
+         };
+diff --git a/src/render/rt64_projection_processor.cpp b/src/render/rt64_projection_processor.cpp
+--- a/src/render/rt64_projection_processor.cpp
++++ b/src/render/rt64_projection_processor.cpp
+@@ -63,3 +63,3 @@
+             // Skip projections that didn't actually draw anything.
+-            if (proj.scissorRect.isNull()) {
++            if (!p.includeClipped && proj.scissorRect.isNull()) {
+                 continue;
+diff --git a/src/hle/rt64_rigid_body.h b/src/hle/rt64_rigid_body.h
+--- a/src/hle/rt64_rigid_body.h
++++ b/src/hle/rt64_rigid_body.h
+@@ -20,2 +20,3 @@
+         bool lerpPerspective = false;
++        bool conkerRotation = false;
+         bool lerpDecompose = true;
+diff --git a/src/hle/rt64_rigid_body.cpp b/src/hle/rt64_rigid_body.cpp
+--- a/src/hle/rt64_rigid_body.cpp
++++ b/src/hle/rt64_rigid_body.cpp
+@@ -125,4 +125,19 @@
+         // Lerp the two transforms.
+-        lerpedTransform = lerpTransforms(prevTransformCopy, curTransform, weight, lerpTranslation, lerpRotation, lerpScale, lerpSkew, lerpPerspective, slerp);
++        lerpedTransform = lerpTransforms(prevTransformCopy, curTransform, weight, lerpTranslation, lerpRotation && !conkerRotation, lerpScale, lerpSkew, lerpPerspective, slerp);
++        if (conkerRotation && lerpRotation) {
++            // The stock slerp misses the midpoint of a quarter turn.
++            // Weight the unit quaternions by their opposite arc lengths.
++            auto a = normalize(prevTransformCopy.rotation);
++            auto b = normalize(curTransform.rotation);
++            const float d = float(dot(a, b));
++            if (d < 0.0f) b = -b;
++            const float angle = std::acos(std::min(std::abs(d), 1.0f));
++            const float x = angle < 1e-4f ? 1.0f - weight : std::sin((1.0f - weight) * angle);
++            const float y = angle < 1e-4f ? weight : std::sin(weight * angle);
++            for (unsigned i = 0; i < 4; i++) {
++                lerpedTransform.rotation.f32[i] = x * a.f32[i] + y * b.f32[i];
++            }
++            lerpedTransform.rotation = normalize(lerpedTransform.rotation);
++        }
+-
++
+         // Compose a matrix from the resultant transform.
+diff --git a/src/hle/rt64_present.h b/src/hle/rt64_present.h
+index e1889e5aa..f03c20578 100644
+--- a/src/hle/rt64_present.h
++++ b/src/hle/rt64_present.h
+@@ -10,2 +10,3 @@
+ #include "rt64_vi.h"
++#include "conker/rt64_conker_stall.h"
+ 
+@@ -18,2 +19,3 @@ namespace RT64 {
+     struct Present {
++        Conker::Presentation conker;
+         VI screenVI;
+diff --git a/src/hle/rt64_present_queue.cpp b/src/hle/rt64_present_queue.cpp
+index 02476c310..7c26d570f 100644
+--- a/src/hle/rt64_present_queue.cpp
++++ b/src/hle/rt64_present_queue.cpp
+@@ -5,3 +5,4 @@
+ #include "rt64_present_queue.h"
++#include "conker/rt64_conker_wait.h"
+ 
+ #include "common/rt64_thread.h"
+@@ -95,4 +96,6 @@ namespace RT64 {
+     void PresentQueue::threadPresent(const Present &present, bool &swapChainValid) {
+-        FramebufferManager &fbManager = ext.sharedResources->framebufferManager;
+-        RenderTargetManager &targetManager = ext.sharedResources->renderTargetManager;
++        const auto &tick = present.conker;
++        auto &shared = *ext.sharedResources;
++        FramebufferManager &fbManager = present.conker.scratch ? shared.conkerFramebuffers : shared.framebufferManager;
++        RenderTargetManager &targetManager = present.conker.scratch ? shared.conkerTargets : shared.renderTargetManager;
+         const bool usingMSAA = (targetManager.multisampling.sampleCount > 1);
+@@ -218,7 +221,8 @@ namespace RT64 {
+ 
+-                if (!present.paused && (viHistory.top().vi != present.screenVI)) {
++                if (!present.conker.scratch && !present.paused && (viHistory.top().vi != present.screenVI)) {
+                     viHistory.pushVI(present.screenVI, viFb->width);
+                 }
+             }
+-            else {
++            // A scratch present has no RAM copy. Its target stays null.
++            else if (!present.conker.scratch) {
+                 uint32_t fbAddress = present.screenVI.fbAddress();
+@@ -262,5 +266,5 @@ namespace RT64 {
+ 
+-        // Create the framebuffers if necessary.
+-        if (swapChainFramebuffers.empty()) {
++        // Create the framebuffers if necessary. A failed resize released the image views that they need.
++        if (swapChainValid && swapChainFramebuffers.empty()) {
+             uint32_t textureCount = ext.swapChain->getTextureCount();
+             swapChainFramebuffers.resize(textureCount);
+@@ -303,5 +307,20 @@ namespace RT64 {
+             uint32_t swapChainIndex = 0;
+-            const bool presentFrame = (i < framesToPresent) && swapChainValid;
++            const bool accepted = (i < framesToPresent) && swapChainValid &&
++                (!tick.scratch || conkerRun.accept(tick, ext.swapChain->needsResize(), Conker::Clock::now()));
++            // A scratch sample with no drawn target is not shown. The screen
++            // keeps the previous picture until the endpoint.
++            if (accepted && tick.scratch && colorTarget == nullptr) {
++                fprintf(stderr, "Conker skip task=%u weight=%.8f reason=no-target\n", tick.task, tick.weight);
++            }
++            const bool presentFrame = accepted && (!tick.scratch || colorTarget != nullptr);
+             if (presentFrame) {
+-                swapChainValid = ext.swapChain->acquireTexture(acquiredSemaphore.get(), &swapChainIndex);
++                if (retainedIndex != UINT32_MAX) {
++                    swapChainIndex = retainedIndex;
++                    retainedIndex = UINT32_MAX;
++                }
++                else {
++                    const auto acquiring = Conker::Clock::now();
++                    swapChainValid = ext.swapChain->acquireTexture(acquiredSemaphore.get(), &swapChainIndex);
++                    Conker::stall(acquiring, "present", "acquire");
++                }
+             }
+@@ -317,3 +336,3 @@ namespace RT64 {
+                 VIRenderer::RenderParams renderParams;
+-                if (colorTarget != nullptr) {
++                if (colorTarget != nullptr && (!tick.scratch || !tick.expired(Conker::Clock::now()))) {
+                     renderParams.device = ext.device;
+@@ -390,3 +409,3 @@ namespace RT64 {
+             // As soon as we're done with the first render target, we notify the workload queue it can proceed.
+-            if (i == 0) {
++            if (i == 0 && !tick.scratch && !tick.trace) {
+                 notifyPresentId(present);
+@@ -396,3 +415,8 @@ namespace RT64 {
+                 // Wait until the approximate time the next present should be at the current intended rate.
+-                if ((presentTimestamp != Timestamp()) && (targetRate > 0) && (targetRate > viOriginalRate)) {
++                if (present.conker.task) {
++                    const auto sleeping = Conker::Clock::now();
++                    Conker::waitUntil(present.conker.due);
++                    Conker::stall(sleeping, "present", "sleep-until-due");
++                }
++                else if ((presentTimestamp != Timestamp()) && (targetRate > 0) && (targetRate > viOriginalRate)) {
+                     Timer::preciseSleepUntil(presentTimestamp + std::chrono::nanoseconds(1'000'000'000 / targetRate));
+@@ -404,2 +428,10 @@ namespace RT64 {
+ 
++                // Acquisition, the draw fence and either wait can miss expiry.
++                // Keep the acquired image for overwrite. The next draw waits
++                // on this draw's signal instead of a second acquire.
++                if (tick.scratch && !conkerRun.accept(tick, ext.swapChain->needsResize(), Conker::Clock::now())) {
++                    retainedIndex = swapChainIndex;
++                    acquiredSemaphore.swap(drawSemaphores[swapChainIndex]);
++                    continue;
++                }
+                 RenderCommandSemaphore *waitSemaphore = drawSemaphores[swapChainIndex].get();
+@@ -407,3 +439,10 @@ namespace RT64 {
++                const auto presenting = Conker::Clock::now();
+                 swapChainValid = ext.swapChain->present(swapChainIndex, &waitSemaphore, 1);
++                Conker::stall(presenting, "present", "present");
++                if (swapChainValid && tick.scratch) conkerRun.shown = true;
++                if (swapChainValid && tick.trace) {
++                    conkerPresented = true;
++                    conkerShown = colorTarget;
++                }
+-                presentProfiler.logAndRestart();
++                if (swapChainValid) presentProfiler.logAndRestart(); // Show FPS counts these: only pictures that the display took.
+             }
+@@ -449,2 +488,3 @@ namespace RT64 {
+         bool skipPresent = false;
++        bool testResize = getenv("CONKER_SAMPLE_RESIZE") != nullptr;
+         uint32_t displayTimingRate = UINT32_MAX;
+@@ -475,2 +515,7 @@ namespace RT64 {
+                     swapChainValid = ext.swapChain->resize();
++                    if (retainedIndex != UINT32_MAX) {
++                        // The old image is gone. Its draw fence already completed.
++                        acquiredSemaphore = ext.device->createCommandSemaphore();
++                        retainedIndex = UINT32_MAX;
++                    }
+                     swapChainFramebuffers.clear();
+@@ -513,2 +558,21 @@ namespace RT64 {
+ 
++                const auto &tick = present.conker;
++                if (tick.trace) conkerPresented = false;
++                if (tick.scratch) {
++                    bool resized = needsResize;
++                    // Exercise resize after both workloads finish, while the
++                    // endpoint is still pending. Keep the test window fixed.
++                    if (testResize && tick.trace && tick.task >= 120) {
++                        std::scoped_lock lock(ext.sharedResources->configurationMutex);
++                        ext.sharedResources->swapChainSizeChanged = true;
++                        ext.sharedResources->fbConfigChanged = true; // As at a new scale.
++                        resized = true;
++                        testResize = false;
++                        fprintf(stderr, "Conker resize task=%u\n", tick.task);
++                    }
++                    skipPresent |= !conkerRun.accept(tick, resized, Conker::Clock::now());
++                }
++                else if (tick.task) {
++                    skipPresent = ext.swapChain->isEmpty() || (tick.skip && !needsResize && present.fbOperations.empty());
++                }
+                 if (skipPresent) {
+@@ -519,2 +583,4 @@ namespace RT64 {
+                     threadPresent(present, swapChainValid);
++                    if (tick.scratch) conkerRun.resized |= !swapChainValid || ext.swapChain->needsResize();
++                    if (tick.scratch || tick.trace) notifyPresentId(present);
+                 }
+@@ -537,3 +603,4 @@ namespace RT64 {
+         uint32_t swapChainIndex = 0;
+-        if (!ext.swapChain->isEmpty() && ext.swapChain->acquireTexture(acquiredSemaphore.get(), &swapChainIndex)) {
++        if (retainedIndex != UINT32_MAX) swapChainIndex = retainedIndex;
++        if (retainedIndex != UINT32_MAX || (!ext.swapChain->isEmpty() && ext.swapChain->acquireTexture(acquiredSemaphore.get(), &swapChainIndex))) {
+             RenderTexture *swapChainTexture = ext.swapChain->getTexture(swapChainIndex);
+diff --git a/src/hle/rt64_present_queue.h b/src/hle/rt64_present_queue.h
+index d4b64c452..74f6e272f 100644
+--- a/src/hle/rt64_present_queue.h
++++ b/src/hle/rt64_present_queue.h
+@@ -53,2 +53,6 @@ namespace RT64 {
+         std::unique_ptr<RenderCommandSemaphore> acquiredSemaphore;
++        uint32_t retainedIndex = UINT32_MAX;
++        Conker::SampleRun conkerRun;
++        RenderTarget *conkerShown = nullptr;
++        bool conkerPresented = false;
+         std::vector<std::unique_ptr<RenderCommandSemaphore>> drawSemaphores;
+diff --git a/src/hle/rt64_shared_queue_resources.h b/src/hle/rt64_shared_queue_resources.h
+index 8858dac6b..040d46d5c 100644
+--- a/src/hle/rt64_shared_queue_resources.h
++++ b/src/hle/rt64_shared_queue_resources.h
+@@ -12,2 +12,3 @@
+ #include "render/rt64_render_target_manager.h"
++#include "conker/rt64_conker_start.h"
+ 
+@@ -47,2 +48,6 @@ namespace RT64 {
+         RenderTargetManager renderTargetManager;
++        // Private scratch includes depth, shadow and tile copies as well as color.
++        FramebufferManager conkerFramebuffers;
++        RenderTargetManager conkerTargets;
++        Conker::StartPicture conkerStart;
+         std::mutex managerMutex;
+diff --git a/src/hle/rt64_state.cpp b/src/hle/rt64_state.cpp
+index bb8e532c7..f8a55a1ac 100644
+--- a/src/hle/rt64_state.cpp
++++ b/src/hle/rt64_state.cpp
+@@ -2699,2 +2699,3 @@ namespace RT64 {
+         workload.presentId = presentId;
++        workload.conkerPaced = rsp->conkerScreen && ext.userConfig->refreshRate == UserConfiguration::RefreshRate::Display;
+         workload.debuggerCamera = debuggerInspector.camera;
+diff --git a/src/hle/rt64_workload.cpp b/src/hle/rt64_workload.cpp
+index e67b8c650..84bf6f19a 100644
+--- a/src/hle/rt64_workload.cpp
++++ b/src/hle/rt64_workload.cpp
+@@ -22,2 +22,3 @@ namespace RT64 {
+         workloadId = 0;
++        conkerTick = {};
+         extended.testZIndexCount = 0;
+diff --git a/src/hle/rt64_workload.h b/src/hle/rt64_workload.h
+index c62fb92be..90a6ab74c 100644
+--- a/src/hle/rt64_workload.h
++++ b/src/hle/rt64_workload.h
+@@ -23,2 +23,3 @@
+ #include "rt64_transform_group.h"
++#include "conker/rt64_conker_clock.h"
+ 
+@@ -239,2 +240,4 @@ namespace RT64 {
+         uint64_t presentId = 0;
++        Conker::Presentation conkerTick;
++        bool conkerPaced = false;
+         bool paused = false;
+diff --git a/src/hle/rt64_workload_queue.cpp b/src/hle/rt64_workload_queue.cpp
+index 451f3199e..a8ed89506 100644
+--- a/src/hle/rt64_workload_queue.cpp
++++ b/src/hle/rt64_workload_queue.cpp
+@@ -8,4 +8,5 @@
+ 
+ #include "rt64_present_queue.h"
++#include "conker/rt64_conker_rescale.h"
+ 
+ #define ENABLE_HIGH_RESOLUTION_RENDERER 1
+@@ -123,5 +124,5 @@
+     void WorkloadQueue::threadConfigurationUpdate(hlslpp::uint2 viFbSize, WorkloadConfiguration &workloadConfig) {
+         const std::scoped_lock lock(ext.sharedResources->configurationMutex);
+-        const bool sizeChanged = ext.sharedResources->swapChainSizeChanged;
++        bool sizeChanged = ext.sharedResources->swapChainSizeChanged;
+         ext.sharedResources->swapChainSizeChanged = false;
+         
+@@ -217,5 +218,8 @@
+         if (const auto target = ext.sharedResources->userConfig.conkerTarget; target.height)
+             workloadConfig.aspectRatioScale = wide_scale(target);
++        const hlslpp::float2 oldScale = workloadConfig.resolutionScale;
+         workloadConfig.resolutionScale = { resolutionMultiplier * workloadConfig.aspectRatioScale, resolutionMultiplier };
++        // The targets depend on the scale, not on the window.
++        sizeChanged = sizeChanged && (oldScale.x != workloadConfig.resolutionScale.x || oldScale.y != workloadConfig.resolutionScale.y);
+         workloadConfig.downsampleMultiplier = ext.sharedResources->userConfig.downsampleMultiplier;
+         ext.sharedResources->resolutionScale = workloadConfig.resolutionScale;
+@@ -276,5 +280,8 @@ namespace RT64 {
+             RenderTargetManager &targetManager = ext.sharedResources->renderTargetManager;
+             renderFramebufferManager->destroyAll();
+-            targetManager.destroyAll();
++            Conker::rescaleTargets(ext.workloadGraphicsWorker, ext.shaderLibrary, fbManager, targetManager,
++                                   workloadConfig.resolutionScale, (viFbSize[1] > 0) ? viFbSize[1] * 3 / 2 : 360);
+             fbManager.destroyAllTileCopies();
++            ext.sharedResources->conkerTargets.destroyAll();
++            ext.sharedResources->conkerFramebuffers.destroyAllTileCopies();
+             ext.sharedResources->fbConfigChanged = false;
+@@ -306,4 +313,13 @@ namespace RT64 {
+         std::scoped_lock<std::mutex> managerLock(ext.sharedResources->workloadMutex);
+-        FramebufferManager &fbManager = ext.sharedResources->framebufferManager;
+-        RenderTargetManager &targetManager = ext.sharedResources->renderTargetManager;
++        const auto &tick = workloads[curFrame.workloads.front()].conkerTick;
++        const bool scratch = tick.scratch;
++        if (scratch && tick.expired(Conker::Clock::now())) return;
++        auto &shared = *ext.sharedResources;
++        FramebufferManager &fbManager = scratch ? shared.conkerFramebuffers : shared.framebufferManager;
++        RenderTargetManager &targetManager = scratch ? shared.conkerTargets : shared.renderTargetManager;
++        if (scratch) {
++            targetManager.setMultisampling(shared.renderTargetManager.multisampling);
++            targetManager.setUsesHDR(shared.renderTargetManager.usesHDR);
++        }
++        shared.conkerStart.begin(scratch, workloads[curFrame.workloads.front()].conkerPaced);
+         const bool usingMSAA = (targetManager.multisampling.sampleCount > 1);
+@@ -457,2 +473,3 @@ namespace RT64 {
+                     fbKey = RenderFramebufferKey();
++                    if (scratch) fbKey.modifierKey = UINT32_MAX;
+ 
+@@ -818,2 +835,3 @@ namespace RT64 {
+                     
++                    if (colorTarget != nullptr) shared.conkerStart.copy(ext.workloadGraphicsWorker, *colorTarget, colorImg.address);
+                     framebufferRenderer->recordFramebuffer(ext.workloadGraphicsWorker, framebufferIndex++);
+@@ -871,3 +889,4 @@ namespace RT64 {
+ 
+-        framebufferRenderer->advanceFrame(workloadConfig.raytracingEnabled);
++        // Extra samples must not advance the raster shader noise seed for real pictures.
++        if (!scratch) framebufferRenderer->advanceFrame(workloadConfig.raytracingEnabled);
+         rendererCPUProfiler.end();
+@@ -926,3 +945,7 @@ namespace RT64 {
+                 workloadProfiler.start();
+-                threadConfigurationUpdate(workload.viFbSize, workloadConfig);
++                // Scratch uses the configuration of the pending real picture.
++                // Only the next real draw may consume a resize and discard it.
++                if (!workload.conkerTick.scratch) {
++                    threadConfigurationUpdate(workload.viFbSize, workloadConfig);
++                }
+ 
+@@ -987,3 +1010,4 @@ namespace RT64 {
+                 float deltaTimeMs = 1.0f / 30.0f;
+-                const bool requiresFrameMatching = (workloadConfig.targetRate > 0) || workloadConfig.raytracingEnabled;
++                // Each Conker tick is already a complete re-clipped workload.
++                const bool requiresFrameMatching = !workload.conkerPaced && ((workloadConfig.targetRate > 0) || workloadConfig.raytracingEnabled);
+                 bool generateInterpolatedFrames = false;

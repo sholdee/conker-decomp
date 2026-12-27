@@ -18,7 +18,11 @@ typedef struct {
 
 /* An object created by blood_spawnStrip with a FrameOscillator in its user data. */
 struct OscillatorObject {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of BloodStrip, padded by its real size, so oscillator is where the user data starts, at the offset of AgedBloodStrip.sampleAge (0x80 at 32 bits) */
+    u8 pad0[sizeof(BloodStrip) + 4];
+#else
     /* 0x00 */ u8 pad0[0x80];
+#endif
     /* 0x80 */ FrameOscillator oscillator;
 };
 
@@ -53,6 +57,18 @@ OscillatorObject *effect_attachBone8SegmentStrip(Actor *owner, s16 lifetime, u8 
     oscillator.base = 0.2f;
     oscillator.amplitude = 0.060000002f;
 
+    /* port: this routine never writes desc.sound, and blood_spawnStrip copies it into the strip.
+       blood_destroyStrip and blood_freeStrip call sound_stop when it is not 0. The N64's two bytes are
+       stale stack bytes, a STALE read (question 69, site 10; segment 12, 0x1fff and then 0) */
+#ifdef NATIVE_PORT
+    {
+        extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+        unsigned char stale[2]; /* the N64 bytes of desc.sound */
+
+        port_staleBytes(10, stale, sizeof(stale));
+        desc.sound = (u16)(stale[0] << 8 | stale[1]);
+    }
+#endif
     obj = blood_spawnStrip(&desc, 0x10);
     if (obj != NULL) {
         memcpy(&obj->oscillator, &oscillator, sizeof(oscillator));
@@ -135,7 +151,11 @@ void effect_spawnSegmentParticle(Vec3f *from, Vec3f *to, Vec3f *velocityA, Vec3f
 
     particle = particle_newSpriteParticle(&desc, 2, 0x28);
     if (particle != NULL) {
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 49): 0xA8 is the offset of SpriteParticle.data only at 32 bits (0xC8 at 64 bits) */
+        memcpy(particle + (int)__builtin_offsetof(SpriteParticle, data), &extra, sizeof(extra));
+#else
         memcpy(particle + 0xA8, &extra, sizeof(extra));
+#endif
     }
 }
 
@@ -243,7 +263,11 @@ void effect_spawnDriftParticle(f32 x, f32 y, f32 z, f32 vx, f32 vy, f32 vz) {
 
     particle = particle_newSpriteParticle(&desc, 2, 0x28);
     if (particle != NULL) {
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 49): 0xA8 is the offset of SpriteParticle.data only at 32 bits (0xC8 at 64 bits) */
+        memcpy(particle + (int)__builtin_offsetof(SpriteParticle, data), &extra, sizeof(extra));
+#else
         memcpy(particle + 0xA8, &extra, sizeof(extra));
+#endif
     }
 }
 

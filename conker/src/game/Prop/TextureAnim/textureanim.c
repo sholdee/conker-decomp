@@ -33,7 +33,11 @@ s32 prop_findSetTimg(Gfx *dl, s32 *second) {
 /* Behaviour scratch state (WorldObject.touch) of an object whose display list textures prop_animateTexture animates. */
 typedef struct {
     /* 0x7C */ union {
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view slot (question 51): the scroll pointer and bob phase share the first word of WorldObject.touch */
+        u32 texScroll;
+#else
         void *texScroll; /* prop_registerTextureScroll's TexScroll (prop_scrollAndAnimateTexture) */
+#endif
         s32 phase;       /* prop_bob's phase (prop_bobAndAnimateTexture) */
     } scrollBob;
     /* 0x80 */ s32 texIndices;

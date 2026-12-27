@@ -152,7 +152,11 @@ void actor_scrollTypeTexture(s32 type, s32 tile, s32 ds, s32 dt, s32 set, s32 ab
     if (gModelData[type] == NULL) {
         return;
     }
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the display list address from a model table word */
+    base = (Gfx *)(size_t)gModelDlParts[type][set];
+#else
     base = gModelDlParts[type][set];
+#endif
     packed = ((Gfx *)((u8 *)base + tile * 8))->words.w1; // matching: byte offsets, not base[tile]
     wrapS = ((packed >> 12) & 0xFFF) + 2;
     wrapT = (packed & 0xFFF) + 2;

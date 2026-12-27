@@ -1,0 +1,70 @@
+diff --git a/src/hle/rt64_present_queue.cpp b/src/hle/rt64_present_queue.cpp
+--- a/src/hle/rt64_present_queue.cpp
++++ b/src/hle/rt64_present_queue.cpp
+@@ -122,4 +122,5 @@
+         int32_t framesToPresent = 1;
+         bool lockedWorkloadMutex = false;
++        Conker::Clock::time_point fenceStart{}, fenceEnd{}; // the present fence, logged after the locks
+         InterpolatedFrameCounters &frameCounters = ext.sharedResources->interpolatedFrames[ext.sharedResources->interpolatedFramesIndex];
+ 
+@@ -388,5 +389,7 @@
+                     RenderCommandSemaphore *signalSemaphore = drawSemaphores[swapChainIndex].get();
+                     ext.presentGraphicsWorker->commandQueue->executeCommandLists(&commandList, 1, &waitSemaphore, 1, &signalSemaphore, 1, ext.presentGraphicsWorker->commandFence.get());
++                    fenceStart = Conker::Clock::now();
+                     ext.presentGraphicsWorker->wait();
++                    fenceEnd = Conker::Clock::now();
+                 }
+             }
+@@ -396,4 +399,9 @@
+                 lockedWorkloadMutex = false;
+             }
++
++            if (fenceEnd != Conker::Clock::time_point{}) {
++                Conker::stallSpan(fenceStart, fenceEnd, "present", "present-fence");
++                fenceEnd = {};
++            }
+             
+             if (frameCountersNextPresented > 0) {
+@@ -423,5 +431,7 @@
+ 
+                 if (ext.swapChainPresentWaitEnabled) {
++                    const auto waiting = Conker::Clock::now();
+                     ext.swapChain->wait();
++                    Conker::stall(waiting, "present", "swapchain-wait");
+                 }
+ 
+@@ -511,6 +521,8 @@
+                     ext.presentGraphicsWorker->commandList->end();
+                     ext.presentGraphicsWorker->execute();
++                    const auto resizing = Conker::Clock::now();
+                     ext.presentGraphicsWorker->wait();
+                     swapChainValid = ext.swapChain->resize();
++                    Conker::stall(resizing, "present", "resize");
+                     if (retainedIndex != UINT32_MAX) {
+                         // The old image is gone. Its draw fence already completed.
+@@ -550,5 +562,7 @@
+ 
+                 Present &present = presents[processCursor];
++                const auto latching = Conker::Clock::now();
+                 ext.workloadQueue->waitForWorkloadId(present.workloadId);
++                Conker::stall(latching, "present", "workload-wait");
+ 
+                 if (!presentThreadRunning) {
+diff --git a/src/hle/rt64_state.cpp b/src/hle/rt64_state.cpp
+--- a/src/hle/rt64_state.cpp
++++ b/src/hle/rt64_state.cpp
+@@ -5,4 +5,6 @@
+ #include "rt64_state.h"
+ 
++#include "conker/rt64_conker_stall.h"
++
+ #include <cassert>
+ #include <cinttypes>
+@@ -1158,5 +1160,7 @@
+         // Make sure pipelines for the ubershader have been created before rendering. This condition is executed regardless
+         // of whether rendering to RAM is active so the workload queue is guaranteed to have the pipelines ready as well.
++        const auto compiling = Conker::Clock::now();
+         ext.rasterShaderCache->shaderUber->waitForPipelineCreation();
++        Conker::stall(compiling, "video", "ubershader-pipelines");
+ 
+         if (renderToRDRAM) {

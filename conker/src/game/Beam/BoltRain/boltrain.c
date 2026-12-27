@@ -17,6 +17,49 @@
  * player mask and sends message 0x35 with a 9-entry list chosen by the prop's id (0xF7-0xF9),
  * or message 0x38 for 0xF6. */
 void beam_onPropArrival(WorldObject *prop) {
+#ifdef NATIVE_PORT /* port: block object used after its block: each zone id list's lifetime
+                      ends with its if block, but effect_sendEventToTimedEffects reads it through msg.ids after the
+                      blocks end. Clang drops the stores and passes an unwritten stack slot. IDO copies each list
+                      from .rodata into its own slot of the frame (sp+64, sp+52, sp+40) and nothing writes those
+                      slots before the call, so the N64 reads the lists below. The port declares them at the top of
+                      the function. */
+    const u8 listF9[9] = { 0, 1, 2, 3, 4, 5, 15, 16, 17 };
+    const u8 listF8[9] = { 6, 7, 8, 24, 25, 26, 18, 19, 20 };
+    const u8 listF7[9] = { 9, 10, 11, 12, 13, 14, 21, 22, 23 };
+    Actor *player;
+
+    player = NULL;
+    {
+        s32 mask;
+        s32 i;
+        Actor *candidate;
+
+        i = prop - db_Object_array;
+        mask = gWorldObjectContacts[i];
+        if (mask != 0) {
+            for (i = 0; i < 25 && player == NULL; i++) {
+                candidate = &movement_obj[i];
+                if (candidate->type != ACTOR_TYPE_NONE && (mask & (1U << i))) {
+                    player = candidate;
+                }
+            }
+        }
+    }
+    if (prop->unique_id == 0xF9 || prop->unique_id == 0xF8 || prop->unique_id == 0xF7) {
+        ZoneTriggerMsg msg;
+
+        msg.player = player;
+        if (prop->unique_id == 0xF9) {
+            msg.count = 9;
+            msg.ids = listF9;
+        } else if (prop->unique_id == 0xF8) {
+            msg.count = 9;
+            msg.ids = listF8;
+        } else if (prop->unique_id == 0xF7) {
+            msg.count = 9;
+            msg.ids = listF7;
+        }
+#else
     Actor *player;
 
     player = NULL;
@@ -56,6 +99,7 @@ void beam_onPropArrival(WorldObject *prop) {
             msg.count = 9;
             msg.ids = list;
         }
+#endif
         effect_sendEventToTimedEffects((s32)&msg, MSG_35);
     } else if (prop->unique_id == 0xF6) {
         ZoneTriggerMsg msg;

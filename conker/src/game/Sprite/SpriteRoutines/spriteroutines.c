@@ -254,6 +254,12 @@ void sprite_spawnConverging(s32 targetX, s32 targetY, s32 duration, s32 owner) {
     desc.frame = 0;
     desc.x = x;
     desc.y = y - r;
+    /* port: this routine never writes desc.cycleType, and sprite_drawSprite2D draws in two cycles when it is 2. The
+       N64's stale byte at 124($sp) is 0 (one cycle) at every call: cutscene_findEvent, called just before, saved
+       $s1 = 30 in that word. So the port gives 0 (as for the fade sprites, question 69) */
+#ifdef NATIVE_PORT
+    desc.cycleType = 0;
+#endif
     sprite_newSprite2D(&desc, owner);
 
     desc.data.words[2] = (x << 16) | ((y + r) & 0xFFFF);

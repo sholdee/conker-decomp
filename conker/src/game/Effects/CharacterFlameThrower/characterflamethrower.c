@@ -129,9 +129,29 @@ s32 flamethrower_findTileSizeCmd(Gfx *dl, s32 texture, s32 occurrence, s32 *leve
         if (GFX_OPCODE(dl[i]) == (s8)G_ENDDL) {
             return -1;
         }
+        /* port: an automatic scroll id is below 0 (gNextAutoTexScrollId), and the N64 reads the words before
+           gTextureAddrs. For ids -2 to -7 these are gLevelModels, gLevelVertexCounts and padding, and in the
+           recordings of play no such word was equal to any w1. So the compare does not match there. Id -8 reads the u8
+           gVtxColorSetCount and three bytes of padding (measured 0x14000000 in segment 10): the port compares with
+           that word, gVtxColorSetCount << 24, because a count of 4 or 5 equals a segment address. Below -8 the
+           words were never measured, so the run stops (question 77) */
+#ifdef NATIVE_PORT
+        if (texture < -8) {
+            extern void port_fatal(const char *fmt, ...);
+
+            port_fatal("check: flamethrower_findTileSizeCmd: automatic scroll id %d is below the measured ids"
+                       " (question 77)", (int)texture);
+        }
+        if (((texture > 0 && dl[i].words.w1 == gTextureAddrs[texture]) ||
+             (texture == -8 && dl[i].words.w1 == (u32)gVtxColorSetCount << 24) || texture == 0) &&
+            occurrence-- <= 0) {
+            break;
+        }
+#else
         if ((dl[i].words.w1 == gTextureAddrs[texture] || texture == 0) && occurrence-- <= 0) {
             break;
         }
+#endif
     }
     op = GFX_OPCODE(dl[i]);
     while (op != (s8)G_SETTILESIZE) {
@@ -1440,7 +1460,22 @@ void flamethrower_shedJetLines(CharacterFlamethrowerActor *actor, s32 index) {
             } else {
                 flag = 0;
             }
+            /* port: the particle copies a whole ParticleDef (0x58 bytes), 0x10 past spawn. The N64 copies stale stack
+               bytes into zone, viewportMask, material, fadeStart and fadeRate. No code reads them here: the quad
+               particle code reads them only with flags 8, 0x1000000, 0x4000000, 0x8000000 and 0x10000000, flags
+               0x40000001 have none, and update functions 0xA and 0xB set no flag; copy a whole object with the rest
+               0 (question 64) */
+#ifdef NATIVE_PORT
+            {
+                ParticleDef full;
+
+                bcopy(&spawn, &full, sizeof(spawn));
+                bzero((u8 *)&full + sizeof(spawn), sizeof(full) - sizeof(spawn));
+                ret = particle_newQuadParticleWhite(&full, 0xA, 0xB, 0, 9, flag | 2, 0x5C, 0xFF, 0);
+            }
+#else
             ret = particle_newQuadParticleWhite(&spawn, 0xA, 0xB, 0, 9, flag | 2, 0x5C, 0xFF, 0);
+#endif
             if (ret != NULL) {
                 memcpy(&ret->data, &data, sizeof(data));
             }
@@ -1639,9 +1674,9 @@ s32 flamethrower_burnSwarm(CharacterFlamethrowerActor *actor) {
     return 1;
 }
 
-/* Jet sound-start callback (gJetSoundStartProcs): starts the looping flame sound; its handle is left in v0. */
-void flamethrower_startJetSound(void) {
-    sound_play(0x1AA, 0x7FFF, 0x40, 0, 0);
+/* Jet sound-start callback (gJetSoundStartProcs): starts the looping flame sound and returns its handle. */
+u16 flamethrower_startJetSound(void) {
+    return sound_play(0x1AA, 0x7FFF, 0x40, 0, 0);
 }
 
 /* Jet callback (gJetSoundUpdateProcs): moves the jet's sound to its oldest point. */
@@ -1735,7 +1770,21 @@ void flamethrower_scatterParticles(CharacterFlamethrowerActor *actor, Vec3f *end
         motion.velocity.y = (py - actor->head.tmpl.pos.y) * speed;
         motion.velocity.z = (pz - actor->head.tmpl.pos.z) * speed;
 #if VERSION >= VERSION_US
+        /* port: the trail copies a whole EffectTemplate (0x1C bytes), 4 past spawn. The N64 copies stale stack bytes
+           into its material. No code reads it here: only effect_drawEffectObj reads it, with flag 0x20, and these
+           trails have flags 1; copy a whole object with the rest 0 (question 64) */
+#ifdef NATIVE_PORT
+        {
+            EffectTemplate full;
+
+            bcopy(&spawn, &full, sizeof(spawn));
+            full.material = 0;
+            trail_createMotionTrail(&full, &motion, 0, 1, 0, 0, 0, 0, 0, 0, 0, &style, 0, actor->head.header.owner,
+                                    actor->head.header.kind);
+        }
+#else
         trail_createMotionTrail(&spawn, &motion, 0, 1, 0, 0, 0, 0, 0, 0, 0, &style, 0, actor->head.header.owner, actor->head.header.kind);
+#endif
 #else
         trail_createMotionTrail(&spawn, &motion, 1, 0, 0, 0, 0, 0, 0, 0, &style, 0, 0, actor->head.header.owner, actor->head.header.kind);
 #endif
@@ -1986,7 +2035,11 @@ CharacterFlamethrowerActor *flamethrower_spawnFlame(CharacterFlamethrowerSetup *
         initial.sparkTimer = 0;
         initial.timer151 = 0;
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): 0x158 is sizeof(CharacterFlamethrowerFlame) + 4 at 32 bits; the state holds a LightEffect pointer (by reading) */
+        result = effect_newEffectObj(&spawn, extraSize + (s32)sizeof(CharacterFlamethrowerFlame) + 4, sizeof(FlamePoint), 0xC,
+#else
         result = effect_newEffectObj(&spawn, extraSize + 0x158, sizeof(FlamePoint), 0xC,
+#endif
                                0xC, 0xC, 0, 0, 0, fxOwner, fxList);
 #else
         result = effect_newEffectObj(&spawn, spawn.itemCount * 4 + 4, sizeof(FlamePoint), 0xC,
@@ -2711,8 +2764,23 @@ s32 flamethrower_shapeFlame(CharacterFlamethrowerActor *actor) {
                 spawn.rot.y = spawn.pos.y + dir.y;
                 spawn.rot.z = spawn.pos.z + dir.z;
                 spawn.alpha = math_random() % (flame->line.alphaRange + 1) + flame->line.alphaMin;
+                /* port: the particle copies a whole ParticleDef (0x58 bytes), 12 past spawn. The N64 copies stale stack
+                   bytes into viewportMask, material, fadeStart and fadeRate, which the particle code reads only with
+                   flags 8, 0x4000000, 0x8000000 and 0x10000000, and these flags have none; give 0 (question 77) */
+#ifdef NATIVE_PORT
+                {
+                    ParticleDef full;
+
+                    bcopy(&spawn, &full, sizeof(spawn));
+                    bzero((u8 *)&full + sizeof(spawn), sizeof(full) - sizeof(spawn));
+                    particle = particle_newQuadParticle(&full, &gWhiteVtxColors, 0x1F, 0x22, 0, 0x1A,
+                                                        ((math_random() & 1) ? 1 : 0) | 2, 0, 0, 0x2C,
+                                                        actor->head.header.owner, actor->head.header.kind);
+                }
+#else
                 particle = particle_newQuadParticle(&spawn, &gWhiteVtxColors, 0x1F, 0x22, 0, 0x1A, ((math_random() & 1) ? 1 : 0) | 2, 0, 0, 0x2C,
                                     actor->head.header.owner, actor->head.header.kind);
+#endif
                 if (particle != NULL) {
                     memcpy(&particle->data.line, &lineData, sizeof(lineData));
                 }
@@ -3016,9 +3084,9 @@ void flamethrower_deactivateFlameZone(CharacterFlamethrowerActor *actor) {
     }
 }
 
-/* Flame sound-start callback (gFlameSoundStartProcs): starts the looping flame sound; its handle is left in v0. */
-void flamethrower_startFlameSound(void) {
-    sound_play(0x1AA, 0x7FFF, 0x40, 0, 0);
+/* Flame sound-start callback (gFlameSoundStartProcs): starts the looping flame sound and returns its handle. */
+u16 flamethrower_startFlameSound(void) {
+    return sound_play(0x1AA, 0x7FFF, 0x40, 0, 0);
 }
 
 /* Flame callback (gFlameSoundUpdateProcs): moves the flame's sound to its oldest point. */
@@ -3283,7 +3351,11 @@ struct FlamethrowerController {
     /* 0x00 */ TimedEffect base;
     /* 0x28 */ Actor *owner;
     /* 0x2C */ u8 ownerId;
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of the data of actor_hitSpawnFlamethrower, an ActorRef (owner, ownerId) and then the two animations, padded by the real size of ActorRef */
+    u8 pad2D[(int)sizeof(ActorRef) - (int)__builtin_offsetof(ActorRef, uniqueId) - 1];
+#else
     /* 0x2D */ u8 pad2D[3];
+#endif
     /* 0x30 */ s32 aliveState[2];
 };
 

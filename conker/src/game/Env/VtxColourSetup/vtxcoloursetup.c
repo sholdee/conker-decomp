@@ -67,23 +67,46 @@ void env_initVtxColours(void) {
             }
         }
         if (gLevelHeader->vtxColorFlags & 4) {
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): an array of pointers */
+            gVtxGroupBaseColours = allocate_memory(gVtxColorSetCount * (s32)sizeof(*gVtxGroupBaseColours), 1, 0, 0);
+            bzero(gVtxGroupBaseColours, gVtxColorSetCount * (s32)sizeof(*gVtxGroupBaseColours));
+#else
             gVtxGroupBaseColours = allocate_memory(gVtxColorSetCount * 4, 1, 0, 0);
             bzero(gVtxGroupBaseColours, gVtxColorSetCount * 4);
+#endif
             for (i = 0; i < gVtxColorSetCount; i++) {
                 if (gVtxColorGroupCounts[i] != 0) {
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): an array of pointers */
+                    gVtxGroupBaseColours[i] = allocate_memory(gVtxColorGroupCounts[i] * (s32)sizeof(*gVtxGroupBaseColours[i]), 1, 0, 0);
+#else
                     gVtxGroupBaseColours[i] = allocate_memory(gVtxColorGroupCounts[i] * 4, 1, 0, 0);
+#endif
                     b = gVtxColorGroups[i];
                     for (j = 0; j < gVtxColorGroupCounts[i]; j++) {
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the vertex count is the last of three file words */
+                        gVtxGroupBaseColours[i][j] = allocate_memory(((s32 (*)[3])b)[j][2] * 3, 1, 0, 0);
+#else
                         gVtxGroupBaseColours[i][j] = allocate_memory(b[j].count * 3, 1, 0, 0);
+#endif
                         if (i < 4) {
                             src = gLevelVertices[i];
                         } else {
                             src = db_Object_array[i - 4].srcVertices;
                         }
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the vertex count is the last of three file words */
+                        for (k = 0; k < ((s32 (*)[3])b)[j][2]; k++) {
+#else
                         for (k = 0; k < b[j].count; k++) {
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the index array address from the level file's vertex color group */
+                            gVtxGroupBaseColours[i][j][k][0] = src[((u16 *)(size_t)((u32 (*)[3])b)[j][1])[k]].v.cn[0];
+                            gVtxGroupBaseColours[i][j][k][1] = src[((u16 *)(size_t)((u32 (*)[3])b)[j][1])[k]].v.cn[1];
+                            gVtxGroupBaseColours[i][j][k][2] = src[((u16 *)(size_t)((u32 (*)[3])b)[j][1])[k]].v.cn[2];
+#else
                             gVtxGroupBaseColours[i][j][k][0] = src[b[j].vertexIndices[k]].v.cn[0];
                             gVtxGroupBaseColours[i][j][k][1] = src[b[j].vertexIndices[k]].v.cn[1];
                             gVtxGroupBaseColours[i][j][k][2] = src[b[j].vertexIndices[k]].v.cn[2];
+#endif
                         }
                     }
                 } else { // matching: the empty else changes the branch layout (removing it changes the code)

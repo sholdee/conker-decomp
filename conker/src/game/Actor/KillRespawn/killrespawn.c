@@ -777,7 +777,21 @@ void actor_startSpawnCutscene(s32 resource, s32 arg1) {
     s32 type;
 
     if (gCutsceneStates[0] != 1) {
+        /* port: player_getSpawnPoint writes type (0 or 1) only for a spawn point with a link. Otherwise the N64 reads
+           the stale word at 56($sp), a STALE read (question 69, site 12); 2 marks the unset case */
+#ifdef NATIVE_PORT
+        type = 2;
         player_getSpawnPoint(0, resource, 1, pos, &cameraEye, &tilt, &angle, &unk14, &doorWalkTime, 1, &type);
+        if (type == 2) {
+            extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+            unsigned char stale[4]; /* the N64 word at 56($sp) */
+
+            port_staleBytes(12, stale, sizeof(stale));
+            type = (s32)((u32)stale[0] << 24 | (u32)stale[1] << 16 | (u32)stale[2] << 8 | stale[3]);
+        }
+#else
+        player_getSpawnPoint(0, resource, 1, pos, &cameraEye, &tilt, &angle, &unk14, &doorWalkTime, 1, &type);
+#endif
         yaw = (angle - 64) * (360.0f / 256.0f) + 180.0f;
         if (type == 0) {
             kind = 1;
@@ -817,6 +831,12 @@ s32 actor_resumeAtCheckpoint(s32 *arg0) {
         return 0;
     }
     gNextLevel = gCheckpointLevel;
+    /* port: question 63: player_getSpawnPoint writes type only for a spawn point with a link; for one without,
+     * the N64 reads 92(sp), which held 0x15007C50 (a stale return address) at all 12 such reads of the Cog,
+     * hoverboard and Club Solid recordings. The port gives that value */
+#ifdef NATIVE_PORT
+    type = 0x15007C50;
+#endif
     player_getSpawnPoint(0, gCheckpointSpawn, 1, pos, &cameraEye, &tilt, &angle, &unk14, &doorWalkTime, 1, &type);
     return type + 1;
 }

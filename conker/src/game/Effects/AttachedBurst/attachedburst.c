@@ -87,7 +87,20 @@ void effect_updateAttachedBurst(AttachedEffect *effect) {
             motion.velocity.y = -speed * cosPitch;
             motion.velocity.z = horizontal * sinYaw;
 #if VERSION >= VERSION_US
+            /* port: the trail copies a whole EffectTemplate (0x1C bytes), 4 past spawn. The N64 copies stale stack bytes
+               into material, which the draw reads only with template flag 0x20, and these trails never have it; give 0
+               (question 77) */
+#ifdef NATIVE_PORT
+            {
+                EffectTemplate full;
+
+                bcopy(&spawn, &full, sizeof(spawn));
+                full.material = 0;
+                trail_createMotionTrail(&full, &motion, 0, 1, 2, 0, 0, 0, 0, 0, 0, &style, 0, effect->base.header.owner, effect->base.header.kind);
+            }
+#else
             trail_createMotionTrail(&spawn, &motion, 0, 1, 2, 0, 0, 0, 0, 0, 0, &style, 0, effect->base.header.owner, effect->base.header.kind);
+#endif
 #else
             trail_createMotionTrail(&spawn, &motion, 1, 2, 0, 0, 0, 0, 0, 0, &style, 0, 0, effect->base.header.owner, effect->base.header.kind);
 #endif
@@ -178,23 +191,33 @@ void effect_spawnAttachedBursts(Actor *actor) {
         sum = 0;
         end = (u32)collision_allocQuadTreeChecksumEnd;
         for (p = (u32 *)collision_allocQuadTree; (u32)p < end; p++) {
+            /* port: a code-sum check (ADR 0008): the host's code is not the N64's */
+#ifndef NATIVE_PORT
             sum ^= *p;
             sum <<= 1;
+#endif
         }
 #if VERSION == VERSION_EU
         if (sum != 0x1B61AF60) {
 #else
         if (sum != 0xB4E42D60) {
 #endif
+            /* port: a code-sum check (ADR 0008): the host's code is not the N64's */
+#ifndef NATIVE_PORT
             gObjectLists[0][35] = NULL;
             gObjectLists[1][35] = NULL;
+#endif
         }
 #else
         idx = 0;
 #endif
         for (i = 0; i < gAttachedBurstLists[idx].count; i++) {
             AttachedEffect *effect;
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): the owner link follows the timed effect and holds an actor pointer */
+            effect = effect_newTimedEffectNoDraw(gAttachedBurstLists[idx].defs[i].objectId, 0, -1, 1, 0x27, sizeof(AttachedEffect) - sizeof(TimedEffect), 0xFF, 0);
+#else
             effect = effect_newTimedEffectNoDraw(gAttachedBurstLists[idx].defs[i].objectId, 0, -1, 1, 0x27, 8, 0xFF, 0);
+#endif
             if (effect == NULL) {
                 break;
             } else { // matching: the else-block and its `list` local steer as1's delay-slot fill

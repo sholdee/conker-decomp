@@ -48,6 +48,19 @@ void blood_attachMirroredStrips(Actor *owner, s16 duration, u8 arg2, s32 arg3) {
 
     desc.duration = math_random() % 66U + 35;
     desc.pause = math_random() % 26U + 25;
+    /* port: this routine never writes desc.sound, and blood_spawnStrip copies it into both strips.
+       blood_destroyStrip and blood_freeStrip call sound_stop when it is not 0. The N64's two bytes are
+       stale stack bytes, a STALE read (question 69, site 10). No code writes them between the two calls,
+       so one read serves both */
+#ifdef NATIVE_PORT
+    {
+        extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+        unsigned char stale[2]; /* the N64 bytes of desc.sound */
+
+        port_staleBytes(10, stale, sizeof(stale));
+        desc.sound = (u16)(stale[0] << 8 | stale[1]);
+    }
+#endif
     blood_spawnStrip(&desc, 0);
 
     desc.bone = 12;
@@ -64,7 +77,11 @@ void blood_attachMirroredStrips(Actor *owner, s16 duration, u8 arg2, s32 arg3) {
 }
 
 /* Spawns one particle_spawnKindSprite particle at `from`, moving towards `to` with randomized size and lifetime. */
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gBloodStripEmitCallbacks passes an f32 fifth argument (unused here); on x86-64 an s32 there makes task the sixth integer register (by reading) */
+void blood_emitMirroredStripParticle(f32 *from, f32 *to, s32 arg2, s32 arg3, f32 arg4, EffectHeader *task) {
+#else
 void blood_emitMirroredStripParticle(f32 *from, f32 *to, s32 arg2, s32 arg3, s32 arg4, EffectHeader *task) {
+#endif
     f32 vel[3];
     s16 fadeTime;
     s32 lifetime;

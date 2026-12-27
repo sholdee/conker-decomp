@@ -158,7 +158,11 @@ typedef struct {
     /* 0x048 */ HoltenRopePoint points[10];
     /* 0x138 */ f32 axesSq;         // a^2 + b^2 of a half ellipse with arc length `length`: 2 * length^2 / pi^2
     /* 0x13C */ s32 texStep;        // texture t step per segment
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): the field holds the four buffer pointers of particle_getViewBuffer */
+    /* 0x140 */ u8 vtxBuffer[4 * sizeof(void *)];
+#else
     /* 0x140 */ u8 vtxBuffer[0x10];
+#endif
     /* 0x150 */                     // type-specific data follows
 } HoltenRopeEffect;
 

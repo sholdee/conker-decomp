@@ -21,7 +21,11 @@ void anim_clearMorphCache(void);
 /* game/Anim/AnimInstance/animinstance.c */
 void anim_updateInstance(AnimInstance *anim);
 void anim_play(AnimInstance *model, s32 restart, s32 anim, f32 speed, f32 blendFrames, s32 flag8000);
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7): the model file stores one word per display list */
+s32 anim_createInstance(s32 model, s32 bank, u32 **dlists, u8 *numDLists, u8 **data, s32 *normals, AnimInstance **out);
+#else
 s32 anim_createInstance(s32 model, s32 bank, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *normals, AnimInstance **out);
+#endif
 void anim_freeInstance(AnimInstance *model);
 
 /* game_22B560.c (data only, owner unknown): tables of the actor code */

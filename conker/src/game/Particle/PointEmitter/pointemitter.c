@@ -96,7 +96,7 @@ void particle_updatePointEmitter(PointEmitter *effect) {
             extra.amplitude[1] = math_randomFloat() * 27.0f;
             spawn.gravity = math_randomFloat() * 0.2090000063f + 0.1350000054f;
             spawn.flags &= ~0xC0;
-            spawn.flags |= ((math_random() & 1) ? 0x40 : 0) | ((math_random() & 1) ? 0x80 : 0);
+            spawn.flags |= PARTICLE_RANDOM_FLIPS();
             spawn.alpha = math_random() % 101U + 100;
             spawn.timer = math_random() % 78U + 126;
             spawn.size.width = spawn.size.height = math_randomFloat() * 503.0f + 405.0f;

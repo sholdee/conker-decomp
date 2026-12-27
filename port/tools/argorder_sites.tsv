@@ -1,0 +1,158 @@
+# The random-call sites of a scan of the whole game source, less the sites
+# inside another site's statement, and the 9 uses of PARTICLE_RANDOM_FLIPS. argorder.py --write wrote `expected`.
+file	function	anchor	occurrence	kind	calls	expected
+conker/src/game/Actor/ActorActions/actoractions.c	actor_updateContextB	face_requestExpression(actor, sounds[math_random() & 1], 1, (math_random() % 180U) + 0x1A4, 0);	1	call	2	0 1
+conker/src/game/Cutscene/SeqEvents/seqevents.c	cutscene_handleEvent2	blood_spawnGrowingParticle((math_randomFloat() * 0.02000000142f) + 0.09000000358f,	1	call	3	0 1 2
+conker/src/game/Cutscene/SeqEvents/seqevents.c	cutscene_handleEvent2	blood_spawnSplat(&offset, (math_randomFloat() * 20.0f) + 10.0f,	1	call	5	0 1 2 3 4
+conker/src/game/Cutscene/SeqEvents/seqevents.c	cutscene_handleEvent2	beam_spawnBoundsImpact(obj, math_random() & 0xFF, (math_random() & 0x7F) - 0x40, sceneTag, 1);	1	call	2	0 1
+conker/src/game/Cutscene/SeqEvents/seqevents.c	cutscene_handleEvent2	beam_spawnBoundsBolt(obj, math_random() & 0xFF, (math_random() % 129) - 0x3F,	1	call	3	0 1 2
+conker/src/game/Effects/ActorEmitterTick/actoremittertick.c	effect_updateActorEmitter	math_dirFromBinAngles(yaw, (math_random() % 54U) - 56, (math_randomFloat() * 1.4430001f) + 2.2680001f, &vel);	1	call	2	0 1
+conker/src/game/Effects/ActorEmitterTick/actoremittertick.c	effect_updateActorEmitter	particle_spawnSteamParticle(&pos, &vel, 5, (math_randomFloat() * 0.286f) + -0.78700006f, (math_random() % 21U) + 30,	1	call	4	0 1 2 3
+conker/src/game/Effects/ActorExplosion/actorexplosion.c	effect_spawnActorExplosion	particle_spawnGrowFade(&pos, math_randomFloat() * 4.0f + 12.0f, 1.6409999f,	1	call	2	0 1
+conker/src/game/Effects/ActorTasks/actortasks.c	effect_emitFallingDriftParticle	effect_spawnDriftMotionParticle(&pos, &vel, (math_randomFloat() * 311.0f + 454.0f) * 0.001000000047f, 0.972683012f, ground,	1	call	4	0 1 2 3
+conker/src/game/Effects/ActorTasks/actortasks.c	effect_keepTaskFlicker	fx->flicker = (FlickerSprite *)particle_spawnSurfaceQuadSpriteNoModel(&part, 7, 1, &task->watcher.hit.tri, pos.x, pos.y, pos.z,	1	call	3	0 1 2
+conker/src/game/Effects/AreaSpray/areaspray.c	effect_updateActorBeam	beam_spawnBoundsImpact(owner, math_random() & 0xFF, (math_random() % 101) - 63, particle->head.header.owner, particle->head.header.kind);	1	call	2	0 1
+conker/src/game/Effects/AreaSpray/areaspray.c	effect_updateActorBeam	particle_spawnImpactMark(math_randomFloat() * 78.0f + 125.0f, math_random() % 76 + 180, &ext->ground.tri, &groundPos,	1	call	3	0 1 2
+conker/src/game/Effects/Blood/blood.c	blood_spray	math_dirFromBinAngles(math_random() & 0xFF, (math_random() & 0x7F) - 0x3F, radius, &offset);	1	call	2	0 1
+conker/src/game/Effects/Blood/blood.c	blood_spray	math_dirFromBinAngles(math_random() & 0xFF, (math_random() & 0x7F) - 0x3F, radius, &spread);	1	call	2	0 1
+conker/src/game/Effects/Blood/blood.c	blood_scatterDecals	math_dirFromBinAngleXZ(math_random() & 0xFF, math_randomFloat() * radius, &probe.x, &probe.z);	1	call	2	0 1
+conker/src/game/Effects/Blood/blood.c	blood_scatterDecals	particle_spawnKindEmitter(0, math_randomFloat() * 20.0f + 10.0f, math_random() % 101U + 100, &hit.tri, &pos,	1	call	3	0 1 2
+conker/src/game/Effects/Blood/blood.c	blood_emitTrailSpray	particle_spawnSteamParticle(position, velocity, 0, math_randomFloat() * 0.2700000107f + -0.3100000024f,	1	call	4	0 1 2 3
+conker/src/game/Effects/Blood/blood.c	blood_spawnDeathEffects	blood_spawnGrowingParticle(((math_randomFloat() * 25.0f) + 75.0f) * 0.001000000047f,	1	call	5	0 1 2 3 4
+conker/src/game/Effects/Blood/blood.c	blood_throwChunks	math_dirFromBinAngles(math_random() & 0xFF, math_random() % 21U - 83, math_randomFloat() * 8.0f + 9.0f, &spawn.vel);	1	call	3	0 1 2
+conker/src/game/Effects/Blood/blood.c	blood_spawnTedizGore	math_dirFromBinAngles(math_random() & 0xFF, math_random() % 71U - 60, math_randomFloat() * 6.0f + 6.0f, &dir);	1	call	3	0 1 2
+conker/src/game/Effects/Blood/blood.c	blood_spawnTedizGore	weapon_spawnDragSprite(origin, &dir, math_randomFloat() * 0.1170000061f + -0.1970000118f, 0.9508649707f,	1	call	4	0 1 2 3
+conker/src/game/Effects/Blood/blood.c	blood_spawnTedizGore	math_dirFromBinAngles(math_random() & 0xFF, math_random() % 35U - 84, math_randomFloat() * 6.119999886f + 3.0f, &spawn2.vel);	1	call	3	0 1 2
+conker/src/game/Effects/BloodDrip/blooddrip.c	blood_spawnGroundBurst	particle_spawnKindEmitter(0, (math_randomFloat() * 4.5f) + 15.0f, (math_randomFloat() * 100.0f) + 155.0f,	1	call	2	0 1
+conker/src/game/Effects/BloodDrip/blooddrip.c	blood_spawnGroundBurst	particle_spawnSquash(0, (math_randomFloat() * 5.900000095f) + 6.099999905f, (math_randomFloat() * 100) + 155, // matching: int 100/155 here, float literals change allocation	1	call	2	0 1
+conker/src/game/Effects/BloodDrip/blooddrip.c	blood_spawnImpactDrop	particle_spawnSteamParticle(position, &velocity, 0,	1	call	4	0 1 2 3
+conker/src/game/Effects/BoneBeamParticle/bonebeamparticle.c	effect_spawnSurfaceSprite	result = particle_spawnSurfaceQuadSprite(&arg, 0, 0, surface, position->x, position->y, position->z, size, size,	1	call	3	0 1 2
+conker/src/game/Effects/BoneBeamParticle/bonebeamparticle.c	effect_spawnFlashParticle	desc.flags = (math_random() & 1 ? PARTICLE_FLIP_S : 0) |	1	call	2	0 1
+conker/src/game/Effects/BreakUp/breakup.c	effect_spawnBreakUpPieces	effect_spawnTumblingPiece(&pos, &rot, ((math_randomFloat() * 104.0f) + 78.0f) * 0.001f, &vel, &accel,	1	call	3	0 1 2
+conker/src/game/Effects/BreakUp/breakup.c	effect_spawnBreakUpParticle	spawn.flags = (math_random() & 1 ? 0x40 : 0) | ((math_random() & 1 ? 0x80 : 0) | 0xE01) | 0x4000 | 0x8000;	1	call	2	0 1
+conker/src/game/Effects/BreakUp/breakup.c	effect_spawnBreakUpGroundParticle	spawn.flags = (math_random() & 1 ? 0x40 : 0) | ((math_random() & 1 ? 0x80 : 0) | 0xE05) | 0x4000 | 0x8000;	1	call	2	0 1
+conker/src/game/Effects/CharacterFlameThrower/characterflamethrower.c	flamethrower_emitFlame	math_dirFromBinAngleXZ(math_random() & 0xFF, math_randomFloat() * flame->scatter.spread, &s, &c);	1	call	2	0 1
+conker/src/game/Effects/CharacterFlameThrower/characterflamethrower.c	flamethrower_emitFlame	math_dirFromBinAngleXZ(math_random() & 0xFF, math_randomFloat() * flame->emit.spread, &s, &c);	1	call	2	0 1
+conker/src/game/Effects/CharacterFlameThrower/characterflamethrower.c	flamethrower_shapeFlame	math_dirFromBinAngles(math_random() & 0xFF, (math_random() & 0x7F) - 0x3F, alpha, &vel);	1	call	2	0 1
+conker/src/game/Effects/DebrisBurst/debrisburst.c	effect_spawnMissileExplosion	particle_spawnGrowFade(&pos, math_randomFloat() * 4.0f + 12.0f, 1.6409999f,	1	call	2	0 1
+conker/src/game/Effects/DelayedBurst/delayedburst.c	effect_spawnBonePointImpact	spawn.flags = 0x4C000 | ((math_random() & 1) ? 0x40 : 0) | ((math_random() & 1) ? 0x80 : 0);	1	call	2	0 1
+conker/src/game/Effects/DelayedBurst/delayedburst.c	effect_updateLineEmitter	particle_spawnSpiral(&from, &to, variants->ids[i], duration, 1.0f / duration,	1	call	2	0 1
+conker/src/game/Effects/Explosion/explosion.c	effect_spawnExplosion	particle_spawnGrowFade(pos, math_randomFloat() * 4.0f + 12.0f, 1.6409999f,	1	call	2	0 1
+conker/src/game/Effects/FallingStream/fallingstream.c	effect_updateFallingStream	particle_spawnSplash(&pos, &vel, math_randomFloat() * state->splashSizeRange + state->splashSizeBase,	1	call	3	0 1 2
+conker/src/game/Effects/FallingStream/fallingstream.c	effect_updateFallingStream	if (particle_spawnFlatQuadSpriteNoModel(&ring, NULL, 5, 0, rec->pos.x, state->ringY, rec->pos.z, scale, scale,	1	call	3	0 1 2
+conker/src/game/Effects/FollowEffects/followeffects.c	effect_emitBloodStripParticle	desc.flags = (math_random() & 1 ? PARTICLE_FLIP_S : 0) |	1	call	2	0 1
+conker/src/game/Effects/ImpactRing/impactring.c	effect_spawnTumblingBurst	math_dirFromBinAngles(heading, (math_random() % 21U) - 40,	1	call	2	0 1
+conker/src/game/Effects/ImpactSets/impactsets.c	particle_spawnYawSteam	math_dirFromBinAngles(yaw, (math_random() % (config->pitchRange + 1)) + config->pitch,	1	call	2	0 1
+conker/src/game/Effects/ImpactSets/impactsets.c	particle_spawnYawSteam	particle_spawnSteamParticle(&position, &velocity, emitter->kind,	1	call	5	0 1 2 3 4
+conker/src/game/Effects/ImpactSplash/impactsplash.c	effect_spawnImpactBlast	particle_spawnImpactMark(math_randomFloat() * 125.0f + 204.0f, math_random() % 101U + 155, &hit.tri, &impact,	1	call	3	0 1 2
+conker/src/game/Effects/ImpactSplash/impactsplash.c	effect_spawnImpactBlast	particle_spawnGrowFade(pos, math_randomFloat() * 4.0f + 12.0f, 1.6409999f, math_random() % 56U + 200, 0.0f, fxOwner, fxList);	1	call	2	0 1
+conker/src/game/Effects/JointDecal/jointdecal.c	effect_spawnJointStepEffects	particle_emitOnRandomCircle(pos.x, pos.y, pos.z, math_randomFloat() * 50.0f + 40.0f, yaw + 60, yaw - 60,	1	call	2	0 1
+conker/src/game/Effects/JointDecal/jointdecal.c	effect_spawnJointStepEffects	decal = particle_spawnSurfaceQuadSpriteNoModel(&desc, 0, 0, &ground.tri, pos.x, ground.height, pos.z, size, size,	1	call	3	0 1 2
+conker/src/game/Effects/JointDecal/jointdecal.c	effect_spawnJointStepEffects	particle_emitOnRandomCircle(pos.x, pos.y, pos.z, math_randomFloat() * 40.0f + 60.0f, yaw + 60, yaw - 60,	1	call	2	0 1
+conker/src/game/Effects/LandingBurst/landingburst.c	effect_spawnPitchYawSplash	particle_spawnSplash(&pos, &dir, math_randomFloat() * (0.68f - 0.68f) + 0.68f, math_random() % 20 + 31,	1	call	5	0 1 2 3 4
+conker/src/game/Effects/LandingBurst/landingburst.c	effect_spawnLandingBurst	math_dirFromBinAngleXZ(math_random() & 0xFF, math_randomFloat() * 100.0f + 110.0f, &spot[0], &spot[2]);	1	call	2	0 1
+conker/src/game/Effects/LandingBurst/landingburst.c	effect_spawnLandingBurst	particle_spawnKindEmitter(0, math_randomFloat() * 4.5f + 15.0f, math_randomFloat() * (f32)100 + 155.0f,	1	call	2	0 1
+conker/src/game/Effects/LandingBurst/landingburst.c	effect_spawnLandingBurst	particle_spawnSquash(0, math_randomFloat() * 5.9f + 6.1f, math_randomFloat() * (f32)100 + 155.0f,	1	call	2	0 1
+conker/src/game/Effects/LandingBurst/landingburst.c	effect_spawnLandingBurst	blood_spawnGrowingParticle((math_randomFloat() * 40.0f + 120.0f) * 0.001f, (math_randomFloat() * 123.0f + 123.0f) * 0.00001f,	1	call	5	0 1 2 3 4
+conker/src/game/Effects/MaterialScroll/materialscroll.c	effect_updateBoltEmitter	beam_spawnBoundsBolt(obj, math_random() & 0xFF, math_random() % 129U - 63,	1	call	4	0 1 2 3
+conker/src/game/Effects/MaterialScroll/materialscroll.c	effect_updateBoltEmitter	beam_spawnBoundsImpact(obj, math_random() & 0xFF, (math_random() & 0x7F) - 64,	1	call	2	0 1
+conker/src/game/Effects/OwnerSpark/ownerspark.c	effect_updateOwnerSpark	beam_spawnBoundsBolt(owner, math_random() & 0xFF, (math_random() % 101U) - 63,	1	call	4	0 1 2 3
+conker/src/game/Effects/OwnerSpark/ownerspark.c	effect_updateOwnerSpark	beam_spawnBoundsImpact(owner, math_random() & 0xFF, (math_random() % 101U) - 63, effect->base.header.owner,	1	call	2	0 1
+conker/src/game/Effects/ParticleBursts/particlebursts.c	effect_spawnCheeseBreakUp	particle_spawnSplash(&pos, &dir, 1.6f, (math_random() & 7) + 0x19, (math_random() & 0x7F) + 0x80,	1	call	4	0 1 2 3
+conker/src/game/Effects/ParticleBursts/particlebursts.c	effect_spawnCheeseFallBreakUp	particle_spawnSplash(&position, &velocity, 1.6f, (math_random() & 7) + 0x19,	1	call	4	0 1 2 3
+conker/src/game/Effects/ParticleBursts/particlebursts.c	effect_spawnCheeseFallBreakUp	total = (math_random() & 1) + (math_random() & 1);	1	call	2	0 1
+conker/src/game/Effects/ParticleBursts/particlebursts.c	func_150BD070	math_dirFromBinAngles(rnd % 31U - 84, math_random() % 26U - 45, math_randomFloat() * 21.80000114f + 30.2f, &particle.vel);	1	call	2	0 1
+conker/src/game/Effects/ParticleBursts/particlebursts.c	func_150BD070	math_dirFromBinAngles(rnd % 41U - 89, math_random() % 51U - 64, math_randomFloat() * 45.60000229f + 18.80000114f, &spawn.vel);	1	call	2	0 1
+conker/src/game/Effects/PerimeterEmitter/perimeteremitter.c	effect_updatePerimeterEmitter	math_dirFromBinAngles(angle, (math_random() % 26) - 41, math_randomFloat() * 3.769999981f + 4.059999943f, &vel);	1	call	2	0 1
+conker/src/game/Effects/PerimeterEmitter/perimeteremitter.c	effect_updatePerimeterEmitter	particle_spawnSteamParticle(&pos, &vel, 5, math_randomFloat() * 0.1780000031f + -0.4420000315f,	1	call	5	0 1 2 3 4
+conker/src/game/Effects/PulseEffect/pulseeffect.c	effect_spawnPulseEffect	spawn.flags = ((math_random() & 1) ? 0x40 : 0) | ((math_random() & 1) ? 0x80 : 0) | 0x8000 | 0x4000;	1	call	2	0 1
+conker/src/game/Effects/RingEffect/ringeffect.c	effect_ringEmitBurst	math_dirFromBinAngles(heading, (math_random() % 26U) - 45,	1	call	2	0 1
+conker/src/game/Effects/Sight/SightBeam/sightbeam.c	sight_breakBeam	particle_spawnImpactMark(math_randomFloat() * 101.0f + 55.0f, (u8)(math_random() % 66U + 190), &state->triangle0, &obj->head.def.pos, -1, 1, 1, 0, 0, 0, obj->head.header.owner, 0);	1	call	2	0 1
+conker/src/game/Effects/Sight/SightBeam/sightbeam.c	sight_breakBeam	particle_spawnImpactMark(math_randomFloat() * 101.0f + 55.0f, (u8)(math_random() % 66U + 190), &state->triangle1, &obj->head.def.rot, -1, 1, 1, 0, 0, 0, obj->head.header.owner, 0);	1	call	2	0 1
+conker/src/game/Effects/Sight/SightBeam/sightbeam.c	sight_explodeAtActor	particle_spawnImpactMark(math_randomFloat() * 125.0f + 204.0f, (math_random() % 101U + 155) & 0xFF,	1	call	3	0 1 2
+conker/src/game/Effects/Sight/SightBeam/sightbeam.c	sight_explodeAtActor	particle_spawnGrowFade(&origin, 2.0f * math_randomFloat() + 8.0f, 2.4641099f,	1	call	2	0 1
+conker/src/game/Effects/SplashBurst/splashburst.c	effect_spawnScorchExplosion	particle_spawnImpactMark(math_randomFloat() * 125.0f + 204.0f, math_random() % 101U + 155, &hit.tri, &impact,	1	call	3	0 1 2
+conker/src/game/Effects/SplashBurst/splashburst.c	effect_spawnScorchExplosion	particle_spawnGrowFade(&origin, math_randomFloat() * 4.0f + 12.0f, 1.6409999f, math_random() % 56U + 200, 0.0f, owner,	1	call	2	0 1
+conker/src/game/Effects/StageEffect/stageeffect.c	effect_advanceStage	math_dirFromBinAngles((math_random() & 0xF) + i, math_random() % 37U - 63,	1	call	3	0 1 2
+conker/src/game/Effects/StageEffect/stageeffect.c	effect_advanceStage	math_dirFromBinAngles(math_random() % 9U + i, (math_random() & 7) - 16,	1	call	3	0 1 2
+conker/src/game/Effects/StageEffect/stageeffect.c	effect_advanceStage	math_dirFromBinAngles(math_random() % 9U + angle - 4, (math_random() & 7) - 16,	1	call	3	0 1 2
+conker/src/game/Effects/StageEffect/stageeffect.c	effect_advanceStage	particle_spawnKindSprite(8, &pos.x, &vel.x, math_randomFloat() * 200.0f + 200.0f, 1.025439024f, 0.938816011f,	1	call	4	0 1 2 3
+conker/src/game/Effects/Trail/PissTrail/pisstrail.c	trail_spawnPissImpact	spawn.flags |= PARTICLE_RANDOM_FLIPS();	1	macro	2	T S
+conker/src/game/Effects/Trail/PissTrail/pisstrail.c	trail_spawnPissImpact	particle_spawnKindEmitter(3, math_randomFloat() * 30.0f + 15.0f, (math_random() % 101U) + 100, &hit->tri, &hit->pos,	1	call	3	0 1 2
+conker/src/game/Event/TimedEvent/timedevent.c	event_fireTankGun	effect_spawnBoneBeamParticle(gCurrentActor, 4, &localPos, &endPos, &randoms,	1	call	3	0 1 2
+conker/src/game/Event/TimedEvent/timedevent.c	event_spawnBone1BeamFlash	effect_spawnBoneBeamParticle(gCurrentActor, 1, &fx.localPos, &fx.vec78, &fx.randoms,	1	call	3	0 1 2
+conker/src/game/Event/TimedEvent/timedevent.c	event_spawnBoneBeamFlashRumble	effect_spawnBoneBeamParticle(gCurrentActor, cmd ? 1 : 2, &fx.localPos, &fx.vec78, &fx.randoms,	1	call	3	0 1 2
+conker/src/game/Event/TimedEvent/timedevent.c	event_spawnThrownItem	beam_spawnMuzzleBurst(gCurrentActor, math_random() & 1, math_random() & 3, 0xFF, 1);	1	call	2	0 1
+conker/src/game/Math/MathUtil/mathutil.c	math_randomPointInZone	math_dirFromAngles(math_randomFloat() * 6.2831855f, math_randomFloat() * 6.2831855f,	1	call	3	0 1 2
+conker/src/game/Particle/AreaParticles/areaparticles.c	particle_spawnAreaLargeSprites	part.flags = ((math_random() & 1) ? 0x40 : 0) | ((math_random() & 1) ? 0x80 : 0) | 0x4000 |	1	call	2	0 1
+conker/src/game/Particle/BurstConfigs/burstconfigs.c	particle_getRandomConeDir	math_dirFromBinAngleXZ(math_random() & 0xFF, math_randomFloat() * cone->spread, &first, &second);	1	call	2	0 1
+conker/src/game/Particle/BurstConfigs/burstconfigs.c	particle_spawnJetSpray	math_dirFromBinAngleXZ(math_random() & 0xFF, math_randomFloat() * spread, &first, &second);	1	call	2	0 1
+conker/src/game/Particle/BurstConfigs/burstconfigs.c	particle_spawnJetSpray	particle_burstAlongDir(&config->pos, velocity,	1	call	3	0 1 2
+conker/src/game/Particle/BurstConfigs/burstconfigs.c	particle_spawnJetSprayBursts	particle_burstAtYawPitch(&config->spray.pos,	1	call	6	0 1 2 3 4 5
+conker/src/game/Particle/BurstConfigs/burstconfigs.c	particle_spawnDropSpray	particle_spawnSteamParticle(&config->pos, &velocity, config->kind,	1	call	6	0 1 2 3 4 5
+conker/src/game/Particle/BurstConfigs/burstconfigs.c	particle_spawnDropSprayAtAngles	math_dirFromBinAngles((math_random() % (angles->yawRange + 1)) + angles->yawBase,	1	call	3	0 1 2
+conker/src/game/Particle/BurstConfigs/burstconfigs.c	particle_spawnDropSprayAtAngles	particle_spawnSteamParticle(&config->pos, &velocity, config->kind,	1	call	6	0 1 2 3 4 5
+conker/src/game/Particle/BurstConfigs/burstconfigs.c	particle_spawnDecalSpray	math_dirFromBinAngles((math_random() % (config->angles.yawRange + 1)) + config->angles.yawBase,	1	call	2	0 1
+conker/src/game/Particle/BurstConfigs/burstconfigs.c	particle_spawnDecalSpray	particle_spawnKindEmitter(config->kind, (math_randomFloat() * config->sizeRange) + config->sizeBase,	1	call	3	0 1 2
+conker/src/game/Particle/BurstConfigs/burstconfigs.c	particle_spawnPieceSpray	math_dirFromBinAngles((math_random() % (config->angles.yawRange + 1)) + config->angles.yawBase,	1	call	3	0 1 2
+conker/src/game/Particle/BurstConfigs/burstconfigs.c	particle_spawnPieceSpray	effect_spawnTumblingPiece(&config->pos, &rotation,	1	call	3	0 1 2
+conker/src/game/Particle/BurstConfigs/burstconfigs.c	particle_spawnSurfaceBurst	math_dirFromBinAngleXZ(math_random() & 0xFF, math_randomFloat() * config->spread, &first, &second);	1	call	2	0 1
+conker/src/game/Particle/BurstConfigs/burstconfigs.c	particle_spawnSurfaceBurst	object = particle_newQuadParticle(&desc, (0, &gWhiteVtxColors), 25, 0, 0, 23, ((math_random() & 1) * 2) + (math_random() & 1),	1	call	2	0 1
+conker/src/game/Particle/BurstConfigs/burstconfigs.c	particle_spawnSurfaceDebrisBurst	math_dirFromBinAngleXZ(math_random() & 0xFF, math_randomFloat() * config->source.spread, &first, &second);	1	call	2	0 1
+conker/src/game/Particle/BurstConfigs/burstconfigs.c	particle_spawnModelBurst	math_dirFromBinAngles((math_random() % (config->angles.yawRange + 1)) + config->angles.yawBase,	1	call	3	0 1 2
+conker/src/game/Particle/BurstConfigs/burstconfigs.c	particle_spawnDriftBurst	math_dirFromBinAngles((math_random() % (config->angles.yawRange + 1)) + config->angles.yawBase,	1	call	3	0 1 2
+conker/src/game/Particle/BurstConfigs/burstconfigs.c	particle_spawnSplashSpray	particle_spawnSplash(&config->pos, &velocity,	1	call	6	0 1 2 3 4 5
+conker/src/game/Particle/BurstConfigs/burstconfigs.c	particle_spawnSplashSprayAtAngles	math_dirFromBinAngles((math_random() % (angles->yawRange + 1)) + angles->yawBase,	1	call	3	0 1 2
+conker/src/game/Particle/BurstConfigs/burstconfigs.c	particle_spawnSplashSprayAtAngles	particle_spawnSplash(&config->pos, &velocity,	1	call	6	0 1 2 3 4 5
+conker/src/game/Particle/BurstConfigs/burstconfigs.c	particle_spawnParticleBurst	math_dirFromBinAngles(math_random() & 0xFF,	1	call	3	0 1 2
+conker/src/game/Particle/BurstConfigs/burstconfigs.c	particle_spawnParticleBurst	weapon_spawnDragSprite(config->pos, &velocity,	1	call	5	0 1 2 3 4
+conker/src/game/Particle/ColorEmitter/coloremitter.c	particle_spawnFlashBurst	effect_spawnFlashParticle(math_random() % 5U + 12, math_random() % 56U + 200, math_randomFloat() * 600.0f + 1700.0f,	1	call	3	0 1 2
+conker/src/game/Particle/ColorEmitter/coloremitter.c	particle_spawnFlashBurst	screen_spawnFlash(0xFF, 0xFF, 0xFF, math_random() % 51U + 150, math_random() % 5U + 8, 0, owner, list);	1	call	2	0 1
+conker/src/game/Particle/ColorEmitter/coloremitter.c	particle_updateColorEmitter	desc.flags |= PARTICLE_RANDOM_FLIPS();	1	macro	2	T S
+conker/src/game/Particle/EmissionSource/emissionsource.c	particle_spawnImpactMark	particle_spawnSurfaceQuadSprite(&def, 0, 0, surface, position->x, position->y, position->z, size, size, math_random() & 0xFF,	1	call	3	0 1 2
+conker/src/game/Particle/EmissionSource/emissionsource.c	particle_updateRandomEmitter	arg.flags |= PARTICLE_RANDOM_FLIPS();	1	macro	2	T S
+conker/src/game/Particle/EmissionSource/emissionsource.c	particle_updateFallingDustSpawner	math_dirFromAngles(math_randomFloat() * 6.283185482f, math_randomFloat() * 6.283185482f, math_randomFloat() * 20.0f,	1	call	3	0 1 2
+conker/src/game/Particle/EmissionSource/emissionsource.c	particle_updateFallingDebrisSpawner	math_dirFromAngles(math_randomFloat() * 6.283185482f, math_randomFloat() * 6.283185482f, math_randomFloat() * 50.0f,	1	call	3	0 1 2
+conker/src/game/Particle/FogFlash/fogflash.c	particle_updateSourceEmitter	spawn.flags |= PARTICLE_RANDOM_FLIPS();	1	macro	2	T S
+conker/src/game/Particle/HitImpact/hitimpact.c	particle_updatePointSmoke	spawn.flags |= PARTICLE_RANDOM_FLIPS();	1	macro	2	T S
+conker/src/game/Particle/MoveHitBurst/movehitburst.c	particle_spawnMoveHitBurst	particle_spawnSurfaceQuadSprite(&sprite, 0, 0, &triangle, hit.x, hit.y, hit.z,	1	call	5	0 1 2 3 4
+conker/src/game/Particle/ObjGroundEffects/objgroundeffects.c	particle_spawnObjEffects	particle_emitOnRandomCircle(pos.x, pos.y, pos.z,	1	call	2	0 1
+conker/src/game/Particle/OwnerEmitter/owneremitter.c	particle_updateOwnerEmitter	effect_spawnTumblingPiece(&spawnPos, &angles, ((math_randomFloat() * 0.08000000566f) + 0.1000000015f) * size, &velocity, &growth,	1	call	3	0 1 2
+conker/src/game/Particle/PointEmitter/pointemitter.c	particle_updatePointEmitter	spawn.flags |= PARTICLE_RANDOM_FLIPS();	1	macro	2	T S
+conker/src/game/Particle/RayBeam/raybeam.c	particle_spawnRayBeam	descA.flags = ((math_random() & 1) ? PARTICLE_FLIP_S : 0) |	1	call	2	0 1
+conker/src/game/Particle/RayBeam/raybeam.c	particle_spawnRayBeam	descB.flags = ((math_random() & 1) ? PARTICLE_FLIP_S : 0) |	1	call	2	0 1
+conker/src/game/Particle/RegionEmitter/regionemitter.c	particle_spawnSurfaceMark	return particle_spawnSurfaceQuadSprite(&params, 0, 0, surface, pos->x, pos->y, pos->z, size, size,	1	call	3	0 1 2
+conker/src/game/Particle/RegionEmitter/regionemitter.c	particle_updateZoneEmitter	math_dirFromBinAngleXZ((u8)math_random(), state->region->xSize * math_randomFloat(), &spawn.pos.x,	1	call	2	0 1
+conker/src/game/Particle/RegionEmitter/regionemitter.c	particle_updateZoneEmitter	math_dirFromBinAngles((u8)math_random(), math_random() % 35U - 64, math_randomFloat() * 10.0f + 10.0f,	1	call	3	0 1 2
+conker/src/game/Particle/ShatterPieces/shatterpieces.c	particle_floorShatter	surface = particle_spawnAxisQuadParticle(&def, &gWhiteVtxColors, 0x18, 0, 0,	1	call	3	0 1 2
+conker/src/game/Particle/ShatterPieces/shatterpieces.c	particle_wallShatter	spawned = particle_spawnAxisQuadParticle(&def, &gWhiteVtxColors, 0x18, 0, 0,	1	call	3	0 1 2
+conker/src/game/Particle/ShatterPieces/shatterpieces.c	particle_updateKickable	spawned = particle_spawnAxisQuadParticle(&def, &gWhiteVtxColors, 0x18, 0, 0,	1	call	3	0 1 2
+conker/src/game/Particle/SmokeEmitter/smokeemitter.c	particle_updateSmokeEmitter	spawn.flags |= PARTICLE_RANDOM_FLIPS();	1	macro	2	T S
+conker/src/game/Particle/SmokeEmitter/smokeemitter.c	particle_updateSmokeSource	spark.flags = 1 | (math_random() ? 2 : 0) | (math_random() ? 4 : 0) | 0x20;	1	call	2	0 1
+conker/src/game/Particle/SphereEmitter/sphereemitter.c	particle_spawnDragFadeSprite	desc.flags = (math_random() & 1 ? 0x40 : 0) | (1 | 2 | 4 | (math_random() & 1 ? 0x80 : 0)) | 0x200 |	1	call	2	0 1
+conker/src/game/Beam/AreaEmitter/areaemitter.c	beam_pickRadiusPoint	math_dirFromBinAngleXZ(math_random() & 0xFF, def->radius * math_randomFloat(), &pos->x, &pos->z);	1	call	2	0 1
+conker/src/game/Particle/Steam/steam.c	particle_spawnSteamParticle	desc.flags = ((lifetime == -99) ? 0 : 1) | 2 | 4 | PARTICLE_RANDOM_FLIPS() | 0x200 | 0x4000 | 0x8000 |	1	macro	2	T S
+conker/src/game/Particle/Steam/steam.c	particle_spawnKindEmitter	if (particle_spawnSurfaceQuadSprite(&desc, 0, 0, tri, pos->x, pos->y, pos->z, size, size,	1	call	3	0 1 2
+conker/src/game/Particle/Steam/steam.c	particle_spawnKindSprite	desc.flags = ((lifetime == -1) ? 0 : 1) | 2 | 4 | PARTICLE_RANDOM_FLIPS() | 0x200 | 0x400 | 0x800 |	1	macro	2	T S
+conker/src/game/Particle/Steam/steam.c	particle_spawnKindMark	particle_spawnSurfaceQuadSpriteNoModel(&desc, 0, 0, surface, ((Vec3f *)pos)->x, ((Vec3f *)pos)->y,	1	call	3	0 1 2
+conker/src/game/Particle/Steam/steam.c	particle_startKindEffect	particle_spawnAxisQuadParticleNoModel(&desc, 0, 11, 17, 0, (math_random() & 1) + (math_random() & 1),	1	call	3	0 1 2
+conker/src/game/Particle/TwoSidedEmitter/twosidedemitter.c	particle_spawnSideEffect	weapon_spawnProjectile(&origin, useTarget ? NULL : &dir, useTarget ? &hitPoint : NULL, useTarget ? &lineDir : NULL, useTarget ? 1 : 0, 0,	1	call	3	0 1 2
+conker/src/game/Particle/TwoSidedEmitter/twosidedemitter.c	particle_spawnSideEffect	effect_spawnBoneBeamParticle(obj, (obj->character_type == MODEL_BEEHIVE_TURRET) ? gSideEffectBonesType23[side] : gSideEffectBones[side], (obj->character_type == MODEL_BEEHIVE_TURRET) ? &gSideEffectOriginsType23[side] : &gSideEffectOrigins[side],	1	call	3	0 1 2
+conker/src/game/Prop/MoverSwing/moverswing.c	prop_spawnFixedExplosion	particle_spawnGrowFade(&gFixedExplosionPos, math_randomFloat() * 4.0f + 12.0f, 1.640999913f,	1	call	2	0 1
+conker/src/game/Beam/BoltChain/boltchain.c	beam_newBolt	spawn.flags = (math_random() ? 0x40 : 0) | (math_random() ? 0x80 : 0);	1	call	2	0 1
+conker/src/game/Beam/BoltChain/boltchain.c	beam_jitterBolt	math_dirFromBinAngleXZ(math_random() & 0xFF, math_randomFloat() * bolt->desc.jitter, &offset0, &offset1);	1	call	2	0 1
+conker/src/game/Beam/BoltChain/boltchain.c	beam_updateBoltChain	math_dirFromBinAngles(math_random() & 0xFF,	1	call	3	0 1 2
+conker/src/game/Beam/BoltChain/boltchain.c	beam_updateBoltChain	math_dirFromBinAngles(math_random() & 0xFF,	2	call	3	0 1 2
+conker/src/game/Beam/BoltRain/boltrain.c	beam_updateBoltRain	math_dirFromBinAngleXZ(math_random() & 0xFF, (math_randomFloat() * 0.5f + 0.5f) * state->radius,	1	call	2	0 1
+conker/src/game/Beam/BoltRain/boltrain.c	beam_updateBoltRain	math_dirFromBinAngleXZ(math_random() & 0xFF, math_randomFloat() * 220.0f, &offX1, &offZ1);	1	call	2	0 1
+conker/src/game/Beam/BoltRain/boltrain.c	beam_updateBoltRain	math_dirFromBinAngleXZ(math_random() & 0xFF, math_randomFloat() * 220.0f, &offX2, &offZ2);	1	call	2	0 1
+conker/src/game/Beam/BoltRain/boltrain.c	beam_updateSparkRegion	math_dirFromBinAngles(angle & 0xFF, math_random() % 22U - 54, math_randomFloat() * 20.0f + 30.0f, &part.vel);	1	call	2	0 1
+conker/src/game/Save/FrontEnd/frontend.c	save_updatePauseMenu	osPiStartDma(&gRomIoMesg, 0, 0, math_random() & 0xFFFF, (void *)((math_random() & 0xFFFFE) + 0x80300000), 0x100, gMessageQueue);	1	call	2	0 1
+conker/src/game/Weapon/Bullet/bullet.c	weapon_fireBullet	effect_spawnBoneBeamParticle(shooter, 9, &a, &c, &scale, math_random() % 3 + 8,	1	call	3	0 1 2
+conker/src/game/Weapon/Bullet/bullet.c	weapon_fireBullet	effect_spawnFlashParticle(math_random() % 3 + 8, math_random() % 56 + 200,	1	call	3	0 1 2
+conker/src/game/Weapon/BulletParticle/bulletparticle.c	weapon_spawnBulletSprite	spawn.flags = ((math_random() & 1) ? 0x40 : 0) | ((math_random() & 1) ? 0x80 : 0) | 0x8000 | 0x4000 |	1	call	2	0 1
+conker/src/game/Weapon/ForwardShot/forwardshot.c	weapon_spawnForwardProjectile	weapon_spawnProjectile(&position, &direction, 0, 0, 0, 0, 300.0f, 0.003333333414f,	1	call	3	0 1 2
+conker/src/game/Weapon/JointShot/jointshot.c	weapon_fireJointShot	return weapon_spawnProjectile(&shotPos, &aim, altOrigin, altDir, 1, 0, 300.0f, 0.003333333414f,	1	call	3	0 1 2
+conker/src/game/Weapon/Projectile/projectile.c	weapon_onProjectileExpire	effect_spawnSurfaceSprite((math_randomFloat() * 30.0f) + 8.0f, 0xFF, &ext->path.tri, &ext->path.pos,	1	call	2	0 1
+conker/src/game/Weapon/Projectile/projectile.c	weapon_spawnImpactBurst	particle.flags = 1 | ((math_random() & 1) ? 0x40 : 0) | ((math_random() & 1) ? 0x80 : 0) | 0x8000 | 0x4000 |	1	call	2	0 1
+conker/src/game/Weapon/Projectile/projectile.c	weapon_spawnSmallImpactBurst	particle.flags = ((math_random() & 1) ? 0x40 : 0) | (((math_random() & 1) ? 0x80 : 0) | 1) | 0x8000 | 0x4000 |	1	call	2	0 1

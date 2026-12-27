@@ -8,9 +8,15 @@
  */
 s32 *gModelVtxIndices[187];                 // per model: first vertex of each part
 u16 gModelVtxIndexCounts[187];                  // per model: part count
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7): the model file stores one word per display list */
+u32 *gModelDlParts[187];                // per model: display-list parts (ModelHeader dlists)
+u16 gModelDlPartCounts[187];                  // per model: display-list part count
+u32 *gModelShadowDlParts[187];                // per model: the shadow display lists (ModelHeader shadowDlists)
+#else
 Gfx **gModelDlParts[187];                // per model: display-list parts (ModelHeader dlists)
 u16 gModelDlPartCounts[187];                  // per model: display-list part count
 Gfx **gModelShadowDlParts[187];                // per model: the shadow display lists (ModelHeader shadowDlists)
+#endif
 void *gModelBones[187];                // per model: bone table (16-byte entries)
 u16 gModelBoneCounts[187];                  // per model: bone count
 void *gModelNormals[187];                // per model: the vertex normals (ModelHeader normals)
@@ -38,6 +44,22 @@ TexCoord *gModelSavedTexCoords[187];            // per model: saved texture coor
  * which gModelData[id] points at. Offsets inside the sections are relative to the header.
  */
 typedef struct ModelHeader {
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7): each model section starts with a 32-bit address and a 32-bit size */
+    /* 0x00 */ u32 vtxIndices; // indices into the model's vertices (gModelVtxIndices)
+    /* 0x04 */ u32 vtxIndicesSize;
+    /* 0x08 */ u32 dlists; // display-list parts (gModelDlParts)
+    /* 0x0C */ u32 dlistsSize;
+    /* 0x10 */ u32 bones; // 16-byte entries (gModelBones)
+    /* 0x14 */ u32 bonesSize;
+    /* 0x18 */ u32 textures; // gModelTextures
+    /* 0x1C */ u32 texturesSize;
+    /* 0x20 */ u32 normals; // the vertex normals, loaded by G_MOVEMEM 14 (gModelNormals)
+    /* 0x24 */ u32 normalsSize;
+    /* 0x28 */ u32 shadowDlists; // the shadow display lists, drawn by the shadow pass (gModelShadowDlParts)
+    /* 0x2C */ u32 shadowDlistsSize;
+    /* 0x30 */ u32 levelChannels; // per model: the bone channels of bone_addLevelCommands (entries 0 and 1), read by model_getLevelChannel
+    /* 0x34 */ u32 levelChannelsSize;
+#else
     /* 0x00 */ s32 *vtxIndices; // indices into the model's vertices (gModelVtxIndices)
     /* 0x04 */ u32 vtxIndicesSize;
     /* 0x08 */ Gfx **dlists; // display-list parts (gModelDlParts)
@@ -52,13 +74,21 @@ typedef struct ModelHeader {
     /* 0x2C */ u32 shadowDlistsSize;
     /* 0x30 */ u8 *levelChannels; // per model: the bone channels of bone_addLevelCommands (entries 0 and 1), read by model_getLevelChannel
     /* 0x34 */ u32 levelChannelsSize;
+#endif
 } ModelHeader; // size 0x38
 
 /* Byte view of a Gfx command. */
 typedef struct GfxBytes {
+    /* port: the opcode and G_MOVEMEM index occupy the high and low bytes of host-order w0. */
+#ifndef NATIVE_PORT
     /* 0x0 */ s8 opcode;
     /* 0x1 */ u8 pad1[2];
     /* 0x3 */ u8 index; // G_MOVEMEM: what is moved
+#else
+    /* 0x0 */ u8 index;
+    /* 0x1 */ u8 pad1[2];
+    /* 0x3 */ s8 opcode;
+#endif
     /* 0x4 */ s32 addr;
 } GfxBytes;
 
@@ -91,12 +121,21 @@ s32 model_load(s32 id, s32 arg1, SpawnRecord *def, s32 loadTextures, s32 flags) 
         return 1;
     }
     gModelData[id] = (u8 *)(hdr + 1);
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the section addresses from the model header words */
+    gModelVtxIndices[id] = (s32 *)(size_t)hdr->vtxIndices;
+    gModelDlParts[id] = (u32 *)(size_t)hdr->dlists;
+    gModelShadowDlParts[id] = (u32 *)(size_t)hdr->shadowDlists;
+    gModelBones[id] = (void *)(size_t)hdr->bones;
+    gModelTextures[id] = (ObjTexture *)(size_t)hdr->textures;
+    gModelNormals[id] = (void *)(size_t)hdr->normals;
+#else
     gModelVtxIndices[id] = hdr->vtxIndices;
     gModelDlParts[id] = hdr->dlists;
     gModelShadowDlParts[id] = hdr->shadowDlists;
     gModelBones[id] = hdr->bones;
     gModelTextures[id] = hdr->textures;
     gModelNormals[id] = hdr->normals;
+#endif
     gModelVtxIndexCounts[id] = hdr->vtxIndicesSize / sizeof(s32);
     // the vertices run up to the next section present
     if (gModelVtxIndices[id] != NULL) {
@@ -105,15 +144,31 @@ s32 model_load(s32 id, s32 arg1, SpawnRecord *def, s32 loadTextures, s32 flags) 
         n = (u32)gModelDlParts[id];
     }
     gModelVertexCounts[id] = (n - (u32)hdr - sizeof(ModelHeader)) / sizeof(Vtx);
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): count display lists by the size of a file word */
+    gModelDlPartCounts[id] = hdr->dlistsSize / sizeof(u32);
+#else
     gModelDlPartCounts[id] = hdr->dlistsSize / sizeof(Gfx *);
+#endif
     for (i = 0; i < gModelDlPartCounts[id]; i++) {
         model_relocateOffset((s32 *)&gModelDlParts[id][i], (s32)hdr);
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the display list address from a model table word */
+        model_relocateDisplayList((s8 *)(size_t)gModelDlParts[id][i], (s32)hdr);
+#else
         model_relocateDisplayList((s8 *)gModelDlParts[id][i], (s32)hdr);
+#endif
     }
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): count shadow display lists by the size of a file word */
+    n = hdr->shadowDlistsSize / sizeof(u32);
+#else
     n = hdr->shadowDlistsSize / sizeof(Gfx *);
+#endif
     for (i = 0; i < n; i++) {
         model_relocateOffset((s32 *)&gModelShadowDlParts[id][i], (s32)hdr);
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the display list address from a model table word */
+        model_relocateDisplayList((s8 *)(size_t)gModelShadowDlParts[id][i], (s32)hdr);
+#else
         model_relocateDisplayList((s8 *)gModelShadowDlParts[id][i], (s32)hdr);
+#endif
     }
     gModelTextureCounts[id] = hdr->texturesSize / sizeof(ObjTexture);
     gModelBoneCounts[id] = hdr->bonesSize / 16;
@@ -121,7 +176,11 @@ s32 model_load(s32 id, s32 arg1, SpawnRecord *def, s32 loadTextures, s32 flags) 
         ret |= model_loadTextures(id);
         if (ret == 0) {
             for (i = 0; i < gModelDlPartCounts[id]; i++) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the display list address from a model table word */
+                texture_resolveDl((Gfx *)(size_t)gModelDlParts[id][i], 0, 0, 0x3E, NULL);
+#else
                 texture_resolveDl(gModelDlParts[id][i], 0, 0, 0x3E, NULL);
+#endif
             }
         }
     }
@@ -177,7 +236,12 @@ void model_relocateDisplayList(s8 *dl, s32 base) {
 
     if (dl != NULL) {
         // matching: byte pointer indexed with i << 3 (a GfxBytes index gets strength-reduced)
+        /* port: each command holds two host-order words. */
+#ifndef NATIVE_PORT
         for (i = 0; dl[i << 3] != (s8)G_ENDDL; i++) {
+#else
+        for (i = 0; GFX_OPCODE(dl[i << 3]) != (s8)G_ENDDL; i++) {
+#endif
             cmd = (GfxBytes *)&dl[i << 3];
             switch (cmd->opcode) {
             case G_VTX:
@@ -384,7 +448,11 @@ s32 model_loadDef(s32 id, s32 arg1) {
     } else {
         // the original stores the table, then replaces it with its first entry
         gModelDefs[id] = (ModelDef *)table;
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read only the first word of the model definition table */
+        gModelDefs[id] = (ModelDef *)(size_t)*(u32 *)table;
+#else
         gModelDefs[id] = *table;
+#endif
     }
     return 0;
 #else
@@ -455,7 +523,11 @@ void model_countTris(s32 id) {
 
     // only the first display-list part is counted; the binary keeps the one-pass loop
     for (i = 0; i < 1; i++) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the display list address from a model table word */
+        dl = (Gfx *)(size_t)gModelDlParts[id][i];
+#else
         dl = gModelDlParts[id][i];
+#endif
         for (j = 0; (op = dl[j].words.w0 >> 24) != (s8)G_ENDDL; j++) {
             if (op == G_TRI1) {
                 count += 1;
@@ -482,7 +554,11 @@ s32 model_getLevelChannel(s32 id, s32 index) {
     if (hdr->levelChannelsSize < index + 1) {
         return 0xFF;
     }
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the level channel table address from the model header */
+    table = (u8 *)(size_t)hdr->levelChannels;
+#else
     table = hdr->levelChannels;
+#endif
     ret = (table != NULL) ? table[index] : 0xFF;
     return ret;
 }
@@ -511,7 +587,11 @@ s32 model_loadForActor(Actor *obj, s32 id, s32 model, s32 loadTextures) {
         if (loadTextures && gModelTextureCounts[id] != 0 && gModelTextures[id]->addr < 0x10000000) {
             ret = model_loadTextures(id);
             for (i = 0; i < gModelDlPartCounts[id]; i++) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the display list address from a model table word */
+                dl = (Gfx *)(size_t)gModelDlParts[id][i];
+#else
                 dl = gModelDlParts[id][i];
+#endif
                 texture_resolveDl(dl, 0, 0, 0x3E, NULL);
             }
         }

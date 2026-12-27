@@ -29,7 +29,11 @@ void level_setupCanyon(void) {
         tmp.source = &zones[72];
         tmp.target = &zones[73];
 
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): ZonePairEmitter grows from 12 to 24 bytes with wider pointers */
+        effect = effect_newTimedEffect(0x12C, -1, 0x5E, -1, 0, 0, sizeof(ZonePairEmitter), 0xFF, 1);
+#else
         effect = effect_newTimedEffect(0x12C, -1, 0x5E, -1, 0, 0,  0xC, 0xFF, 1);
+#endif
         if (effect != NULL) {
             memcpy(effect + 1, &tmp, sizeof(tmp));
         }

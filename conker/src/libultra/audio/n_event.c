@@ -46,7 +46,11 @@ ALMicroTime n_alEvtqNextEvent(ALEventQueue *evtq, N_ALEvent *event)
         if (element->prev) {
             element->prev->next = element->next;
         }
+#ifdef NATIVE_PORT /* port: phase 6, literal size: an event holds 8-byte pointers */
+        bcopy(&item->evt, event, sizeof(N_ALEvent));
+#else
         bcopy(&item->evt, event, 0x10);
+#endif
         element2 = (ALLink *)item;
         after = &evtq->freeList;
         element2->next = after->next;
@@ -78,6 +82,15 @@ void n_alEvtqPostEvent(ALEventQueue *evtq, N_ALEvent *event, ALMicroTime delta, 
     ALLink *afterB;
 
     atEnd = 0;
+    /* port: the oracle runs the audio replay to the N64's dispatch count before the masked section of a main-thread
+       post to the sound player's queue (question 85) */
+#ifdef NATIVE_PORT
+    {
+        extern void port_beforeEvtqPost(void *evtq, void *event, s32 flags);
+
+        port_beforeEvtqPost(evtq, event, flags);
+    }
+#endif
     if (flags & 2) {
         savedMask = osSetIntMask(1);
     }
@@ -101,7 +114,11 @@ void n_alEvtqPostEvent(ALEventQueue *evtq, N_ALEvent *event, ALMicroTime delta, 
     if (unlinkEl->prev) {
         unlinkEl->prev->next = unlinkEl->next;
     }
+#ifdef NATIVE_PORT /* port: phase 6, literal size: an event holds 8-byte pointers */
+    bcopy(event, &item->evt, sizeof(N_ALEvent));
+#else
     bcopy(event, &item->evt, 0x10);
+#endif
     if (delta == 0x7FFFFFFF) {
         atEnd = -1;
     }

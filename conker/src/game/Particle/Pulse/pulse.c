@@ -89,7 +89,7 @@ PulseParticle *particle_spawnPulse(Vec3f *pos, Vec3f *vel, f32 size, Vec3f *rot,
 
 /* Update of the pulsing particle: advances the phase (wrapping at 2 pi) and wobbles the size by 6.1% of the
  * base size. */
-void particle_updatePulseWobble(PulseParticle *particle) {
+s32 particle_updatePulseWobble(PulseParticle *particle) {
     Pulse *pulse = &particle->pulse;
 
     pulse->phase += 0.5560000539f * gFrameDelta;
@@ -103,5 +103,5 @@ void particle_updatePulseWobble(PulseParticle *particle) {
         particle->head.sizeY = size;
         particle->head.sizeXZ = size;
     }
-    particle_moveBallisticFloor(&particle->head);
+    return particle_moveBallisticFloor(&particle->head);
 }

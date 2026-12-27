@@ -1,0 +1,9 @@
+# The tools that build the AppImage runtime (build.sh in this folder): Alpine Linux 3.21 with Clang 19 and the static
+# libraries zlib, mimalloc and musl. Only this image needs the network. The base image is pinned by digest, and the
+# packages that the runtime links or that compile it are pinned by version. Alpine keeps only the newest version of a
+# package. If it no longer has one of these, take the version out here: the runtime then gets the newer one.
+FROM docker.io/library/alpine:3.21@sha256:2d8a11041a92082ba21e364dec73559ce44f1de69b60fa68315f6d3774e59117
+RUN apk add --no-cache bash alpine-sdk util-linux file autoconf automake libtool xz eudev-dev gettext-dev \
+    linux-headers=6.6-r1 meson clang19=19.1.4-r0 musl-dev=1.2.5-r12 zlib-dev=1.4-r0 zlib-static=1.4-r0 \
+    mimalloc-dev=2.1.7-r0 \
+ && apk info -v | sort > /packages.txt && ! grep -i zstd-static /packages.txt

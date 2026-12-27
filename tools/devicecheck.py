@@ -21,6 +21,12 @@ SDK's own (the `volatile` hardware types vu8..vs64, the address arithmetic of OS
 gSPLookAt), and CODE_DIR/lib, upstream ultralib's headers as they are (AGENTS.md, "libultra from
 ultralib"). Comments, string literals and character literals are not code.
 
+Port edits. An `#ifdef NATIVE_PORT` or `#ifndef NATIVE_PORT` site holds a change for the native port (port/), which no
+ROM build compiles. Only its original side is read: the `#else` branch of `#ifdef`, or nothing without one, and the
+first branch of `#ifndef`. Version conditionals inside and around a site are read as below. A site in another form
+(`#if defined(NATIVE_PORT)`, an `#elif`, a definition of the name) fails the check. So does a file with port edits
+whose conditionals line continuations or block comments cut (port_edit_faults).
+
 Preprocessor conditionals. A version conditional is an `#if` that tests VERSION (`#if VERSION ==
 VERSION_EU`, `#if VERSION >= VERSION_US`), with its `#elif` and `#else` branches. A file that has one
 is read once for each version of include/version.h (VERSION_ECTS, VERSION_DEBUG, VERSION_US,
@@ -183,6 +189,59 @@ def strip(text):
 
 
 VERSION_TEST = re.compile(r"(?:el)?if\b.*\bVERSION\b")
+PORT_SITE = re.compile(r"ifn?def\s+NATIVE_PORT")
+CONDITIONAL = re.compile(r"\s*(?:#|%:)\s*(?:if|ifdef|ifndef|elif|else|endif)\b")
+
+
+def port_edit_faults(text, stripped=None):
+    """[(line, reason)] of the forms that a file with port edits must not have: the C preprocessor reads them, but a
+    reader that goes line by line can take the wrong side of a site. A file without port edits has none. Only the
+    comment of an `#ifdef NATIVE_PORT` line can run onto the next lines, which are not on the original side.
+    stripped is strip(text)."""
+    if not re.search(r"\bNATIVE_PORT\b", re.sub(r"\\[ \t]*\n", "", text)):
+        return []
+    code, comments = stripped or strip(text)
+    lines, faults = code.split("\n"), []
+    begins, ends = set(), set()  # 0-based lines where a block comment of more than one line begins and ends
+    for start, end, body in comments:
+        if body.startswith("//") and body.rstrip().endswith("\\"):
+            faults.append((text.count("\n", 0, start) + 1, "a line continuation ends a // comment"))
+        elif "\n" in body:
+            begins.add(text.count("\n", 0, start))
+            ends.add(text.count("\n", 0, end))
+    i = 0
+    while i < len(lines):
+        first, joined = i, lines[i]
+        while joined.rstrip().endswith("\\") and i + 1 < len(lines):
+            i += 1
+            joined = joined.rstrip()[:-1] + lines[i]
+            if CONDITIONAL.match(lines[i]):
+                faults.append((i + 1, "a conditional after a line continuation"))
+        directive = re.match(r"\s*(?:#|%:)\s*(\w+)(.*)", joined)
+        if directive:
+            word = directive.group(1)
+            port = PORT_SITE.fullmatch((word + directive.group(2)).strip())
+            if not re.match(rf"\s*#\s*{word}\b(?!\\)", lines[first]):
+                faults.append((first + 1, f"a line continuation or a digraph in the word of #{word}"))
+            elif word in ("ifdef", "ifndef", "else", "endif") and i > first:
+                faults.append((first + 1, f"#{word} runs over more than one line"))
+            elif CONDITIONAL.match(joined) and first in ends:
+                faults.append((first + 1, f"a block comment of an earlier line ends on the line of #{word}"))
+            elif CONDITIONAL.match(joined) and not (port and word == "ifdef") and first in begins:
+                faults.append((first + 1, f"a block comment on the line of #{word} runs onto the next line"))
+            elif not port and re.search(r"\bNATIVE_PORT\b", joined) and i > first:
+                faults.append((first + 1, f"NATIVE_PORT in a #{word} of more than one line"))
+        elif re.match(r"\s*(?:#|%:)\s*$", joined) and first in begins:
+            faults.append((first + 1, "a block comment between the # and the word of a directive"))
+        i += 1
+    return sorted(faults)
+
+
+def check_port_edits(text, where, stripped=None):
+    """Stop at the first of port_edit_faults."""
+    for line, reason in port_edit_faults(text, stripped):
+        sys.exit(f"FAIL: {where}:{line}: cannot read the port edits of this file: {reason}. Write each conditional on "
+                 "one line, with no part of a longer comment.")
 
 
 def version_values(code_dir):
@@ -254,7 +313,8 @@ def version_test(directive, word, version, values, where):
 
 def preprocess(code, version=None, values=None, where=""):
     """Blank the preprocessor directives and the conditional branches that are not read. With a version,
-    the branches of a version conditional that that version compiles are read; without one, its first.
+    the branches of a version conditional that that version compiles are read; without one, its first. Of a port
+    edit, the original side is read.
     Return (code, the set of 1-based line numbers that are not read, [(offset, #define body, macro name)])."""
     lines = code.split("\n")
     starts = [0]
@@ -262,7 +322,7 @@ def preprocess(code, version=None, values=None, where=""):
         starts.append(starts[-1] + len(line) + 1)
     blank = set()   # 0-based lines to blank
     unread = set()  # 0-based lines in branches that are not read
-    stack = []      # per open conditional: [reading this branch, a branch was already read]
+    stack = []      # per open conditional: [reading this branch, a branch was already read, it is a port edit]
     macros = []
     i = 0
     while i < len(lines):
@@ -279,12 +339,19 @@ def preprocess(code, version=None, values=None, where=""):
         directive = " ".join(l.rstrip().rstrip("\\") for l in lines[i:j + 1]).strip()[1:].strip()
         word = re.match(r"\w*", directive).group(0)
         versioned = version is not None and word in ("if", "elif") and VERSION_TEST.match(directive)
+        port = PORT_SITE.fullmatch(directive) is not None
+        if (not port and word in ("if", "ifdef", "ifndef", "elif", "define", "undef")
+                and re.search(r"\bNATIVE_PORT\b", directive)) or (word == "elif" and stack and stack[-1][2]):
+            sys.exit(f"FAIL: {where}:{i + 1}: cannot read the port edit `#{directive}`; devicecheck.py reads only "
+                     "`#ifdef NATIVE_PORT` and `#ifndef NATIVE_PORT`, each with at most one `#else`.")
         if word in ("if", "ifdef", "ifndef"):
-            if versioned:
+            if port:
+                take = word == "ifndef"
+            elif versioned:
                 take = version_test(directive, word, version, values, f"{where}:{i + 1}")
             else:
                 take = not (word == "if" and re.fullmatch(r"if\s*\(?\s*0\s*\)?", directive) is not None)
-            stack.append([take, take])
+            stack.append([take, take, port])
         elif word == "elif" and versioned and stack:
             take = not stack[-1][1] and version_test(directive, word, version, values, f"{where}:{i + 1}")
             stack[-1][0] = take
@@ -649,6 +716,7 @@ class Source:
     def __init__(self, rel, text, stripped, version=None, values=None):
         self.rel = rel
         self.line_starts = [0] + [m.end() for m in re.finditer("\n", text)]
+        check_port_edits(text, rel, stripped)
         code, comments = stripped
         self.code, unread, self.macros = preprocess(code, version, values, rel)
         self.code_lines = self.code.split("\n")

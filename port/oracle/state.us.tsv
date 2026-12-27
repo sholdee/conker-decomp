@@ -1,0 +1,375 @@
+# The named state of the oracle's state trace (US). README.md, "The state list", explains the columns.
+# Columns, separated by tabs: name, type (u8 s8 u16 s16 u32 s32 f32), C expression, guard (a pointer that
+# must point into RDRAM, or -), C declaration of the root symbol (or -: runtime.c or oracle.c declares it).
+# Each entry is state that only the main thread writes, or the trace would depend on thread timing. gFrameTicks is
+# not: the scheduler thread can write the next frame's value before the sync point (README.md, "The state list").
+# Its value for the frame is in the TICKS record, and gRawFrameTicks is the main thread's copy.
+# Changing a line changes the list's CRC in the recording header.
+# timing
+gTotalTicks	s32	gTotalTicks	-	-
+gTotalTicksMod30	s32	gTotalTicksMod30	-	extern s32 gTotalTicksMod30;
+gRawFrameTicks	s32	gRawFrameTicks	-	extern s32 gRawFrameTicks;
+gFrameDelta	f32	gFrameDelta	-	extern f32 gFrameDelta;
+gFrameDeltaInv	f32	gFrameDeltaInv	-	extern f32 gFrameDeltaInv;
+gAvgFrameDelta	f32	gAvgFrameDelta	-	extern f32 gAvgFrameDelta;
+gFrameSteps	u8	gFrameSteps	-	extern u8 gFrameSteps;
+gStepTicks	u8	gStepTicks	-	extern u8 gStepTicks;
+gTickRemainder	u32	gTickRemainder	-	extern u32 gTickRemainder;
+gFrameRateDivider	u8	gFrameRateDivider	-	extern u8 gFrameRateDivider;
+# randomness: the 64-bit state of math_random (game/Math/Rand64/rand64.s), high word first
+gRandomState.hi	u32	gRandomState[0]	-	extern u32 gRandomState[];
+gRandomState.lo	u32	gRandomState[1]	-	extern u32 gRandomState[];
+# level, mode and front end
+level	s32	level	-	-
+gFrontEndState	u8	gFrontEndState	-	extern u8 gFrontEndState;
+gPrevFrontEndState	u8	gPrevFrontEndState	-	extern u8 gPrevFrontEndState;
+gLevelChangeRequest	u8	gLevelChangeRequest	-	extern u8 gLevelChangeRequest;
+gLevelLoadState	u8	gLevelLoadState	-	extern u8 gLevelLoadState;
+gPaused	u8	gPaused	-	extern u8 gPaused;
+gPauseRequested	u8	gPauseRequested	-	extern u8 gPauseRequested;
+gCutsceneStates[0]	u8	gCutsceneStates[0]	-	extern u8 gCutsceneStates[];
+gIsMultiplayer	u8	gIsMultiplayer	-	extern u8 gIsMultiplayer;
+gPlayerCount	s8	gPlayerCount	-	-
+gHumanCount	s8	gHumanCount	-	extern s8 gHumanCount;
+gScreenLayout	s32	gScreenLayout	-	extern s32 gScreenLayout;
+gPendingGfxTasks	s16	gPendingGfxTasks	-	extern s16 gPendingGfxTasks;
+gDemoInputIndex	s32	gDemoInputIndex	-	extern s32 gDemoInputIndex;
+# controller 1 as the logic sees it (after the dead zone or the demo input)
+gButtonsHeld[0]	u16	gButtonsHeld[0]	-	extern u16 gButtonsHeld[];
+gPads[0].stick_x	s8	gPads[0].stick_x	-	extern OSContPad gPads[];
+gPads[0].stick_y	s8	gPads[0].stick_y	-	extern OSContPad gPads[];
+# player 1 (actor slot 0)
+player.type	s32	movement_obj[0].type	-	-
+player.character_type	u8	movement_obj[0].character_type	-	-
+player.xpos	f32	movement_obj[0].xpos	-	-
+player.ypos	f32	movement_obj[0].ypos	-	-
+player.zpos	f32	movement_obj[0].zpos	-	-
+player.langle	u16	movement_obj[0].langle	-	-
+player.animseq	u16	movement_obj[0].animseq.uh	-	-
+player.mv.rt_context_b	u8	movement_obj[0].mv->rt_context_b	movement_obj[0].mv	-
+player.mv.weapon_status	u8	movement_obj[0].mv->weapon_status	movement_obj[0].mv	-
+# camera of player 1
+camera.Mode	s32	camera_global_Cameras[0].Mode	camera_global_Cameras	extern Camera *camera_global_Cameras;
+camera.eye.x	f32	camera_global_Cameras[0].eye.x	camera_global_Cameras	extern Camera *camera_global_Cameras;
+camera.eye.y	f32	camera_global_Cameras[0].eye.y	camera_global_Cameras	extern Camera *camera_global_Cameras;
+camera.eye.z	f32	camera_global_Cameras[0].eye.z	camera_global_Cameras	extern Camera *camera_global_Cameras;
+camera.focus.x	f32	camera_global_Cameras[0].focus.x	camera_global_Cameras	extern Camera *camera_global_Cameras;
+camera.focus.y	f32	camera_global_Cameras[0].focus.y	camera_global_Cameras	extern Camera *camera_global_Cameras;
+camera.focus.z	f32	camera_global_Cameras[0].focus.z	camera_global_Cameras	extern Camera *camera_global_Cameras;
+# actors: the slots of movement_obj in use (a count that oracle.c computes)
+liveActors	s32	dyn_orLiveActors()	-	-
+# --- added for the boot path and the attract mode (README.md, "Choosing state") ---
+# timing: the rest of the frame-delta filter, and the counters of the main loop
+gAvgFrameDeltaInv	f32	gAvgFrameDeltaInv	-	extern f32 gAvgFrameDeltaInv;
+gFrameDeltaHistory[0]	f32	gFrameDeltaHistory[0]	-	extern f32 gFrameDeltaHistory[];
+gFrameDeltaHistory[1]	f32	gFrameDeltaHistory[1]	-	extern f32 gFrameDeltaHistory[];
+gFrameDeltaHistory[2]	f32	gFrameDeltaHistory[2]	-	extern f32 gFrameDeltaHistory[];
+gFrameDeltaHistory[3]	f32	gFrameDeltaHistory[3]	-	extern f32 gFrameDeltaHistory[];
+gFrameDeltaHistory[4]	f32	gFrameDeltaHistory[4]	-	extern f32 gFrameDeltaHistory[];
+gFrameDeltaHistory[5]	f32	gFrameDeltaHistory[5]	-	extern f32 gFrameDeltaHistory[];
+gFrameDeltaHistory[6]	f32	gFrameDeltaHistory[6]	-	extern f32 gFrameDeltaHistory[];
+gFrameDeltaHistory[7]	f32	gFrameDeltaHistory[7]	-	extern f32 gFrameDeltaHistory[];
+gFrameDeltaHistory[8]	f32	gFrameDeltaHistory[8]	-	extern f32 gFrameDeltaHistory[];
+gFrameDeltaHistory[9]	f32	gFrameDeltaHistory[9]	-	extern f32 gFrameDeltaHistory[];
+gFrameDeltaHistoryNext	u8	gFrameDeltaHistoryNext	-	extern u8 gFrameDeltaHistoryNext;
+gFrameDeltaHistoryCount	u8	gFrameDeltaHistoryCount	-	extern u8 gFrameDeltaHistoryCount;
+gDrawBufferIndex	u8	gDrawBufferIndex	-	extern u8 gDrawBufferIndex;
+gPauseCooldown	u8	gPauseCooldown	-	extern u8 gPauseCooldown;
+gRebuildFrameDisplayLists	u8	gRebuildFrameDisplayLists	-	extern u8 gRebuildFrameDisplayLists;
+gViewLayoutChanged	u8	gViewLayoutChanged	-	extern u8 gViewLayoutChanged;
+gRumbleStopRequest	u8	gRumbleStopRequest	-	extern u8 gRumbleStopRequest;
+# the main thread as the OS sees it (not a pointer): its priority
+gMainThread.priority	s32	gMainThread.priority	-	extern OSThread gMainThread;
+# levels and the attract mode: the level sequence, the front end's timer and buttons, the demo
+gNextLevel	s32	gNextLevel	-	extern s32 gNextLevel;
+gPrevLevel	s32	gPrevLevel	-	extern s32 gPrevLevel;
+gLastPlayerIndex	s32	gLastPlayerIndex	-	extern s32 gLastPlayerIndex;
+gCheckpointLevel	s8	gCheckpointLevel	-	extern s8 gCheckpointLevel;
+gCheckpointSpawn	u8	gCheckpointSpawn	-	extern u8 gCheckpointSpawn;
+gDemoSpawnPoint	u8	gDemoSpawnPoint	-	extern u8 gDemoSpawnPoint;
+gFrontEndTimer	s32	gFrontEndTimer	-	extern s32 gFrontEndTimer;
+gFrontEndButtons	s16	gFrontEndButtons	-	extern s16 gFrontEndButtons;
+gFrontEndFadeStep	u8	gFrontEndFadeStep	-	extern u8 gFrontEndFadeStep;
+gMenuBrightness	u8	gMenuBrightness	-	extern u8 gMenuBrightness;
+gMenuPageFade	u8	gMenuPageFade	-	extern u8 gMenuPageFade;
+gStartedFromListSelection	u8	gStartedFromListSelection	-	extern u8 gStartedFromListSelection;
+gAutoSavePending	u8	gAutoSavePending	-	extern u8 gAutoSavePending;
+gAutoSaveDisabled	u8	gAutoSaveDisabled	-	extern u8 gAutoSaveDisabled;
+gTextLanguage	u8	gTextLanguage	-	extern u8 gTextLanguage;
+gButtonsPressed[0]	u16	gButtonsPressed[0]	-	extern u16 gButtonsPressed[];
+# the counts and sizes of the level tables that the ROM table loads give (rom_loadPathTable)
+gVtxColorSetCount	u8	gVtxColorSetCount	-	extern u8 gVtxColorSetCount;
+gLevelVertexCounts[0]	s32	gLevelVertexCounts[0]	-	extern s32 gLevelVertexCounts[];
+gLevelVertexCounts[1]	s32	gLevelVertexCounts[1]	-	extern s32 gLevelVertexCounts[];
+gLevelVertexCounts[2]	s32	gLevelVertexCounts[2]	-	extern s32 gLevelVertexCounts[];
+gLevelVertexCounts[3]	s32	gLevelVertexCounts[3]	-	extern s32 gLevelVertexCounts[];
+gSpawnRecordCount	u8	gSpawnRecordCount	-	extern u8 gSpawnRecordCount;
+gSpawnModelTypeCount	u8	gSpawnModelTypeCount	-	extern u8 gSpawnModelTypeCount;
+# scripts and tasks
+gCurrentTaskId	s32	gCurrentTaskId	-	extern s32 gCurrentTaskId;
+gLevelTaskCount	u8	gLevelTaskCount	-	extern u8 gLevelTaskCount;
+gLevelTasksDirty	s32	gLevelTasksDirty	-	extern s32 gLevelTasksDirty;
+gSeenTextChanged	u8	gSeenTextChanged	-	extern u8 gSeenTextChanged;
+gSeenTextBits[0]	u8	gSeenTextBits[0]	-	extern u8 gSeenTextBits[];
+gSeenTextBits[1]	u8	gSeenTextBits[1]	-	extern u8 gSeenTextBits[];
+gSeenTextBits[2]	u8	gSeenTextBits[2]	-	extern u8 gSeenTextBits[];
+gSeenTextBits[3]	u8	gSeenTextBits[3]	-	extern u8 gSeenTextBits[];
+gSeenTextBits[4]	u8	gSeenTextBits[4]	-	extern u8 gSeenTextBits[];
+gSeenTextBits[5]	u8	gSeenTextBits[5]	-	extern u8 gSeenTextBits[];
+gSeenTextBits[6]	u8	gSeenTextBits[6]	-	extern u8 gSeenTextBits[];
+gSeenTextBits[7]	u8	gSeenTextBits[7]	-	extern u8 gSeenTextBits[];
+gSeenTextBits[8]	u8	gSeenTextBits[8]	-	extern u8 gSeenTextBits[];
+gFlagLightStates[0]	u8	gFlagLightStates[0]	-	extern u8 gFlagLightStates[];
+gFlagLightStates[1]	u8	gFlagLightStates[1]	-	extern u8 gFlagLightStates[];
+gFlagLightStates[2]	u8	gFlagLightStates[2]	-	extern u8 gFlagLightStates[];
+gFlagLightStates[3]	u8	gFlagLightStates[3]	-	extern u8 gFlagLightStates[];
+gFlagLightStates[4]	u8	gFlagLightStates[4]	-	extern u8 gFlagLightStates[];
+# cutscenes, text boxes and the MP3 stream: the state that the MP3 play-state reads feed (mp3_getPlayState:
+# the skip fade, the lip-sync expressions, the stream volume that the main thread asks for)
+gCutsceneStates[1]	u8	gCutsceneStates[1]	-	extern u8 gCutsceneStates[];
+gCutsceneTimes[0]	s32	gCutsceneTimes[0]	-	extern s32 gCutsceneTimes[];
+gCutsceneTimes[1]	s32	gCutsceneTimes[1]	-	extern s32 gCutsceneTimes[];
+gCutscenePrevTimes[0]	s32	gCutscenePrevTimes[0]	-	extern s32 gCutscenePrevTimes[];
+gCutscenePrevTimes[1]	s32	gCutscenePrevTimes[1]	-	extern s32 gCutscenePrevTimes[];
+gCutsceneEndTimes[0]	s32	gCutsceneEndTimes[0]	-	extern s32 gCutsceneEndTimes[];
+gCutsceneEndTimes[1]	s32	gCutsceneEndTimes[1]	-	extern s32 gCutsceneEndTimes[];
+gCutsceneEventsDispatched[0]	u8	gCutsceneEventsDispatched[0]	-	extern u8 gCutsceneEventsDispatched[];
+gCutsceneEventsDispatched[1]	u8	gCutsceneEventsDispatched[1]	-	extern u8 gCutsceneEventsDispatched[];
+gCutsceneStartTime	u16	gCutsceneStartTime	-	extern u16 gCutsceneStartTime;
+gCutsceneSkipState	u8	gCutsceneSkipState	-	extern u8 gCutsceneSkipState;
+gCutsceneSkipFadeTimer	u8	gCutsceneSkipFadeTimer	-	extern u8 gCutsceneSkipFadeTimer;
+gCutsceneChained	u8	gCutsceneChained	-	extern u8 gCutsceneChained;
+gPendingCutscene	u8	gPendingCutscene	-	extern u8 gPendingCutscene;
+gExpressionTarget	u8	gExpressionTarget	-	extern u8 gExpressionTarget;
+gContextTextBoxConfig.flags	s32	gContextTextBoxConfig.flags	-	extern TextBoxConfig gContextTextBoxConfig;
+gContextTextBoxConfig.numPages	u8	gContextTextBoxConfig.numPages	-	extern TextBoxConfig gContextTextBoxConfig;
+gContextTextBoxConfig.duration	u16	gContextTextBoxConfig.duration	-	extern TextBoxConfig gContextTextBoxConfig;
+gStreamVoice.targetVolume	s32	gStreamVoice.targetVolume	-	extern StreamVoice gStreamVoice;
+gStreamVoice.targetPan	s16	gStreamVoice.targetPan	-	extern StreamVoice gStreamVoice;
+gMp3LastTrack	u16	gMp3LastTrack	-	extern u16 gMp3LastTrack;
+# the music tracks (tuneArray, the pool that gChannelTunes points into): the channel and the duck ramp, which
+# music_update sets from the MP3 play state (music_setDuck)
+tuneArray[0].player	s32	tuneArray[0].player	-	#include "conker/music.h"
+tuneArray[0].vol2.current	u16	tuneArray[0].vol2.current	-	#include "conker/music.h"
+tuneArray[0].vol2.intended	u16	tuneArray[0].vol2.intended	-	#include "conker/music.h"
+tuneArray[0].vol2.rate	u16	tuneArray[0].vol2.rate	-	#include "conker/music.h"
+tuneArray[1].player	s32	tuneArray[1].player	-	#include "conker/music.h"
+tuneArray[1].vol2.current	u16	tuneArray[1].vol2.current	-	#include "conker/music.h"
+tuneArray[1].vol2.intended	u16	tuneArray[1].vol2.intended	-	#include "conker/music.h"
+tuneArray[1].vol2.rate	u16	tuneArray[1].vol2.rate	-	#include "conker/music.h"
+tuneArray[2].player	s32	tuneArray[2].player	-	#include "conker/music.h"
+tuneArray[2].vol2.current	u16	tuneArray[2].vol2.current	-	#include "conker/music.h"
+tuneArray[2].vol2.intended	u16	tuneArray[2].vol2.intended	-	#include "conker/music.h"
+tuneArray[2].vol2.rate	u16	tuneArray[2].vol2.rate	-	#include "conker/music.h"
+tuneArray[3].player	s32	tuneArray[3].player	-	#include "conker/music.h"
+tuneArray[3].vol2.current	u16	tuneArray[3].vol2.current	-	#include "conker/music.h"
+tuneArray[3].vol2.intended	u16	tuneArray[3].vol2.intended	-	#include "conker/music.h"
+tuneArray[3].vol2.rate	u16	tuneArray[3].vol2.rate	-	#include "conker/music.h"
+tuneArray[4].player	s32	tuneArray[4].player	-	#include "conker/music.h"
+tuneArray[4].vol2.current	u16	tuneArray[4].vol2.current	-	#include "conker/music.h"
+tuneArray[4].vol2.intended	u16	tuneArray[4].vol2.intended	-	#include "conker/music.h"
+tuneArray[4].vol2.rate	u16	tuneArray[4].vol2.rate	-	#include "conker/music.h"
+tuneArray[5].player	s32	tuneArray[5].player	-	#include "conker/music.h"
+tuneArray[5].vol2.current	u16	tuneArray[5].vol2.current	-	#include "conker/music.h"
+tuneArray[5].vol2.intended	u16	tuneArray[5].vol2.intended	-	#include "conker/music.h"
+tuneArray[5].vol2.rate	u16	tuneArray[5].vol2.rate	-	#include "conker/music.h"
+tuneArray[6].player	s32	tuneArray[6].player	-	#include "conker/music.h"
+tuneArray[6].vol2.current	u16	tuneArray[6].vol2.current	-	#include "conker/music.h"
+tuneArray[6].vol2.intended	u16	tuneArray[6].vol2.intended	-	#include "conker/music.h"
+tuneArray[6].vol2.rate	u16	tuneArray[6].vol2.rate	-	#include "conker/music.h"
+tuneArray[7].player	s32	tuneArray[7].player	-	#include "conker/music.h"
+tuneArray[7].vol2.current	u16	tuneArray[7].vol2.current	-	#include "conker/music.h"
+tuneArray[7].vol2.intended	u16	tuneArray[7].vol2.intended	-	#include "conker/music.h"
+tuneArray[7].vol2.rate	u16	tuneArray[7].vol2.rate	-	#include "conker/music.h"
+tuneArray[8].player	s32	tuneArray[8].player	-	#include "conker/music.h"
+tuneArray[8].vol2.current	u16	tuneArray[8].vol2.current	-	#include "conker/music.h"
+tuneArray[8].vol2.intended	u16	tuneArray[8].vol2.intended	-	#include "conker/music.h"
+tuneArray[8].vol2.rate	u16	tuneArray[8].vol2.rate	-	#include "conker/music.h"
+tuneArray[9].player	s32	tuneArray[9].player	-	#include "conker/music.h"
+tuneArray[9].vol2.current	u16	tuneArray[9].vol2.current	-	#include "conker/music.h"
+tuneArray[9].vol2.intended	u16	tuneArray[9].vol2.intended	-	#include "conker/music.h"
+tuneArray[9].vol2.rate	u16	tuneArray[9].vol2.rate	-	#include "conker/music.h"
+tuneArray[10].player	s32	tuneArray[10].player	-	#include "conker/music.h"
+tuneArray[10].vol2.current	u16	tuneArray[10].vol2.current	-	#include "conker/music.h"
+tuneArray[10].vol2.intended	u16	tuneArray[10].vol2.intended	-	#include "conker/music.h"
+tuneArray[10].vol2.rate	u16	tuneArray[10].vol2.rate	-	#include "conker/music.h"
+tuneArray[11].player	s32	tuneArray[11].player	-	#include "conker/music.h"
+tuneArray[11].vol2.current	u16	tuneArray[11].vol2.current	-	#include "conker/music.h"
+tuneArray[11].vol2.intended	u16	tuneArray[11].vol2.intended	-	#include "conker/music.h"
+tuneArray[11].vol2.rate	u16	tuneArray[11].vol2.rate	-	#include "conker/music.h"
+# actor slots 1-25 (slot 0 is player 1, above): type, model, position, facing, anim
+actor[1].type	s32	movement_obj[1].type	-	-
+actor[1].character_type	u8	movement_obj[1].character_type	-	-
+actor[1].xpos	f32	movement_obj[1].xpos	-	-
+actor[1].ypos	f32	movement_obj[1].ypos	-	-
+actor[1].zpos	f32	movement_obj[1].zpos	-	-
+actor[1].langle	u16	movement_obj[1].langle	-	-
+actor[1].animseq	u16	movement_obj[1].animseq.uh	-	-
+actor[2].type	s32	movement_obj[2].type	-	-
+actor[2].character_type	u8	movement_obj[2].character_type	-	-
+actor[2].xpos	f32	movement_obj[2].xpos	-	-
+actor[2].ypos	f32	movement_obj[2].ypos	-	-
+actor[2].zpos	f32	movement_obj[2].zpos	-	-
+actor[2].langle	u16	movement_obj[2].langle	-	-
+actor[2].animseq	u16	movement_obj[2].animseq.uh	-	-
+actor[3].type	s32	movement_obj[3].type	-	-
+actor[3].character_type	u8	movement_obj[3].character_type	-	-
+actor[3].xpos	f32	movement_obj[3].xpos	-	-
+actor[3].ypos	f32	movement_obj[3].ypos	-	-
+actor[3].zpos	f32	movement_obj[3].zpos	-	-
+actor[3].langle	u16	movement_obj[3].langle	-	-
+actor[3].animseq	u16	movement_obj[3].animseq.uh	-	-
+actor[4].type	s32	movement_obj[4].type	-	-
+actor[4].character_type	u8	movement_obj[4].character_type	-	-
+actor[4].xpos	f32	movement_obj[4].xpos	-	-
+actor[4].ypos	f32	movement_obj[4].ypos	-	-
+actor[4].zpos	f32	movement_obj[4].zpos	-	-
+actor[4].langle	u16	movement_obj[4].langle	-	-
+actor[4].animseq	u16	movement_obj[4].animseq.uh	-	-
+actor[5].type	s32	movement_obj[5].type	-	-
+actor[5].character_type	u8	movement_obj[5].character_type	-	-
+actor[5].xpos	f32	movement_obj[5].xpos	-	-
+actor[5].ypos	f32	movement_obj[5].ypos	-	-
+actor[5].zpos	f32	movement_obj[5].zpos	-	-
+actor[5].langle	u16	movement_obj[5].langle	-	-
+actor[5].animseq	u16	movement_obj[5].animseq.uh	-	-
+actor[6].type	s32	movement_obj[6].type	-	-
+actor[6].character_type	u8	movement_obj[6].character_type	-	-
+actor[6].xpos	f32	movement_obj[6].xpos	-	-
+actor[6].ypos	f32	movement_obj[6].ypos	-	-
+actor[6].zpos	f32	movement_obj[6].zpos	-	-
+actor[6].langle	u16	movement_obj[6].langle	-	-
+actor[6].animseq	u16	movement_obj[6].animseq.uh	-	-
+actor[7].type	s32	movement_obj[7].type	-	-
+actor[7].character_type	u8	movement_obj[7].character_type	-	-
+actor[7].xpos	f32	movement_obj[7].xpos	-	-
+actor[7].ypos	f32	movement_obj[7].ypos	-	-
+actor[7].zpos	f32	movement_obj[7].zpos	-	-
+actor[7].langle	u16	movement_obj[7].langle	-	-
+actor[7].animseq	u16	movement_obj[7].animseq.uh	-	-
+actor[8].type	s32	movement_obj[8].type	-	-
+actor[8].character_type	u8	movement_obj[8].character_type	-	-
+actor[8].xpos	f32	movement_obj[8].xpos	-	-
+actor[8].ypos	f32	movement_obj[8].ypos	-	-
+actor[8].zpos	f32	movement_obj[8].zpos	-	-
+actor[8].langle	u16	movement_obj[8].langle	-	-
+actor[8].animseq	u16	movement_obj[8].animseq.uh	-	-
+actor[9].type	s32	movement_obj[9].type	-	-
+actor[9].character_type	u8	movement_obj[9].character_type	-	-
+actor[9].xpos	f32	movement_obj[9].xpos	-	-
+actor[9].ypos	f32	movement_obj[9].ypos	-	-
+actor[9].zpos	f32	movement_obj[9].zpos	-	-
+actor[9].langle	u16	movement_obj[9].langle	-	-
+actor[9].animseq	u16	movement_obj[9].animseq.uh	-	-
+actor[10].type	s32	movement_obj[10].type	-	-
+actor[10].character_type	u8	movement_obj[10].character_type	-	-
+actor[10].xpos	f32	movement_obj[10].xpos	-	-
+actor[10].ypos	f32	movement_obj[10].ypos	-	-
+actor[10].zpos	f32	movement_obj[10].zpos	-	-
+actor[10].langle	u16	movement_obj[10].langle	-	-
+actor[10].animseq	u16	movement_obj[10].animseq.uh	-	-
+actor[11].type	s32	movement_obj[11].type	-	-
+actor[11].character_type	u8	movement_obj[11].character_type	-	-
+actor[11].xpos	f32	movement_obj[11].xpos	-	-
+actor[11].ypos	f32	movement_obj[11].ypos	-	-
+actor[11].zpos	f32	movement_obj[11].zpos	-	-
+actor[11].langle	u16	movement_obj[11].langle	-	-
+actor[11].animseq	u16	movement_obj[11].animseq.uh	-	-
+actor[12].type	s32	movement_obj[12].type	-	-
+actor[12].character_type	u8	movement_obj[12].character_type	-	-
+actor[12].xpos	f32	movement_obj[12].xpos	-	-
+actor[12].ypos	f32	movement_obj[12].ypos	-	-
+actor[12].zpos	f32	movement_obj[12].zpos	-	-
+actor[12].langle	u16	movement_obj[12].langle	-	-
+actor[12].animseq	u16	movement_obj[12].animseq.uh	-	-
+actor[13].type	s32	movement_obj[13].type	-	-
+actor[13].character_type	u8	movement_obj[13].character_type	-	-
+actor[13].xpos	f32	movement_obj[13].xpos	-	-
+actor[13].ypos	f32	movement_obj[13].ypos	-	-
+actor[13].zpos	f32	movement_obj[13].zpos	-	-
+actor[13].langle	u16	movement_obj[13].langle	-	-
+actor[13].animseq	u16	movement_obj[13].animseq.uh	-	-
+actor[14].type	s32	movement_obj[14].type	-	-
+actor[14].character_type	u8	movement_obj[14].character_type	-	-
+actor[14].xpos	f32	movement_obj[14].xpos	-	-
+actor[14].ypos	f32	movement_obj[14].ypos	-	-
+actor[14].zpos	f32	movement_obj[14].zpos	-	-
+actor[14].langle	u16	movement_obj[14].langle	-	-
+actor[14].animseq	u16	movement_obj[14].animseq.uh	-	-
+actor[15].type	s32	movement_obj[15].type	-	-
+actor[15].character_type	u8	movement_obj[15].character_type	-	-
+actor[15].xpos	f32	movement_obj[15].xpos	-	-
+actor[15].ypos	f32	movement_obj[15].ypos	-	-
+actor[15].zpos	f32	movement_obj[15].zpos	-	-
+actor[15].langle	u16	movement_obj[15].langle	-	-
+actor[15].animseq	u16	movement_obj[15].animseq.uh	-	-
+actor[16].type	s32	movement_obj[16].type	-	-
+actor[16].character_type	u8	movement_obj[16].character_type	-	-
+actor[16].xpos	f32	movement_obj[16].xpos	-	-
+actor[16].ypos	f32	movement_obj[16].ypos	-	-
+actor[16].zpos	f32	movement_obj[16].zpos	-	-
+actor[16].langle	u16	movement_obj[16].langle	-	-
+actor[16].animseq	u16	movement_obj[16].animseq.uh	-	-
+actor[17].type	s32	movement_obj[17].type	-	-
+actor[17].character_type	u8	movement_obj[17].character_type	-	-
+actor[17].xpos	f32	movement_obj[17].xpos	-	-
+actor[17].ypos	f32	movement_obj[17].ypos	-	-
+actor[17].zpos	f32	movement_obj[17].zpos	-	-
+actor[17].langle	u16	movement_obj[17].langle	-	-
+actor[17].animseq	u16	movement_obj[17].animseq.uh	-	-
+actor[18].type	s32	movement_obj[18].type	-	-
+actor[18].character_type	u8	movement_obj[18].character_type	-	-
+actor[18].xpos	f32	movement_obj[18].xpos	-	-
+actor[18].ypos	f32	movement_obj[18].ypos	-	-
+actor[18].zpos	f32	movement_obj[18].zpos	-	-
+actor[18].langle	u16	movement_obj[18].langle	-	-
+actor[18].animseq	u16	movement_obj[18].animseq.uh	-	-
+actor[19].type	s32	movement_obj[19].type	-	-
+actor[19].character_type	u8	movement_obj[19].character_type	-	-
+actor[19].xpos	f32	movement_obj[19].xpos	-	-
+actor[19].ypos	f32	movement_obj[19].ypos	-	-
+actor[19].zpos	f32	movement_obj[19].zpos	-	-
+actor[19].langle	u16	movement_obj[19].langle	-	-
+actor[19].animseq	u16	movement_obj[19].animseq.uh	-	-
+actor[20].type	s32	movement_obj[20].type	-	-
+actor[20].character_type	u8	movement_obj[20].character_type	-	-
+actor[20].xpos	f32	movement_obj[20].xpos	-	-
+actor[20].ypos	f32	movement_obj[20].ypos	-	-
+actor[20].zpos	f32	movement_obj[20].zpos	-	-
+actor[20].langle	u16	movement_obj[20].langle	-	-
+actor[20].animseq	u16	movement_obj[20].animseq.uh	-	-
+actor[21].type	s32	movement_obj[21].type	-	-
+actor[21].character_type	u8	movement_obj[21].character_type	-	-
+actor[21].xpos	f32	movement_obj[21].xpos	-	-
+actor[21].ypos	f32	movement_obj[21].ypos	-	-
+actor[21].zpos	f32	movement_obj[21].zpos	-	-
+actor[21].langle	u16	movement_obj[21].langle	-	-
+actor[21].animseq	u16	movement_obj[21].animseq.uh	-	-
+actor[22].type	s32	movement_obj[22].type	-	-
+actor[22].character_type	u8	movement_obj[22].character_type	-	-
+actor[22].xpos	f32	movement_obj[22].xpos	-	-
+actor[22].ypos	f32	movement_obj[22].ypos	-	-
+actor[22].zpos	f32	movement_obj[22].zpos	-	-
+actor[22].langle	u16	movement_obj[22].langle	-	-
+actor[22].animseq	u16	movement_obj[22].animseq.uh	-	-
+actor[23].type	s32	movement_obj[23].type	-	-
+actor[23].character_type	u8	movement_obj[23].character_type	-	-
+actor[23].xpos	f32	movement_obj[23].xpos	-	-
+actor[23].ypos	f32	movement_obj[23].ypos	-	-
+actor[23].zpos	f32	movement_obj[23].zpos	-	-
+actor[23].langle	u16	movement_obj[23].langle	-	-
+actor[23].animseq	u16	movement_obj[23].animseq.uh	-	-
+actor[24].type	s32	movement_obj[24].type	-	-
+actor[24].character_type	u8	movement_obj[24].character_type	-	-
+actor[24].xpos	f32	movement_obj[24].xpos	-	-
+actor[24].ypos	f32	movement_obj[24].ypos	-	-
+actor[24].zpos	f32	movement_obj[24].zpos	-	-
+actor[24].langle	u16	movement_obj[24].langle	-	-
+actor[24].animseq	u16	movement_obj[24].animseq.uh	-	-
+actor[25].type	s32	movement_obj[25].type	-	-
+actor[25].character_type	u8	movement_obj[25].character_type	-	-
+actor[25].xpos	f32	movement_obj[25].xpos	-	-
+actor[25].ypos	f32	movement_obj[25].ypos	-	-
+actor[25].zpos	f32	movement_obj[25].zpos	-	-
+actor[25].langle	u16	movement_obj[25].langle	-	-
+actor[25].animseq	u16	movement_obj[25].animseq.uh	-	-

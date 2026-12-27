@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "images": {
+    "observed": "65d037b9e7420e465e03410830ab6627678ce1e81ac8bbce1fbac59a86499d7b",
+    "ordinary": "b459f26bce1b628ea22c770cd0000eef8dc4a68215c00604509b8a50ce7c07c9"
+  },
+  "cases": [
+    {
+      "id": "us-chapter-select-7-12-cutscene",
+      "recipe_sha256": "f36f8dee192c68a3cfa829502b9d5a20a216f33dd01401588df549ae00dd9b38",
+      "orc_sha256": "e48195367226c1d0a1172f004165ae4b3b5b4e4f7c780d646208122601d34325",
+      "events_sha256": "5182b0611916bfea47f067a10c8c418589ebac480997e1c33bb9db487da1d076",
+      "fields": 8251,
+      "selection_polls": [1864, 1866],
+      "later_non_neutral_polls": 0,
+      "last_state": [2727, 2722, 19, 160, 1, 22, 0, 0],
+      "final_handoff": null,
+      "intervals": [
+        {"file": [4, 4], "level": 4, "task": 141, "slot": 0, "start": [5077, 1908, 1904], "finish": [5802, 2097, 2093], "after": [4, 141, 1, 3]},
+        {"file": [4, 3], "level": 4, "task": 141, "slot": 0, "start": [5806, 2097, 2093], "finish": [7914, 2718, 2714], "after": [4, 141, 0, 0]},
+        {"file": [19, 16], "level": 19, "task": 160, "slot": 0, "start": [8133, 2720, 2715], "finish": null}
+      ]
+    },
+    {
+      "id": "us-story-war-handoff",
+      "recipe_sha256": "f9e0b7492782086170d5eb1e650249d4756cd3c3b96ccbb028cd4a6da28bb914",
+      "orc_sha256": "9a49b026a02b708f5e66df2d9ba7344c4257f02d0fa3d5b653e855d91f88bf29",
+      "events_sha256": "1bdfb6e15c02fe6db30ddbfcc9c99833e3e4a68ffc1f59b4546916517e9b1b8f",
+      "fields": 16615,
+      "selection_polls": [1864, 1866],
+      "later_non_neutral_polls": 0,
+      "last_state": [5207, 5199, 19, 160, 0, 0, 0, 0],
+      "final_handoff": {"before": [262144, 0, 0], "after": [1, 1, 0]},
+      "intervals": [
+        {"file": [4, 4], "level": 4, "task": 141, "slot": 0, "start": [5077, 1908, 1904], "finish": [5802, 2097, 2093], "after": [4, 141, 1, 3]},
+        {"file": [4, 3], "level": 4, "task": 141, "slot": 0, "start": [5806, 2097, 2093], "finish": [7914, 2718, 2714], "after": [4, 141, 0, 0]},
+        {"file": [19, 16], "level": 19, "task": 160, "slot": 0, "start": [8133, 2720, 2715], "finish": [12227, 3881, 3876], "after": [19, 160, 1, 2]},
+        {"file": [19, 15], "level": 19, "task": 160, "slot": 0, "start": [12230, 3881, 3876], "finish": [13176, 4297, 4292], "after": [19, 160, 2, 0]},
+        {"file": [27, 5], "level": 27, "task": 160, "slot": 0, "start": [13333, 4299, 4293], "finish": [13614, 4375, 4369], "after": [27, 160, 2, 0]},
+        {"file": [4, 15], "level": 4, "task": 160, "slot": 0, "start": [13744, 4377, 4370], "finish": [14054, 4425, 4418], "after": [4, 160, 2, 0]},
+        {"file": [19, 17], "level": 19, "task": 160, "slot": 0, "start": [14268, 4427, 4419], "finish": [15590, 4725, 4717], "after": [19, 160, 1, 3]},
+        {"file": [19, 18], "level": 19, "task": 160, "slot": 0, "start": [15592, 4725, 4717], "finish": [16266, 5051, 5043], "after": [19, 160, 0, 0]}
+      ]
+    }
+  ]
+}

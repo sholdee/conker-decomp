@@ -43,7 +43,11 @@ typedef struct {
 } RumbleFalloff;
 
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of EffectHeader, padded by its real offsets, so params starts at EffectHeader.state (by reading) */
+    u8 pad0[(int)__builtin_offsetof(EffectHeader, state)];
+#else
     /* 0x00 */ u8 pad0[0xE];    /* object header */
+#endif
     /* 0x0E */ RumbleParams params;
     /* 0x16 */ u8 appliedStrength;
     /* 0x17 */ u8 pad17;

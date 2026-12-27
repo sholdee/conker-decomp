@@ -1,0 +1,221 @@
+diff --git a/src/render/rt64_shader_library.h b/src/render/rt64_shader_library.h
+--- a/src/render/rt64_shader_library.h
++++ b/src/render/rt64_shader_library.h
+@@ -51,8 +51,10 @@
+         ShaderRecord rtCopyDepthToColor;
+         ShaderRecord rtCopyColorToDepthMS;
+         ShaderRecord rtCopyDepthToColorMS;
++        ShaderRecord conkerGrey;
+         ShaderRecord textureDecode;
+         ShaderRecord textureCopy;
++        ShaderRecord textureCopyMS; // Conker: textureCopy into a multisampled target (rt64_conker_rescale.h).
+         ShaderRecord textureResolve;
+         ShaderRecord videoInterfaceLinear;
+         ShaderRecord videoInterfaceNearest;
+diff --git a/src/render/rt64_shader_library.cpp b/src/render/rt64_shader_library.cpp
+--- a/src/render/rt64_shader_library.cpp
++++ b/src/render/rt64_shader_library.cpp
+@@ -754,6 +754,31 @@
+             assert(false && "Unknown shader format.");
+         }
+ 
++        // Conker: the texture copy into a multisampled target. Every sample of a pixel gets the copied color. Without
++        // multisampling, rescaleTargets uses textureCopy.
++        if (multisampling.sampleCount > 1) {
++            TextureCopyDescriptorSet descriptorSet;
++            layoutBuilder.begin();
++            layoutBuilder.addPushConstant(0, 0, sizeof(interop::TextureCopyCB), RenderShaderStageFlag::PIXEL);
++            layoutBuilder.addDescriptorSet(descriptorSet);
++            layoutBuilder.end();
++            textureCopyMS.pipelineLayout = layoutBuilder.create(device);
++
++            std::unique_ptr<RenderShader> pixelShader = device->createShader(CREATE_SHADER_INPUTS(TextureCopyPSBlobDXIL, TextureCopyPSBlobSPIRV, TextureCopyPSBlobMSL, "PSMain", shaderFormat));
++            RenderGraphicsPipelineDesc pipelineDesc;
++            pipelineDesc.pipelineLayout = textureCopyMS.pipelineLayout.get();
++            pipelineDesc.renderTargetBlend[0] = RenderBlendDesc::Copy();
++            pipelineDesc.renderTargetFormat[0] = RenderTarget::colorBufferFormat(usesHDR);
++            pipelineDesc.renderTargetCount = 1;
++            pipelineDesc.vertexShader = fullScreenVertexShader.get();
++            pipelineDesc.pixelShader = pixelShader.get();
++            pipelineDesc.multisampling = multisampling;
++            textureCopyMS.pipeline = device->createGraphicsPipeline(pipelineDesc);
++        }
++        else {
++            textureCopyMS = {};
++        }
++
+         // Framebuffer changes draw color and depth.
+         {
+             FramebufferDrawChangesDescriptorSet descriptorSet;
+diff --git a/src/shared/rt64_raster_params.h b/src/shared/rt64_raster_params.h
+--- a/src/shared/rt64_raster_params.h
++++ b/src/shared/rt64_raster_params.h
+@@ -12,7 +12,7 @@
+     struct RasterParams {
+         uint renderIndex;
+         uint rawDeltaCode;
+-        uint rawSingleSample;
++        uint rawRules;
+         uint padding;
+         float2 screenScale;
+         float2 screenOffset;
+diff --git a/src/render/rt64_framebuffer_renderer.cpp b/src/render/rt64_framebuffer_renderer.cpp
+--- a/src/render/rt64_framebuffer_renderer.cpp
++++ b/src/render/rt64_framebuffer_renderer.cpp
+@@ -586,11 +586,11 @@
+                 const interop::OtherMode otherMode = triangles.shaderDesc.otherMode;
+                 const bool decalMode = otherMode.zMode() == ZMODE_DEC;
+ #ifdef RT64_PRIMITIVE_DEPTH_DELTA
+-                rasterParams.rawSingleSample = (drawCall.type == InstanceDrawCall::Type::RawTriangles ||
+-                    drawCall.type == InstanceDrawCall::Type::IndexedTriangles) &&
+-                    fbStorage->colorTarget->multisampling.sampleCount == RenderSampleCount::COUNT_1;
++                // The exact N64 depth rules apply at every sample count. With multisampling, the decal test reads sample 0.
++                rasterParams.rawRules = drawCall.type == InstanceDrawCall::Type::RawTriangles ||
++                    drawCall.type == InstanceDrawCall::Type::IndexedTriangles;
+ #endif
+-                const bool depthDecal = decalMode && (!rasterParams.rawSingleSample || otherMode.zCmp());
++                const bool depthDecal = decalMode && (!rasterParams.rawRules || otherMode.zCmp());
+                 const bool depthWrite = otherMode.cycleType() != G_CYC_COPY && otherMode.zUpd();
+                 if (depthDecal && !depthWrite) {
+                     switchToDepthRead();
+@@ -614,7 +614,7 @@
+                 rasterParams.screenOffset = triangles.screenOffset;
+                 rasterParams.rawDeltaCode = 0;
+                 const bool snapshotDepth = depthDecal && depthWrite;
+-                const bool snapshotEachFace = snapshotDepth && (rasterParams.rawSingleSample || otherMode.zSource() != G_ZS_PRIM);
++                const bool snapshotEachFace = snapshotDepth && (rasterParams.rawRules || otherMode.zSource() != G_ZS_PRIM);
+                 for (uint32_t first = 0; first < triangles.faceCount;) {
+                     // The raw comparison must see the Z and stencil left by preceding faces.
+                     uint32_t end = snapshotEachFace ? first + 1 : triangles.faceCount;
+diff --git a/src/shaders/RasterVS.hlsl b/src/shaders/RasterVS.hlsl
+--- a/src/shaders/RasterVS.hlsl
++++ b/src/shaders/RasterVS.hlsl
+@@ -35,7 +35,7 @@
+         const uint instanceIndex = instanceRenderIndices[gConstants.renderIndex].instanceIndex;
+         float primDepth = instanceRDPParams[instanceIndex].primDepth.x;
+ #ifdef RT64_PRIMITIVE_DEPTH_DELTA
+-        if (gConstants.rawSingleSample != 0) {
++        if (gConstants.rawRules != 0) {
+             primDepth = RawPrimitiveFixedDepth(primDepth) / 262143.0f;
+         }
+ #endif
+diff --git a/src/shaders/RasterPS.hlsl b/src/shaders/RasterPS.hlsl
+--- a/src/shaders/RasterPS.hlsl
++++ b/src/shaders/RasterPS.hlsl
+@@ -16,6 +16,9 @@
+ 
+ #if defined(MULTISAMPLING)
+ Texture2DMS<float> gBackgroundDepth : register(t2, space3);
++#ifdef RT64_PRIMITIVE_DEPTH_DELTA
++Texture2DMS<uint> gBackgroundStencil : register(t3, space3);
++#endif
+ 
+ float sampleBackgroundDepth(int2 pixelPos, uint sampleCount) {
+     float v = gBackgroundDepth.Load(pixelPos, 0);
+@@ -91,14 +94,19 @@
+         }
+     }
+ 
+-#if defined(RT64_PRIMITIVE_DEPTH_DELTA) && !defined(MULTISAMPLING)
+-    if (depthDecal && gConstants.rawSingleSample != 0) {
++#ifdef RT64_PRIMITIVE_DEPTH_DELTA
++    if (depthDecal && gConstants.rawRules != 0) {
+         if (otherMode.zCmp()) {
+             int3 pixel = int3(floor(vertexPosition.xy), 0);
+             float2 prim = instanceRDPParams[instanceIndex].primDepth;
+             uint incomingZ = zSourcePrim ? RawPrimitiveFixedDepth(prim.x) : uint(clamp(vertexPosition.z * 262144.0f, 0.0f, 262143.0f));
+             uint incomingDelta = zSourcePrim ? uint(round(prim.y * 65535.0f)) : (1u << gConstants.rawDeltaCode);
++#ifdef MULTISAMPLING
++            // One test for the whole pixel, against the surface held by sample 0.
++            if (!RawDecalPasses(gBackgroundDepth.Load(pixel.xy, 0), gBackgroundStencil.Load(pixel.xy, 0), incomingZ, incomingDelta)) {
++#else
+             if (!RawDecalPasses(gBackgroundDepth.Load(pixel), gBackgroundStencil.Load(pixel), incomingZ, incomingDelta)) {
++#endif
+                 return false;
+             }
+         }
+diff --git a/src/hle/rt64_workload_queue.cpp b/src/hle/rt64_workload_queue.cpp
+--- a/src/hle/rt64_workload_queue.cpp
++++ b/src/hle/rt64_workload_queue.cpp
+@@ -520,7 +520,7 @@
+                     chosenRt->resolutionScale = fixedResScale;
+                     chosenRt->downsampleMultiplier = downsampleMultiplier;
+                     chosenRt->misalignX = targetMisalignX;
+-                    chosenRt->invMisalignX = (targetMisalignX > 0) ? (std::lround(fixedResScale.y) - targetMisalignX) : 0;
++                    chosenRt->invMisalignX = Conker::downsampleShift(ext.sharedResources->userConfig.conkerTarget, targetMisalignX, fixedResScale.y);
+ 
+                     assert((colorTarget != nullptr) || (depthTarget != nullptr));
+                     return true;
+diff --git a/src/hle/rt64_workload_queue.cpp b/src/hle/rt64_workload_queue.cpp
+--- a/src/hle/rt64_workload_queue.cpp
++++ b/src/hle/rt64_workload_queue.cpp
+@@ -222,6 +222,7 @@ namespace RT64 {
+         // The targets depend on the scale, not on the window.
+         sizeChanged = sizeChanged && (oldScale.x != workloadConfig.resolutionScale.x || oldScale.y != workloadConfig.resolutionScale.y);
+         workloadConfig.downsampleMultiplier = ext.sharedResources->userConfig.downsampleMultiplier;
++        workloadConfig.conkerTarget = ext.sharedResources->userConfig.conkerTarget;
+         ext.sharedResources->resolutionScale = workloadConfig.resolutionScale;
+ 
+         // Find the target refresh rate from the configuration.
+@@ -520,7 +521,7 @@ namespace RT64 {
+                     chosenRt->resolutionScale = fixedResScale;
+                     chosenRt->downsampleMultiplier = downsampleMultiplier;
+                     chosenRt->misalignX = targetMisalignX;
+-                    chosenRt->invMisalignX = Conker::downsampleShift(ext.sharedResources->userConfig.conkerTarget, targetMisalignX, fixedResScale.y);
++                    chosenRt->invMisalignX = Conker::downsampleShift(workloadConfig.conkerTarget, targetMisalignX, fixedResScale.y);
+ 
+                     assert((colorTarget != nullptr) || (depthTarget != nullptr));
+                     return true;
+diff --git a/src/hle/rt64_workload_queue.h b/src/hle/rt64_workload_queue.h
+--- a/src/hle/rt64_workload_queue.h
++++ b/src/hle/rt64_workload_queue.h
+@@ -58,6 +58,7 @@ namespace RT64 {
+             uint32_t targetRate = 0;
+             bool postBlendNoise = false;
+             bool postBlendNoiseNegative = false;
++            WideAspect conkerTarget{}; // A copy, because threadRenderFrame runs without configurationMutex.
+         };
+ 
+         External ext;
+diff --git a/src/hle/rt64_workload_queue.cpp b/src/hle/rt64_workload_queue.cpp
+--- a/src/hle/rt64_workload_queue.cpp
++++ b/src/hle/rt64_workload_queue.cpp
+@@ -281,7 +281,8 @@ namespace RT64 {
+             RenderTargetManager &targetManager = ext.sharedResources->renderTargetManager;
+             renderFramebufferManager->destroyAll();
+             Conker::rescaleTargets(ext.workloadGraphicsWorker, ext.shaderLibrary, fbManager, targetManager,
+-                                   workloadConfig.resolutionScale, (viFbSize[1] > 0) ? viFbSize[1] * 3 / 2 : 360);
++                                   workloadConfig.resolutionScale, (viFbSize[1] > 0) ? viFbSize[1] * 3 / 2 : 360,
++                                   workloadConfig.downsampleMultiplier);
+             fbManager.destroyAllTileCopies();
+             ext.sharedResources->conkerTargets.destroyAll();
+             ext.sharedResources->conkerFramebuffers.destroyAllTileCopies();
+diff --git a/src/hle/rt64_workload_queue.cpp b/src/hle/rt64_workload_queue.cpp
+--- a/src/hle/rt64_workload_queue.cpp
++++ b/src/hle/rt64_workload_queue.cpp
+@@ -455,12 +455,12 @@
+                     nativeColorHeight = fbPair.drawColorRect.bottom(true);
+ 
+                     // When the target is much bigger than the reference height, we reduce the resolution scaling (but clamped to 1.0).
++                    // Conker: rescaleTargets and the probe use the same steps.
+                     const uint32_t heightThreshold = (workload.viFbSize[1] > 0) ? ((workload.viFbSize[1] * 3) / 2) : 360;
+-                    uint32_t downsampleMultiplier = workloadConfig.downsampleMultiplier;
+-                    if ((nativeColorHeight >= heightThreshold) && (fixedResScale[1] >= 2.0f)) {
+-                        fixedResScale = hlslpp::max(fixedResScale / 2.0f, hlslpp::float2(1.0f, 1.0f));
+-                        downsampleMultiplier = std::max(downsampleMultiplier / 2U, 1U);
+-                    }
++                    const Conker::PairScale pairScale = Conker::pairScale(workloadConfig.resolutionScale, colorImg.address, colorImg.width,
++                        nativeColorHeight, heightThreshold, workloadConfig.downsampleMultiplier);
++                    fixedResScale = pairScale.scale;
++                    const uint32_t downsampleMultiplier = pairScale.downsample;
+ 
+                     if (fbPair.depthRead || fbPair.depthWrite || fbPair.fastPaths.clearDepthOnly) {
+                         uint32_t depthAddress = fbPair.fastPaths.clearDepthOnly ? colorImg.address : depthImg.address;
+@@ -492,7 +492,6 @@
+                         fbKey.modifierKey = overrideTargetModifier;
+                     }
+ 
+-                    fixedResScale = RenderTarget::computeFixedResolutionScale(colorImg.width, fixedResScale);
+                     RenderTarget::computeScaledSize(nativeColorWidth, nativeColorHeight, fixedResScale, targetWidth, targetHeight, targetMisalignX);
+ 
+                     rtWidth = targetWidth;

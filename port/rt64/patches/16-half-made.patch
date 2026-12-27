@@ -1,0 +1,56 @@
+diff --git a/src/contrib/plume/plume_vulkan.cpp b/src/contrib/plume/plume_vulkan.cpp
+--- a/src/contrib/plume/plume_vulkan.cpp
++++ b/src/contrib/plume/plume_vulkan.cpp
+@@ -13,6 +13,7 @@
+ #include <algorithm>
+ #include <cmath>
+ #include <climits>
++#include <exception> // Conker
+ #include <unordered_map>
+ 
+ #if DLSS_ENABLED
+@@ -961,6 +962,15 @@ namespace plume {
+         }
+     }
+ 
++    // Conker: the destructor of an object does not run if its constructor throws. This frees the parts that exist
++    // then, because play can go on after a failed allocation. If nothing throws, it does nothing.
++    template<class Undo> struct HalfMade {
++        const Undo undo;
++        const int before = std::uncaught_exceptions();
++        explicit HalfMade(Undo undo) : undo(undo) {}
++        ~HalfMade() { if (std::uncaught_exceptions() > before) undo(); }
++    };
++
+     // VulkanTexture
+ 
+     VulkanTexture::VulkanTexture(VulkanDevice *device, VulkanPool *pool, const RenderTextureDesc &desc) {
+@@ -1014,6 +1024,7 @@ namespace plume {
+             return;
+         }
+ 
++        const HalfMade image([&] { vmaDestroyImage(device->allocator, vk, allocation); }); // Conker
+         createImageView(imageInfo.format);
+     }
+ 
+@@ -1909,6 +1920,12 @@ namespace plume {
+         }
+ 
+         setLayout = new VulkanDescriptorSetLayout(device, desc);
++        // Conker
++        descriptorPool = VK_NULL_HANDLE;
++        const HalfMade layoutAndPool([&] {
++            if (descriptorPool != VK_NULL_HANDLE) vkDestroyDescriptorPool(device->vk, descriptorPool, nullptr);
++            delete setLayout;
++        });
+ 
+         descriptorPool = createDescriptorPool(device, typeCounts, desc.lastRangeIsBoundless);
+         if (descriptorPool == VK_NULL_HANDLE) {
+@@ -2631,6 +2648,7 @@ namespace plume {
+             return;
+         }
+         
++        const HalfMade pass([&] { vkDestroyRenderPass(device->vk, renderPass, nullptr); }); // Conker
+         VkFramebufferCreateInfo fbInfo = {};
+         fbInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
+         fbInfo.renderPass = renderPass;

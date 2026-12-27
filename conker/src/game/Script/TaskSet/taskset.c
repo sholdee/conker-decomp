@@ -118,7 +118,11 @@ IdRecord *script_findTask(s16 id) {
         if (id == TASK_ID(node)) {
             return node;
         }
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): follow the next task link */
+        node = (IdRecord *)(size_t)node->NextTaskPtr;
+#else
         node = node->NextTaskPtr;
+#endif
     }
     return NULL;
 }
@@ -130,6 +134,20 @@ void script_freeTask(IdRecord *node) {
         gTaskWorkingSet.head = NULL;
         gTaskWorkingSet.tail = NULL;
     } else {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the four-byte links to unlink the task */
+        if (node == gTaskWorkingSet.head) {
+            gTaskWorkingSet.head = (IdRecord *)(size_t)node->NextTaskPtr;
+            ((IdRecord *)(size_t)node->NextTaskPtr)->PrevTaskPtr = NULL;
+        } else {
+            ((IdRecord *)(size_t)node->PrevTaskPtr)->NextTaskPtr = node->NextTaskPtr;
+        }
+        if (node == gTaskWorkingSet.tail) {
+            gTaskWorkingSet.tail = (IdRecord *)(size_t)node->PrevTaskPtr;
+            ((IdRecord *)(size_t)node->PrevTaskPtr)->NextTaskPtr = NULL;
+        } else {
+            ((IdRecord *)(size_t)node->NextTaskPtr)->PrevTaskPtr = node->PrevTaskPtr;
+        }
+#else
         if (node == gTaskWorkingSet.head) {
             gTaskWorkingSet.head = node->NextTaskPtr;
             node->NextTaskPtr->PrevTaskPtr = NULL;
@@ -142,6 +160,7 @@ void script_freeTask(IdRecord *node) {
         } else {
             node->NextTaskPtr->PrevTaskPtr = node->PrevTaskPtr;
         }
+#endif
     }
     heap_free(node);
     gTaskWorkingSet.count--;
@@ -168,28 +187,50 @@ void script_insertTask(IdRecord *node) {
     for (i = 0; i < gTaskWorkingSet.count; i++) {
         if (TASK_ID(cur) < id) {
             if (cur == gTaskWorkingSet.tail) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): store the links at the end of the task list */
+                node->PrevTaskPtr = (__typeof__(node->PrevTaskPtr))(size_t)cur;
+                node->NextTaskPtr = NULL;
+                cur->NextTaskPtr = (__typeof__(cur->NextTaskPtr))(size_t)node;
+#else
                 node->PrevTaskPtr = cur;
                 node->NextTaskPtr = NULL;
                 cur->NextTaskPtr = node;
+#endif
                 gTaskWorkingSet.tail = node;
                 gTaskWorkingSet.count += 1;
                 return;
             }
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): update the four-byte links on both sides of the new task */
+            node->PrevTaskPtr = (__typeof__(node->PrevTaskPtr))(size_t)cur;
+            node->NextTaskPtr = cur->NextTaskPtr;
+            ((IdRecord *)(size_t)cur->NextTaskPtr)->PrevTaskPtr = (__typeof__(node->PrevTaskPtr))(size_t)node;
+            cur->NextTaskPtr = (__typeof__(cur->NextTaskPtr))(size_t)node;
+#else
             node->PrevTaskPtr = cur;
             node->NextTaskPtr = cur->NextTaskPtr;
             cur->NextTaskPtr->PrevTaskPtr = node;
             cur->NextTaskPtr = node;
+#endif
             gTaskWorkingSet.count += 1;
             return;
         }
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): follow the previous task link */
+        cur = (IdRecord *)(size_t)cur->PrevTaskPtr;
+#else
         cur = cur->PrevTaskPtr;
+#endif
     }
 
     head = gTaskWorkingSet.head;
     gTaskWorkingSet.head = node;
     node->PrevTaskPtr = NULL;
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): store the links at the start of the task list */
+    node->NextTaskPtr = (__typeof__(node->NextTaskPtr))(size_t)head;
+    head->PrevTaskPtr = (__typeof__(head->PrevTaskPtr))(size_t)node;
+#else
     node->NextTaskPtr = head;
     head->PrevTaskPtr = node;
+#endif
     gTaskWorkingSet.count += 1;
 }
 
@@ -250,7 +291,11 @@ void script_purgeTasks(s32 unloadAll) {
 
         key = node->TaskID;
         id = key & ~TASK_FLAGS;
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): save the next task address before freeing this task */
+        next = (IdRecord *)(size_t)node->NextTaskPtr;
+#else
         next = node->NextTaskPtr;
+#endif
         if (ID_FLAG(id) && !unloadAll) {
             script_freeTask(node);
             gTaskStates[id] = 3;
@@ -292,7 +337,11 @@ void script_runTasks(s32 mode) {
         gCurrentTaskId = id;
         key = node->TaskID;
         if (key & TASK_FINISHED) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): follow the next task link */
+            node = (IdRecord *)(size_t)node->NextTaskPtr;
+#else
             node = node->NextTaskPtr;
+#endif
             continue;
         }
         if (mode == TASK_ENTRY_DONE) {
@@ -302,7 +351,11 @@ void script_runTasks(s32 mode) {
                 gDebugStatusCode = 0;
                 gTaskStates[id] = 3;
                 node->TaskID |= TASK_FINISHED;
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): follow the next task link */
+                node = (IdRecord *)(size_t)node->NextTaskPtr;
+#else
                 node = node->NextTaskPtr;
+#endif
                 continue;
             }
         } else if (!ID_FLAG(id)) {
@@ -313,7 +366,11 @@ void script_runTasks(s32 mode) {
                 key = node->TaskID &= ~TASK_INIT_PENDING;
             }
             if (key & TASK_FINISHED) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): follow the next task link */
+                node = (IdRecord *)(size_t)node->NextTaskPtr;
+#else
                 node = node->NextTaskPtr;
+#endif
                 continue;
             }
             if (!(key & SUSPEND_BETWEEN_SECTIONS) || level == node->LoadSection) {
@@ -331,7 +388,11 @@ void script_runTasks(s32 mode) {
         } else {
             gTaskStates[id] = 3;
         }
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): follow the next task link */
+        node = (IdRecord *)(size_t)node->NextTaskPtr;
+#else
         node = node->NextTaskPtr;
+#endif
     }
     if (gLevelTasksDirty != 0) {
         gLevelTasksDirty = 0;
@@ -354,12 +415,21 @@ s32 script_query(s32 count, s32 cmdWord, s32 arg, ...) {
     s32 saved;
     s32 result;
 
+    /* port: va_start on count reads cmdWord and arg with va_arg; host builtins start after arg, so read them by name */
+#ifndef NATIVE_PORT
     va_start(ap, count);
     cmd = va_arg(ap, s32);
     saved = gScriptCmdWordCount;
     type = ((cmd & 0xF000) >> 12) - 1;
     cmd &= 0xFFF;
     arg = va_arg(ap, s32);
+#else
+    va_start(ap, arg);
+    cmd = cmdWord;
+    saved = gScriptCmdWordCount;
+    type = ((cmd & 0xF000) >> 12) - 1;
+    cmd &= 0xFFF;
+#endif
     gScriptCmdBuffer[0] = cmd;
     gScriptCmdBuffer[1] = arg;
     for (i = 0; i < count; i++) {
@@ -380,12 +450,21 @@ s32 script_command(s32 count, s32 cmdWord, s32 arg, ...) {
     s32 saved;
     s32 result;
 
+    /* port: va_start on count reads cmdWord and arg with va_arg; host builtins start after arg, so read them by name */
+#ifndef NATIVE_PORT
     va_start(ap, count);
     cmd = va_arg(ap, s32);
     saved = gScriptCmdWordCount;
     type = ((cmd & 0xF000) >> 12) - 1;
     cmd &= 0xFFF;
     arg = va_arg(ap, s32);
+#else
+    va_start(ap, arg);
+    cmd = cmdWord;
+    saved = gScriptCmdWordCount;
+    type = ((cmd & 0xF000) >> 12) - 1;
+    cmd &= 0xFFF;
+#endif
     gScriptCmdBuffer[0] = cmd;
     gScriptCmdBuffer[1] = arg;
     for (i = 0; i < count; i++) {

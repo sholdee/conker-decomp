@@ -11,16 +11,27 @@ typedef struct RelocPair {
 
 /* Header of a loaded resource block; it starts with its own fixup list (0x0/0x4, 0x8/0xC). */
 typedef struct LoadedResource {
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7): the resource block's two list addresses are 32-bit words of its own table */
+    /* 0x0 */ u32 unk0; /* s16 * */
+    /* 0x4 */ u32 unk4;
+    /* 0x8 */ u32 dependencies; /* s16 * */
+    /* 0xC */ u32 dependencyCount;   // stored doubled in the file
+#else
     /* 0x0 */ s16 *unk0;
     /* 0x4 */ u32 unk4;
     /* 0x8 */ s16 *dependencies;
     /* 0xC */ u32 dependencyCount;   // stored doubled in the file
+#endif
 } LoadedResource;
 
 /* The loaded resource table: a relocated RomTableEntry table (rom_loadPathTable) whose offsets are now pointers;
  * slot 0's info holds the slot count, slots 1.. point at resource blocks. */
 typedef struct ResourceSlot {
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7): each slot is a RomTableEntry that rom_relocateTable relocates in place, a 32-bit address and its size */
+    /* 0x0 */ u32 data; /* LoadedResource * */
+#else
     /* 0x0 */ LoadedResource *data;
+#endif
     /* 0x4 */ s32 info;
 } ResourceSlot;
 
@@ -215,6 +226,22 @@ s32 script_loadResourceTable(s32 category, s32 *countOut) {
     *countOut = count - 1;
     for (i = 1; i < count; i++) {
         done = 0;
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): each block is at its slot's 32-bit address; read it through the local table pointer, as the 32-bit build already keeps gResourceTable in a register */
+        reloc = (RelocPair *)(size_t)table[i].data;
+        do {
+            reloc->offset += (s32)table[i].data;
+            flags = reloc->flags;
+            if (flags & RELOC_LAST) {
+                if (1) { // matching: -g3 block keeps IDO's register order
+                    done = 1;
+                }
+            }
+            reloc->flags = flags & 0x0FFFFFFF;
+            reloc++;
+        } while (!done);
+        // matching: indexing from &table[1] keeps IDO's stepped table pointer
+        ((LoadedResource *)(size_t)(&table[1])[i - 1].data)->dependencyCount = (((LoadedResource *)(size_t)(&table[1])[i - 1].data)->dependencyCount & 0x0FFFFFFF) >> 1;
+#else
         reloc = (RelocPair *)gResourceTable[i].data;
         do {
             reloc->offset += (s32)gResourceTable[i].data;
@@ -229,6 +256,7 @@ s32 script_loadResourceTable(s32 category, s32 *countOut) {
         } while (!done);
         // matching: indexing from &table[1] keeps IDO's stepped table pointer
         (&table[1])[i - 1].data->dependencyCount = ((&table[1])[i - 1].data->dependencyCount & 0x0FFFFFFF) >> 1;
+#endif
     }
     return 1;
 }
@@ -271,7 +299,11 @@ s32 script_areResourceDepsLoaded(s32 category, s32 index, s32 *firstDepOut, s32 
         }
         return 0;
     }
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the block from the slot's 32-bit address */
+    resource = (LoadedResource *)(size_t)slot[1].data;
+#else
     resource = slot[1].data;
+#endif
     if (resource == NULL) {
         if (firstDepOut != NULL) {
 #if VERSION >= VERSION_US
@@ -285,6 +317,16 @@ s32 script_areResourceDepsLoaded(s32 category, s32 index, s32 *firstDepOut, s32 
         }
         return 0;
     }
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): the two lists and the block are at 32-bit addresses of the table */
+    if (firstDepOut != NULL) {
+        *firstDepOut = ((s16 *)(size_t)resource->dependencies)[0];
+        resource = (LoadedResource *)(size_t)slot[1].data;
+    }
+    if (startScoreOut != NULL) {
+        *startScoreOut = ((s16 *)(size_t)resource->unk0)[0];
+        resource = (LoadedResource *)(size_t)slot[1].data;
+    }
+#else
     if (firstDepOut != NULL) {
         *firstDepOut = resource->dependencies[0];
         resource = slot[1].data;
@@ -293,10 +335,15 @@ s32 script_areResourceDepsLoaded(s32 category, s32 index, s32 *firstDepOut, s32 
         *startScoreOut = resource->unk0[0];
         resource = slot[1].data;
     }
+#endif
     i = 0;
     count = resource->dependencyCount;
     if (count != 0) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): the dependency list is at a 32-bit address of the table */
+        deps = (s16 *)(size_t)resource->dependencies;
+#else
         deps = resource->dependencies;
+#endif
         do {
             i++;
             if (!RESOURCE_IS_LOADED(*deps)) {

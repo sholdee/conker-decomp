@@ -227,6 +227,12 @@ s32 text_updateAmount(TextObj *obj) {
     text_setFlags(0x81);
     text_print("$ %d", style->amount);
     // matching: no return value here, so the caller gets what the void text_print left in v0
+    /* port: the N64 leaves the node that text_parseFormat queued in v0 (lw v0,72(sp) at 0x15043148), which is not 0,
+       so the box stays. It is 0 only when the node's allocation fails. Return a value that is not 0
+       (question 81) */
+#ifdef NATIVE_PORT
+    return 1;
+#endif
 }
 
 /* Text box message handler for style 3 (gTextBoxMessageFuncs[1]): keeps the owner reference up to date. */

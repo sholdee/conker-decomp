@@ -244,6 +244,17 @@ s32 debugger_checkHeap(void) {
             if (&freeBlock->header != block) {
                 errors |= 2;
             }
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 51): read heap addresses from four-byte free links */
+            freeBlock = (AllocatorFreeBlock *)(size_t)((AllocatorFreeBlock *)block)->nextFree;
+            if (((AllocatorFreeBlock *)block)->nextFree != 0
+                && debugger_isBadHeapAddress((u32)(size_t)((AllocatorFreeBlock *)block)->nextFree)) {
+                return -1;
+            }
+            if (((AllocatorFreeBlock *)block)->nextFree != 0
+                && (AllocatorFreeBlock *)(size_t)
+                       ((AllocatorFreeBlock *)(size_t)((AllocatorFreeBlock *)block)->nextFree)->prevFree
+                    != (AllocatorFreeBlock *)block) {
+#else
             freeBlock = ((AllocatorFreeBlock *)block)->nextFree;
             if (((AllocatorFreeBlock *)block)->nextFree != NULL
                 && debugger_isBadHeapAddress((u32)((AllocatorFreeBlock *)block)->nextFree)) {
@@ -251,6 +262,7 @@ s32 debugger_checkHeap(void) {
             }
             if (((AllocatorFreeBlock *)block)->nextFree != NULL
                 && ((AllocatorFreeBlock *)block)->nextFree->prevFree != (AllocatorFreeBlock *)block) {
+#endif
                 errors |= 4;
             }
             /* the original repeats the test: the code tests it twice */

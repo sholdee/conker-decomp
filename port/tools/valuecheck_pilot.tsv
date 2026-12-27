@@ -1,0 +1,26 @@
+# The objects that the first converter rules load before the port's first stop (port/tools/valuecheck.py).
+# name	type	address (both sides)	count	[the port's address: a static has no symbol in the N64 ELF]
+spawn records (base records and bank 0x0E)	SpawnRecord	*gSpawnRecords	6
+spawn path of record 5 (bank 0x10)	PathPoint	*(*gSpawnPaths+20)	2
+spawn path counts (bank 0x10)	fields:count:u8	*gSpawnPathCounts	6
+model definition 0 (bank 0x11)	ModelDef	*gModelDefs	1
+expression records of model 0 (bank 0x11)	ExpressionRecord	*(*gModelDefs+-8)	90
+animation table 0: header (bank 0x0F)	fields:scripts:ptr,hits:ptr,reactions:ptr,reactionsSize:u32	*gModelAnimTables+-16	1
+animation table 0: entries	fields:assetId:u16,callback:u16,events:ptr	*gModelAnimTables	857
+animation table 0: event lists, up to the reactions	fields:time:f32,pad:u8*3,id:u8,parameter:s32	*gModelAnimTables+0x1AD0	1518
+animation table 0: the events that the entries reach	events:fields:time:f32,pad:u8*3,id:u8,parameter:s32	*gModelAnimTables	857
+animation table 0: the list at table +0x1FD4, inside the list at +0x1F8C	fields:time:f32,pad:u8*3,id:u8,parameter:s32	*gModelAnimTables+0x1FD4	3
+animation table 0: the list at table +0x207C, inside an earlier list	fields:time:f32,pad:u8*3,id:u8,parameter:s32	*gModelAnimTables+0x207C	5
+animation table 0: reactions	fields:kind:u8,pad1:u8*3,sound:s32,unk8:u8,pad9:u8,anim0:u16,speed0:u8,flags0:u8,anim1:u16,speed1:u8,flags1:u8,anim2:u16,speed2:u8,flags2:u8,pad16:u8*2	*(*gModelAnimTables+-8)	57
+animation table 0: hit reactions	HitReaction	*(*gModelAnimTables+-12)	22
+animation table 0: object scripts, after the hit reactions	fields:b:u8	*(*gModelAnimTables+-12)+880	4060
+animation table 0: script list	fields:script:ptr,id:u8,pad:u8*3	*(*gModelAnimTables+-16)	45
+model sound table 0 (bank 0x12), its first 8 words	fields:command:u32	*gSpawnModelData	8
+player marker model 0xA6 (bank 0x09): header	AttachModelHeader	*(gAttachModelHeaders+664)	1
+player marker model 0xA6: vertices	Vtx_t	*(gAttachModelHeaders+664)+24	90
+player marker model 0xA6: display list	fields:w0:u32,w1:heap	*(gAttachModelHeaders+664)+0x5B8	61
+heap: bounds and block headers, the blocks of the port's chain	heap	gHeapFirstBlock	0
+texture sizes, from the rzip size words (level_readTextureSizes, rom_copyUncached)	fields:size:u16	gTextureSizes	7760
+particle slot resources (bank 0x0C, index 10)	ParticleResource	0x800BE4A0	15	gParticleSlotResources
+the 4 bytes that sprite_initParticleSlots reads past them: .bss padding on the N64, the 16th entry in the port	fields:pad:u32	0x800BE4DC	1	gParticleSlotResources+60
+gBounceRecords, after those 4 bytes: not changed by the load	fields:records:u32	gBounceRecords	1

@@ -156,9 +156,15 @@ struct AuxSrc;
 typedef struct AuxBus {
     /* 0x00 */ u8              pad0[0x14];
     /* 0x14 */ struct AuxSrc  *sources;  /* list of the sources' ALLinks (8 bytes into each AuxSrc) */
+#ifdef NATIVE_PORT /* port: phase 6, runtime layout (question 34). The link and effects hold native pointers. */
+    struct AuxSrc *unk18;
+    ALFxRef        unk1C;
+    ALFx          *effects[AL_MAX_AUX_BUS_SOURCES];
+#else
     /* 0x18 */ s32             unk18;
     /* 0x1C */ s32             unk1C;
     /* 0x20 */ u8              pad20[0x20];
+#endif
     /* 0x40 */ LowPass        *lowPass;
 } AuxBus; /* size 0x44 */
 

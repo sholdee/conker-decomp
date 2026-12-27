@@ -1,0 +1,1457 @@
+#!/usr/bin/env python3
+"""Run the native game from a cold US boot with software or RT64 graphics."""
+import argparse
+import ctypes
+from contextlib import ExitStack, contextmanager, suppress
+from datetime import datetime
+import hashlib
+import time
+import os
+from pathlib import Path
+import re
+import signal
+import struct
+import subprocess
+import sys
+import threading
+import traceback
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+# Embeddable Python does not put the script directory on sys.path.
+sys.path.insert(0, str(HERE))
+if not (HERE / "live_movie.py").is_file():
+    sys.path.insert(1, str(HERE.parent / "oracle"))
+import oschannel
+from oschannel import number, sealed_image, socket_pair, stop
+from front_control import (MenuControl, MixChannel, SavedSettings, invert_camera_x, play_antialiasing, play_frame_rate,
+                           play_graphics, play_invert_camera, play_resolution, preferences, record_sessions,
+                           running_text, running_values)
+from live_movie import ABSENT_WORD, ControllerDisconnected, ReconnectingPad, Xbox, canonical_json
+from route import US_SHA1
+import native_movie
+from player_save import BLANK, PlayerSave
+
+GPU = Path(os.environ.get("CONKER_RT64", oschannel.program(HERE, "build/rt64/conker-live")))
+PRESENTER = oschannel.program(HERE, "build/front/presenter")
+NATIVE = Path(os.environ.get("CONKER_NATIVE", oschannel.program(HERE, "build/dev/conker")))
+NATIVE_RT64 = Path(os.environ.get("CONKER_NATIVE_RT64", oschannel.program(HERE, "build/dev/conker-rt64")))
+PLAY = Path(os.environ.get("CONKER_PLAY", oschannel.program(HERE, "build/rt64/conker-play")))
+
+
+def native_look(movie):
+    """Python play has no modern controls, so it refuses their recordings."""
+    if movie["version"] >= native_movie.LOOK_VERSION:
+        raise ValueError("This recording uses the modern controls. Play it with the launcher of the package")
+    return movie
+
+
+def new_session(base, now=None):
+    """Make a new dated session directory under base and return it. A second session in the same second gets a
+    suffix. Making the directory is the claim on its name, so two launchers that start together get two."""
+    stamp = (now or datetime.now()).strftime("%Y%m%d-%H%M%S")
+    base.mkdir(parents=True, exist_ok=True)
+    n = 1
+    while True:
+        path = base / (stamp if n == 1 else f"{stamp}-{n}")
+        try:
+            path.mkdir(mode=0o700, exist_ok=False)
+            return path
+        except FileExistsError:
+            n += 1
+
+
+def discard_empty_session(directory):
+    for name in ("start.eep", native_movie.JOURNAL_NAME, STALL_NAME):
+        (directory / name).unlink(missing_ok=True)
+    try:
+        directory.rmdir()
+    except OSError:
+        pass  # keep a folder that holds anything else
+
+
+def folder_identity(directory):
+    """The device and file number of the directory itself, or None if the system gives no file number."""
+    status = directory.lstat()
+    return (status.st_dev, status.st_ino) if status.st_ino else None
+
+
+def discard_failed_recovery(directory, made):
+    """Remove the new directory of a recovery that saved no movie, so that the same --out works again.
+    Keep it whole if it is not the directory with the identity made, or if it holds a movie or any file that a
+    recovery does not write."""
+    try:
+        if made is None or folder_identity(directory) != made:
+            return
+        names = {path.name for path in directory.iterdir()}
+        if names <= {"start.eep", "recovery.json", "final.eep", ".native-movie.tmp"}:
+            for name in names:
+                (directory / name).unlink()
+            directory.rmdir()
+    except OSError:
+        pass  # the error of the recovery is the one to report
+
+
+RECORD_NEXT = "To record the next ones, turn on Record sessions on the Game page of the menu."
+
+
+def choose_default_recording(args, base=None, records=lambda: True):
+    """Ordinary play records if Record sessions is on, so a stop or a crash keeps its input. Replays, recovery, the
+    controller list, test runs with --frames and --no-record do not record. records: record_sessions, asked only if
+    no option decides. --stop-after-pads ends a recording, so its run has one."""
+    ordinary = not (args.record or args.replay or args.recover or args.no_record or args.controllers or args.frames)
+    args.recording_off = ordinary and getattr(args, "stop_after_pads", None) is None and not records()
+    args.default_record = ordinary and not args.recording_off
+    if args.default_record:
+        args.record = base or oschannel.sessions(HERE)  # run() creates the directory after the ROM check
+
+
+def choose_save(args, default=oschannel.player_save):
+    """Ordinary play continues the player's save. Replays, recovery, recordings with --record and test runs never
+    touch it. --save names the file for any new game."""
+    args.own_save = not (args.save or args.no_save or args.replay or args.recover or args.controllers or args.frames
+                         or args.virtual or args.fast or (args.record and not args.default_record))
+    if args.own_save:
+        args.save = default()
+
+
+class Ending:
+    """What the player must know if the session fails."""
+    error = None  # the error that ended play
+    why = None  # why the game ended by itself
+    recording = ""  # what became of the recording
+    lost = False  # the player must do something to get the recording back
+    closed = False  # the player closed the game's window
+    stuck = False  # a process still exists after a kill
+    save = None  # the player's save, if this run has one
+
+
+NOT_ENDED = "The launcher could not end the game, and a restart of the computer can be necessary"
+
+
+def rename(text, path, name):
+    """Replace a path in a text, but not the start of a longer name, as in /home/ann and /home/anna."""
+    return re.sub(rf"""(?<![^\s'"(=:]){re.escape(path)}(?=$|[/\\\s'":;,)]|\.(?:\s|$))""", lambda match: name, text)
+
+
+# These end a text of the launcher. A player without a terminal has no use for options.
+TERMINAL_ONLY = re.compile(r"(,? \w+ another file with|, or choose a save with) --save FILE.*", re.DOTALL)
+
+
+def plain(args, error):
+    """The text of an error for the window: without the folders of this computer."""
+    if isinstance(error, OSError) and error.strerror:
+        return error.strerror + (f": {Path(os.fsdecode(error.filename)).name}" if error.filename else "")
+    text = TERMINAL_ONLY.sub("", str(error))
+    # The player needs the folders of the save and of the recording.
+    chosen = (value for name, value in vars(args).items() if name not in ("record", "save"))
+    paths = [path for path in (PLAY, GPU, PRESENTER, NATIVE, NATIVE_RT64, *chosen) if isinstance(path, Path)]
+    for path in sorted(paths, key=lambda path: -len(str(path))):
+        if path.name:
+            text = rename(text, str(path), path.name)
+    home = os.path.expanduser("~").rstrip("/\\")
+    if home:
+        for path in (home, os.path.realpath(home)):  # /home can be a link, and the save's path has no links
+            text = rename(text, path, "~")
+    return text
+
+
+def message_window(args, text):
+    """Show text to a player who has no terminal. Automatic runs, replays and recoveries never wait for a click."""
+    automatic = "controllers", "fast", "frames", "recover", "replay", "stop_after_pads", "virtual"
+    if getattr(args, "message_window", False) and not any(getattr(args, name, None) for name in automatic):
+        oschannel.show_message(text)
+
+
+def sentence(text):
+    return text[:1].upper() + text[1:] + ("" if text.endswith(".") else ".")
+
+
+def fail(args, error):
+    """End the launcher with an error. The terminal has the text before the window waits for the player."""
+    known = isinstance(error, (OSError, ValueError, subprocess.SubprocessError))
+    with suppress(OSError):  # The terminal can be gone.
+        if known:
+            print(error, file=sys.stderr, flush=True)
+        else:
+            traceback.print_exception(error)
+    if not known:
+        error = ValueError(f"The launcher stopped because of an unexpected error ({type(error).__name__})")
+    report(args, error)
+    sys.exit(1)
+
+
+def report(args, error=None):
+    """Show why the session failed, if it did. The terminal already has the details."""
+    ending = getattr(args, "ending", Ending)
+    lines = []
+    # An error of the game after the player closed its window is no news if nothing is lost.
+    if ending.lost or not ending.closed:
+        lines.append(ending.why or ending.error and plain(args, ending.error))
+    if error is not ending.error:
+        lines.append(plain(args, error))
+    if ending.save and ending.save.loss not in ("", str(error)):  # another error ended the session first
+        lines.append(plain(args, ending.save.loss))
+    lines = [sentence(line) for line in lines if line]
+    if ending.stuck:
+        lines = [line.replace(" The launcher stopped it.", "") for line in lines] + [sentence(NOT_ENDED)]
+    if lines:
+        with suppress(KeyboardInterrupt):  # Ctrl+C only closes the window.
+            message_window(args, "\n\n".join(filter(None, (*lines, ending.recording))))
+
+
+class VirtualPad:
+    """An SDL virtual game controller for isolated acceptance runs."""
+    def __init__(self, xbox):
+        self.xbox = xbox
+        self.sdl = xbox.sdl
+        for name, result, args in (
+            ("SDL_JoystickAttachVirtual", ctypes.c_int, [ctypes.c_int] * 4),
+            ("SDL_JoystickOpen", ctypes.c_void_p, [ctypes.c_int]),
+            ("SDL_JoystickSetVirtualButton", ctypes.c_int, [ctypes.c_void_p, ctypes.c_int, ctypes.c_uint8]),
+            ("SDL_JoystickSetVirtualAxis", ctypes.c_int, [ctypes.c_void_p, ctypes.c_int, ctypes.c_int16]),
+            ("SDL_JoystickClose", None, [ctypes.c_void_p]),
+            ("SDL_JoystickDetachVirtual", ctypes.c_int, [ctypes.c_int]),
+        ):
+            fn = getattr(self.sdl, name)
+            fn.argtypes, fn.restype = args, result
+        self.attach()
+
+    def attach(self):
+        self.index = self.sdl.SDL_JoystickAttachVirtual(1, 6, 15, 1)
+        if self.index < 0:
+            raise ValueError(self.xbox.error())
+        self.handle = self.sdl.SDL_JoystickOpen(self.index)
+        if not self.handle:
+            self.sdl.SDL_JoystickDetachVirtual(self.index)
+            raise ValueError(self.xbox.error())
+
+    def update(self, route, poll):
+        if route == "detach":
+            if poll == 30:
+                self.close()
+            elif poll == 120:
+                self.attach()
+            return
+        # Genuine blank-boot menus. The chapter control differs only after
+        # the tutorial's opening sequence has handed control to the player.
+        chapter = route in ("chapter", "chapter-neutral")
+        taps = (169, 232, 940, 996, 1052)
+        if chapter:
+            taps += (1180, 1425, 1500)
+        accept = route != "neutral" and any(t <= poll < t + 5 for t in taps)
+        if route == "action" and poll >= 1180 and (poll - 1180) % 65 < 5:
+            accept = True
+        right = chapter and any(t <= poll < t + 5 for t in (1245, 1305, 1365))
+        forward = route == "chapter" and 2350 <= poll < 2380
+        if (self.sdl.SDL_JoystickSetVirtualButton(self.handle, 0, accept) != 0 or
+            self.sdl.SDL_JoystickSetVirtualAxis(self.handle, 0, 32767 if right else 0) != 0 or
+            self.sdl.SDL_JoystickSetVirtualAxis(self.handle, 1, -32768 if forward else 0) != 0):
+            raise ValueError("could not update virtual controller")
+        self.sdl.SDL_JoystickUpdate()
+
+    def close(self):
+        if self.handle:
+            self.sdl.SDL_JoystickClose(self.handle)
+            self.handle = None
+            if self.sdl.SDL_JoystickDetachVirtual(self.index) != 0:
+                raise ValueError(self.xbox.error())
+
+
+MOVIE_STATE = struct.Struct("<4i3f")
+# A confirmed read in memory: the game's 28-byte state before it, then the live word of each port that the movie
+# stores (one before version 7, four from it). Python lists of dicts cost about 50 MB an hour and make the
+# collector's full passes slow in a long session. This costs 32 or 44 bytes a read, about 3.5 or 4.8 MB an hour.
+# The lists are built once, when the movie closes.
+def read_struct(version):
+    return struct.Struct("<4i3f" + ("4I" if version >= native_movie.PORTS_VERSION else "I"))
+
+
+def word_pad(word):
+    """The movie's pad of a live word: None for ABSENT_WORD, else buttons and the signed X and Y."""
+    if word == ABSENT_WORD:
+        return None
+    return [word >> 16, (word >> 8 & 255) - ((word >> 8 & 128) << 1), (word & 255) - ((word & 128) << 1)]
+
+
+def port1_words(word, version):
+    """The words of a read with port 1's word and no controller on ports 2 to 4."""
+    return [word, ABSENT_WORD, ABSENT_WORD, ABSENT_WORD] if version >= native_movie.PORTS_VERSION else [word]
+
+
+def pad_message(words):
+    """The game's command 1 and the words of one read."""
+    return struct.pack(f"<B{len(words)}I", 1, *words)
+
+
+def movie_state(level, spawn, frontend, cutscene, *player):
+    return dict(level=level, checkpoint_spawn=spawn, frontend=frontend, cutscene=cutscene, player=list(player))
+
+
+def unpack_reads(reads, version):
+    samples, states = [], []
+    for *state, word, more in ((*read[:7], read[7], read[8:]) for read in read_struct(version).iter_unpack(reads)):
+        states.append(movie_state(*state))
+        samples.append([word_pad(word), *map(word_pad, more)] if version >= native_movie.PORTS_VERSION
+                       else word_pad(word))
+    return samples, states
+
+
+def nonneutral(sample, version):
+    """Whether a sample has any input: a button or a stick away from the center on any port."""
+    return any(pad is not None and any(pad) for pad in native_movie.port_pads(sample, version))
+
+
+class GameEnded(ValueError):
+    """The game or its window ended by itself."""
+
+
+class WindowClosed(ValueError):
+    """The player closed the window before there was anything to record."""
+
+
+MOVIE_CLOSE_GRACE = 5.0
+GAME_END_GRACE = 5  # seconds for the game to exit
+ERROR_GRACE = 5  # seconds for the game to exit after it reported an error
+PRESENTER_END_GRACE = 30  # seconds for a separate presenter to exit
+
+
+@contextmanager
+def recording_interrupts():
+    stopping = False
+
+    def request_stop(signum, frame):
+        nonlocal stopping
+        if stopping:
+            raise KeyboardInterrupt
+        stopping = True
+
+    previous = signal.signal(signal.SIGINT, request_stop)
+    try:
+        yield lambda: stopping
+    finally:
+        signal.signal(signal.SIGINT, previous)
+
+
+STALL_SECONDS = .05
+# Ordinary pictures of three fields take 50.05 ms, so the wait for the game's state has a longer threshold.
+STATE_STALL_SECONDS = .1
+STALL_NAME = "stalls.log"
+STALL_MAX = 1_000_000  # bytes. The file then gets one line "stall log full" from each writer.
+stall_fd = None  # stalls.log of a recorded session on Linux (port_stall in port/include/port/host.h)
+stall_faults = 0  # the launcher's major faults at the start of this field
+
+
+def major_faults():
+    import resource
+    return resource.getrusage(resource.RUSAGE_SELF).ru_majflt
+
+
+def stall_write(line):
+    """One write for each line. A full or failed log ends the log, never play."""
+    global stall_fd
+    if stall_fd is None:
+        return
+    with suppress(OSError):
+        if os.fstat(stall_fd).st_size >= STALL_MAX:
+            line = "stall log full thread=launcher\n"
+        if os.write(stall_fd, line.encode()) == len(line) and "log full" not in line:
+            return
+    stall_fd = None
+
+
+def stall(start, call, threshold=None):
+    """Write one line to stalls.log if the launcher's call took threshold seconds or more (50 ms if None)."""
+    if stall_fd is None:
+        return
+    end = time.monotonic()
+    if end - start >= (STALL_SECONDS if threshold is None else threshold):
+        stall_write(f"stall t={end:.3f} ms={(end - start) * 1000:.1f} thread=launcher call={call} "
+                    f"faults={major_faults() - stall_faults}\n")
+
+
+def stall_field():
+    """The end of a field of the launcher: one line if its major faults rose."""
+    global stall_faults
+    if stall_fd is None:
+        return
+    faults = major_faults()
+    if faults > stall_faults:
+        stall_write(f"faults t={time.monotonic():.3f} thread=launcher count={faults - stall_faults}\n")
+    stall_faults = faults
+
+
+def discard_empty_file(path):
+    """A session without a long wait keeps no stalls.log."""
+    import stat
+    try:
+        status = path.stat()
+        if stat.S_ISREG(status.st_mode) and status.st_size == 0:
+            path.unlink()
+    except OSError:
+        pass
+
+
+def receive(channel, size, renderer, finishing=False, late=None):
+    """With late, the bytes must come within MOVIE_CLOSE_GRACE, or the error is late."""
+    deadline = time.monotonic() + MOVIE_CLOSE_GRACE if finishing or late else None
+    data = bytearray()
+    while len(data) < size:
+        # Read first. Data that a failed game sent before its end still counts.
+        try:
+            part = channel.recv(size - len(data))
+        except TimeoutError:
+            status = renderer.poll()
+            if status not in (None, 0):
+                raise GameEnded(f"presenter failed with status {status}")
+            if deadline is None and status == 0:
+                deadline = time.monotonic() + MOVIE_CLOSE_GRACE
+            if deadline is not None and time.monotonic() >= deadline:
+                raise ValueError(late or "game timed out closing the native movie")
+            continue
+        except ConnectionResetError:
+            part = b""
+        if not part:
+            raise GameEnded("game exited before the movie boundary")
+        data.extend(part)
+    return data
+
+
+def drain_after_close(renderer, reader):
+    # Keep a reader alive across Escape so a pending graphics write can finish.
+    # The game then reaches its next pad boundary and exports its actual EEPROM.
+    with reader:
+        renderer.wait()
+        while reader.read(65536):
+            pass
+
+
+# A game program from before version 6 sends only the state and then waits for a command.
+OLD_GAME = ("The game program does not send the device changes of movie version 6. "
+            "Rebuild conker-play, or choose a current one with CONKER_PLAY.")
+
+
+def receive_changes(channel, renderer, first=False):
+    """Version 6: the device byte changes that the game used since the last read (port/src/platform/cont.c). The game writes
+    them with the state in one write, so at the first read they come at once, or the game program is older."""
+    count, = struct.unpack("<H", receive(channel, 2, renderer, late=OLD_GAME if first else None))
+    if count > native_movie.DEVICE_CHANGES_MAX:
+        raise ValueError("the game sent too many device changes")
+    return list(struct.unpack(f"<{count}I", receive(channel, 4 * count, renderer))) if count else []
+
+
+def pad_command(words, changes=None):
+    """Command 1 gives the game the words of a read (pad_message). Command 3 (version 6 and later) also gives it the
+    recorded device changes until its next read, before the words."""
+    if changes is None:
+        return pad_message(words)
+    return struct.pack(f"<BH{len(changes)}I{len(words)}I", 3, len(changes), *changes, *words)
+
+
+def close_movie(channel, renderer):
+    channel.sendall(b"\0")
+    return bytes(receive(channel, 2048, renderer, finishing=True))
+
+
+def controller_removed(sdl):
+    # SDL_CONTROLLERDEVICEREMOVED is sent even when the launcher has no open controller handle.
+    event = (ctypes.c_uint64 * 7)()
+    while sdl.SDL_PollEvent(ctypes.byref(event)):
+        if ctypes.c_uint32.from_buffer(event).value == 0x654:
+            return True
+    return False
+
+
+def movie_play(args, channel, renderer, xbox, test, replay, journal=None, *, stop_requested, menu=None,
+               play_on_after_disconnect=False, recording_ended=None, replay_sdl=None, device=None):
+    """Run a native movie. With play_on_after_disconnect, a controller disconnection ends the recording at the
+    confirmed reads, and play goes on unrecorded as free play. The endpoint is then None.
+    With a `device` list (version 6), the game also reports its device changes, which go to the journal and to the
+    list as [read, ordinal] pairs. A replay gives the game the recorded changes and compares the reported ones."""
+    channel.settimeout(.25)
+    recorded = native_movie.device_rows(replay) if replay and device is not None else None
+    confirmed = bytearray()  # read_struct records
+    version = replay["version"] if replay else native_movie.CURRENT_VERSION
+    n = 0  # confirmed reads
+    pad = None  # the last confirmed pad
+    free = None  # the controller of unrecorded play after a disconnection
+    # The menu in the game's own window also opens during an automatic recording. The movie has no sample for the
+    # pause, so a replay goes on without it. With --record, Escape ends the recording.
+    pausable = menu is not None and menu.settings is not None and play_on_after_disconnect
+    # Camera inversion acts on the word that the game gets, so the movie stores it as the game read it. launch() sets
+    # args.invert_camera.
+    invert = not replay and getattr(args, "invert_camera", False)
+    # The menu changes it at once, in the play of camera_play only.
+    live_camera = not replay and menu is not None and camera_play(args)
+    if play_on_after_disconnect and not xbox.handle:
+        free = ReconnectingPad(xbox)
+        free.absent = True
+
+    def end_recording():
+        """Controller 1 left during an automatic recording: the recording ends at the confirmed reads, and free play
+        goes on."""
+        nonlocal free
+        print(f"Controller 1 disconnected. The recording ends at {n} confirmed reads. Play goes on without a "
+              "recording, and the game reads no controller until one attaches again.",
+              file=sys.stderr, flush=True)
+        if recording_ended:
+            recording_ended()
+        free = ReconnectingPad(xbox)
+        xbox.close()
+        free.absent = True
+
+    def keep_port1():
+        """The open menu keeps port 1 (MenuControl.wait). A recording ends as at a read, and free play's pad then
+        takes the controller that comes back, so that the menu has its buttons again."""
+        if free is not None:
+            free.poll()
+        elif play_on_after_disconnect and xbox.handle and not xbox.sdl.SDL_GameControllerGetAttached(xbox.handle):
+            end_recording()
+
+    reads = 0
+    # A replay of a movie with paks (version 7): the game's motor byte comes before each state (port/src/platform/cont.c).
+    # Python play rumbles nothing and records no pak.
+    paks = native_movie.movie_paks(replay) if replay else 0
+    while True:
+        start = time.monotonic()
+        if paks:
+            receive(channel, 1, renderer)
+        raw = bytes(receive(channel, MOVIE_STATE.size, renderer))
+        if reads:  # the first state comes after the boot
+            stall(start, "game-state-wait", STATE_STALL_SECONDS)
+        stall_field()
+        state = movie_state(*MOVIE_STATE.unpack(raw))
+        changes = receive_changes(channel, renderer, first=not reads) if device is not None else []
+        if device is not None and free is None:
+            device.extend([n, k] for k in changes)
+        if journal is not None and free is None:
+            start = time.monotonic()
+            journal.boundary(state, pad, *[changes] if changes else [])
+            stall(start, "journal-write")
+        closed = renderer.poll()
+        if closed not in (None, 0):
+            raise GameEnded(f"presenter failed with status {closed}")
+        # The game waits for a command here. Escape ends an active recording through the window, or opens the menu.
+        if closed is None and menu and (replay or free is not None or pausable):
+            start = time.monotonic()
+            if not (menu.wait(None, stop_requested) if replay else menu.wait(xbox, stop_requested, keep_port1)):
+                closed = 0
+            # The open menu pauses the game, which then waits for its pad (the game's pad-exchange line).
+            stall(start, "menu")
+        elif closed is None and menu:
+            menu.drain()  # N64 mode records without a pause: its window still sends the keys
+        if replay and closed is not None and n < len(replay["samples"]):
+            raise ValueError(f"replay interrupted after {n} samples")
+        if (closed is not None or (replay and n == len(replay["samples"])) or
+                n == args.stop_after_pads or ((n > 0 or free is not None) and stop_requested is not None and
+                                             stop_requested())):
+            if not n and free is None:
+                raise WindowClosed("movie closed before the first game input")
+            final = close_movie(channel, renderer)
+            if free is not None:
+                return *unpack_reads(confirmed, version), None, final
+            endpoint = dict(pad_count=n, state=state)
+            if replay:
+                if endpoint != replay["endpoint"]:
+                    raise ValueError(f"native replay differs at endpoint {endpoint}")
+                if recorded is not None and changes != recorded.get(n, []):
+                    raise ValueError(f"native replay differs at the endpoint's device changes {changes}")
+                if "final_sha256" in replay and hashlib.sha256(final).hexdigest() != replay["final_sha256"]:
+                    raise ValueError("native replay differs at the final EEPROM")
+            return *unpack_reads(confirmed, version), endpoint, final
+        if free is not None:
+            if test and (not free.absent or args.virtual == "detach"):
+                test.update(args.virtual, reads)
+            start = time.monotonic()
+            word = free.word()
+            stall(start, "controller-sample")
+            if menu:
+                word = menu.free_word(xbox, word)
+            if live_camera and menu.camera is not None:
+                invert = menu.camera
+            if invert:
+                word = invert_camera_x(word)
+            start = time.monotonic()
+            channel.sendall(pad_message(port1_words(word, version)))
+            stall(start, "pad-send")
+            reads += 1
+            continue
+        if replay:
+            mismatch = None
+            if state != replay["states"][n]:
+                mismatch = f"native state differs before pad {n + 1}: {state}"
+            elif recorded is not None and changes != recorded.get(n, []):
+                mismatch = f"native device changes differ before pad {n + 1}: {changes}"
+            if replay_sdl is not None and controller_removed(replay_sdl):
+                if mismatch:
+                    print(mismatch, file=sys.stderr)
+                print(f"Controller disconnected. The native replay ends after {n} confirmed reads.", file=sys.stderr)
+                return *unpack_reads(confirmed, version), None, close_movie(channel, renderer)
+            if mismatch:
+                raise ValueError(mismatch)
+            pad = replay["samples"][n]
+        else:
+            if test:
+                test.update(args.virtual, reads)
+            try:
+                start = time.monotonic()
+                pad = xbox.sample()
+                stall(start, "controller-sample")
+                if pausable:
+                    # The movie gets the pad that the game gets, without a button still held since the menu.
+                    pad = (menu.free_word(xbox, pad[0] << 16) >> 16, *pad[1:])
+                if live_camera and menu.camera is not None:
+                    invert = menu.camera
+                if invert:
+                    pad = (invert_camera_x(pad[0] << 16) >> 16, *pad[1:])
+            except ControllerDisconnected:
+                # A native movie has no field for an unplugged controller. End at the confirmed reads.
+                if not play_on_after_disconnect:
+                    print(f"Controller 1 disconnected. Recording interrupted after {n} confirmed reads.", file=sys.stderr)
+                    return *unpack_reads(confirmed, version), None, close_movie(channel, renderer)
+                end_recording()
+                channel.sendall(pad_message(port1_words(ABSENT_WORD, version)))
+                reads += 1
+                continue
+            # Python play reads one controller, on port 1.
+            pad = [list(pad), None, None, None] if version >= native_movie.PORTS_VERSION else list(pad)
+        reads += 1
+        words = native_movie.pad_words(pad, version)
+        start = time.monotonic()
+        channel.sendall(pad_command(words, recorded.get(n + 1, []) if recorded is not None else None))
+        stall(start, "pad-send")
+        confirmed += raw
+        confirmed += struct.pack(f"<{len(words)}I", *words)
+        n += 1
+
+
+def native_program(renderer):
+    return NATIVE_RT64 if renderer == "rt64" else NATIVE
+
+
+def presenter_command(renderer, presenter):
+    if renderer == "rt64":
+        if presenter != "auto":
+            raise ValueError("--presenter requires --renderer software")
+        if not os.access(GPU, os.X_OK):
+            raise ValueError(oschannel.missing_helper(GPU))
+        return [str(GPU)]
+    if presenter != "python" and PRESENTER.is_file() and os.access(PRESENTER, os.X_OK):
+        return [str(PRESENTER)]
+    return oschannel.software_fallback(HERE, PRESENTER, presenter)
+
+
+def require_game(renderer):
+    native = native_program(renderer)
+    if not os.access(native, os.X_OK):
+        raise ValueError(oschannel.missing_game(native))
+
+
+VULKAN_HINT = " RT64 needs a graphics card with an up-to-date Vulkan driver."
+
+
+def fallback(args, reason):
+    hint = VULKAN_HINT if isinstance(reason, OSError) else ""
+    print(f"RT64 cannot start ({reason}).{hint} Starting in N64 mode.", file=sys.stderr, flush=True)
+    args.renderer = "software"
+    require_game(args.renderer)
+    command = presenter_command(args.renderer, "auto")
+    message_window(args, sentence(f"RT64 cannot start: {plain(args, reason)}") +
+                   "\n\nThe game starts in N64 mode after you close this message.")
+    return command
+
+
+def select_renderer(args):
+    presenter = getattr(args, "presenter", "auto")
+    try:
+        if args.renderer == "rt64" and not (args.pipe or args.rdp_words):
+            if presenter != "auto":
+                raise ValueError("--presenter requires --renderer software")
+            if not os.access(PLAY, os.X_OK):
+                raise ValueError(oschannel.missing_rt64(PLAY))
+            return None  # The game owns its window.
+        render = presenter_command(args.renderer, presenter)
+        require_game(args.renderer)
+        return render
+    except ValueError as error:
+        if args.renderer != "rt64" or presenter != "auto":
+            raise
+        return fallback(args, error)
+
+
+def start_child(command, env, handles, **options):
+    with oschannel.inherit(handles) as inherited:
+        return subprocess.Popen(command, env=env, **inherited, **options)
+
+
+NEEDS_RT64 = "needs RT64 in the game's own window"
+
+
+def stored_view(replay):
+    """The widescreen aspect of a movie or a partial session. None is the original 4:3 view."""
+    return (replay or {}).get("view_aspect")
+
+
+def view_name(view):
+    """The widescreen of a movie for the player. [146, 81] is the shape of a 16:9 window. Any other shape can
+    come from two kinds of movie, so its numbers do not say the form of the window."""
+    if not view:
+        return "4:3"
+    return "16:9 widescreen" if list(view) == [146, 81] else "widescreen"
+
+
+def view_shape(view):
+    """view_name with the stored numbers, for a message about two views: "widescreen (shape 73:45)"."""
+    return f"{view_name(view)} (shape {view[0]}:{view[1]})" if view else view_name(view)
+
+
+def require_view(view, render):
+    if view and render is not None:
+        raise ValueError(f"This recording uses {view_name(view)}, which {NEEDS_RT64}.")
+
+
+def chosen_graphics(args):
+    """The graphics options that are on. A command option is stronger than the saved value."""
+    saved = play_graphics(PRESENTER, args)
+    options = {name: getattr(args, name, None) for name in ("interpolation", "widescreen")}
+    return [name for name, on in options.items() if (name in saved if on is None else on)]
+
+
+def camera_play(args):
+    """Ordinary play and play without a recording, where camera inversion acts. --record, --replay and
+    --recover keep the fixed map, also after a change in the menu."""
+    return not (getattr(args, "replay", None) or getattr(args, "recover", None) or
+                (getattr(args, "record", None) and not getattr(args, "default_record", False)))
+
+
+def camera_inverted(args):
+    """The saved camera inversion, in the play of camera_play."""
+    return camera_play(args) and play_invert_camera(PRESENTER, args)
+
+
+def chosen_frame_rate(args):
+    """The frame rate of interpolation: frames per second, or "display". --frame-rate is stronger than the saved value
+    and is never saved (ADR 0023)."""
+    option = getattr(args, "frame_rate", None)
+    return play_frame_rate(PRESENTER, args) if option is None else option
+
+
+def graphics_arguments(saved, replay, rate):
+    """The game's private arguments. Interpolation and its frame rate do not change the game, so a replay uses the
+    player's choice. Widescreen does, so a replay uses the recorded view (ADR 0024)."""
+    arguments = ["--interpolation", f"--frame-rate={rate}"] if "interpolation" in saved else []
+    if not replay:
+        return arguments + (["--widescreen"] if "widescreen" in saved else [])
+    view = stored_view(replay)
+    if bool(view) != ("widescreen" in saved):
+        print(f"The widescreen setting is ignored: this recording uses {view_name(view)}.", file=sys.stderr, flush=True)
+    return arguments + ([f"--widescreen={view[0]}:{view[1]}"] if view else [])
+
+
+def report_ignored(args):
+    """Name the graphics options that are on in a mode that cannot use them. Interpolation is on by default, so the
+    line names it only for --interpolation, and the output of N64 mode stays as before that default. The frame rate
+    is named only for --frame-rate."""
+    ignored = [name for name in chosen_graphics(args)
+               if name != "interpolation" or getattr(args, "interpolation", None)]
+    if getattr(args, "frame_rate", None) is not None:
+        ignored.insert(len(ignored) - ("widescreen" in ignored), "frame rate")
+    if ignored:
+        print(f"Ignored graphics settings: {', '.join(ignored)}. This mode draws the original 4:3 picture. "
+              f"Each setting {NEEDS_RT64}.", file=sys.stderr, flush=True)
+
+
+def start_play(command, env, fds, ready, child, **options):
+    """Start the RT64 game. Return it with the view that it uses, None for 4:3."""
+    game = start_vulkan(command, env, fds, ready, child, **options)
+    if not any(argument.startswith("--widescreen") for argument in command[2:]):
+        return game, None
+    try:
+        data = bytearray()
+        while len(data) < 8:
+            part = ready.recv(8 - len(data))
+            if not part:
+                raise OSError("the game closed before it reported its view")
+            data += part
+        return game, native_movie.wide_view(struct.unpack("<ii", data))
+    except OSError as error:
+        raise failed_start(game, error)
+
+
+def failed_start(game, error):
+    """Stop a game that did not start. Return the error to raise."""
+    return error if stop(game) else OSError(f"{error}. {NOT_ENDED}")
+
+
+def start_vulkan(command, env, fds, ready, child, **options):
+    fd = number(child)
+    gpu = start_child(command, dict(env, CONKER_READY_FD=str(fd)), (*fds, fd), **options)
+    child.close()
+    try:
+        ready.settimeout(30)
+        first = ready.recv(1)
+        if first == b"E":
+            raise OSError(read_reason(ready))
+        if first != b"1":
+            raise OSError("the Vulkan presenter closed before it was ready")
+        return gpu
+    except OSError as error:
+        error = failed_start(gpu, error)
+        if gpu.stdin:
+            gpu.stdin.close()
+        raise error
+
+
+MAX_REASON = 511  # port/rt64/session.h
+NO_SCREEN_STATUS = 4  # port/front/presenter_status.h
+
+
+def read_reason(channel):
+    """The rest of the channel after E. The game ends right after it."""
+    channel.settimeout(1)
+    reason = bytearray()
+    try:
+        while len(reason) < MAX_REASON and (part := channel.recv(MAX_REASON - len(reason))):
+            reason += part
+    except (TimeoutError, ConnectionResetError):
+        pass
+    return reason.decode(errors="replace")
+
+
+class PlayWindow:
+    """Closing the window ends a movie at a pad boundary while the game is still running."""
+    def __init__(self, game, channel):
+        self.game = game
+        self.channel = channel
+        self.channel.setblocking(False)
+        self.closed = False
+        self.reason = ""
+        self.received = bytearray()
+        self.deadline = None  # for the end of the game after its error
+
+    def listen(self):
+        """The game sends Q when the player closes the window, and E before it ends with an error. All that follows E
+        is the reason, also if it comes in parts."""
+        try:
+            while (left := 2 + MAX_REASON - len(self.received)) and (part := self.channel.recv(left)):
+                self.received += part
+        except (BlockingIOError, TimeoutError, ConnectionResetError):
+            pass
+        closed, error, reason = self.received.partition(b"E")
+        if error and self.deadline is None:
+            self.deadline = time.monotonic() + ERROR_GRACE
+        self.closed = b"Q" in closed
+        self.reason = reason[:MAX_REASON].decode(errors="replace")
+
+    def wait(self, timeout=None):
+        return self.game.wait(timeout=timeout)
+
+    def poll(self):
+        status = self.game.poll()
+        if status is not None:
+            return status
+        if not self.closed:
+            self.listen()
+        if self.closed:
+            return 0
+        if self.deadline is not None and time.monotonic() >= self.deadline:
+            raise GameEnded("the game reported an error but did not end")
+        return None
+
+
+def game_ended(args, ending, renderer, game):
+    """The game or its window ended by itself. Keep the reason for report()."""
+    status = None if isinstance(renderer, PlayWindow) else renderer.poll()
+    status = status or game.poll()
+    if not status:
+        try:
+            status = game.wait(timeout=1)  # it closed its connection first
+        except subprocess.TimeoutExpired:
+            pass
+    reason = ""
+    if isinstance(renderer, PlayWindow):
+        renderer.listen()
+        reason = renderer.reason
+    if reason:
+        ending.why = f"The game stopped: {plain(args, reason)}"
+    elif not isinstance(renderer, PlayWindow) and status == renderer.poll() == NO_SCREEN_STATUS:
+        ending.why = "The game stopped: N64 mode cannot show its window. There is no desktop, or SDL cannot use it"
+    else:
+        detail = f" ({f'signal {-status}' if status < 0 else f'status {status}'})" if status else ""
+        ending.why = f"The game stopped unexpectedly{detail}"
+
+
+def start_front(command, env, fds, channels, **options):
+    """Give one front-end process its own menu channel. Only the child keeps its end."""
+    parent, child = channels.enter_context(socket_pair(messages=True))
+    fd = number(child)
+    process = start_child(command, dict(env, CONKER_FRONT_FD=str(fd)), (*fds, fd), **options)
+    child.close()
+    return process, parent
+
+
+def sound_on(args, replay, saved):
+    """The game's audio path and the sound helper run unless --no-audio, --silent or --fast turn them off. With Sound
+    off they run too, and the helper starts muted (sound_muted), so the menu changes Sound at once."""
+    if args.audio is not None:
+        return args.audio
+    return not args.fast
+
+
+def sound_muted(args, replay, saved):
+    """Ordinary play uses the saved Sound choice, also while it records by default: the helper starts muted. A command
+    option, --record and a replay keep their sound on."""
+    ordinary = not replay and (not args.record or getattr(args, "default_record", False))
+    return args.audio is None and not args.fast and ordinary and saved.get("audio.enabled") == "false"
+
+
+def menu_channel(args, env, channels):
+    """Give the game's own window the menu (ADR 0022). Return the launcher's end, and the window's end in a list.
+    With --record there is no menu, and Escape ends the recording."""
+    if args.record and not getattr(args, "default_record", False):
+        return None, []
+    parent, child = channels.enter_context(socket_pair(messages=True))
+    env["CONKER_FRONT_FD"] = str(number(child))
+    return parent, [child]
+
+
+def start_renderer(args, render, env, title_fds, channels, **options):
+    # Wait for Vulkan and the play window before the game can consume input or write a save.
+    if args.renderer == "rt64":
+        try:
+            with socket_pair() as (ready, child):
+                return start_vulkan(render, env, title_fds, ready, child, **options), None
+        except OSError as error:
+            render = fallback(args, error)
+    if render == [str(PRESENTER)]:
+        return start_front(render, env, title_fds, channels, **options)
+    return start_child(render, env, title_fds, **options), None
+
+
+def run(args, volume=100):
+    ending = args.ending = Ending()
+    if not args.controllers:
+        render = select_renderer(args)
+        if not args.rom:
+            raise ValueError("Supply your retail US ROM with --rom FILE or CONKER_ROM")
+    oschannel.prepare_environment()
+    replay = None
+    recovery_source = getattr(args, "recover", None)
+    directory = args.record
+    parent_digest = None
+    if args.replay:
+        directory = args.replay if args.replay.is_dir() else args.replay.parent
+        if not args.replay.is_dir() and args.replay.name != "native-movie.json":
+            raise ValueError("select the native-movie.json from the recorded session")
+        replay = native_look(native_movie.load_session(directory))
+        seed = native_movie.verified_image(directory / "start.eep", replay["seed_sha256"])
+    elif recovery_source:
+        directory = args.out
+        if directory.resolve().is_relative_to(recovery_source.resolve()):
+            raise ValueError("choose a new output directory outside the partial session")
+        replay = native_look(native_movie.load_prefix(recovery_source))
+        seed = native_movie.verified_image(recovery_source / "start.eep", replay["seed_sha256"])
+        journal_path = recovery_source / native_movie.JOURNAL_NAME
+        print(f"Replaying {len(replay['samples'])} confirmed pads from {journal_path}"
+              f" (ignored {replay['discarded_tail_bytes']} trailing bytes)", file=sys.stderr)
+    if args.controllers:
+        xbox = Xbox()
+        try:
+            controllers = xbox.controllers()
+            for i, name in controllers.items():
+                print(f"{i}  {name}")
+            if not controllers:
+                print("No mapped SDL game controllers.")
+        finally:
+            xbox.close()
+        return 0
+    require_view(stored_view(replay), render)
+    with args.rom.open("rb") as src:
+        if hashlib.file_digest(src, "sha1").hexdigest() != US_SHA1:
+            raise ValueError("expected the retail US big-endian ROM")
+    if args.record:
+        if args.from_session and directory.resolve().is_relative_to(args.from_session.resolve()):
+            raise ValueError("choose a recording directory outside the source session")
+        seed, parent_digest = native_movie.verified_seed(args.from_session)
+    save = None
+    if getattr(args, "save", None):
+        save = ending.save = PlayerSave(args.save, repair=args.own_save)
+        print(f"Save: {save.path}", file=sys.stderr, flush=True)
+        if save.notice:
+            message_window(args, plain(args, save.notice))
+        seed = bytes(save.image)
+        if seed != BLANK:
+            parent_digest = native_movie.PLAYER_SAVE
+    if getattr(args, "default_record", False):
+        directory = args.record = new_session(args.record)
+    elif args.record or recovery_source:
+        directory.mkdir(mode=0o700, parents=True, exist_ok=False)
+    made = folder_identity(directory) if recovery_source else None
+    journal = None
+    xbox = test = None
+    try:
+        if args.record or recovery_source:
+            (directory / "start.eep").write_bytes(seed)
+        with ExitStack() as recording:
+            stop_requested = None
+            if args.record:
+                stop_requested = recording.enter_context(recording_interrupts())
+                journal = recording.enter_context(native_movie.RecordJournal(directory, parent_digest, seed))
+            xbox = Xbox()
+            if args.virtual:
+                if args.virtual == "detach" and xbox.controllers():
+                    raise ValueError("Disconnect physical controllers before the virtual detach test.")
+                test = VirtualPad(xbox)
+            device = test.index if test else args.controller
+            return launch(args, directory, parent_digest, replay, seed if directory else None,
+                          xbox, test, device, journal, render=render, recovering=recovery_source is not None,
+                          stop_requested=stop_requested, volume=volume, save=save, ending=ending)
+    finally:
+        try:
+            ending.recording = "This session has no recording."
+            if getattr(args, "recording_off", False):
+                ending.recording += f" {RECORD_NEXT}"
+            if args.record and (directory / "native-movie.json").is_file():
+                ending.recording = "Your recording is saved."
+            elif args.record:
+                confirmed = journal.pad_count if journal is not None else 0
+                if getattr(args, "default_record", False) and not confirmed:
+                    # A default session that ends before its first confirmed read, such as a start without a
+                    # controller, has no input. Remove its folder.
+                    discard_empty_session(directory)
+                elif journal is not None and confirmed:
+                    ending.lost = True
+                    ending.recording = ("Your recording is not complete. To get it back, start the game again with these "
+                                        f"options:\n--recover {oschannel.quoted(directory.resolve())} --out NEW_FOLDER")
+                    with suppress(OSError):  # The terminal can be gone. The steps below must still run.
+                        print(f"Incomplete native movie: {journal.path} ({confirmed} confirmed pads). Replay the confirmed "
+                              f"pads with --recover {directory} --out NEW_DIRECTORY", file=sys.stderr)
+            if recovery_source:
+                # Another program can replace the directory during the run. Only the one that this call made can go.
+                discard_failed_recovery(directory, made)
+            if test:
+                test.close()
+            if xbox:
+                xbox.close()
+        finally:
+            # An error above, or Ctrl+C, must not skip the last save.
+            if save:
+                save.close(directory / "final.eep" if args.record else None)
+
+
+def launch(args, directory, parent_digest, replay, seed, xbox, test, device, journal, *, render, recovering,
+           stop_requested, volume=100, save=None, ending=None):
+    global stall_fd
+    ending = ending or Ending()
+    renderer = game = audio = view = None
+    menu = view_parent = audio_parent = None
+    title_channels = ExitStack()
+    front_channels = ExitStack()
+    stall_log = ExitStack()  # closed after the game stops, also on an error
+    try:
+        default_record = getattr(args, "default_record", False)
+        if not replay:
+            required = args.record and not default_record
+            if required or xbox.controllers():
+                try:
+                    name = xbox.open(device)
+                except ValueError:
+                    if required:
+                        raise
+                    # The last device can disappear between enumeration and open.
+                    xbox.sdl.SDL_GameControllerUpdate()
+                    if xbox.controllers():
+                        raise
+                else:
+                    print(f"Controller 1: {name}", file=sys.stderr)
+            if not xbox.handle:
+                print("No controller at startup. Connect a controller to join unrecorded play.", file=sys.stderr)
+        if default_record and xbox.handle:
+            print(f"Recording this session to {directory}. Use --no-record to play without a recording.",
+                  file=sys.stderr, flush=True)
+        if getattr(args, "recording_off", False):
+            print(f"This session is not recorded. {RECORD_NEXT}", file=sys.stderr, flush=True)
+        mode = "Replay" if replay else ""
+        if args.record and xbox.handle:
+            mode = "Recording"
+        base_env = {k: v for k, v in os.environ.items() if not k.startswith("PORT_")}
+        base_env.pop("CONKER_RECORDING_FD", None)
+        base_env.pop("CONKER_READY_FD", None)
+        base_env.pop("CONKER_FRONT_FD", None)
+        base_env.pop("CONKER_MONITOR_FILE", None)  # only the native launcher remembers the monitor
+        base_env.pop("CONKER_AUDIO_MUTED", None)  # the launcher sets these two itself
+        base_env.pop("CONKER_NEXT_START", None)
+        base_env.pop("CONKER_RUNNING_VALUES", None)
+        base_env.pop("CONKER_FAST_CAMERA", None)  # only the native launcher allows this row
+        settings = SavedSettings(PRESENTER, args)
+        muted = sound_muted(args, replay, settings.values)
+        args.audio = sound_on(args, replay, settings.values)
+        # The game's audio path (the mixer and the AI length) changes the game. A version 6 or 7 movie records it, and
+        # its replay has it as recorded: with the mixer and without sound for --fast or --no-audio, and without sound
+        # for a recording without it. Older movies replay with the path of the sound choice, as before.
+        version = replay["version"] if replay else native_movie.CURRENT_VERSION
+        audio_path = replay["audio"] if replay and version >= native_movie.AUDIO_VERSION else args.audio
+        args.audio = args.audio and audio_path
+        device = [] if directory and version >= native_movie.AUDIO_VERSION else None
+        if journal is not None:
+            journal.audio = audio_path
+        windowed = getattr(args, "window", False) or settings.values.get("video.fullscreen") == "false"
+        render_env = dict(base_env, CONKER_PLAY_MODE=mode, CONKER_FULLSCREEN="0" if windowed else "1")
+        if not args.audio:
+            render_env["CONKER_NEXT_START"] = "audio.enabled"  # Without the helper, Sound waits for the next start.
+        # The Music, Effects and Speech volumes (the shadow mix, ADR 0022): ordinary play only. A replay, a recovery,
+        # --record and a run with --frames never get their channel, so the game plays its own mix there.
+        mixes = bool(args.audio and not replay and (not args.record or default_record) and not args.frames)
+        # N64 mode shows the values that run, and its file keeps its own. RT64 play gets them over the menu channel.
+        running_env = running_text(running_values(getattr(args, "frame_rate", None),
+                                                  not muted if args.audio else None, mixes))
+        if running_env:
+            render_env["CONKER_RUNNING_VALUES"] = running_env
+        if args.trace:
+            render_env["CONKER_LIVE_TRACE"] = "1"
+        # The recording parent handles terminal Ctrl+C. Each child must survive to export the next game boundary.
+        group = oschannel.group(args.record)
+        title_fds = ()
+        recording_ended = None
+        if directory:
+            if default_record and xbox.handle:
+                # EOF tells the presenter that play continues without the automatic recording.
+                reader_title, writer_title = title_channels.enter_context(socket_pair())
+                title_fds = (number(reader_title),)
+                render_env["CONKER_RECORDING_FD"] = str(number(reader_title))
+                recording_ended = writer_title.close
+        with socket_pair() as (parent, child), ExitStack() as audio_channels:
+            env = base_env.copy()
+            env.update(PORT_LIVE_PAD_FD=str(number(child)),
+                       PORT_REALTIME="0" if args.fast else "1",
+                       # The behavior of the replayed movie's version, or of a new one (native_movie.check_version).
+                       PORT_LIVE_MOVIE_VERSION=str(version))
+            if version >= native_movie.PORTS_VERSION:
+                # The game's boot mask, and four words in each read (port/src/platform/cont.c). A movie of an older version
+                # replays with port 1's word alone, as it was recorded.
+                env["PORT_LIVE_PADS"] = str(replay["boot_ports"] if replay else 1)
+            if replay and native_movie.movie_paks(replay):
+                # Version 7: the movie's Rumble Paks (port/src/platform/cont.c). Python play reports none of its own.
+                env["PORT_LIVE_PAKS"] = str(native_movie.movie_paks(replay))
+            if args.trace:
+                env["PORT_LIVE_STATE"] = "1"
+                if oschannel.WINDOWS:
+                    env["PORT_MEMMAP"] = "1"  # the addresses that the graphics driver took
+            if args.frames:
+                env["PORT_ORACLE_FRAMES"] = str(args.frames)
+            fds = [number(child)]
+            mix = None
+            if audio_path:
+                env["PORT_AUDIO_MIXER"] = "1"
+            if args.audio:
+                pcm, sender = audio_channels.enter_context(socket_pair(audio=True))
+                env.update(PORT_LIVE_AUDIO_FD=str(number(sender)))
+                fds.append(number(sender))
+                if mixes:
+                    mix_parent, mix_child = title_channels.enter_context(socket_pair(messages=True))
+                    env["PORT_LIVE_MIX_FD"] = str(number(mix_child))
+                    fds.append(number(mix_child))
+                    mix = MixChannel(mix_parent)
+            quit_pipe = None
+            if directory:
+                path = oschannel.starting_image(directory, seed, fds, audio_channels, title_channels)
+                env.update(PORT_LIVE_MOVIE="1", PORT_LIVE_EEPROM=path)
+                if args.record and not oschannel.WINDOWS:
+                    # The launcher, the game and the renderer write each wait of 50 ms or more into one file of the
+                    # recorded session. A replay or a recovery writes none.
+                    stalls = Path(directory) / STALL_NAME
+                    try:
+                        # The launcher writes to it until the end of play, so it stays open after the game starts.
+                        log = stall_log.enter_context(open(stalls, "ab", buffering=0))
+                    except OSError as error:  # the log never stops play
+                        print(f"No {STALL_NAME}: {error}", file=sys.stderr)
+                    else:
+                        stall_log.callback(discard_empty_file, stalls)  # at the end of play
+                        stall_fd = log.fileno()
+                        globals().update(stall_faults=major_faults())
+                        stall_log.callback(globals().update, stall_fd=None)
+                        env["PORT_STALL_FD"] = str(stall_fd)
+                        fds.append(stall_fd)
+            else:
+                quit_pipe = oschannel.quit_channel(title_channels, env, fds)
+            if save:
+                save.connect(env, fds, title_channels)
+            if render is None:
+                ready, window = title_channels.enter_context(socket_pair())
+                # SDL reads this before initialization. Otherwise it turns the
+                # launcher's SIGTERM into another window close in the same game.
+                play_env = dict(env | render_env, SDL_NO_SIGNAL_HANDLERS="1")
+                # Anti-aliasing and the resolution change only the picture, so a replay uses
+                # the player's choice too.
+                graphics = (graphics_arguments(chosen_graphics(args), replay, chosen_frame_rate(args)) +
+                            play_antialiasing(PRESENTER, args) + play_resolution(PRESENTER, args))
+                view_parent, view_child = menu_channel(args, play_env, front_channels)
+                try:
+                    game, view = start_play([PLAY, args.rom, *graphics], play_env,
+                                            (*fds, *title_fds, *map(number, view_child)), ready, window, **group)
+                except OSError as error:
+                    view_parent = None
+                    if stored_view(replay):
+                        raise ValueError(f"RT64 cannot start ({error}). This recording uses "
+                                         f"{view_name(stored_view(replay))}, which {NEEDS_RT64}.{VULKAN_HINT}") from error
+                    render = fallback(args, error)
+                else:
+                    renderer = PlayWindow(game, ready)
+                    if replay and view != stored_view(replay):
+                        raise ValueError(f"the game started in {view_shape(view)}, but this recording uses "
+                                         f"{view_shape(stored_view(replay))}")
+                    if journal is not None:
+                        journal.view = view
+                finally:
+                    for end in view_child:
+                        end.close()
+            if render is not None:
+                report_ignored(args)
+                reader, stream = oschannel.video_pipe(directory)
+                if stream is not None:
+                    title_channels.enter_context(stream)
+                try:
+                    renderer, view_parent = start_renderer(args, render, render_env, title_fds, front_channels,
+                                                           stdin=reader, **group)
+                except BaseException:
+                    if stream is not None:
+                        reader.close()
+                    raise
+                if stream is None:
+                    stream = renderer.stdin
+                else:
+                    threading.Thread(target=drain_after_close, args=(renderer, reader), daemon=True).start()
+            # Both RT64 paths can fall back to software. Only the C++ presenter controls sound.
+            if args.audio:
+                command = [sys.executable, oschannel.program(HERE, "tools/live_audio.py")]
+                helper_env = dict(base_env, CONKER_AUDIO_MUTED="1") if muted else base_env
+                if view_parent is None:
+                    audio = start_child(command, helper_env, (), stdin=pcm, **group)
+                else:
+                    audio, audio_parent = start_front(command, helper_env, (), front_channels, stdin=pcm, **group)
+            if view_parent is not None:
+                if render is None:
+                    volume = settings.values.get("audio.volume", 100)
+                elif audio_parent is not None and volume is None:
+                    # RT64 fell back to the C++ presenter. Only now do we need its volume.
+                    volume = preferences(PRESENTER, args)
+                menu = MenuControl(view_parent, audio_parent, renderer=renderer, replay=bool(replay), volume=volume,
+                                   settings=settings if render is None else None, mix=mix,
+                                   running=running_values(getattr(args, "frame_rate", None),
+                                                          None if audio is None else not muted, mixes))
+                front_channels.callback(menu.finish)
+            if render is not None:
+                if args.renderer == "rt64":
+                    env["PORT_LIVE_RDP_FD"] = str(number(stream)) + (":rdp" if args.rdp_words else "")
+                else:
+                    env.update(PORT_PICTURE="1", PORT_LIVE_VIDEO_FD=str(number(stream)))
+                game = start_child([native_program(args.renderer), args.rom], env, [*fds, number(stream)], **group)
+                stream.close()
+            audio_channels.close()
+            child.close()
+            if mix:
+                mix_child.close()  # only the game keeps its end: the game sees the launcher's end close
+                mix.send(settings.values)  # the saved volumes, if one is not 100
+            polls = pressed = 0
+            source = ReconnectingPad(xbox) if not directory else None
+            args.invert_camera = camera_inverted(args)
+            invert = not directory and args.invert_camera
+            if source:
+                source.absent = not xbox.handle
+            if directory:
+                samples, states, endpoint, final = movie_play(
+                    args, parent, renderer, xbox, test, replay, journal, stop_requested=stop_requested, menu=menu,
+                    play_on_after_disconnect=default_record, recording_ended=recording_ended,
+                    replay_sdl=xbox.sdl if replay else None, device=device)
+                polls, pressed = len(samples), sum(nonneutral(pad, version) for pad in samples)
+            parent.settimeout(.25)
+            menu_closed = False
+            while not directory and renderer.poll() is None:
+                if audio is not None and audio.poll() is not None:
+                    print(f"Native audio helper exited with status {audio.returncode}", file=sys.stderr)
+                    audio = None
+                try:
+                    req = parent.recv(1)
+                except TimeoutError:
+                    continue
+                except ConnectionResetError:
+                    break
+                if not req:
+                    break
+                if req != b"\x01":
+                    raise ValueError("unexpected native poll")
+                if menu and not menu.wait(xbox, port1=source.poll):
+                    menu_closed = True
+                    break
+                if test and (not source.absent or args.virtual == "detach"):
+                    test.update(args.virtual, polls)
+                word = source.word()
+                if menu:
+                    word = menu.free_word(xbox, word)
+                    if menu.camera is not None:
+                        invert = menu.camera  # at once
+                if invert:
+                    word = invert_camera_x(word)
+                pressed += word not in (0, ABSENT_WORD)
+                try:
+                    # Free play has the current version: port 1's word, and no controller on ports 2 to 4.
+                    parent.sendall(struct.pack("<4I", *port1_words(word, native_movie.CURRENT_VERSION)))
+                except (BrokenPipeError, ConnectionResetError):
+                    break
+                polls += 1
+            window_closed = not directory and (menu_closed or renderer.poll() is not None) and game.poll() is None
+            if window_closed:
+                # Stop before closing its pad connection, even if the game is idle.
+                stop(game, quit_pipe)
+        print(f"Native controller polls={polls} nonneutral={pressed}", file=sys.stderr)
+        if directory and endpoint is not None:
+            # The whole final EEPROM is here. Keep the session even if the game fails from here on.
+            if args.record:
+                native_movie.save_session(directory, parent_digest, samples, states, endpoint, final, seed, view,
+                                          audio=audio_path, device=device)
+                print(f"Recorded {polls} samples to {directory / 'native-movie.json'}", file=sys.stderr)
+            elif recovering:
+                receipt = {key: replay[key] for key in ("confirmed_prefix_sha256", "discarded_tail_bytes")}
+                receipt.update(version=1, recovered_pad_count=polls)
+                (directory / "recovery.json").write_bytes(canonical_json(receipt))
+                native_movie.save_session(directory, replay["parent_movie_sha256"], samples, states,
+                                          endpoint, final, seed, view, replay["version"], replay.get("audio", False),
+                                          device, replay.get("boot_ports", 1), native_movie.movie_paks(replay))
+                print(f"Recovered {polls} pads and exported the replay's EEPROM to {directory}", file=sys.stderr)
+        try:
+            game_status = oschannel.game_status(game.wait(timeout=GAME_END_GRACE), window_closed)
+        except subprocess.TimeoutExpired:
+            raise ValueError("The game did not end" + (" after its final save" if directory else "") +
+                             ". The launcher stopped it.") from None
+        try:
+            render_status = renderer.wait(timeout=PRESENTER_END_GRACE) if render is not None else game_status
+        except subprocess.TimeoutExpired:
+            raise ValueError("The presenter did not end after the game. The launcher stopped it.") from None
+        if render_status:
+            # RT64 signaled that it started. The software presenter sends no such signal.
+            hint = "" if args.renderer == "rt64" else " Check SDL video driver availability."
+            print(f"{args.renderer} presenter exited with status {render_status}.{hint}", file=sys.stderr)
+            game_ended(args, ending, renderer, game)
+            return 1
+        if directory and game_status:
+            raise GameEnded(f"game exited with status {game_status} at movie close")
+        if directory and endpoint is None:
+            # Only automatic recording can end early and continue as successful free play.
+            return 0 if default_record else 1
+        if replay and not recovering:
+            native_movie.verified_image(directory / "start.eep", replay["seed_sha256"])
+            print(f"Replay matched all {polls} samples, endpoint and final EEPROM", file=sys.stderr)
+        if not oschannel.successful(game_status):
+            print(f"Native game exited with status {game_status}", file=sys.stderr)
+            game_ended(args, ending, renderer, game)
+            return 1
+        return 0
+    except (OSError, ValueError) as error:
+        ending.error = error
+        ending.closed = isinstance(error, WindowClosed)
+        if isinstance(renderer, PlayWindow):
+            renderer.listen()  # a game that hangs at its end can have sent a reason
+        if game and renderer and (isinstance(error, (GameEnded, ConnectionError)) or getattr(renderer, "reason", "") or
+                                  not isinstance(renderer, PlayWindow) and renderer.poll()):
+            game_ended(args, ending, renderer, game)
+        raise
+    finally:
+        ending.closed = ending.closed or isinstance(renderer, PlayWindow) and renderer.closed
+        try:
+            title_channels.close()
+        finally:
+            ended = stop(game)
+        if render is not None:
+            ended = stop(renderer) and ended
+        stall_log.close()
+        if not ended:
+            ending.stuck = True
+            with suppress(OSError):  # The terminal can be gone. The steps below must still run.
+                print(f"{NOT_ENDED}.", file=sys.stderr)
+        if audio is not None:
+            try:
+                audio_status = audio.wait(timeout=2)
+                if audio_status:
+                    print(f"Native audio helper exited with status {audio_status}", file=sys.stderr)
+            except subprocess.TimeoutExpired:
+                print("Native audio helper did not exit after its stream closed", file=sys.stderr)
+                stop(audio)
+        front_channels.close()
+
+
+if __name__ == "__main__":
+    # No short forms: start.py of a package looks for the exact --rom and the exact options of automatic runs.
+    p = argparse.ArgumentParser(description=__doc__, epilog=oschannel.menu_help(), allow_abbrev=False)
+    p.add_argument("--controllers", action="store_true")
+    p.add_argument("--controller", type=int)
+    p.add_argument("--rom", type=Path, default=os.environ.get("CONKER_ROM"))
+    oschannel.render_options(p, PLAY)
+    p.add_argument("--window", action="store_true",
+                   help="start in a window even if fullscreen is saved")
+    p.add_argument("--message-window", action="store_true",
+                   help="also show why a session failed in a window, for a start without a terminal")
+    p.add_argument("--frames", type=int, help="stop after this many native logic frames")
+    p.add_argument("--trace", action="store_true", help="print controller state and presented fields")
+    p.add_argument("--audio", action=argparse.BooleanOptionalAction,
+                   help="play game sound (default on, saved choice in ordinary play, off with --fast)")
+    p.add_argument("--silent", dest="audio", action="store_false", default=None, help="disable live audio")
+    p.add_argument("--fast", action="store_true", help="disable realtime pacing for verification")
+    p.add_argument("--virtual", choices=("neutral", "action", "chapter", "chapter-neutral", "detach"),
+                   help="use a test-only SDL virtual pad")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--record", type=Path, metavar="SESSION",
+                      help="record into this new private directory (default: a new dated directory under "
+                           + oschannel.session_help(HERE) + ")")
+    mode.add_argument("--no-record", action="store_true",
+                      help="play without a recording, also if Record sessions is on in the menu")
+    mode.add_argument("--replay", type=Path, metavar="MOVIE", help="replay a complete native movie without a controller")
+    mode.add_argument("--recover", type=Path, metavar="SESSION", help="cold replay a partial native journal")
+    p.add_argument("--out", type=Path, metavar="SESSION", help="write recovered replay to a new directory")
+    p.add_argument("--from-session", type=Path, help="start from a verified reference session's final EEPROM")
+    saves = p.add_mutually_exclusive_group()
+    saves.add_argument("--save", type=Path, metavar="FILE",
+                       help="keep the game's save in this 2,048-byte EEPROM file (default in ordinary play: "
+                            + oschannel.save_help() + ")")
+    saves.add_argument("--no-save", action="store_true", help="start with a blank save and leave your save as it is. If "
+                       "Record sessions is on in the menu, the session is still recorded: add --no-record to keep no "
+                       "recording.")
+    p.add_argument("--stop-after-pads", type=int, help="close a recording after this many completed game reads")
+    args = p.parse_args()
+    volume = None
+    try:
+        choose_default_recording(args, records=lambda: record_sessions(PRESENTER, args))
+        choose_save(args)
+        if args.renderer is None and (args.pipe or args.rdp_words or args.record or args.replay or args.recover):
+            args.renderer = "rt64"
+        if not args.controllers and args.renderer != "rt64" and PRESENTER.is_file() and os.access(PRESENTER, os.X_OK):
+            volume = preferences(PRESENTER, args)
+    except Exception as error:
+        fail(args, error)
+    if args.renderer is None:
+        args.renderer = "rt64"
+    if args.rdp_words and args.renderer != "rt64":
+        p.error("--rdp-words requires --renderer rt64")
+    if args.pipe and args.renderer != "rt64":
+        p.error("--pipe requires --renderer rt64")
+    if args.from_session and (not args.record or args.default_record):  # not the folder that ordinary play chooses
+        p.error("--from-session requires --record")
+    if args.save and (args.replay or args.recover or args.from_session or args.controllers):
+        p.error("--save is for a new game. A replay, a recovery and --from-session have their own starting save")
+    if args.stop_after_pads is not None and (not args.record or args.stop_after_pads < 1):
+        p.error("--stop-after-pads requires a recording and a positive count")
+    if bool(args.recover) != bool(args.out):
+        p.error("--recover and --out require each other")
+    if (args.record or args.replay or args.recover) and (args.controllers or args.frames):
+        p.error("movie sessions stop on game pad boundaries")
+    if (args.replay or args.recover) and (args.controller is not None or args.virtual):
+        p.error("replay supplies its own controller")
+    if args.frames is not None and args.frames < 1:
+        p.error("--frames must be positive")
+    try:
+        status = run(args, volume)
+    except Exception as error:
+        fail(args, error)
+    except KeyboardInterrupt:
+        sys.exit(130)
+    report(args)
+    sys.exit(status)

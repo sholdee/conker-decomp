@@ -637,9 +637,16 @@ s32 collision_findZoneLeavesNear(s32 x, s32 z, s32 radius, ZoneNode **outLeaves)
 }
 
 /* Prepares the collision probe; callers pass the probe type, which is unused. */
+/* port: on the N64 the caller's map stays in a0 for collision_setCurMap; on the host it must be passed on */
+#ifndef NATIVE_PORT
 void collision_selectMap() { // matching: a declared s32 parameter changes the code
     collision_setCurMap();
 }
+#else
+void collision_selectMap(s32 map) {
+    collision_setCurMap(map);
+}
+#endif
 
 /*
  * Gets the slope of the given triangle: outSlopeX/Z receive it raw, outDirX/Z its direction

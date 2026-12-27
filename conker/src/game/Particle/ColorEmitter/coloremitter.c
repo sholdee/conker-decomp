@@ -142,7 +142,7 @@ void particle_updateColorEmitter(ColorEmitter *emitter) {
             extra.amplitude[1] = math_randomFloat() * 50.0f;
             desc.gravity = math_randomFloat() * 0.15100001f + 0.19100001f;
             desc.flags &= ~(PARTICLE_FLIP_S | PARTICLE_FLIP_T);
-            desc.flags |= ((math_random() & 1) ? PARTICLE_FLIP_S : 0) | ((math_random() & 1) ? PARTICLE_FLIP_T : 0);
+            desc.flags |= PARTICLE_RANDOM_FLIPS();
             desc.alpha = math_random() % 56U + 200;
             desc.timer = math_random() % 36U + 110;
             desc.size.width = desc.size.height = math_randomFloat() * 370.0f + 403.0f;

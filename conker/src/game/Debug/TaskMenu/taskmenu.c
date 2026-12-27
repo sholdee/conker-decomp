@@ -343,14 +343,24 @@ void func_debug_1503FA64(void) {
             if (&freeBlock->header != block) {
                 osSetIntMask(mask);
             }
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 51): read the next free block from its four-byte link */
+            freeBlock = (AllocatorFreeBlock *)(size_t)((AllocatorFreeBlock *)block)->nextFree;
+            if (freeBlock != NULL && freeBlock->prevFree != (AllocatorFreeLink)(size_t)block) {
+#else
             freeBlock = ((AllocatorFreeBlock *)block)->nextFree;
             if (((AllocatorFreeBlock *)block)->nextFree != NULL
                 && ((AllocatorFreeBlock *)block)->nextFree->prevFree != (AllocatorFreeBlock *)block) {
+#endif
                 osSetIntMask(mask);
             }
             // matching: the ROM makes the same test twice (the second one was likely meant for prevFree and the head)
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 51): zero marks the last four-byte link in the free list */
+            if ((((AllocatorFreeBlock *)block)->nextFree == 0 && gHeapFreeTail != (AllocatorFreeBlock *)block)
+                || (((AllocatorFreeBlock *)block)->nextFree == 0 && gHeapFreeTail != (AllocatorFreeBlock *)block)) {
+#else
             if ((((AllocatorFreeBlock *)block)->nextFree == NULL && gHeapFreeTail != (AllocatorFreeBlock *)block)
                 || (((AllocatorFreeBlock *)block)->nextFree == NULL && gHeapFreeTail != (AllocatorFreeBlock *)block)) {
+#endif
                 osSetIntMask(mask);
             }
         }

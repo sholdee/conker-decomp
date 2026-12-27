@@ -11,14 +11,23 @@
 
 /* Whatever an object's work word points to in prop_scrollTextureByObject3. */
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): TexScroll starts with two pointers, then five halfwords and speedS */
+    u8 pad00[2 * (int)sizeof(struct TexScroll *) + 0xB];
+    s8 speedT;
+#else
     /* 0x00 */ u8 pad00[0x13];
     /* 0x13 */ s8 speedT;
+#endif
 } LinkedObj;
 
 /* Behaviour scratch state of the objects in this file (WorldObject.touch). */
 typedef union {
     s32 count;        // func_150C7C90
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view slot (question 51): prop_registerTextureScroll stores the link in the first word of touch */
+    u32 link;
+#else
     LinkedObj *link;  // prop_scrollTextureByObject3
+#endif
 } LinkedSpinnerWork;
 
 #define WORK(obj) ((LinkedSpinnerWork *)&(obj)->touch)
@@ -68,7 +77,11 @@ void prop_scrollTextureByObject3(WorldObject *obj) {
     prop_registerTextureScroll(obj);
     if (!(obj->task_flag & TASK_FLAG_LOCKED)) {
         obj3 = &db_Object_array[3];
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): recover the scroll pointer from that one word */
+        link = (LinkedObj *)(size_t)WORK(obj)->link;
+#else
         link = WORK(obj)->link;
+#endif
         speed = obj3->moveData.half.hi >> 4;
         if (link != NULL) {
             link->speedT = speed;

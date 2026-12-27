@@ -1,0 +1,35 @@
+# The port's Windows cross toolchain (phase 7): llvm-mingw (Clang 18, lld and the mingw-w64 headers
+# and UCRT import libraries) for the x86_64-w64-windows-gnu target of ADR 0019, plus Wine to run the tests as an
+# early warning. A pass under Wine is not proof that Windows works: Wine maps memory with Linux mmap.
+# port/toolchain/windows/run.sh builds it and runs commands in it.
+# The base image and the Ubuntu snapshot are the ones of port/toolchain/Containerfile, so the two share layers. The
+# llvm-mingw release is pinned by its SHA-256.
+FROM docker.io/library/ubuntu:24.04@sha256:9a04f13b3f80ef056361e30868593b1cfd2279fe19e4081cb93a90bf56819d6a
+ENV DEBIAN_FRONTEND=noninteractive
+ARG SNAPSHOT=20261201T000000Z
+RUN sed -i 's#http://\(archive\|security\)\.ubuntu\.com#http://azure.archive.ubuntu.com#g' /etc/apt/sources.list.d/ubuntu.sources \
+ && apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/* \
+ && sed -i "s#URIs: http://azure.archive.ubuntu.com/ubuntu/#URIs: https://snapshot.ubuntu.com/ubuntu/${SNAPSHOT}/#" /etc/apt/sources.list.d/ubuntu.sources
+# The same retry rules as port/toolchain/Containerfile, and the direct packages pinned by version. Wine 9.0 runs
+# 64-bit programs without wine32 (it prints a note about wine32 at its first start). binutils gives readelf, which
+# reads the DWARF of the type table unit (port/tools/gentypes.py); that unit stays an i386 ELF object in this build.
+RUN printf 'Acquire::Retries "8";\nAcquire::https::Timeout "180";\nAcquire::Queue-Mode "access";\n' \
+      > /etc/apt/apt.conf.d/80-retries \
+ && PKGS="cmake=3.28.3-1build7 ninja-build=1.11.1-2 python3=3.12.3-0ubuntu2.1 git=1:2.43.0-1ubuntu7.4 \
+      binutils=2.42-4ubuntu2.11 xz-utils=5.6.1+really5.4.5-1ubuntu0.4 curl=8.5.0-2ubuntu10.16 \
+      wine=9.0~repack-4build3 wine64=9.0~repack-4build3" \
+ && { n=0; until apt-get update; do n=$((n+1)); [ $n -lt 8 ] || exit 1; sleep 60; done; } \
+ && { n=0; until apt-get install -y --no-install-recommends --download-only $PKGS; do \
+      n=$((n+1)); [ $n -lt 8 ] || exit 1; sleep 60; done; } \
+ && apt-get install -y --no-install-recommends $PKGS \
+ && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb
+# llvm-mingw 20240619: LLVM 18.1.8, the same major version as the Linux gate's Clang 18 (ADR 0019 reads the argument
+# order of the Clang builds).
+ARG LLVM_MINGW=llvm-mingw-20240619-ucrt-ubuntu-20.04-x86_64
+ARG LLVM_MINGW_SHA256=27d33157cc252c29ad6f777a96a0d94176fea1b534ff09b5071485def143b90e
+RUN curl -fsSL --retry 8 -o /tmp/llvm-mingw.tar.xz \
+      https://github.com/mstorsjo/llvm-mingw/releases/download/20240619/${LLVM_MINGW}.tar.xz \
+ && echo "${LLVM_MINGW_SHA256}  /tmp/llvm-mingw.tar.xz" | sha256sum -c - \
+ && tar -xJf /tmp/llvm-mingw.tar.xz -C /opt && mv /opt/${LLVM_MINGW} /opt/llvm-mingw && rm /tmp/llvm-mingw.tar.xz
+ENV PATH=/opt/llvm-mingw/bin:$PATH
+WORKDIR /work

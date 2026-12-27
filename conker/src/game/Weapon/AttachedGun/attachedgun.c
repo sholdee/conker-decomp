@@ -357,7 +357,26 @@ void weapon_spawnMuzzleFlashes(Vec3f *position, Vec3f *points, u8 fxOwner, s32 f
         spawn.rot = points[i];
         spawn.alpha = (math_random() % 156U) + 100;
         variant = (math_random() & 1) ? 2 : 0;
+        /* port: spawn is 0x50 bytes, and the particle copies a whole ParticleDef (0x58), 8 past spawn. The N64
+           copies stale stack bytes into material, fadeStart and fadeRate (measured:
+           1,770 hits in one recording; material and fadeRate vary between hits). The particle code reads material only
+           with flag 0x4000000, and fadeStart and fadeRate only with 0x8000000 or 0x10000000; the flags are
+           0x40CC0009 at every hit. Give 0, as for the other stale bytes of
+           question 77. The fields are set by name after the copy: at 64 bits
+           sizeof(spawn) is 0x58 and its tail padding lands on material */
+#ifdef NATIVE_PORT
+        {
+            ParticleDef full;
+
+            bcopy(&spawn, &full, sizeof(spawn));
+            full.material = 0;
+            full.fadeStart = 0;
+            full.fadeRate = 0;
+            particle_newQuadParticle(&full, &gWhiteVtxColors, 0, 0, 0, 0x1B, variant + 1, 0, 0, 0, fxOwner, fxList);
+        }
+#else
         particle_newQuadParticle(&spawn, &gWhiteVtxColors, 0, 0, 0, 0x1B, variant + 1, 0, 0, 0, fxOwner, fxList);
+#endif
     }
 }
 

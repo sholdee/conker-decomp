@@ -336,7 +336,11 @@ LevelEffect *trail_spawnLevelEffect(TriggerZone *obj) {
     }
     data.owner = obj;
     data.unk4 = 0.0f;
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): LevelEffectData holds a pointer */
+    value = (s32)effect_newTimedEffectNoDraw(300, -1, 17, 0, 13, (s32)sizeof(LevelEffectData), 255, 1);
+#else
     value = (s32)effect_newTimedEffectNoDraw(300, -1, 17, 0, 13, 12, 255, 1);
+#endif
     if (value != 0) {
         memcpy(&((LevelEffect *)value)->data, &data, sizeof(data));
     }

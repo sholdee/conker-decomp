@@ -276,7 +276,7 @@ void light_startFlicker(f32 *intensity, f32 *peak, f32 *rate, f32 *delay, LightE
 LightEffect *light_createAttached(Actor *actor, u8 bone, const Vec3f *offset, u8 flags, s16 lifetime, s32 radius, s32 r, s32 g,
                            s32 b, s32 arg9, s32 argA, s8 callback, s32 extraSize, u8 eventHandler, u8 owner,
                            s32 list);
-u8 light_followActor(LightEffect *effect);
+s32 light_followActor(LightEffect *effect);
 LightEffect *light_createBeam(Actor *actor, u8 bone, const Vec3f *start, const Vec3f *end, f32 scale, u8 flags, s16 lifetime,
                            s32 radius, s32 r, s32 g, s32 b, u8 fromBone, u8 eventHandler, u8 flagHit, u8 owner,
                            s32 list);
@@ -360,7 +360,7 @@ extern u8 gDaylightOnBackground[3];
 extern u8 gDaylightOffAmbient[3];
 
 /* game/Particle/AnchorEmitter/anchoremitter.c */
-void light_updateActorFlicker(LightEffect *effect);
+s32 light_updateActorFlicker(LightEffect *effect);
 
 /* game/Effects/LampParticle/lampparticle.c */
 void light_spawnLampParticle(PointLight *light, u8 kind, u8 owner, s32 list);

@@ -77,7 +77,12 @@ static TrailHitFunc gMotionTrailHitKind3Fns[5] = {
 };
 
 /* Runs the trail's update handlers and fades; returns whether it is still alive. */
+/* port: called through an s32 table, so it returns the whole word, as the IDO callers read it (as in question 67) */
+#ifndef NATIVE_PORT
 s8 trail_updateMotionTrail(MotionTrail *trail) {
+#else
+s32 trail_updateMotionTrail(MotionTrail *trail) {
+#endif
     TrailParams *params;
     s8 done;
     MotionTrailPoint *points;
@@ -89,12 +94,22 @@ s8 trail_updateMotionTrail(MotionTrail *trail) {
     done = 0;
     /* The two update handlers are called without arguments. */
     if (params->state != 0) {
+        /* port: the handlers take the trail, which the N64 leaves in a0 at the call (question 66) */
+#ifdef NATIVE_PORT
+        if (((s32 (*)(MotionTrail *))gMotionTrailStateProcs[params->state])(trail) == 0) {
+#else
         if (gMotionTrailStateProcs[params->state]() == 0) {
+#endif
             done = 1;
         }
     }
     if (params->updateFn != 0 && !done) {
+        /* port: the handlers take the trail. The N64 loads it into a0 again before the call (question 66) */
+#ifdef NATIVE_PORT
+        if (((s32 (*)(MotionTrail *))gMotionTrailUpdateProcs[params->updateFn])(trail) == 0) {
+#else
         if (gMotionTrailUpdateProcs[params->updateFn]() == 0) {
+#endif
             done = 1;
         }
     }

@@ -23,7 +23,11 @@ CharacterWatcher *effect_newCharacterWatcher(Actor *chr, u8 enableActions, s32 e
         return NULL;
     }
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the size of a CharacterWatcher, which holds pointers: it grows with the struct at 64 bits (0x58 bytes at 32 bits) */
+    watcher = effect_newObject(OBJ_TYPE_2E, 0, extraSize + sizeof(CharacterWatcher), 1, 0xFF, 1);
+#else
     watcher = effect_newObject(OBJ_TYPE_2E, 0, extraSize + 0x58, 1, 0xFF, 1);
+#endif
 #else
     watcher = effect_newObject(OBJ_TYPE_2E, 0, extraSize + 0x58, 1, 0xFF);
 #endif
@@ -112,6 +116,71 @@ static const Vtx gTumblePieceAltTetrahedronVtx[4] = {
 };
 
 /* The effect actor display lists (EffectActorTemplate.displayList, drawn by effect_drawEffectActor of game/Effects/EffectActor/effectactor). */
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillCharacterWatcher writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+static Gfx gTumblePieceBipyramidDl[] = {
+    gsDPPipeSync(),
+    gsSPVertex(0, 5, 0),
+    gsSP1Triangle(0, 1, 2, 0),
+    gsSP1Triangle(0, 2, 3, 0),
+    gsSP1Triangle(0, 3, 1, 0),
+    gsSP1Triangle(1, 4, 2, 0),
+    gsSP1Triangle(2, 4, 3, 0),
+    gsSP1Triangle(3, 4, 1, 0),
+    gsSPEndDisplayList(),
+};
+static Gfx gTumblePieceTetrahedronDl[] = {
+    gsDPPipeSync(),
+    gsSPVertex(0, 4, 0),
+    gsSP1Triangle(0, 1, 2, 0),
+    gsSP1Triangle(0, 3, 1, 0),
+    gsSP1Triangle(1, 3, 2, 0),
+    gsSP1Triangle(2, 3, 0, 0),
+    gsSPEndDisplayList(),
+};
+static Gfx gOctahedronDl[] = {
+    gsDPPipeSync(),
+    gsSPVertex(0, 6, 0),
+    gsSP1Triangle(0, 1, 5, 0),
+    gsSP1Triangle(0, 5, 3, 0),
+    gsSP1Triangle(0, 3, 4, 0),
+    gsSP1Triangle(0, 4, 1, 0),
+    gsSP1Triangle(5, 1, 2, 0),
+    gsSP1Triangle(3, 5, 2, 0),
+    gsSP1Triangle(4, 3, 2, 0),
+    gsSP1Triangle(1, 4, 2, 0),
+    gsSPEndDisplayList(),
+};
+static Gfx gTumblePieceAltBipyramidDl[] = {
+    gsDPPipeSync(),
+    gsSPVertex(0, 5, 0),
+    gsSP1Triangle(0, 1, 2, 0),
+    gsSP1Triangle(0, 2, 3, 0),
+    gsSP1Triangle(0, 3, 1, 0),
+    gsSP1Triangle(1, 4, 2, 0),
+    gsSP1Triangle(2, 4, 3, 0),
+    gsSP1Triangle(3, 4, 1, 0),
+    gsSPEndDisplayList(),
+};
+static Gfx gTumblePieceAltTetrahedronDl[] = {
+    gsDPPipeSync(),
+    gsSPVertex(0, 4, 0),
+    gsSP1Triangle(0, 1, 2, 0),
+    gsSP1Triangle(0, 3, 1, 0),
+    gsSP1Triangle(1, 3, 2, 0),
+    gsSP1Triangle(2, 3, 0, 0),
+    gsSPEndDisplayList(),
+};
+void port_fillCharacterWatcher(void);
+void port_fillCharacterWatcher(void) {
+    gSPVertex(&gTumblePieceBipyramidDl[1], gTumblePieceBipyramidVtx, 5, 0);
+    gSPVertex(&gTumblePieceTetrahedronDl[1], gTumblePieceTetrahedronVtx, 4, 0);
+    gSPVertex(&gOctahedronDl[1], gOctahedronVtx, 6, 0);
+    gSPVertex(&gTumblePieceAltBipyramidDl[1], gTumblePieceAltBipyramidVtx, 5, 0);
+    gSPVertex(&gTumblePieceAltTetrahedronDl[1], gTumblePieceAltTetrahedronVtx, 4, 0);
+}
+#else
 static Gfx gTumblePieceBipyramidDl[] = {
     gsDPPipeSync(),
     gsSPVertex(gTumblePieceBipyramidVtx, 5, 0),
@@ -165,6 +234,7 @@ static Gfx gTumblePieceAltTetrahedronDl[] = {
     gsSP1Triangle(2, 3, 0, 0),
     gsSPEndDisplayList(),
 };
+#endif
 Gfx *gEffectActorDisplayLists[] = { gTumblePieceBipyramidDl, gTumblePieceTetrahedronDl, gTumblePieceAltBipyramidDl, gTumblePieceAltTetrahedronDl, gOctahedronDl, NULL };
 
 /* Transition rules of effect_updateCharacterWatcher, one per action slot of gWatcherModeActions. */
@@ -553,7 +623,7 @@ struct EffectMotionParticle {
 };
 
 /* Update callback: rises and sways; dies on reaching the ground hit above it (splashing when ground.source is 3). */
-u8 effect_updateRiseParticleToCeiling(EffectMotionParticle *particle, Vec3f *prevPos) {
+s32 effect_updateRiseParticleToCeiling(EffectMotionParticle *particle, Vec3f *prevPos) {
     u8 alive;
     s32 found;
 
@@ -688,7 +758,20 @@ EffectMotionParticle *effect_spawnRiseParticle(Vec3f *pos, Vec3f *velocity, s32 
     rise.swayZ = ((math_randomFloat() * 0.1000000015f) + 0.07999999821f) * rise.baseSize;
     spawn.gravity = ((math_randomFloat() * 254.0f) + 108.0f) * 0.001000000047f;
 
+    /* port: the particle copies a whole ParticleDesc (0x70 bytes), 4 past spawn. The N64 copies stale stack bytes
+       into its maxSize, which the draw reads only with PARTICLE_MAX_SIZE, and these particles never have it; give 0
+       (question 64) */
+#ifdef NATIVE_PORT
+    {
+        ParticleDesc full;
+
+        bcopy(&spawn, &full, sizeof(spawn));
+        full.maxSize = 0.0f;
+        particle = particle_newSpriteParticle(&full, 2, sizeof(RiseMotion));
+    }
+#else
     particle = particle_newSpriteParticle(&spawn, 2, sizeof(RiseMotion));
+#endif
     if (particle != NULL) {
         memcpy(&particle->motion, &rise, sizeof(RiseMotion));
     }
@@ -807,7 +890,20 @@ void effect_updateDiskEmitter(DiskEmitterObject *obj) {
                     oscillate.heightPhaseStep = (math_random() % 5U) + 4;
                     oscillate.widthWobble = ((math_randomFloat() * 0.25f) + 0.150000006f) * oscillate.baseSize;
                     oscillate.heightWobble = ((math_randomFloat() * 0.25f) + 0.150000006f) * oscillate.baseSize;
+                    /* port: the particle copies a whole ParticleDesc (0x70 bytes), 4 past spawn. The N64 copies stale
+                       stack bytes into its maxSize, which the draw reads only with PARTICLE_MAX_SIZE, and these
+                       particles never have it; give 0 (question 77) */
+#ifdef NATIVE_PORT
+                    {
+                        ParticleDesc full;
+
+                        bcopy(&spawn, &full, sizeof(spawn));
+                        full.maxSize = 0.0f;
+                        particle = particle_newSpriteParticle(&full, 2, sizeof(OscillateMotion));
+                    }
+#else
                     particle = particle_newSpriteParticle(&spawn, 2, sizeof(OscillateMotion));
+#endif
                     if (particle != NULL) {
                         memcpy(&particle->motion, &oscillate, sizeof(OscillateMotion));
                     }
@@ -959,7 +1055,12 @@ s32 effect_updateDriftParticle(EffectMotionParticle *particle, Vec3f *prevPos) {
 }
 
 /* Update callback: drifts, then dies on reaching the ground (sometimes splashing on surface 3). */
+/* port: called through an s32 table, so it returns the whole word, as the IDO callers read it (as in question 67) */
+#ifndef NATIVE_PORT
 u8 effect_updateLandingDriftParticle(EffectMotionParticle *particle, Vec3f *prevPos) {
+#else
+s32 effect_updateLandingDriftParticle(EffectMotionParticle *particle, Vec3f *prevPos) {
+#endif
     ParticleDriftMotion *drift;
     u8 alive;
     Vec3f pos;

@@ -33,7 +33,11 @@ void rope_spawnTie(Actor *obj) {
         bzero(tie.ropes, sizeof(tie.ropes));
         tie.line = NULL;
 
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): RopeTieData grows from 32 to 64 bytes with wider pointers */
+        effect = effect_newTimedEffectNoDraw(300, -1, 0x16, 0, 0x12, sizeof(RopeTieData), 0xFF, 1);
+#else
         effect = effect_newTimedEffectNoDraw(300, -1, 0x16, 0, 0x12, 0x20, 0xFF, 1);
+#endif
         if (effect != NULL) {
             memcpy(&effect->tie, &tie, sizeof(tie));
         }

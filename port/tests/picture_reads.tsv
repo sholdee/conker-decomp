@@ -1,0 +1,21 @@
+# test_picture_reads.py: each access of the software picture to the memory of the game: the file, the name, the number of
+# its places, and why a redraw that leaves out pixels (src/picture/redraw.h, "The clip") is right there.
+live_rdp.c	port_hostPtr	5	sends bytes of the task to RT64, which draws every picture in full; no part of the software picture
+need_only.h	depth	1	compares a redraw with its task, in the test programs only
+need_only.h	port_hostPtr	1	needScan walks the lists before the task draws
+picture.c	hiddenCoverage	6	writes the coverage of a fill or a copied row, reads none
+picture.c	port_hostPtr	13	lists, geometry data and microcode data (needScan makes the picture full if they are in an image), texture loads (redrawDepthLoad), the images themselves, and the walk after a stop, which draws nothing
+picture.c	target	12	a fill, or a rectangle of the text: the color of its own pixel
+picture_effect_assets.c	port_hostPtr	5	the size of an object outside the RAM: a redraw takes the recorded answer
+picture_shadow.c	pixels	1	the shadow image, which is drawn whole
+picture_sprite.c	color	11	a sprite: its own pixel
+picture_sprite.c	coverage	4	a sprite: its own pixel
+picture_sprite.c	depth	10	a sprite: its own pixel, or WHOLE_DEPTH for another image or width
+picture_sprite.c	depthDelta	4	a sprite: as its depth
+raster.c	color	16	a triangle: its own pixel. The carried memory color makes the picture full
+raster.c	color8	5	the shadow image, which is drawn whole
+raster.c	coverage	4	a triangle: its own pixel
+raster.c	depth	8	a triangle: its own pixel, or WHOLE_DEPTH for another image or width
+raster.c	depthDelta	3	a triangle: as its depth
+redraw.h	port_hostPtr	3	makes the copy, and gives a redraw the addresses in it
+redraw.h	hiddenCoverage	1	makes wrong values for the test programs

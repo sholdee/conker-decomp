@@ -18,7 +18,11 @@ typedef struct SwingMotion SwingMotion;
 typedef union {
     s32 words[3];
     struct {
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view slot (question 51): leave the other two words of touch for state and character */
+        u32 motion;
+#else
         SwingMotion *motion;
+#endif
         s32 state;
         s32 character; /* index into movement_obj and camera_global_Cameras */
     } swing;
@@ -67,11 +71,21 @@ void prop_carryCharacterInArc(WorldObject *prop) {
     Camera *actor;
     f32 dx;
 
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the swing motion pointer in one word */
+    if (WORK(prop)->swing.motion == 0) {
+        motion = allocate_memory(sizeof(SwingMotion), 1, 0, 0);
+        WORK(prop)->swing.motion = (u32)(size_t)motion;
+#else
     if (WORK(prop)->swing.motion == NULL) {
         motion = WORK(prop)->swing.motion = allocate_memory(sizeof(SwingMotion), 1, 0, 0);
+#endif
         bzero(motion, sizeof(SwingMotion));
     } else {
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): read the swing motion pointer from one word */
+        motion = (SwingMotion *)(size_t)WORK(prop)->swing.motion;
+#else
         motion = WORK(prop)->swing.motion;
+#endif
     }
     if (motion->timer > 0) {
         motion->timer -= gFrameTicks;
@@ -359,7 +373,12 @@ void prop_bobThenSink(WorldObject *prop) {
 void prop_copyLinkedPos(WorldObject *prop) {
     WorldObject *parent;
 
+    /* port: the word is a host-order value; byte 3 on the N64 is its low byte */
+#ifndef NATIVE_PORT
     parent = gfx_findObjectById(prop->moveData.bytes[3]);
+#else
+    parent = gfx_findObjectById((u8)prop->moveData.word);
+#endif
     if (parent != NULL) {
         prop->x = parent->x;
         prop->y = parent->y;

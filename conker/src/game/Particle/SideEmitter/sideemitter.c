@@ -23,7 +23,11 @@ void particle_attachSideEmitter(Actor *object) {
     data.objectId = object->unique_id;
     data.spawnAccum = 0.0f;
 
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): FixedEmitterData grows from 12 to 16 bytes with wider pointers */
+    effect = effect_newTimedEffectNoDraw(0x23, -1, 0x14, 1, 0x10, sizeof(FixedEmitterData), 0xFF, 1);
+#else
     effect = effect_newTimedEffectNoDraw(0x23, -1, 0x14, 1, 0x10, 0xC, 0xFF, 1);
+#endif
     if (effect != NULL) {
         memcpy(&effect->data, &data, sizeof(data));
     }
@@ -110,7 +114,11 @@ FixedEmitter *particle_attachBoneSideEmitter(Actor *object, s16 type, u8 owner, 
     data.objectId = object->unique_id;
     data.spawnAccum = 0.0f;
 
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): FixedEmitterData grows from 12 to 16 bytes with wider pointers */
+    effect = effect_newTimedEffectNoDraw(type, -1, 0x18, 1, 0x16, sizeof(FixedEmitterData), owner, list);
+#else
     effect = effect_newTimedEffectNoDraw(type, -1, 0x18, 1, 0x16, 0xC, owner, list);
+#endif
     if (effect != NULL) {
         memcpy(&effect->data, &data, sizeof(data));
     }

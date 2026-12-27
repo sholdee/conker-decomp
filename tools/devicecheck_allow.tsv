@@ -16,9 +16,6 @@ src/debugger/Debugger/DebuggerCont/debuggercont.c	debugger_contGetReadData	cast_
 src/debugger/Debugger/DebuggerCont/debuggercont.c	debugger_packReadData	cast_view	*(__OSContReadFormat*)ptr	the game's copy of an SDK routine, in the SDK's own form
 src/game/Collision/QuadTree/quadtree.c	#define W0	cast_view	*(s32*)CMD	the opcode byte or a word of a display-list command, an idiom of the time
 src/game/Collision/QuadTree/quadtree.c	#define W1	cast_view	*(s32*)(CMD+4)	the opcode byte or a word of a display-list command, an idiom of the time
-src/game/Collision/QuadTree/quadtree.c	collision_buildVertexRuns	cast_view	*(u8*)CMD	the opcode byte or a word of a display-list command, an idiom of the time
-src/game/Collision/QuadTree/quadtree.c	collision_buildVertexRuns	cast_view	*(u8*)(CMD+k+1)	the opcode byte or a word of a display-list command, an idiom of the time
-src/game/Collision/QuadTree/quadtree.c	collision_buildVertexRuns	cast_view	*(u8*)(CMD+m*4+k+1)	the opcode byte or a word of a display-list command, an idiom of the time
 src/game/Effects/ContactEffects/contacteffects.c	effect_spawnHitSplash	cast_view	*(u32*)addr	anti-tamper code as Rare wrote it (CONTRIBUTING.md, "Anti-tamper checks")
 src/game/Effects/ImpactRing/impactring.c	effect_spawnImpactRing	cast_view	*(s32*)addr	anti-tamper code as Rare wrote it (CONTRIBUTING.md, "Anti-tamper checks")
 src/game/Os/ContInit/continit.c	__osContGetInitData2	cast_view	*(__OSContRequesFormat*)ptr	the game's copy of an SDK routine, in the SDK's own form
@@ -39,11 +36,8 @@ src/game/Rom/RomTable/romtable.c	rom_loadAlloc	cast_view	*(s32*)packed	the size 
 src/game/Rom/RomTable/romtable.c	rom_loadPathTo	cast_view	*(void**)data	a store through a void * out-parameter
 src/game/Rom/RomTable/romtable.c	rom_loadPathTo	cast_view	*(void**)data	a store through a void * out-parameter
 src/game/Save/FrontEnd/frontend.c	save_checkCodeTamper	cast_view	*(s32*)osSpTaskLoad	anti-tamper code as Rare wrote it (CONTRIBUTING.md, "Anti-tamper checks")
-src/game/Save/SaveData/savedata.c	save_readFile	cast_view	*(u16*)gEepromBuffer	the u16 checksum at the head of an EEPROM record, a byte buffer
-src/game/Save/SaveData/savedata.c	save_readModeSettings	cast_view	*(u16*)gModeSettingsRecord	the u16 checksum at the head of an EEPROM record, a byte buffer
-src/game/Save/SaveData/savedata.c	save_writeModeSettings	cast_view	*(u16*)gModeSettingsRecord	the u16 checksum at the head of an EEPROM record, a byte buffer
-src/game/Save/SaveData/savedata.c	save_readSettings	cast_view	*(u16*)gEepromBuffer	the u16 checksum at the head of an EEPROM record, a byte buffer
-src/game/Save/SaveData/savedata.c	save_writeSettings	cast_view	*(u16*)gEepromBuffer	the u16 checksum at the head of an EEPROM record, a byte buffer
+src/game/Save/SaveData/savedata.c	#define SAVE_READ_CHECKSUM	cast_view	*(u16*)(record)	the u16 checksum at the head of an EEPROM record, a byte buffer
+src/game/Save/SaveData/savedata.c	#define SAVE_WRITE_CHECKSUM	cast_view	*(u16*)(record)	the u16 checksum at the head of an EEPROM record, a byte buffer
 src/init/Audio/AudioMgr/audiomgr.c	audio_dmaNew	cast_view	*(void**)state	a store through a void * out-parameter
 src/init/Audio/AudioMgr/audiomgr.c	audio_dmaNew	cast_view	*(void**)state	a store through a void * out-parameter
 src/init/Cont/Motor/motor.c	osMotorStop	cast_view	*(PakReply*)ptr	the game's copy of an SDK routine, in the SDK's own form

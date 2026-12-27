@@ -144,6 +144,11 @@ s32 particle_moveSpiral(SpiralParticle *obj) {
     obj->rot.y += obj->spin.y * gFrameDelta;
     obj->rot.z += obj->spin.z * gFrameDelta;
     // matching: the original falls off the end here without setting a return value
+    /* port: the N64 leaves spiral in v0 (lw v0,24(sp) at 0x150F4930, the spill of addiu v0,a0,368), so the particle
+       update sees a value that is not 0. Return it (question 81) */
+#ifdef NATIVE_PORT
+    return (s32)spiral;
+#endif
 }
 
 /* Fades the object out near the camera and keeps its positional sound playing (started

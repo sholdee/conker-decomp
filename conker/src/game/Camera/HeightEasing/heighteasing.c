@@ -73,6 +73,19 @@ void camera_easeHeight(Camera *camera) {
             return;
         }
 #if VERSION >= VERSION_US
+        /* port: cappedByCeiling is unset when AvailableModes has bit 0x10 or floorY is not below ceilingY; the N64
+           then reads a stale stack word that varies. Strict replay takes the word from the recording; free play
+           gets TRUE (question 69) */
+#ifdef NATIVE_PORT
+        if (!(camera->Mode & 0x100) &&
+            ((camera->AvailableModes & 0x10) || !(camera->CharPtr->floorY < camera->CharPtr->ceilingY))) {
+            extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+            unsigned char stale[4]; /* the N64 word at 68($sp) */
+
+            port_staleBytes(3, stale, sizeof(stale));
+            cappedByCeiling = (s32)((u32)stale[0] << 24 | (u32)stale[1] << 16 | (u32)stale[2] << 8 | stale[3]);
+        }
+#endif
         if ((camera->Mode & 0x100) || cappedByCeiling) {
 #else
         if (camera->Mode & 0x100) {

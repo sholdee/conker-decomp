@@ -497,7 +497,11 @@ s32 weapon_bulletSoundCallback(SoundRecord *emitter, s32 active, void **volume, 
     Bullet *bullet;
 
     bullet = emitter->callback_param1.bullet;
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 52): SoundRecordCallback passes the address of a u32 volume */
+    if (bullet != NULL && *(u32 *)volume != 0) {
+#else
     if (bullet != NULL && *volume != NULL) {
+#endif
         emitter->x = bullet->head.pos.x;
         emitter->y = bullet->head.pos.y;
         emitter->z = bullet->head.pos.z;

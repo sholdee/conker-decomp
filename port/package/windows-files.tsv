@@ -1,0 +1,42 @@
+# The files of the Windows package (windows.py): PATH IN THE PACKAGE<TAB>SOURCE. A source is a file of the repository,
+# `version:` for the version (a test package also names the commit), or `license:` for the repository LICENSE with the copyright holder of
+# release.ini. The package holds no Python: the native launcher sloprano64.exe takes the place
+# of start.py, play and its modules, and its static SDL the place of SDL2.dll.
+README.txt	port/package/README.txt
+program/sloprano64.exe	port/build/launcher-windows/play/sloprano64.exe
+program/version.txt	version:
+program/conker.exe	port/build/win-clang-release-64-rt/conker-release.exe
+program/conker-play.exe	port/build/rt64/game-windows-rt/conker-play-release.exe
+program/conker-gpu.dll	port/build/rt64/conker-gpu.dll
+program/presenter.exe	port/build/front/windows/presenter.exe
+licenses/NOTICE.txt	port/package/NOTICE.txt
+licenses/Sloprano64.txt	license:
+licenses/Sloprano64-third-party.md	THIRD_PARTY.md
+licenses/RT64.txt	port/rt64/LICENSE.rt64
+licenses/plume.txt	port/rt64/LICENSE.plume
+licenses/utf8conv.txt	port/rt64/LICENSE.utf8conv
+licenses/SDL2.txt	port/rt64/LICENSE.SDL2
+licenses/SDL2-yuv2rgb.txt	port/rt64/LICENSE.SDL2-yuv2rgb
+licenses/Dear-ImGui.txt	port/front/LICENSE.imgui
+licenses/ares.txt	port/package/licenses/ares.txt
+licenses/ddspp.txt	port/package/licenses/ddspp.txt
+licenses/GLM.txt	port/package/licenses/GLM.txt
+licenses/hlslpp.txt	port/package/licenses/hlslpp.txt
+licenses/im3d.txt	port/package/licenses/im3d.txt
+licenses/implot.txt	port/package/licenses/implot.txt
+licenses/json.txt	port/package/licenses/json.txt
+licenses/llvm-runtimes.txt	port/package/licenses/llvm-runtimes.txt
+licenses/llvm.txt	port/package/licenses/llvm.txt
+licenses/mingw-w64-runtime.txt	port/package/licenses/mingw-w64-runtime.txt
+licenses/mingw-w64.txt	port/package/licenses/mingw-w64.txt
+licenses/nativefiledialog-extended.txt	port/package/licenses/nativefiledialog-extended.txt
+licenses/ProggyClean.txt	port/package/licenses/ProggyClean.txt
+licenses/re-spirv.txt	port/package/licenses/re-spirv.txt
+licenses/rt64-imgui.txt	port/package/licenses/rt64-imgui.txt
+licenses/stb.txt	port/package/licenses/stb.txt
+licenses/Unicode.txt	port/package/licenses/Unicode.txt
+licenses/volk.txt	port/package/licenses/volk.txt
+licenses/Vulkan-Headers.txt	port/package/licenses/Vulkan-Headers.txt
+licenses/Vulkan-Headers-MIT.txt	port/package/licenses/Vulkan-Headers-MIT.txt
+licenses/VulkanMemoryAllocator.txt	port/package/licenses/VulkanMemoryAllocator.txt
+licenses/xxHash.txt	port/package/licenses/xxHash.txt

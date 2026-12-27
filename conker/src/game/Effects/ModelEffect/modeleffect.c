@@ -24,12 +24,27 @@ const s32 gModelEffectTypes[3] = { OBJ_TYPE_36, OBJ_TYPE_4C, OBJ_TYPE_5B };
 #endif
 
 /* The model effect type's render setup and teardown display lists (object type table). */
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillModelEffect writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+Gfx gModelEffectRenderSetupDl[] = {
+    gsDPPipeSync(),
+    gsSPMatrix(0, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH),
+    gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
+    gsSPEndDisplayList(),
+};
+void port_fillModelEffect(void);
+void port_fillModelEffect(void) {
+    gSPMatrix(&gModelEffectRenderSetupDl[1], &gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+}
+#else
 Gfx gModelEffectRenderSetupDl[] = {
     gsDPPipeSync(),
     gsSPMatrix(&gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH),
     gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
     gsSPEndDisplayList(),
 };
+#endif
 Gfx gModelEffectRenderTeardownDl[] = {
     gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF),
     gsSPEndDisplayList(),
@@ -38,8 +53,8 @@ Gfx gModelEffectRenderTeardownDl[] = {
 /* Update callbacks (EffectParams.updateFunc, .updateFunc2, the third set): each returns 0 when the effect
    is done. Declared without a prototype where the entries take their own effect views. */
 s32 (*gModelEffectUpdateFuncs[])() = { effect_moveModelEffect, effect_updateStatPickup, particle_bobEffect, effect_updateFadeInEffect };
-s32 (*gModelEffectUpdate2Funcs[])(ModelEffect *) = { effect_resetModelEffectRoot, effect_setModelEffectRootRotScale };
-s32 (*gModelEffectUpdate2FuncsTail[])() = {
+s32 (*gModelEffectUpdate2Funcs[])(ModelEffect *) = {
+    effect_resetModelEffectRoot, effect_setModelEffectRootRotScale,
     effect_buildStatPickupMatrix, text_updateCashModel, effect_placeScreenCashModel, effect_setModelEffectRootFromExtra,
 #if VERSION >= VERSION_US
     func_150C52CC,
@@ -276,7 +291,14 @@ ModelEffect *effect_newMovingModelEffect(EffectParams *params, EffectMotion *mot
     if (fx == NULL) {
         return NULL;
     }
+    /* port: the N64 copies the 4 bytes past the EffectMotion (stale stack bytes of the caller) into extra.raw[13],
+       which no code reads; give 0 (question 77) */
+#ifdef NATIVE_PORT
+    memcpy(&fx->extra, motion, sizeof(EffectMotion));
+    fx->extra.raw[13] = 0.0f;
+#else
     memcpy(&fx->extra, motion, sizeof(EffectExtra)); /* 4 bytes past an EffectMotion */
+#endif
     return fx;
 }
 
@@ -371,7 +393,7 @@ void effect_modelEffectMessage(ModelEffect *fx, s32 event, u8 eventType) {
 #endif
 }
 
-/* Update callback (gModelEffectUpdate2FuncsTail[3]): root matrix from the extension, see effect_setModelEffectRootXform. */
+/* Update callback (gModelEffectUpdate2Funcs[5]): root matrix from the extension, see effect_setModelEffectRootXform. */
 s32 effect_setModelEffectRootFromExtra(ModelEffect *fx) {
     effect_setModelEffectRootXform(fx, fx->extra.raw);
     return TRUE;

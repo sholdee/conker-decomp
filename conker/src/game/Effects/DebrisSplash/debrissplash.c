@@ -54,12 +54,24 @@ void effect_updatePathMover(WorldObject *mover) {
     f32 speed;
     f32 progress;
 
+    /* port: the path is three touch words, which the port keeps in host order (a script can write them as words,
+       OBJECT_CMD_SET_TOUCH_INT), and the N64 reads them as six halves by position; read each half from its word
+       (ADR 0013) */
+#ifdef NATIVE_PORT
+    fromX = (s16)(mover->touch.i.a >> 16);
+    fromY = (s16)mover->touch.i.a;
+    fromZ = (s16)(mover->touch.i.b >> 16);
+    toX = (s16)mover->touch.i.b;
+    toY = (s16)(mover->touch.i.c >> 16);
+    toZ = (s16)mover->touch.i.c;
+#else
     fromX = PATH_MOVER_WORK(mover)->from[0];
     fromY = PATH_MOVER_WORK(mover)->from[1];
     fromZ = PATH_MOVER_WORK(mover)->from[2];
     toX = PATH_MOVER_WORK(mover)->to[0];
     toY = PATH_MOVER_WORK(mover)->to[1];
     toZ = PATH_MOVER_WORK(mover)->to[2];
+#endif
     speed = mover->moveData.half.hi * (1.0f / 16384.0f);
     progress = mover->moveData.half.lo * (1.0f / 16384.0f);
     speed -= speed * D_800A0068[0];

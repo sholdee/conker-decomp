@@ -34,7 +34,11 @@ s32 attach_hookScrollTexH(ModelAttachment *att, Actor *actor) {
             att->seg6Id = D_80090298[7];
             t = anim->frame[0] - 23.0f;
             t *= 1.0f / 17.0f;
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the display list address from an attachment table word */
+            list = (Gfx *)(size_t)*att->dlists;
+#else
             list = *att->dlists;
+#endif
             for (i = 0; GFX_OPCODE(list[i]) != (s8)G_SETTILESIZE; i++) {
             }
             w0 = list[i].words.w0;
@@ -60,11 +64,21 @@ s32 attach_hookScrollTexV(ModelAttachment *att, Actor *actor) {
     switch (att->hookState) {
         case 0:
             att->hookState2 = 50;
+            /* port: indices 27 and 28 are past the 8 ids of D_80090298. The N64 reads gAttachToggleTexIds[2] and [3],
+               the words at those places in the texture tables (question 77) */
+#ifdef NATIVE_PORT
+            att->seg6Id = gAttachToggleTexIds[2];
+            if (actor->animseq.uh == 0x18D && 46.0f <= actor->anim->frame[0]) {
+                att->hookState = 1;
+                att->seg6Id = gAttachToggleTexIds[3];
+            }
+#else
             att->seg6Id = D_80090298[27];
             if (actor->animseq.uh == 0x18D && 46.0f <= actor->anim->frame[0]) {
                 att->hookState = 1;
                 att->seg6Id = D_80090298[28];
             }
+#endif
             break;
         case 1:
             att->hookState2 += gFrameTicks;
@@ -87,7 +101,11 @@ s32 attach_hookScrollTexV(ModelAttachment *att, Actor *actor) {
             break;
     }
     t = att->hookState2 * 0.01f;
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the display list address from an attachment table word */
+    list = (Gfx *)(size_t)*att->dlists;
+#else
     list = *att->dlists;
+#endif
     for (i = 0; GFX_OPCODE(list[i]) != (s8)G_SETTILESIZE; i++) {
     }
     list[i].words.w0 = _SHIFTL(G_SETTILESIZE, 24, 8) | _SHIFTL(2, 12, 12) | _SHIFTL((s32)(120.0f * t + 2.0f), 0, 12);

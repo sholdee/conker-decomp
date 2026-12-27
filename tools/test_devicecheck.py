@@ -234,6 +234,96 @@ class AllowList(unittest.TestCase):
                     devicecheck.read_allow(p)
 
 
+class PortEdits(unittest.TestCase):
+    """The sites of port edits (`#ifdef NATIVE_PORT`): only the original side is read."""
+    VALUES = {"VERSION_US": 3, "VERSION_EU": 4}
+
+    def lines(self, text):
+        """[(class, line)] of a file's text, read for each version as scan does."""
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "x.c"
+            p.write_text(text)
+            return [(cls, ln) for cls, ln, _ in devicecheck.file_sites(p, "src/x.c", self.VALUES)]
+
+    def body(self, *lines):
+        return "void f(void) {\n" + "\n".join(lines) + "\n}\n"
+
+    def test_a_device_on_the_port_side_is_not_read(self):
+        self.assertEqual(self.lines(self.body("#ifdef NATIVE_PORT /* port: matching: no */", "a = *(s32 *)p; // matching: x",
+                                              "#endif")), [("matching_comments", 2)])
+        self.assertEqual(self.lines(self.body("#ifdef NATIVE_PORT /* port: a reason */", "a = *(s32 *)p; // matching: x",
+                                              "#endif")), [])
+        self.assertEqual(self.lines(self.body("#ifndef NATIVE_PORT", "a = 1;", "#else", "a = *(s32 *)p;", "#endif")), [])
+
+    def test_a_device_on_the_original_side_is_found(self):
+        self.assertEqual(self.lines(self.body("#ifdef NATIVE_PORT", "a = 1;", "#else", "a = *(s32 *)p; // matching: x",
+                                              "#endif")), [("matching_comments", 5), ("cast_view", 5)])
+        self.assertEqual(self.lines(self.body("#ifndef NATIVE_PORT", "a = *(s32 *)&f;", "#endif")), [("byte_pun", 3)])
+        self.assertEqual(self.lines("#ifdef NATIVE_PORT\n#define R(p) (p)\n#else\n#define R(p) (*(s32 *)(p))\n#endif\n"),
+                         [("cast_view", 4)])
+
+    def test_version_conditionals_inside_and_around(self):
+        inside = self.body("#ifdef NATIVE_PORT", "#if VERSION == VERSION_EU", "a = *(s32 *)p;", "#endif", "#else",
+                           "#if VERSION == VERSION_EU", "a = *(s32 *)q;", "#else", "a = *(s32 *)&f;", "#endif", "#endif")
+        self.assertEqual(sorted(self.lines(inside)), [("byte_pun", 10), ("cast_view", 8)])
+        around = self.body("#if VERSION == VERSION_EU", "#ifdef NATIVE_PORT", "a = *(s32 *)p;", "#else", "a = *(s32 *)q;",
+                           "#endif", "#else", "#ifndef NATIVE_PORT", "a = *(s32 *)&f;", "#else", "a = *(s32 *)p;", "#endif",
+                           "#endif")
+        self.assertEqual(sorted(self.lines(around)), [("byte_pun", 10), ("cast_view", 6)])
+
+    def test_another_conditional_inside(self):
+        self.assertEqual(self.lines(self.body("#ifdef NATIVE_PORT", "#else", "#ifdef FOO", "a = *(s32 *)p;", "#else",
+                                              "a = *(s32 *)q;", "#endif", "#endif")), [("cast_view", 5)])
+
+    def test_an_unknown_form_fails(self):
+        for site in ("#if defined(NATIVE_PORT)\n#endif", "#if !defined NATIVE_PORT && VERSION == VERSION_EU\n#endif",
+                     "#if NATIVE_PORT\n#endif", "#if 0\n#elif defined(NATIVE_PORT)\n#endif",
+                     "#ifdef NATIVE_PORT\n#elif VERSION == VERSION_EU\n#endif", "#ifdef NATIVE_PORT\n#elif FOO\n#endif",
+                     "#define NATIVE_PORT", "#undef NATIVE_PORT", "#ifdef NATIVE_PORT FOO\n#endif"):
+            with self.subTest(site), self.assertRaises(SystemExit) as stop:
+                self.lines("int a;\n" + site + "\n")
+            self.assertRegex(str(stop.exception), r"^FAIL: src/x\.c:[23]: cannot read the port edit `#")
+
+    CUT = (  # (the line that is reported, a text that the C preprocessor reads and a line reader does not)
+        (4, "#ifdef NATIVE_PORT\nint p;\n#el\\\nse\nvoid original(void) { volatile int x; }\n#endif"),
+        (4, "#ifdef NATIVE_PORT\nint p;\n#\\\nelse\nint o;\n#endif"), (3, "#ifdef NATIVE_PORT\n%:else\nint o;\n#endif"),
+        (2, "#ifdef \\\nNATIVE_PORT\nint p;\n#endif"), (2, "#ifdef NATIVE_\\\nPORT\nint p;\n#endif"),
+        (2, "#if FOO || \\\ndefined(NATIVE_PORT)\nint p;\n#endif"), (3, "#ifndef NATIVE_PORT\n#else \\\n\nint p;\n#endif"),
+        (4, "#ifdef NATIVE_PORT\nint p; \\\n#else\nint o;\n#endif"), (3, "#ifdef NATIVE_PORT\n// p \\\n#else\nint o;\n#endif"),
+        (5, "#ifndef NATIVE_PORT\nint o;\n/* end\n*/ #endif\nint b; /* next */"),
+        (3, "#ifdef NATIVE_PORT\n# /* a\n*/ else\nint o;\n#endif"), 
+        (3, "#ifdef NATIVE_PORT\n#else /* a\nb */\nint o;\n#endif"), (3, "#ifdef NATIVE_PORT\n#endif /* a\nb */"),
+        (2, "#ifndef NATIVE_PORT /* port: a\nb */\nint o;\n#endif"))
+
+    def test_a_conditional_that_is_cut_fails(self):
+        import unmatched
+        for line, text in self.CUT:
+            with self.subTest(text), self.assertRaises(SystemExit) as stop:
+                self.lines("int a;\n" + text + "\n")
+            self.assertRegex(str(stop.exception), rf"^FAIL: src/x\.c:{line}: cannot read the port edits of this file: ")
+            with self.subTest(text), self.assertRaises(SystemExit) as stop:
+                unmatched.functions_in("int a;\n" + text + "\n", 3, self.VALUES, "src/x.c")
+            self.assertRegex(str(stop.exception), rf"^FAIL: src/x\.c:{line}: ")
+
+    def test_the_forms_that_are_not_cut(self):
+        for text in ("#ifdef NATIVE_PORT /* port: a\n reason */\nint p;\n#endif /* one line */\n",
+                     "#ifdef NATIVE_PORT\n#endif\n#define A \\\n  1\n/* a\n   b */\n#if 0 /* c */\n#endif\n",
+                     "#el\\\nse NATIVE_PORTS\n",
+                     "#ifdef NATIVE_PORT\n#endif\n#\n# /* one line */\n"):
+            self.assertEqual(devicecheck.port_edit_faults(text), [])
+
+    def test_the_progress_figures_leave_the_port_side_out(self):
+        import importlib.util
+        if importlib.util.find_spec("yaml") is None:
+            self.skipTest("no PyYAML")
+        import progress
+        text = "struct A {\n#ifdef NATIVE_PORT /* port: a reason */\n    int p;\n#else\n    int o;\n#endif\n};\n"
+        self.assertEqual([stmt.split() for _, stmt in progress.statements(progress.strip_c(text))], [["int", "o"], ["struct", "A"]])
+
+    def test_a_longer_name_is_another_conditional(self):
+        self.assertEqual(self.lines(self.body("#ifdef NATIVE_PORTS", "a = *(s32 *)p;", "#endif")), [("cast_view", 3)])
+
+
 VERSION_H = "#define VERSION_US 2\n#define VERSION_EU 3\n"
 CRASH = "src/debugger/Debugger/CrashScreen/crashscreen.c"
 LIGHT = "src/game/Effects/Light/light.c"
@@ -285,6 +375,13 @@ class Gate(unittest.TestCase):
 
     def test_base_passes(self):
         self.assertEqual(self.gate(BASE_FILES, BASE_ROWS, BASE_LIMITS)[0], 0)
+
+    def test_a_port_edit_does_not_hide_a_new_device(self):
+        site = "#ifdef NATIVE_PORT /* port: a reason */\n    x = %s;\n#else\n    x = %s;\n#endif\n"
+        for port, original, status in (("*(s32 *)p", "y", 0), ("y", "*(s32 *)p", 1)):
+            files = {**BASE_FILES, LIGHT: LIGHT_C + "void g(void) {\n" + site % (port, original) + "}\n"}
+            rc, out = self.gate(files, BASE_ROWS, BASE_LIMITS)
+            self.assertEqual((rc, "cast_view: 1 above the limit 1" in out), (status, bool(status)), out)
 
     def rewrite_crash_screen(self):
         # the review's case: the crash screen's read is rewritten, so its row goes, and its slot is free

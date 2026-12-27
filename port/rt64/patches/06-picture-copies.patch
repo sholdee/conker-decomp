@@ -1,0 +1,380 @@
+diff --git a/src/hle/rt64_rdp_tmem.cpp b/src/hle/rt64_rdp_tmem.cpp
+--- a/src/hle/rt64_rdp_tmem.cpp
++++ b/src/hle/rt64_rdp_tmem.cpp
+@@ -74,4 +74,20 @@
+     }
+ 
++    // Black, for a tile without a line. Two by two, so that each texel of a filtered sample exists.
++    uint64_t TextureManager::uploadBlank(State *state, TextureCache *textureCache, uint64_t creationFrame) {
++        static const uint8_t black[RDP_TMEM_BYTES] = {};
++        static const uint64_t hash = XXH3_64bits(black, sizeof(black));
++        if (hashSet.insert(hash).second) {
++            LoadTile loadTile{};
++            loadTile.line = 1;
++            textureCache->queueGPUUploadTMEM(hash, creationFrame, black, RDP_TMEM_BYTES, 2, 2, 0, loadTile, true);
++        }
++        else {
++            markReused(state, textureCache, hash, creationFrame);
++        }
++
++        return hash;
++    }
++
+     uint64_t TextureManager::uploadTexture(State *state, const LoadTile &loadTile, TextureCache *textureCache, uint64_t creationFrame, uint16_t width, uint16_t height, uint32_t tlut) {
+         const uint8_t *TMEM = reinterpret_cast<const uint8_t *>(state->rdp->TMEM);
+diff --git a/src/hle/rt64_rdp_tmem.h b/src/hle/rt64_rdp_tmem.h
+--- a/src/hle/rt64_rdp_tmem.h
++++ b/src/hle/rt64_rdp_tmem.h
+@@ -20,4 +20,5 @@
+         void uploadEmpty(State *state, TextureCache *textureCache, uint64_t creationFrame, uint16_t width, uint16_t height, uint64_t replacementHash);
+         uint64_t uploadTMEM(State *state, const LoadTile &loadTile, TextureCache *textureCache, uint64_t creationFrame, uint16_t byteOffset, uint16_t byteCount, uint16_t width, uint16_t height, uint32_t tlut);
++        uint64_t uploadBlank(State *state, TextureCache *textureCache, uint64_t creationFrame);
+         uint64_t uploadTexture(State *state, const LoadTile &loadTile, TextureCache *textureCache, uint64_t creationFrame, uint16_t width, uint16_t height, uint32_t tlut);
+         void dumpTexture(uint64_t hash, State *state, const LoadTile &loadTile, uint16_t width, uint16_t height, uint32_t tlut, bool savePNG);
+diff --git a/src/hle/rt64_state.cpp b/src/hle/rt64_state.cpp
+--- a/src/hle/rt64_state.cpp
++++ b/src/hle/rt64_state.cpp
+@@ -667,4 +667,5 @@
+             auto &callTile = workload.drawData.callTiles[rdpTileIndex];
+             if (!callTile.valid) {
++                callTile.tmemHashOrID = textureManager.uploadBlank(this, ext.textureCache, workload.submissionFrame);
+                 return;
+             }
+diff --git a/src/render/rt64_framebuffer_renderer.cpp b/src/render/rt64_framebuffer_renderer.cpp
+--- a/src/render/rt64_framebuffer_renderer.cpp
++++ b/src/render/rt64_framebuffer_renderer.cpp
+@@ -236,8 +236,4 @@
+         for (uint32_t i = 0; i < callTileCount; i++) {
+             const DrawCallTile &callTile = callTiles[i];
+-            if (!callTile.valid) {
+-                continue;
+-            }
+-            
+             interop::GPUTile &gpuTile = dstGPUTiles[i];
+             if (callTile.tileCopyUsed) {
+diff --git a/src/hle/rt64_framebuffer_manager.h b/src/hle/rt64_framebuffer_manager.h
+--- a/src/hle/rt64_framebuffer_manager.h
++++ b/src/hle/rt64_framebuffer_manager.h
+@@ -102,4 +102,5 @@
+         struct CheckCopyResult {
+             uint64_t tileId = 0;
++            uint32_t address = 0;
+             uint32_t tileWidth = 0;
+             uint32_t tileHeight = 0;
+diff --git a/src/hle/rt64_framebuffer_manager.cpp b/src/hle/rt64_framebuffer_manager.cpp
+--- a/src/hle/rt64_framebuffer_manager.cpp
++++ b/src/hle/rt64_framebuffer_manager.cpp
+@@ -733,4 +733,5 @@
+                 if (validCopy) {
+                     result.tileId = it->tileCopyId;
++                    result.address = it->fbTile.address;
+                     result.tileWidth = tileWidth;
+                     result.lineWidth = tileLineWidth;
+diff --git a/src/hle/rt64_rdp.h b/src/hle/rt64_rdp.h
+--- a/src/hle/rt64_rdp.h
++++ b/src/hle/rt64_rdp.h
+@@ -105,6 +105,14 @@
+             LoadOperation lastLoadOpByTMEM[RDP_TMEM_WORDS] = {};
+         } rice;
+ 
++        // The texture coordinates of the rectangle whose draw state loads now (Conker::rectangleTexels).
++        struct {
++            bool active = false;
++            bool flip = false;
++            int16_t uls = 0, ult = 0, dsdx = 0, dtdy = 0;
++            int32_t width = 0, height = 0;
++        } conkerRect;
++
+         GBI *gbi;
+         std::array<uint8_t, 256> commandWordLengths;
+         State *state;
+diff --git a/src/hle/rt64_rdp.cpp b/src/hle/rt64_rdp.cpp
+--- a/src/hle/rt64_rdp.cpp
++++ b/src/hle/rt64_rdp.cpp
+@@ -1251,7 +1251,16 @@
+         drawCall.scissorAspect = extended.global.scissorAspect;
+ 
+         if (flushedState) {
++            conkerRect.active = true;
++            conkerRect.flip = flip;
++            conkerRect.uls = uls;
++            conkerRect.ult = ult;
++            conkerRect.dsdx = dsdx;
++            conkerRect.dtdy = dtdy;
++            conkerRect.width = drawRect.width(true, true);
++            conkerRect.height = drawRect.height(true, true);
+             state->loadDrawState();
++            conkerRect.active = false;
+         }
+ 
+         auto &triPosFloats = workload.drawData.triPosFloats;
+diff --git a/src/hle/rt64_state.cpp b/src/hle/rt64_state.cpp
+--- a/src/hle/rt64_state.cpp
++++ b/src/hle/rt64_state.cpp
+@@ -366,6 +366,27 @@
+                     // done by the calls is determined in a later step.
+                     FramebufferManager::CheckCopyResult checkResult;
+                     checkResult = framebufferManager.checkRegionsTMEM(checkTMEMStart, checkTMEMEnd, dstCallTile.lineWidth, tile.siz, tile.fmt, tile.uls, usesTLUT, tile.palette);
++
++                    // A rectangle that reads back the picture it draws onto, with the point filter, samples only the
++                    // texels that its coordinates reach. The red and green views (tint.c) give each strip a tile one
++                    // column and one row larger than its load, so check the texels that the rectangle reaches.
++                    // Draws that find a copy above do not change (Conker::readsOwnPicture).
++                    const auto &rect = rdp->conkerRect;
++                    const bool point = drawCall.otherMode.textFilt() == G_TF_POINT;
++                    if (gpuCopiesEnabled && !checkResult.valid() && rect.active && point && !rect.flip) {
++                        const uint32_t width = std::min<uint32_t>(dstCallTile.sampleWidth, Conker::rectangleTexels(rect.uls, rect.dsdx, rect.width, tile.uls));
++                        const uint32_t height = std::min<uint32_t>(dstCallTile.sampleHeight, Conker::rectangleTexels(rect.ult, rect.dtdy, rect.height, tile.ult));
++                        const uint32_t start = (RGBA32 || usesTLUT) ? (tile.tmem & RDP_TMEM_MASK128) : tile.tmem;
++                        const uint32_t end = (width > 0 && height > 0) ?
++                            start + (((tile.line << 3) * (height - 1) + (width << std::min(tile.siz, uint8_t(G_IM_SIZ_16b)) >> 1) + 7) >> 3) : tmemSize + 1;
++                        if (end <= tmemSize) {
++                            const auto reached = framebufferManager.checkRegionsTMEM(start, end, dstCallTile.lineWidth, tile.siz, tile.fmt, tile.uls, usesTLUT, tile.palette);
++                            if (reached.valid() && Conker::readsOwnPicture(reached.address, rdp->colorImage.address, rect.flip, point)) {
++                                checkResult = reached;
++                            }
++                        }
++                    }
++
+                     dstCallTile.syncRequired = checkResult.syncRequired;
+ 
+                     if (gpuCopiesEnabled && checkResult.valid()) {
+diff --git a/src/hle/rt64_state.h b/src/hle/rt64_state.h
+--- a/src/hle/rt64_state.h
++++ b/src/hle/rt64_state.h
+@@ -159,6 +159,7 @@
+         void submitFramebufferPair(FramebufferPair::FlushReason flushReason);
+         void checkRDRAM();
+         void fullSync();
++        static interop::int2 checkTileCopyTexcoords(DrawCallTile &callTile);
+         void fullSyncFramebufferPairTiles(Workload &workload, FramebufferPair &fbPair, uint32_t &loadOpCursor, uint32_t &rdpTileCursor);
+         void listProcessBegin();
+         void listProcessEnd();
+diff --git a/src/hle/rt64_state.cpp b/src/hle/rt64_state.cpp
+--- a/src/hle/rt64_state.cpp
++++ b/src/hle/rt64_state.cpp
+@@ -819,6 +819,82 @@
+         dlCpuProfiler.end();
+     }
+ 
++    // The check of fullSync that withdraws a tile copy when the texture coordinates of its draws reach past the copy.
++    // It needs no renderer, so conker-gbi-probe runs it on the draws of the red and green views. Returns the end of the
++    // reached texture coordinates, which fullSync uses for raw TMEM.
++    interop::int2 State::checkTileCopyTexcoords(DrawCallTile &callTile) {
++        // Figure out the max sampling area based on the tracked texture coordinates.
++        interop::int2 minTexcoord;
++        interop::int2 maxTexcoord;
++        const auto &loadTile = callTile.loadTile;
++        const int32_t xScroll = (loadTile.uls >> 2);
++        const int32_t yScroll = (loadTile.ult >> 2);
++        const float xScale = ShiftScaleMap[loadTile.shifts];
++        const float yScale = ShiftScaleMap[loadTile.shiftt];
++        if (callTile.minTexcoord.x > callTile.maxTexcoord.x) {
++            minTexcoord.x = INT_MIN;
++            maxTexcoord.x = INT_MAX;
++        }
++        else {
++            minTexcoord.x = int(callTile.minTexcoord.x * xScale) - xScroll;
++            maxTexcoord.x = int(ceill(callTile.maxTexcoord.x * xScale)) - xScroll;
++        }
++
++        if (callTile.minTexcoord.y > callTile.maxTexcoord.y) {
++            minTexcoord.y = INT_MIN;
++            maxTexcoord.y = INT_MAX;
++        }
++        else {
++            maxTexcoord.y = int(ceill(callTile.maxTexcoord.y * yScale)) - yScroll;
++            minTexcoord.y = int(callTile.minTexcoord.y * yScale) - yScroll;
++        }
++
++        // Check the clamp or lack of mask.
++        if ((loadTile.cms & G_TX_CLAMP) || (loadTile.masks == 0)) {
++            minTexcoord.x = std::max(minTexcoord.x, 0);
++            maxTexcoord.x = std::min(maxTexcoord.x, int((loadTile.lrs - loadTile.uls) + 3) >> 2);
++        }
++
++        if ((loadTile.cmt & G_TX_CLAMP) || (loadTile.maskt == 0)) {
++            minTexcoord.y = std::max(minTexcoord.y, 0);
++            maxTexcoord.y = std::min(maxTexcoord.y, int((loadTile.lrt - loadTile.ult) + 3) >> 2);
++        }
++
++        // If mask is enabled, clamp the range to the mask.
++        if (loadTile.masks > 0) {
++            int maskWidth = 1 << loadTile.masks;
++            if (minTexcoord.x < 0) {
++                maxTexcoord.x = maskWidth;
++            }
++
++            minTexcoord.x = std::max(minTexcoord.x, 0);
++            maxTexcoord.x = std::min(maxTexcoord.x, maskWidth);
++        }
++
++        if (loadTile.maskt > 0) {
++            int maskHeight = 1 << loadTile.maskt;
++            if (minTexcoord.y < 0) {
++                maxTexcoord.y = maskHeight;
++            }
++
++            minTexcoord.y = std::max(minTexcoord.y, 0);
++            maxTexcoord.y = std::min(maxTexcoord.y, maskHeight);
++        }
++        
++        // Invalidate the use of the tile copy if the texcoord range can't fit inside the tile copy.
++        if (callTile.tileCopyUsed) {
++            const bool insufficientWidth = (maxTexcoord.x > callTile.tileCopyWidth);
++            const bool insufficientHeight = (maxTexcoord.y > callTile.tileCopyHeight);
++            if (insufficientWidth || insufficientHeight) {
++                callTile.tileCopyUsed = false;
++            }
++            else {
++                callTile.rawTMEM = false;
++            }
++        }
++        return maxTexcoord;
++    }
++
+     void State::fullSync() {
+         flush();
+         submitFramebufferPair(FramebufferPair::FlushReason::ProcessDisplayListsEnd);
+@@ -880,75 +956,8 @@
+                 continue;
+             }
+ 
+-            // Figure out the max sampling area based on the tracked texture coordinates.
+-            interop::int2 minTexcoord;
+-            interop::int2 maxTexcoord;
+-            const auto &loadTile = callTile.loadTile;
+-            const int32_t xScroll = (loadTile.uls >> 2);
+-            const int32_t yScroll = (loadTile.ult >> 2);
+-            const float xScale = ShiftScaleMap[loadTile.shifts];
+-            const float yScale = ShiftScaleMap[loadTile.shiftt];
+-            if (callTile.minTexcoord.x > callTile.maxTexcoord.x) {
+-                minTexcoord.x = INT_MIN;
+-                maxTexcoord.x = INT_MAX;
+-            }
+-            else {
+-                minTexcoord.x = int(callTile.minTexcoord.x * xScale) - xScroll;
+-                maxTexcoord.x = int(ceill(callTile.maxTexcoord.x * xScale)) - xScroll;
+-            }
+-
+-            if (callTile.minTexcoord.y > callTile.maxTexcoord.y) {
+-                minTexcoord.y = INT_MIN;
+-                maxTexcoord.y = INT_MAX;
+-            }
+-            else {
+-                maxTexcoord.y = int(ceill(callTile.maxTexcoord.y * yScale)) - yScroll;
+-                minTexcoord.y = int(callTile.minTexcoord.y * yScale) - yScroll;
+-            }
+-
+-            // Check the clamp or lack of mask.
+-            if ((loadTile.cms & G_TX_CLAMP) || (loadTile.masks == 0)) {
+-                minTexcoord.x = std::max(minTexcoord.x, 0);
+-                maxTexcoord.x = std::min(maxTexcoord.x, int((loadTile.lrs - loadTile.uls) + 3) >> 2);
+-            }
+-
+-            if ((loadTile.cmt & G_TX_CLAMP) || (loadTile.maskt == 0)) {
+-                minTexcoord.y = std::max(minTexcoord.y, 0);
+-                maxTexcoord.y = std::min(maxTexcoord.y, int((loadTile.lrt - loadTile.ult) + 3) >> 2);
+-            }
+-
+-            // If mask is enabled, clamp the range to the mask.
+-            if (loadTile.masks > 0) {
+-                int maskWidth = 1 << loadTile.masks;
+-                if (minTexcoord.x < 0) {
+-                    maxTexcoord.x = maskWidth;
+-                }
+-
+-                minTexcoord.x = std::max(minTexcoord.x, 0);
+-                maxTexcoord.x = std::min(maxTexcoord.x, maskWidth);
+-            }
+-
+-            if (loadTile.maskt > 0) {
+-                int maskHeight = 1 << loadTile.maskt;
+-                if (minTexcoord.y < 0) {
+-                    maxTexcoord.y = maskHeight;
+-                }
+-
+-                minTexcoord.y = std::max(minTexcoord.y, 0);
+-                maxTexcoord.y = std::min(maxTexcoord.y, maskHeight);
+-            }
+-            
+-            // Invalidate the use of the tile copy if the texcoord range can't fit inside the tile copy.
+-            if (callTile.tileCopyUsed) {
+-                const bool insufficientWidth = (maxTexcoord.x > callTile.tileCopyWidth);
+-                const bool insufficientHeight = (maxTexcoord.y > callTile.tileCopyHeight);
+-                if (insufficientWidth || insufficientHeight) {
+-                    callTile.tileCopyUsed = false;
+-                }
+-                else {
+-                    callTile.rawTMEM = false;
+-                }
+-            }
++            // RT64's check below moved to checkTileCopyTexcoords, so that conker-gbi-probe can run it.
++            const interop::int2 maxTexcoord = checkTileCopyTexcoords(callTile);
+ 
+             // Determine if the use of raw TMEM is still required with the texture coordinates that were found.
+             if (callTile.rawTMEM) {
+diff --git a/src/hle/rt64_rdp.h b/src/hle/rt64_rdp.h
+--- a/src/hle/rt64_rdp.h
++++ b/src/hle/rt64_rdp.h
+@@ -111,6 +111,7 @@
+             bool flip = false;
+             int16_t uls = 0, ult = 0, dsdx = 0, dtdy = 0;
+             int32_t width = 0, height = 0;
++            bool keepBottom = false; // fixRectLR leaves the bottom edge alone (Conker::addedRow).
+         } conkerRect;
+ 
+         GBI *gbi;
+diff --git a/src/hle/rt64_rdp.cpp b/src/hle/rt64_rdp.cpp
+--- a/src/hle/rt64_rdp.cpp
++++ b/src/hle/rt64_rdp.cpp
+@@ -9,11 +9,13 @@
+ #include "../include/rt64_extended_gbi.h"
+ 
+ #include "common/rt64_math.h"
++#include "common/rt64_user_configuration.h"
+ #include "gbi/rt64_f3d.h"
+ 
+ #include "rt64_color_converter.h"
+ #include "rt64_interpreter.h"
+ #include "rt64_state.h"
++#include "wide_present.h"
+ 
+ #ifndef NDEBUG
+ //#   define ASSERT_LOAD_METHODS
+@@ -1199,7 +1201,7 @@
+                 lrx = scissorRect.lrx;
+             }
+ 
+-            if ((abs(scissorRect.lry - lry) <= 4) && (uly < scissorRect.lry)) {
++            if (!conkerRect.keepBottom && (abs(scissorRect.lry - lry) <= 4) && (uly < scissorRect.lry)) {
+                 lry = scissorRect.lry;
+             }
+         }
+@@ -1379,6 +1381,26 @@
+             art.edge = 0;
+         }
+ 
++        // Above 1x, with the original aspect: fixRectLR adds a row to the last strip of the red and green views of a
++        // bottom view. Draw the game's rows alone, so that they find RT64's copy of the picture, and then the added
++        // row, which has no copy (Conker::addedRow).
++        const UserConfiguration *user = state->ext.userConfig;
++        const bool larger = user && (user->resolution == UserConfiguration::Resolution::Manual) &&
++            (user->resolutionMultiplier > 1.0) && !user->conkerTarget.height;
++        const FixedRect &scissorRect = scissorRectStack[scissorStackSize - 1];
++        if (larger && state->ext.enhancementConfig->rect.fixRectLR && !scissorRect.isNull() && !extAlignment.topOffset &&
++            !extAlignment.bottomOffset && Conker::readsOwnPicture(texture.address, colorImage.address, flip, otherMode.textFilt() == G_TF_POINT) &&
++            Conker::addedRow(uly, lry, scissorRect.lry)) {
++            conkerRect.keepBottom = true;
++            drawRect(ulx, uly, lrx, lry, uls, ult, dsdx, dtdy, flip, extAlignment);
++            conkerRect.keepBottom = false;
++            // The added row must look for its own copy.
++            state->updateDrawStatusAttribute(DrawAttribute::Texture);
++            ult = int16_t(ult + (((lry - uly) * dtdy) >> 7));
++            uly = lry;
++            lry = scissorRect.lry;
++        }
++
+         drawRect(ulx, uly, lrx, lry, uls, ult, dsdx, dtdy, flip, extAlignment);
+     }
+ 

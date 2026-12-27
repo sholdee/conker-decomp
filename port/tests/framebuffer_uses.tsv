@@ -1,0 +1,54 @@
+# test_framebuffer_uses.py: each file of the game and of the port that names a framebuffer or a routine that takes one,
+# the number of its lines, and why the pictures without color of RT64 play (src/picture/need_only.h) are right there.
+conker/include/2.0L/PR/os_vi.h	3	declarations only of the SDK
+conker/include/conker/actor.h	1	holds declarations only
+conker/include/conker/boot.h	4	holds declarations only
+conker/include/conker/colourfb.h	1	holds declarations only
+conker/include/conker/level.h	1	holds declarations only
+conker/include/conker/particle.h	1	holds declarations only
+conker/include/conker/screen.h	1	holds declarations only
+conker/include/conker/sight.h	1	holds declarations only
+conker/src/debugger/Debugger/CrashScreen/crashscreen.c	8	the crash screen writes text; the port never calls debugger_run (its caller is assembly that the port does not build)
+conker/src/game/Boot/ScreenModes/screenmodes.c	7	debug version only
+conker/src/game/Cutscene/GfxTask/gfxtask.c	1	gives the address to the task
+conker/src/game/Debug/PixelMarker/pixelmarker.c	7	debug markers write pixels; no caller
+conker/src/game/Effects/ColourFrameBuffer/colourframebuffer.c	7	calls the three screen effects at the swap; an effect that a task finds makes its picture full (needScreenEffect), and most scripts that start one do too (needScript)
+conker/src/game/Effects/FrameGreyscale/framegreyscale.s	1	debug version only
+conker/src/game/Effects/Greyscale/greyscale.s	1	the port has greyscale.c in its place
+conker/src/game/Effects/Sight/effects_sight.c	1	the lens reads and writes 24x24 pixels; it leaves out its first swap, so its pictures are full
+conker/src/game/Flare/VisProbe/visprobe.c	1	a display list loads a framebuffer (needScan)
+conker/src/game/Game/LevelChange/levelchange.c	1	definition in the debug version
+conker/src/game/Game/LevelStart/levelstart.c	2	clears both at a level change; can come after a picture without color; reported by __wrap_port_staleWritten
+conker/src/game/Game/MainLoop/mainloop.c	1	the pause copies the last picture with a display list; the pause and its request make the picture full
+conker/src/game/Level/ZoneSpawn/zonespawn.c	2	definition of the frame copy and its reset
+conker/src/game/Os/ViSetSpecial/visetspecial.c	1	a field of the SDK structure, not used
+conker/src/game/Particle/SmokeEmitter/smokeemitter.c	3	the grey screen reads and writes every pixel; can run after a picture without color; reported by __wrap_colourfb_toGreyscale
+conker/src/game/Screen/FrameImage/frameimage.c	8	the frame echo copies the picture with a display list (needScan)
+conker/src/game/Screen/Mosaic/mosaic.c	1	the mosaic reads and writes a rectangle; can start on a picture without color (map 20 scene 21); port_needEffects gives it the colors first
+conker/src/game/Screen/Tint/tint.c	1	a display list loads a framebuffer (needScan)
+conker/src/game/View/Views/views.c	1	the display list sets the target
+conker/src/init/Audio/AudioMgr/audiomgr.c	1	no framebuffer in a sound task
+conker/src/init/Boot/BootMain/bootmain.c	3	definition and allocation at the boot, before the first task
+conker/src/init/Boot/Exception/exceptasm.s	4	text after a fatal stop; not in the port
+conker/src/init/Boot/Exception/exceptasm_debug.s	4	text after a fatal stop; debug version only
+conker/src/init/Boot/Exception/exceptasm_ects.s	4	text after a fatal stop; ECTS version only
+conker/src/init/Boot/FaultDebugger/faultdebugger.s	15	text after a fatal stop; not in the port
+conker/src/init/Boot/FaultDebugger/faultdebugger_debug.s	15	text after a fatal stop; debug version only
+conker/src/init/Boot/FaultDebugger/faultdebugger_ects.s	15	text after a fatal stop; ECTS version only
+conker/src/init/Boot/ScreenInit/screeninit.c	5	defines the clear and calls it at the boot, before the first task
+conker/src/init/Sched/Scheduler/scheduler.c	12	compares and swaps addresses, starts the screen effects, and clears both at a reset (reported as in levelstart.c)
+conker/src/libultra/io/vigetcurrframebuf.c	4	returns an address only
+conker/src/libultra/io/vigetnextframebuf.c	4	returns an address only
+conker/src/libultra/io/viswapbuf.c	2	takes an address only
+conker/src/libultra/io/viswapcontext.c	3	takes an address only
+port/src/asm/greyscale.c	1	the routine of the grey screen; see smokeemitter.c
+port/src/picture/live_rdp.c	12	compares and copies for RT64, through port_needPicture and port_needTaken
+port/src/picture/need_only.h	19	the rule itself: compares addresses, and writes the colors that a redraw gives (needColor)
+port/src/picture/picture.c	10	the software picture: targets, loads and the stale picture memory
+port/src/picture/redraw.h	6	copies the memory of a task; the redraw writes only into the copy
+port/src/platform/main.c	3	gives the pointers to the picture hash, which makes every picture full
+port/src/platform/vi.c	5	compares and swaps addresses only
+port/src/play/play_side.c	2	compares addresses only
+port/src/replay/avout.c	9	an AV capture reads the pixels and makes every picture full; its wrapper reports each clear
+port/src/replay/picturehash.c	7	the hash reads both framebuffers; PORT_PICTURE_HASH makes every picture full
+port/src/replay/picturehash.h	1	holds declarations only

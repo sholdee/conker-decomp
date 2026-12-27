@@ -17,7 +17,11 @@ void particle_startOwnerSideTask(Actor *owner) {
         data.objectId = owner->unique_id;
         data.spawnAccum = 0.0f;
 
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): FixedEmitterData grows from 12 to 16 bytes with wider pointers */
+        task = effect_newTimedEffectNoDraw(0x3C, -1, 0x15, 1, 0x11, sizeof(FixedEmitterData), 0xFF, 1);
+#else
         task = effect_newTimedEffectNoDraw(0x3C, -1, 0x15, 1, 0x11, 0xC, 0xFF, 1);
+#endif
         if (task != NULL) {
             memcpy(&task->data, &data, sizeof(data));
         }
@@ -102,7 +106,23 @@ void particle_updateOwnerSideTask(FixedEmitter *task) {
                 if (math_random() & 1) {
                     spawn.flags |= 0x80;
                 }
+                /* port: spawn is 0x64 bytes, and the particle copies a whole ParticleDesc (0x70). The N64 copies 12
+                   stack bytes into drawFunc, handlerSet, views, pad67, minSize, unk6A and maxSize. The particle code
+                   reads them only with PARTICLE_DRAW_FUNC, PARTICLE_HANDLERS, PARTICLE_VIEWS, PARTICLE_MIN_SIZE and
+                   PARTICLE_MAX_SIZE, and these flags have none of them; no code reads pad67 and unk6A; give 0
+                   (question 64) */
+#ifdef NATIVE_PORT
+                {
+                    ParticleDesc full;
+
+                    bcopy(&spawn, &full, sizeof(spawn));
+                    bzero((u8 *)&full + sizeof(spawn), sizeof(full) - sizeof(spawn));
+                    particle = particle_newOwnedSpriteParticle(&full, 1, sizeof(extra), task->base.header.owner,
+                                                               task->base.header.kind);
+                }
+#else
                 particle = particle_newOwnedSpriteParticle(&spawn, 1, sizeof(extra), task->base.header.owner, task->base.header.kind);
+#endif
                 if (particle != NULL) {
                     memcpy(&particle->data.drag, &extra, sizeof(extra));
                 }

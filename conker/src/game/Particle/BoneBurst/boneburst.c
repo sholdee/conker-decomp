@@ -85,7 +85,11 @@ void particle_spawnBoneBurstEmitter(Actor *target) {
     state.timer = 0.0f;
     state.count = 0;
 
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): BoneBurstState grows from 16 to 24 bytes with wider pointers */
+    emitter = effect_newTimedEffect(300, -1, 0x5C, -1, 0, 0x44, sizeof(BoneBurstState), 0xFF, 1);
+#else
     emitter = effect_newTimedEffect(300, -1, 0x5C, -1, 0, 0x44, 0x10, 0xFF, 1);
+#endif
     if (emitter != NULL) {
         memcpy(&emitter->state, &state, sizeof(state));
     }
@@ -170,7 +174,11 @@ void particle_updateBoneBurstEmitter(BoneBurstEmitter *emitter) {
                     def.material = 0;
                     def.fadeStart = 1;
                     def.fadeRate = 0xFF;
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): ParticleState grows from 52 to 56 bytes with wider pointers */
+                    spawned = particle_newQuadParticle(&def, &gWhiteVtxColors, 0x26, 0, 0, 0x25, 0, 0, 0, sizeof(ParticleState), emitter->base.header.owner, emitter->base.header.kind);
+#else
                     spawned = particle_newQuadParticle(&def, &gWhiteVtxColors, 0x26, 0, 0, 0x25, 0, 0, 0, 0x34, emitter->base.header.owner, emitter->base.header.kind);
+#endif
                     if (spawned != NULL) {
                         memcpy(&spawned->state, &particle, sizeof(particle));
                     }
@@ -221,8 +229,8 @@ s32 particle_updateBoneBurstParticle(BoneBurstParticle *particle) {
 }
 
 /* Draws the particle as a quad spanned by its axes. */
-void particle_buildBoneBurstQuad(BoneBurstParticle *particle, s16 viewport) {
-    particle_buildQuadFromAxes(&particle->head, &particle->state.axisU, &particle->state.axisV, viewport);
+Vtx *particle_buildBoneBurstQuad(BoneBurstParticle *particle, s16 viewport) {
+    return particle_buildQuadFromAxes(&particle->head, &particle->state.axisU, &particle->state.axisV, viewport);
 }
 
 /* Clears bit 0 of obj->object_status (the object is not drawn) while camera_global_Cameras->eye.z is below -2000,

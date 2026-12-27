@@ -201,8 +201,22 @@ void trail_updateEmitter(TrailEmitter *emitter) {
                 motion.shade = 0xFF - ((u8)(emitter->params.owner->floorMaterial >> 5) << 6);
                 motion.alpha = 0xFF;
 #if VERSION >= VERSION_US
+                /* port: the trail copies a whole EffectTemplate (0x1C bytes), 4 past spawn. The N64 copies stale stack
+                   bytes into its material, which the draw reads only with flag 0x20, and these trails never have it;
+                   give 0 (question 77) */
+#ifdef NATIVE_PORT
+                {
+                    EffectTemplate full;
+
+                    bcopy(&spawn, &full, sizeof(spawn));
+                    full.material = 0;
+                    trail = trail_createMotionTrail(&full, &motion, spawn.itemCount * sizeof(Vec3f) + 8, 5, 1, 0, 2, 1, 0,
+                                                    0, 0, &render, 0, emitter->link.owner, emitter->link.kind);
+                }
+#else
                 trail = trail_createMotionTrail(&spawn, &motion, spawn.itemCount * sizeof(Vec3f) + 8, 5, 1, 0, 2, 1, 0, 0,
                                       0, &render, 0, emitter->link.owner, emitter->link.kind);
+#endif
 #else
                 trail = trail_createMotionTrail(&spawn, &motion, 5, 1, 0, 2, 1, 0, 0, 0, &render, 0, spawn.itemCount * sizeof(Vec3f), emitter->link.owner, emitter->link.kind);
 #endif

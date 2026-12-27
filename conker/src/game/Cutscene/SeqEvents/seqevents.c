@@ -543,9 +543,21 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
             att = attach_find(obj, event->value + 1, 0);
             if (att != NULL) {
                 if (event->u.partSet.action == 2) {
+#ifdef NATIVE_PORT /* port: N64 entries 5 and 6 are the two cash texture IDs (question 30) */
+                    att->seg6Id = event->u.partSet.texture == 5 ? gAttachCashLowTexId :
+                                  event->u.partSet.texture == 6 ? gAttachCashHighTexId :
+                                  gCutsceneAttachTexIds[event->u.partSet.texture];
+#else
                     att->seg6Id = gCutsceneAttachTexIds[event->u.partSet.texture];
+#endif
                 } else if (event->u.partSet.action == 3) {
+#ifdef NATIVE_PORT /* port: N64 entries 5 and 6 are the two cash texture IDs (question 30) */
+                    att->seg7Id = event->u.partSet.texture == 5 ? gAttachCashLowTexId :
+                                  event->u.partSet.texture == 6 ? gAttachCashHighTexId :
+                                  gCutsceneAttachTexIds[event->u.partSet.texture];
+#else
                     att->seg7Id = gCutsceneAttachTexIds[event->u.partSet.texture];
+#endif
                 }
             }
         }
@@ -678,11 +690,19 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
         } else if (event->value == 0x18) {
         } else if (event->value == 0x1D) {
             if (gSeqTrackInfos[scene][track].type == 3 && actor != NULL) {
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 49): 0x6E is the offset of WorldObject.inactive, which moves at 64 bits as the struct holds pointers */
+                if (event->u.cmd.unk4 == 0) {
+                    FU8(actor, (int)__builtin_offsetof(WorldObject, inactive)) = 1;
+                } else {
+                    FU8(actor, (int)__builtin_offsetof(WorldObject, inactive)) = 0;
+                }
+#else
                 if (event->u.cmd.unk4 == 0) {
                     FU8(actor, 0x6E) = 1;
                 } else {
                     FU8(actor, 0x6E) = 0;
                 }
+#endif
             }
         } else if (event->value == 0x1E) {
             gNextCutscene = event->u.cmd.unk4 + 1;
@@ -693,12 +713,21 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
             if (target == NULL) {
                 return 1;
             }
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 49): 0x73 is the offset of WorldObject.task_flag, which moves at 64 bits as the struct holds pointers */
+            FU8(target, (int)__builtin_offsetof(WorldObject, task_flag)) &= ~3;
+            if (event->u.cmd.unk5 == 0) {
+                FU8(target, (int)__builtin_offsetof(WorldObject, task_flag)) |= 2;
+            } else {
+                FU8(target, (int)__builtin_offsetof(WorldObject, task_flag)) |= 1;
+            }
+#else
             FU8(target, 0x73) &= ~3;
             if (event->u.cmd.unk5 == 0) {
                 FU8(target, 0x73) |= 2;
             } else {
                 FU8(target, 0x73) |= 1;
             }
+#endif
         } else if (event->value == 0x6C) {
             Vec3f point;
             Vec3f point2;
@@ -1160,9 +1189,15 @@ s32 cutscene_handleEvent1(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
             gCutsceneNoSkipFadeIn = 1;
         } else if (event->value == 0x79) {
             if (actor != NULL) {
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 49): 0x7C, 0x80 and 0x84 are the three words of WorldObject.touch, which moves at 64 bits as the struct holds pointers */
+                FS32(actor, (int)__builtin_offsetof(WorldObject, touch.i.c)) = 0;
+                FS32(actor, (int)__builtin_offsetof(WorldObject, touch.i.b)) = 0;
+                FS32(actor, (int)__builtin_offsetof(WorldObject, touch.i.a)) = 0;
+#else
                 FS32(actor, 0x84) = 0;
                 FS32(actor, 0x80) = 0;
                 FS32(actor, 0x7C) = 0;
+#endif
             }
         } else if (event->value == 0x7B) {
 #if VERSION >= VERSION_US
@@ -1731,7 +1766,21 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                     trail.lifetime = endTime - eventTime;
                     trail.flags = 1;
                     trail.emitter = 2;
+                    /* port: blood_spawnTrail copies a whole BloodTrailDesc (0x1C bytes), 4 past trail. The N64 copies stale
+                       stack bytes into mode, callback and pad1A. callback is read only with BLOOD_TRAIL_CALLBACK, and the flags
+                       are 1. mode 1 passes owner messages on: the probe found mode 0 at every call; give 0
+                       (questions 63, 64 and 77) */
+#ifdef NATIVE_PORT
+                    {
+                        BloodTrailDesc full;
+
+                        bcopy(&trail, &full, sizeof(trail));
+                        bzero((u8 *)&full + sizeof(trail), sizeof(full) - sizeof(trail));
+                        blood_spawnTrail(&full, 0, sceneTag, 0);
+                    }
+#else
                     blood_spawnTrail(&trail, 0, sceneTag, 0);
+#endif
                 }
             }
         } else if (event->value == 0x50) {
@@ -2051,6 +2100,15 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                 } break;
                 case 20: {
                     SeqTrackState *state;
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of WorldObject, padded by the real offset of x and the real size, 4 bytes short as at 32 bits, so the burst's inactive store stays inside it */
+                    struct {
+                        u8 pad0[(int)__builtin_offsetof(WorldObject, x)];
+                        s16 x;
+                        s16 y;
+                        s16 z;
+                        u8 pad16[(int)sizeof(WorldObject) - (int)__builtin_offsetof(WorldObject, x) - 3 * (int)sizeof(s16) - 4];
+                    } origin;
+#else
                     struct {
                         u8 pad0[0x10];
                         s16 x;
@@ -2058,6 +2116,7 @@ s32 cutscene_handleEvent2(SeqEvent *event, s32 track, s32 index, s32 eventTime, 
                         s16 z;
                         u8 pad16[0x86];
                     } origin;
+#endif
 
                     state = &gSeqTrackStates[scene][track];
                     origin.x = state->x;

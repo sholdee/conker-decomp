@@ -21,10 +21,21 @@
 
 /* One display-list command, with the opcode byte of its first word addressable. */
 typedef struct {
+    /* port: a command is two host-order words, so the opcode, the top byte of w0, is byte 3 on the host */
+#ifndef NATIVE_PORT
     union {
         s8 opcode;
         u32 word;
     } w0;
+#else
+    union {
+        struct {
+            u8 pad[3];
+            s8 opcode;
+        };
+        u32 word;
+    } w0;
+#endif
     u32 w1;
 } GfxCmd;
 
@@ -163,9 +174,17 @@ Gfx *effect_bindMaterialTextures(Gfx *gdl) {
     for (i = 0; i < 3; i++) {
         if (effect_isMaterialZoneActive(i) != 0) {
             variant = gLevelTexFrame;
+#ifdef NATIVE_PORT /* port: N64 entry 9 + frame is word 4 + frame of the next table (question 36) */
+            asset = D_80090338[4 + variant];
+#else
             asset = D_80090324[variant + 9];
+#endif
         } else {
+#ifdef NATIVE_PORT /* port: N64 entry 8 is the fourth word of the next table (question 30) */
+            asset = D_80090338[3];
+#else
             asset = D_80090324[8];
+#endif
         }
         addr = texture_getAddress(asset, &unused, 3, 0);
         segment = i + 2;
@@ -176,12 +195,21 @@ Gfx *effect_bindMaterialTextures(Gfx *gdl) {
 
 /* The object effect_updateSwingObject animates (a handler in the 0x80088xxx object table). */
 struct SwingObject {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of WorldObject, padded by its real offsets, so pos, speed and targetSpeed are u, spinY and touch */
+    u8 pad0[(int)__builtin_offsetof(WorldObject, u)];
+    f32 pos;
+    u8 pad8[(int)__builtin_offsetof(WorldObject, spinY) - (int)__builtin_offsetof(WorldObject, u) - 4];
+    f32 speed;
+    u8 pad68[(int)__builtin_offsetof(WorldObject, touch) - (int)__builtin_offsetof(WorldObject, spinY) - 4];
+    f32 targetSpeed;
+#else
     /* 0x00 */ u8 pad0[0x4];
     /* 0x04 */ f32 pos;
     /* 0x08 */ u8 pad8[0x5C];
     /* 0x64 */ f32 speed;
     /* 0x68 */ u8 pad68[0x14];
     /* 0x7C */ f32 targetSpeed;
+#endif
 };
 
 /* Moves pos back and forth between 11 and 55: the target speed flips sign at either end and
@@ -248,7 +276,11 @@ s32 func_150DFDD0(ModelAttachment *att, Actor *owner) {
         att->hiddenDLists = 0;
     }
 
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the display list address from an attachment table word */
+    dl = (GfxCmd *)(size_t)*att->dlists;
+#else
     dl = (GfxCmd *)*att->dlists;
+#endif
     if (dl != NULL) {
         j = 0;
         while (GFX_CMD(dl, j)->w0.opcode != (s8)G_SETTILESIZE) {

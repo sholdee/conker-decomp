@@ -1,0 +1,14 @@
+# The image of port/tools/uninitscan.py: the port's toolchain image (port/toolchain/Containerfile) plus
+# Valgrind. Memcheck runs the port's 32-bit program and reports each use of a value that was never written.
+# Valgrind is a separate program that runs the port. Nothing of it is linked into the port.
+# BASE is the port's image with its tag (uninitscan.py passes it), so the packages come from the same dated
+# snapshot. The direct packages are pinned by version, as in the base image. libc6-dbg is the 64-bit package.
+# The valgrind package depends on it. The scan does not use it: it links the 32-bit program statically.
+ARG BASE
+FROM ${BASE}
+RUN { n=0; until apt-get update; do n=$((n+1)); [ $n -lt 8 ] || exit 1; sleep 60; done; } \
+ && PKGS="valgrind=1:3.22.0-0ubuntu3 libc6-dbg=2.39-0ubuntu8.12" \
+ && { n=0; until apt-get install -y --no-install-recommends --download-only $PKGS; do \
+        n=$((n+1)); [ $n -lt 8 ] || exit 1; sleep 60; done; } \
+ && apt-get install -y --no-install-recommends $PKGS \
+ && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb

@@ -701,7 +701,7 @@ void particle_updateRandomEmitter(RandomEmitterEffect *effect) {
             extra.amplitude[1] = math_randomFloat() * 13.0f;
             arg.gravity = (math_randomFloat() * 40.0f + 68.0f) * 0.001000000047f;
             arg.flags &= ~0xC0;
-            arg.flags |= ((math_random() & 1) ? 0x40 : 0) | ((math_random() & 1) ? 0x80 : 0);
+            arg.flags |= PARTICLE_RANDOM_FLIPS();
             arg.alpha = math_random() % 156 + 100;
             arg.timer = math_random() % 34 + 141;
             arg.size.width = arg.size.height = math_randomFloat() * 71.0f + 80.0f;
@@ -902,7 +902,31 @@ void particle_updateFallingDustSpawner(FallingSpawnerEffect *effect) {
                 arg.pos.z += spawner->position.z;
                 arg.vel.y = ((math_randomFloat() * 471.0f) + -1242.0f) * 0.009999999776f;
 #if VERSION >= VERSION_US
+                /* port: arg is 0x64 bytes, and the particle copies a whole ParticleDesc (0x70), 12 past arg. The N64
+                   copies stale stack bytes into drawFunc, handlerSet, views, pad67, minSize, unk6A and maxSize
+                   (measured: 53 hits in one recording and 6,432 in another; the bytes vary between
+                   hits). The particle code reads them only with PARTICLE_DRAW_FUNC, PARTICLE_HANDLERS,
+                   PARTICLE_VIEWS, PARTICLE_MIN_SIZE and PARTICLE_MAX_SIZE, and these flags (0x801E05 and the flips)
+                   have none of them at any hit; no code reads pad67 and unk6A. Give 0, as for the other stale
+                   bytes of question 77 */
+#ifdef NATIVE_PORT
+                {
+                    ParticleDesc full;
+
+                    bcopy(&arg, &full, sizeof(arg));
+                    full.drawFunc = 0;
+                    full.handlerSet = 0;
+                    full.views = 0;
+                    full.pad67 = 0;
+                    full.minSize = 0;
+                    full.unk6A = 0;
+                    full.maxSize = 0.0f;
+                    particle = particle_newOwnedSpriteParticle(&full, 0, sizeof(extra), effect->base.header.owner,
+                                                               effect->base.header.kind);
+                }
+#else
                 particle = particle_newOwnedSpriteParticle(&arg, 0, sizeof(extra), effect->base.header.owner, effect->base.header.kind);
+#endif
 #else
                 particle = particle_newOwnedSpriteParticle(&arg, 1, sizeof(extra), effect->base.header.owner, effect->base.header.kind);
 #endif
@@ -1056,7 +1080,24 @@ void particle_updateFallingDebrisSpawner(FallingSpawnerEffect *effect) {
                 arg.pos.y += spawner->position.y;
                 arg.pos.z += spawner->position.z;
                 arg.updateFn = 8;
+                /* port: arg is 0x78 bytes, and the particle copies a whole ParticleSpawn (0x7C), 4 past arg. The N64
+                   copies stale stack bytes into the piece's sound (measured: 667 hits in
+                   one recording, 87 values). Only update 19, update2 7 and destroy 2 read sound, and these pieces have
+                   update 8, update2 0, destroy 0 and variant 0 at every hit (flags 0x49E8). Give 0, as
+                   particle_spawnSurfaceDebrisBurst does, and as for the other stale bytes of
+                   question 77 */
+#ifdef NATIVE_PORT
+                {
+                    ParticleSpawn full;
+
+                    bcopy(&arg, &full, sizeof(arg));
+                    full.sound = 0;
+                    debris = particle_newModelParticle(&full, 3, 0xFF, sizeof(extra), effect->base.header.owner,
+                                                       effect->base.header.kind);
+                }
+#else
                 debris = particle_newModelParticle(&arg, 3, 0xFF, sizeof(extra), effect->base.header.owner, effect->base.header.kind);
+#endif
                 if (debris != NULL) {
                     memcpy(&debris->extra, &extra, sizeof(extra));
                 }

@@ -74,8 +74,8 @@ void screen_updateTintEffect(struct ScreenTint *effect) {
 static Gfx *(*gTintDrawFuncs[])(Gfx *, struct ScreenTint *, s32) = { screen_drawTintEffect };
 
 /* Calls the effect's type handler from gTintDrawFuncs. */
-void screen_drawTintByType(void *arg0, struct ScreenTint *effect, s16 arg2) {
-    gTintDrawFuncs[effect->type](arg0, effect, arg2);
+Gfx *screen_drawTintByType(void *arg0, struct ScreenTint *effect, s16 arg2) {
+    return gTintDrawFuncs[effect->type](arg0, effect, arg2);
 }
 
 /*

@@ -67,7 +67,20 @@ void effect_scatterGroundHits(s32 count) {
             if (idx >= 0 && idx < gCurMapTriCount) {
                 material = collision_getSurfaceType(gMeshTriMaterials[idx]);
                 if (material != 0) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): the mesh triangle holds four-byte vertex addresses; pass them as pointers */
+                    if (sizeof(void *) == 8) {
+                        s16 *verts[3];
+
+                        verts[0] = (s16 *)(size_t)((MeshTri *)(size_t)(u32)surface)->verts[0];
+                        verts[1] = (s16 *)(size_t)((MeshTri *)(size_t)(u32)surface)->verts[1];
+                        verts[2] = (s16 *)(size_t)((MeshTri *)(size_t)(u32)surface)->verts[2];
+                        effect_spawnMaterialImpact(x, y, z, 0, material, verts, 0xFF);
+                    } else {
+                        effect_spawnMaterialImpact(x, y, z, 0, material, (s16 **)surface, 0xFF);
+                    }
+#else
                     effect_spawnMaterialImpact(x, y, z, 0, material, (s16 **)surface, 0xFF);
+#endif
                 }
             }
         }

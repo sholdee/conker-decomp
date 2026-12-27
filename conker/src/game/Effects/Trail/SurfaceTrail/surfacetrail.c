@@ -182,9 +182,7 @@ void trail_startSurfaceTrails(SurfaceTrailOwner *owner) {
 }
 
 /* Lets go of both trails and deletes any pending spawners. */
-void trail_releaseSurfaceTrails(owner)
-    SurfaceTrailOwner *owner;
-{
+void trail_releaseSurfaceTrails(SurfaceTrailOwner *owner) {
     TrailSide *sides = owner->trails.sides;
 
     if (sides[0].trail != NULL) {
@@ -366,7 +364,11 @@ s32 trail_followSurfaceTrail(SurfaceTrail *trail) {
         sides = config->owner->trails.sides;
         link.owner = config->owner;
         link.side = trail->head.tmpl.kind;
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): SurfaceTrailLink grows from 8 to 16 bytes with wider pointers */
+        spawner = effect_newTimedEffectNoDraw(300, -1, 11, 0, 6, sizeof(SurfaceTrailLink), 0xFF, 0);
+#else
         spawner = effect_newTimedEffectNoDraw(300, -1, 11, 0, 6, 8, 0xFF, 0);
+#endif
         if (spawner != NULL) {
             memcpy(&spawner->link, &link, sizeof(SurfaceTrailLink));
         }

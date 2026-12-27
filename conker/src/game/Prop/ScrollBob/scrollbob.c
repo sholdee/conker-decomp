@@ -14,7 +14,11 @@
  * prop_registerTextureScroll keeps its texture scroll, prop_snapToGround the ground height, prop_bob its bob phase.
  */
 typedef union {
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view slot (question 51): the scroll pointer shares the first word of touch with TexAnimWork and LinkedSpinnerWork */
+    u32 texScroll;
+#else
     void *texScroll;
+#endif
     f32 groundY;
     s32 phase; /* scaled by 360/65536 before cosf */
 } ScrollBobWork;
@@ -32,7 +36,11 @@ void prop_registerTextureScroll(WorldObject *obj) {
         texture = (u16)info & 0x7FFF; // matching: the (u16) and (s8) casts pick IDO's register assignment
         doubled = info >> 15;
         info >>= 0; // matching: keeps the speed shifts below the texture/doubled setup (as1 orders by -g3 line)
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the scroll pointer without overwriting the texture indices */
+        WORK(obj)->texScroll = (u32)(size_t)flamethrower_addObjectTexScroll(obj, texture, doubled, -1, 0, (s8)(info >> 24) & 0xFF, (s8)(info >> 16) & 0xFF);
+#else
         WORK(obj)->texScroll = flamethrower_addObjectTexScroll(obj, texture, doubled, -1, 0, (s8)(info >> 24) & 0xFF, (s8)(info >> 16) & 0xFF);
+#endif
         obj->moveData.word = 0;
     }
 }

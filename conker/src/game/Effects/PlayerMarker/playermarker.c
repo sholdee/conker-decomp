@@ -13,10 +13,23 @@
 #include "version.h"
 
 /* The marker type's render teardown display list (object type table): reloads the identity modelview. */
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillPlayerMarker writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+Gfx gPlayerMarkerRenderTeardownDl[] = {
+    gsSPMatrix(0, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH),
+    gsSPEndDisplayList(),
+};
+void port_fillPlayerMarker(void);
+void port_fillPlayerMarker(void) {
+    gSPMatrix(&gPlayerMarkerRenderTeardownDl[0], &gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+}
+#else
 Gfx gPlayerMarkerRenderTeardownDl[] = {
     gsSPMatrix(&gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH),
     gsSPEndDisplayList(),
 };
+#endif
 
 /* Allocates a marker object (object list 0) for player `playerId`. */
 PlayerMarker *effect_newPlayerMarker(s32 playerId, s32 owner) {
@@ -191,7 +204,11 @@ Gfx *effect_drawPlayerMarker(Gfx *gfx, PlayerMarker *marker, s16 view) {
                       player->zpos);
         gSPMatrix(gfx++, &marker->mtx[gDrawBufferIndex], G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
         gSPClearGeometryMode(gfx++, G_ZBUFFER);
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): the first attachment word holds the display list address */
+        gSPDisplayList(gfx++, *(u32 *)gAttachModelHeaders[ATTACH_MODEL_0A6]); /* loaded by attach_loadModelDl */
+#else
         gSPDisplayList(gfx++, gAttachModelHeaders[ATTACH_MODEL_0A6]->dlists); /* loaded by attach_loadModelDl */
+#endif
         gSPSetGeometryMode(gfx++, G_ZBUFFER);
     }
     return gfx;

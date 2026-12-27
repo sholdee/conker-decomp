@@ -934,7 +934,20 @@ s32 mp_pickTeamOpponents(void) {
                             }
                         }
                     }
+                    /* port: with no reachable opponent bestSlot stays -1, and the N64 increments counts[-1], 123($sp).
+                       That is the low byte of the home slot of teams in IDO's frame, which holds teams in $s4 and
+                       never loads or stores the slot, so it is frame padding that nothing reads (a measurement on
+                       a multiplayer recording saw 2,918 hits: the byte is 4, 5 at a second hit in the
+                       same call, and 4 again at every next call; lines below still store 10000000 and
+                       -1). In the port the byte below counts is another local (the myTeam spill in Clang
+                       Release 32). Skip the increment: it changes only frame padding on the N64 */
+#ifdef NATIVE_PORT
+                    if (bestSlot != -1) {
+                        counts[bestSlot]++;
+                    }
+#else
                     counts[bestSlot]++;
+#endif
                     bestCosts[i] = bestCost;
                     bestSlots[i] = bestSlot;
                 }

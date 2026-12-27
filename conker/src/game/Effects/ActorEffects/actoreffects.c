@@ -241,7 +241,11 @@ void effect_attachActorEffect(Actor *actor, s32 handler) {
         info.handler = handler;
         info.owner = actor;
         info.ownerId = actor->unique_id;
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the effect info holds a pointer */
+        effect = effect_newTimedEffect(gActorEffects[handler].duration, -1, -1, -1, 1, 50, sizeof(EffectInfo), 0xFF, 1);
+#else
         effect = effect_newTimedEffect(gActorEffects[handler].duration, -1, -1, -1, 1, 50, 0xC, 0xFF, 1);
+#endif
         if (effect != NULL) {
             memcpy(&effect->info, &info, sizeof(info));
             effect_attach(effect, actor, ATTACH_TIMED_EFFECT);

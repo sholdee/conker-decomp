@@ -146,10 +146,19 @@ void effect_startFollowingHoming(f32 *origin, s32 *to, f32 *follow, s16 lifetime
 
 /* Sound callback of the effect started by effect_startHomingWithSound. */
 s32 effect_homingSoundCallback(s32 arg0, s32 arg1, void **arg2, s32 arg3) {
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 52): SoundRecordCallback passes the address of a u32 volume */
+    u32 volume = *(u32 *)arg2;
+
+    if (volume == 0) {
+        return 1;
+    }
+    music_postEvent(2, (s32)volume);
+#else
     if (*arg2 == NULL) {
         return 1;
     }
     music_postEvent(2, (s32)*arg2);
+#endif
     return 0;
 }
 
@@ -439,6 +448,17 @@ void effect_updateHomingEffect(HomingEffect *arg0) {
 
 /* The part of an object that effect_runAttackOnExpire reads, at +0x110 of it. */
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of WeaponProjectileState, padded by the real offsets of path.pos, path.dir and hitFlags */
+    /* 0x00 */ u8 pad0[(int)__builtin_offsetof(WeaponProjectileState, path.pos)];
+    /* 0x30 */ f32 x;
+    /* 0x34 */ f32 y;
+    /* 0x38 */ f32 z;
+    /* 0x3C */ u8 pad3C[(int)__builtin_offsetof(WeaponProjectileState, path.dir) - (int)__builtin_offsetof(WeaponProjectileState, path.pos) - 12];
+    /* 0x60 */ f32 unk60;
+    /* 0x64 */ f32 unk64;
+    /* 0x68 */ u8 pad68[(int)__builtin_offsetof(WeaponProjectileState, hitFlags) - (int)__builtin_offsetof(WeaponProjectileState, path.dir) - 8];
+    /* 0xA4 */ s32 unkA4;
+#else
     /* 0x00 */ u8 pad0[0x30];
     /* 0x30 */ f32 x;
     /* 0x34 */ f32 y;
@@ -448,11 +468,16 @@ typedef struct {
     /* 0x64 */ f32 unk64;
     /* 0x68 */ u8 pad68[0x3C];
     /* 0xA4 */ s32 unkA4;
+#endif
 } Obj4010State;
 
 struct Obj4010 {
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of WeaponProjectile, padded by the real offset of its trail state */
+    /* 0x000 */ u8 pad0[(int)__builtin_offsetof(WeaponProjectile, trail)];
+#else
     /* 0x000 */ u8 pad0[0x110];
+#endif
 #else
     /* 0x000 */ u8 pad0[0x100]; /* debug: the head's ModelLink is smaller */
 #endif

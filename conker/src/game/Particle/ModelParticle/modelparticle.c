@@ -645,6 +645,15 @@ s32 particle_movePhysics(ModelParticle *particle) {
                 probe.floorY = -10000.0f;
             }
             probe.noshove = 0;
+            /* port: this routine never writes probe.character_type, drawtype and inwater, and
+               collision_setProbeHeights reads them. The N64's stale bytes vary (10 triples in 378
+               calls, all in one recording), but none is drawtype 5 or a tank or poo ball type, so every
+               measured call takes the default heights, as 0 does. So the port gives 0 (question 52) */
+#ifdef NATIVE_PORT
+            probe.character_type = 0;
+            probe.drawtype = 0;
+            probe.inwater = 0;
+#endif
 
             if (collision_resolveActorWalls(prev.x, prev.y, prev.z, &probe, 0, 0) != 0) {
                 particle->hitFlags |= 4;
@@ -787,8 +796,13 @@ void particle_loadModel(s32 model, ParticleNode *node, ModelParticle *particle) 
         return FALSE;
     }
 #endif
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the display list address from the first word of the resource */
+    texture_resolveDl((Gfx *)(size_t)*node->resource, 0, 1, 0x3E, &gParticleModelTextures[model]);
+    effect_relocateDisplayList((Gfx *)(size_t)*node->resource, (s32)(size_t)node->resource);
+#else
     texture_resolveDl(*node->resource, 0, 1, 0x3E, &gParticleModelTextures[model]);
     effect_relocateDisplayList(*node->resource, (s32)node->resource);
+#endif
 #if VERSION >= VERSION_US
     return TRUE;
 #endif

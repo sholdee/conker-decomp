@@ -66,7 +66,11 @@ void *effect_spawnOwnerModel(Actor *owner, u8 fxOwner, s32 fxList) {
     desc.unk1C = 0x80;
     desc.unk20 = 0x20;
     desc.kind = 2;
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): ActorRef holds a pointer */
+    effect = effect_newDynModel(&desc, 1, (s32)sizeof(ActorRef), fxOwner, fxList);
+#else
     effect = effect_newDynModel(&desc, 1, 8, fxOwner, fxList);
+#endif
     if (effect != NULL) {
         memcpy(DYNMODEL_USERDATA(effect), &ref, sizeof(ref));
     }
@@ -829,7 +833,11 @@ void effect_spawnBloodTrailRibbonAndLight(Actor *obj, u8 fxOwner, s32 fxList) {
         desc.callback = 0;
         ref.actor = obj;
         ref.uniqueId = obj->unique_id;
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): ActorRef grows from 8 to 16 bytes with wider pointers */
+        fx1 = blood_spawnTrail(&desc, sizeof(ActorRef), fxOwner, fxList);
+#else
         fx1 = blood_spawnTrail(&desc, 8, fxOwner, fxList);
+#endif
         if (fx1 != NULL) {
             memcpy(fx1 + 1, &ref, sizeof(ref)); /* the owner reference, in the 8 extra bytes after the trail */
         }
@@ -854,7 +862,11 @@ void effect_spawnBloodTrailRibbonAndLight(Actor *obj, u8 fxOwner, s32 fxList) {
         data.lastTexU = -16384.0f;
         data.texU = -16384.0f;
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): 40 is sizeof(RibbonTrailData) + 4 at 32 bits; the data holds an ActorRef */
+        fx2 = effect_newEffectObj(&desc, (s32)sizeof(data) + 4, 20, 10, 10, 10, 0, 0, 0, fxOwner, fxList);
+#else
         fx2 = effect_newEffectObj(&desc, 40, 20, 10, 10, 10, 0, 0, 0, fxOwner, fxList);
+#endif
 #else
         fx2 = effect_newEffectObj(&desc, desc.itemCount * 4 + 4, 20, 10, 10, 10, 0, 0, 0, sizeof(data), fxOwner, fxList);
 #endif
@@ -1324,6 +1336,14 @@ void effect_spawnBloodStrips(Actor *actor, s32 owner, s32 list) {
 
     sampleAge.value = 0;
 
+    /* port: question 63: no code writes desc.sound; the N64 read 0 at all 10 reads in one recording
+     * of a campaign play. The next recording makes no sound_stop where its strips of
+     * frame 1,178 end, so they held 0 too. If a later recording gives another value,
+     * the oracle stops on the audio call, and the routine moves to STALE site 10 with
+     * new references. The port gives that value; the second strip reuses desc */
+#ifdef NATIVE_PORT
+    desc.sound = 0;
+#endif
     strip = blood_spawnStrip(&desc, sizeof(sampleAge.value));
     if (strip != NULL) {
         memcpy(&strip->sampleAge, &sampleAge.value, sizeof(sampleAge.value));
@@ -1404,7 +1424,20 @@ void effect_emitBloodStripParticle(Vec3f *pointA, Vec3f *pointB, Vec3f *velA, Ve
         desc.offset.x = strip->owner->xpos;
         desc.offset.y = strip->owner->ypos;
         desc.offset.z = strip->owner->zpos;
+        /* port: the copy reads 8 bytes past desc. This particle sets neither size flag, and no code reads unk6A
+           (questions 64 and 77) */
+#ifdef NATIVE_PORT
+        {
+            ParticleDesc full;
+
+            bcopy(&desc, &full, sizeof(desc));
+            bzero((u8 *)&full + sizeof(desc), sizeof(full) - sizeof(desc));
+            /* phase 6, literal size: the size of the data, which holds ActorRef.actor (0x10 at 32 bits) */
+            particle = particle_newOwnedSpriteParticle(&full, 1, (s32)sizeof(particle->data.dragOwner), strip->header.owner, strip->header.kind);
+        }
+#else
         particle = particle_newOwnedSpriteParticle(&desc, 1, 0x10, strip->header.owner, strip->header.kind);
+#endif
         if (particle != NULL) {
             memcpy(&particle->data.dragOwner.drag, &drag, sizeof(drag));
             memcpy(&particle->data.dragOwner.owner, &ownerRef, sizeof(ownerRef));
@@ -1425,7 +1458,7 @@ f32 effect_getBloodStripRate(AgedBloodStrip *strip) {
 }
 
 /* Particle update: keeps the droplet moving with its owner, then runs the standard update. */
-void effect_updateBloodStripParticle(SpriteParticle *particle, Vec3f *prevPos) {
+s32 effect_updateBloodStripParticle(SpriteParticle *particle, Vec3f *prevPos) {
     Actor *owner = particle->data.dragOwner.owner.actor;
 
     if (owner->type != ACTOR_TYPE_NONE && owner->character_type != 0xFF) {
@@ -1433,7 +1466,7 @@ void effect_updateBloodStripParticle(SpriteParticle *particle, Vec3f *prevPos) {
         particle->head.desc.offset.y = owner->ypos;
         particle->head.desc.offset.z = owner->zpos;
     }
-    particle_updateDrag(particle, prevPos);
+    return particle_updateDrag(particle, prevPos);
 }
 
 /* Broadcasts message 0x3B for actor. */
@@ -1596,7 +1629,17 @@ void effect_spawnBoneBurst(Actor *actor, u8 owner, s32 list) {
             glowEffect.zone = 0;
             glowEffect.viewportMask = 0xFF;
             for (glow.index = 0; glow.index < 2; glow.index++) {
+                /* port: the burst data copy replaces the bytes after pad5C. No code reads pad5C (questions 64 and 77) */
+#ifdef NATIVE_PORT
+                {
+                    GlowParams full = { { 0 } };
+
+                    full.shape = shape;
+                    data->glows[glow.index] = flare_spawnGlow(&full, offsetof(GlowParams, anim) + sizeof(BurstGlowData), &glowEffect, 0, 0x2A, 0, 0, -1, owner, list);
+                }
+#else
                 data->glows[glow.index] = flare_spawnGlow(&shape, offsetof(GlowParams, anim) + sizeof(BurstGlowData), &glowEffect, 0, 0x2A, 0, 0, -1, owner, list);
+#endif
                 if (data->glows[glow.index] != NULL) {
                     memcpy(&data->glows[glow.index]->data, &glow, sizeof(glow));
                 }
@@ -1710,7 +1753,11 @@ void effect_boneBurstMessage(void *effect, s32 msg, u8 msgId) {
     ActorRef **ref = (ActorRef **)&msg; // matching: reading the id through &msg makes IDO load msg again
 
     if (msgId == MSG_3B) {
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 52): msg is an s32, so read the message address from its four-byte word */
+        if (((ActorRef *)msg)->actor == data->owner || data->ownerId == ((ActorRef *)(size_t)*(u32 *)ref)->uniqueId) {
+#else
         if (((ActorRef *)msg)->actor == data->owner || data->ownerId == (*ref)->uniqueId) {
+#endif
             effect_destroyObject(effect);
         }
     } else {
@@ -1804,7 +1851,11 @@ Vtx *effect_buildBurstSparkVtx(BurstSpark *spark, s16 viewport) {
 /* A particle_newSpriteParticleWithFloor particle (game/Particle/SpriteParticle/spriteparticle.c's Particle) whose caller-sized data (at 0xA8) holds its owner at +8. */
 struct OwnedParticle {
     EffectHeader header;
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of SpriteParticle, padded by the real offset of data.dragOwner.owner */
+    u8 pad10[(int)__builtin_offsetof(SpriteParticle, data.dragOwner.owner) - (int)sizeof(EffectHeader)];
+#else
     u8 pad10[0xA0];
+#endif
     ActorRef owner;
 };
 

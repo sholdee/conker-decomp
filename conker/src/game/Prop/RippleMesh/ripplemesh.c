@@ -25,7 +25,12 @@ typedef struct {
 /* Behaviour scratch state (WorldObject.touch) of the rippling mesh. param bits 0-7: wobble size, 16-31: ripple radius. */
 typedef struct {
     /* 0x7C */ s32 unk7C;
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view slot (question 51): RippleMeshWork shares the three words of WorldObject.touch */
+    /* Keep the pointer type for identical 32-bit code in prop_updateRippleMesh. */
+    /* 0x80 */ __typeof__(__builtin_choose_expr(sizeof(void *) == 4, (RippleState *)0, (u32)0)) ripple;
+#else
     /* 0x80 */ RippleState *ripple;
+#endif
     /* 0x84 */ s32 wobblePhases; /* four packed u8 phases */
 } RippleMeshWork;
 
@@ -36,7 +41,11 @@ void prop_startRipple(WorldObject *mesh) {
     RippleState *ripple;
     s32 i;
 
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): read the ripple state pointer from the middle word of touch */
+    ripple = (RippleState *)(size_t)WORK(mesh)->ripple;
+#else
     ripple = WORK(mesh)->ripple;
+#endif
     ripple->active = 1;
     ripple->wave = 0.0f;
     ripple->phase = 0;
@@ -85,9 +94,15 @@ void prop_updateRippleMesh(WorldObject *mesh) {
 
     base = &mesh->srcVertices->v;
     wobbleSize = mesh->moveData.word & 0xFF;
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the new ripple state pointer in one word of touch */
+    if (WORK(mesh)->ripple == 0) {
+        WORK(mesh)->ripple = (__typeof__(WORK(mesh)->ripple))(size_t)allocate_memory(sizeof(RippleState), 1, 0, 0);
+        ripple = (RippleState *)(size_t)WORK(mesh)->ripple;
+#else
     if (WORK(mesh)->ripple == NULL) {
         WORK(mesh)->ripple = allocate_memory(sizeof(RippleState), 1, 0, 0);
         ripple = WORK(mesh)->ripple;
+#endif
         ripple->phaseOffsets = phaseOffsets = allocate_memory(mesh->numVertices, 1, 0, 0);
         ripple->heights = allocate_memory(mesh->numVertices * sizeof(f32), 1, 0, 0);
         heights = ripple->heights; // matching: IDO reloads heights from the struct only with this split form
@@ -129,7 +144,11 @@ void prop_updateRippleMesh(WorldObject *mesh) {
         ripple->texIndices = 0;
         ripple->animState = 0;
     }
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): read the ripple state pointer from the middle word of touch */
+    ripple = (RippleState *)(size_t)WORK(mesh)->ripple;
+#else
     ripple = WORK(mesh)->ripple;
+#endif
     phaseOffsets = ripple->phaseOffsets;
     heights = ripple->heights;
     followRates = ripple->followRates;

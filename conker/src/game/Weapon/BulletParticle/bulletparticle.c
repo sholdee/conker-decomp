@@ -52,8 +52,13 @@ BulletParticle *weapon_spawnBulletParticle(Bullet *bullet) {
     spawn.def.fadeStart = 50;
     spawn.def.fadeRate = 5;
 
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): the particle stores a bullet pointer */
+    particle = particle_newQuadParticle(&spawn.def, gBulletParticleColors, 0x1B, 0, 0, 0x19, 0, 0, 0, (s32)sizeof(spawn.owner),
+                             bullet->head.header.owner, bullet->head.header.kind);
+#else
     particle = particle_newQuadParticle(&spawn.def, gBulletParticleColors, 0x1B, 0, 0, 0x19, 0, 0, 0, 4, bullet->head.header.owner,
                              bullet->head.header.kind);
+#endif
     if (particle != NULL) {
         memcpy(&particle->bullet, &spawn.owner, sizeof(spawn.owner));
     }
@@ -77,8 +82,8 @@ s32 weapon_updateBulletParticle(BulletParticle *particle) {
 }
 
 /* Draws the particle with the default particle drawer. */
-void weapon_drawBulletParticle(BulletParticle *particle, s16 viewport) {
-    particle_buildBeamQuadRev(&particle->head, viewport);
+Vtx *weapon_drawBulletParticle(BulletParticle *particle, s16 viewport) {
+    return particle_buildBeamQuadRev(&particle->head, viewport);
 }
 
 /* Starts a BloodTrail effect (emitter 3) that tracks the bullet's position. */

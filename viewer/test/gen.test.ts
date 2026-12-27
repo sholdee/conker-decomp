@@ -61,6 +61,17 @@ describe('scripts/gen.ts', () => {
     expect(() => generate({ read: altered(fog, (s) => s.replace('\n', '\r;\n')) })).toThrow(new RegExp(`${escape(fog)}:1: a carriage return`));
   });
 
+  it('reads the original side of a port edit', () => {
+    const fog = locateDef('gFogPresets');
+    const line = /^ +\{ \{ 0x08, 0x07, 0x25, 0x00 \}.*$/m;
+    const site = (port: (l: string) => string, original: (l: string) => string) => (src: string) =>
+      src.replace(line, (l) => `#ifdef NATIVE_PORT\n${port(l)}\n#else\n${original(l)}\n#endif`);
+    const keep = (l: string) => l;
+    expect(generate({ read: altered(fog, site(bumpLast, keep)), map })).toEqual(generate({ map }));
+    expect(generate({ read: altered(fog, site(keep, bumpLast)), map })).not.toEqual(generate({ map }));
+    expect(() => generate({ read: altered(fog, append('#if defined(NATIVE_PORT)\n#endif\n')) })).toThrow(/cannot read the port edit/);
+  });
+
   // The generator reads parts of files (a table, a function) and compares what it extracts from them in every version.
   // Each row: a symbol that the file defines, what reads the file, a line inside a part that it reads, and a change of
   // that line that changes what it extracts. The line is the same in every version unless the test wraps it.

@@ -17,6 +17,22 @@
 /* This file's .data: the particle render setup and reset display lists (the particle object types point to
  * them), then the handler tables. The handlers of a table take different particle types, so the tables are
  * declared without a prototype. */
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillSpriteParticle writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+Gfx gSpriteParticleSetupDl[] = {
+    gsDPPipeSync(),
+    gsSPMatrix(0, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH),
+    gsSPTexture(0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON),
+    gsDPSetAlphaCompare(G_AC_NONE),
+    gsDPSetBlendColor(0, 0, 0, 0x20),
+    gsSPEndDisplayList(),
+};
+void port_fillSpriteParticle(void);
+void port_fillSpriteParticle(void) {
+    gSPMatrix(&gSpriteParticleSetupDl[1], &gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+}
+#else
 Gfx gSpriteParticleSetupDl[] = {
     gsDPPipeSync(),
     gsSPMatrix(&gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH),
@@ -25,6 +41,7 @@ Gfx gSpriteParticleSetupDl[] = {
     gsDPSetBlendColor(0, 0, 0, 0x20),
     gsSPEndDisplayList(),
 };
+#endif
 Gfx gSpriteParticleResetDl[] = {
     gsDPPipeSync(),
     gsDPSetAlphaCompare(G_AC_NONE),
@@ -55,7 +72,11 @@ void *particle_newSpriteParticleWithFloor(ParticleDesc *desc, u8 kind, Collision
     }
 
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the size of a SpriteParticle, which holds pointers: it grows with the struct at 64 bits (0xA8 bytes at 32 bits) */
+    particle = effect_newObject(type, list, dataSize + 0xA8 + (sizeof(SpriteParticle) - 0xBC), 1, owner, 1);
+#else
     particle = effect_newObject(type, list, dataSize + 0xA8, 1, owner, 1);
+#endif
 #else
     particle = effect_newObject(type, list, dataSize + 0xA8, 1, owner);
 #endif

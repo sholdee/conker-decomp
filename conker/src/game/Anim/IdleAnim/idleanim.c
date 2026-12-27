@@ -884,9 +884,18 @@ void anim_sendIdleDelayEvent(Actor *actor) {
 
 /* A node of the gObjectLists per-type object lists. */
 typedef struct ListObject {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of SwarmActor, which starts with an EffectHeader, two matrices, four bytes and the vertex pointer */
+    u8 pad0[(int)__builtin_offsetof(EffectHeader, next)];
+    struct ListObject *next;
+    u8 padC[(int)sizeof(EffectHeader) - (int)__builtin_offsetof(EffectHeader, next) - (int)sizeof(void *)];
+    Mtx mtx[2];
+    u8 pad90[4];
+    Vtx *vertices;
+#else
     /* 0x00 */ u8 pad0[8];
     /* 0x08 */ struct ListObject *next;
     /* 0x0C */ u8 padC[0x8C];
+#endif
     /* 0x98 */ f32 x;
     /* 0x9C */ f32 y;
     /* 0xA0 */ f32 z;

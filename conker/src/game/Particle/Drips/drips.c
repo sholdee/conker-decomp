@@ -339,7 +339,7 @@ void particle_releaseDrips(DripEmitter *emitter) {
 }
 
 /* Update of a falling drop: moves it under drag and gravity; on reaching the ground it splashes and dies. */
-s8 particle_fallDrip(DripParticle *drop) {
+s32 particle_fallDrip(DripParticle *drop) {
     f32 dx;
     f32 dz;
     f32 dy;

@@ -548,8 +548,8 @@ s32 particle_updateJitter(JitterParticle *p, ParticleJitter *w) {
 }
 
 /* Eases the particle toward random wobble targets kept in its state at + 0x110. */
-void particle_updateJitterParticle(JitterParticle *p) {
-    particle_updateJitter(p, &p->jitter);
+s32 particle_updateJitterParticle(JitterParticle *p) {
+    return particle_updateJitter(p, &p->jitter);
 }
 
 /*
@@ -596,8 +596,8 @@ void particle_resetBendTarget(JitterParticle *p) {
 }
 
 /* Eases the particle toward random wobble targets kept in its state at + 0x110. */
-void particle_updateRelaunchedJitter(JitterParticle *p) {
-    particle_updateJitter(p, &p->jitter);
+s32 particle_updateRelaunchedJitter(JitterParticle *p) {
+    return particle_updateJitter(p, &p->jitter);
 }
 
 /*

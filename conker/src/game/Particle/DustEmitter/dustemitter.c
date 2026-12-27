@@ -84,14 +84,22 @@ void particle_updateDustEmitter(DustEmitter *effect) {
                 floorY = -9500.0f;
             }
             do {
+                f32 gravityRandom;
+                u32 lifetimeRandom;
+                u32 alphaRandom;
+
                 hit = (math_randomFloat() < data->unk60) ? TRUE : FALSE; // passed to an unused parameter
                 velocity.x = 0.0f;
                 velocity.y = 0.0f;
                 velocity.z = 0.0f;
+                gravityRandom = math_randomFloat();
+                lifetimeRandom = math_random();
+                alphaRandom = math_random();
+                /* matching: casting the gravity draw keeps it first in IDO's multiply. */
                 particle_spawnDustParticle(&position, &velocity,
-                              math_randomFloat() * data->gravityRandom + data->gravityBase,
-                              math_random() % (data->lifetimeRandom + 1) + data->lifetimeBase,
-                              math_random() % (data->alphaRandom + 1) + data->alphaBase, 0xFF,
+                              (f32)gravityRandom * data->gravityRandom + data->gravityBase,
+                              lifetimeRandom % (data->lifetimeRandom + 1) + data->lifetimeBase,
+                              alphaRandom % (data->alphaRandom + 1) + data->alphaBase, 0xFF,
                               math_randomFloat() * data->sizeRandom + data->sizeBase, hit, floorY,
                               &data->floor.tri, data->kind, effect->base.header.owner, effect->base.header.kind);
                 data->accum -= 1.0f;
@@ -179,14 +187,19 @@ DustParticle *particle_spawnDustParticle(Vec3f *position, Vec3f *velocity, f32 g
 }
 
 /* Particle update: pulses the dust particle's width and height around its base size. */
+/* port: called through an s32 table, so it returns the whole word, as the IDO callers read it (as in question 67) */
+#ifndef NATIVE_PORT
 u8 particle_pulseDust(DustParticle *particle, Vec3f *prevPos) {
+#else
+s32 particle_pulseDust(DustParticle *particle, Vec3f *prevPos) {
+#endif
     particle_wobblePair(particle->dust.phase, particle->dust.phaseStep, particle->dust.baseSize,
                   particle->dust.amplitude, &particle->head.desc.size.width, &particle->head.desc.size.height);
     return TRUE;
 }
 
 /* Particle update: once the dust particle falls below its floor, splash there and stop. */
-u8 particle_landDust(DustParticle *particle, Vec3f *prevPos) {
+s32 particle_landDust(DustParticle *particle, Vec3f *prevPos) {
     u8 alive;
     DustData *dust;
     Vec3f position;
@@ -226,7 +239,7 @@ u8 particle_landDust(DustParticle *particle, Vec3f *prevPos) {
 }
 
 /* Dust particle update func (gSpriteUpdateFuncs): pulse, then land on the floor. */
-u8 particle_updateDustParticle(DustParticle *particle, Vec3f *prevPos) {
+s32 particle_updateDustParticle(DustParticle *particle, Vec3f *prevPos) {
     u8 alive;
 
     alive = particle_pulseDust(particle, prevPos);

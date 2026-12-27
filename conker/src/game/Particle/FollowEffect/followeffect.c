@@ -169,7 +169,15 @@ void particle_spawnBreakup(Actor *obj, u8 owner, s32 list) {
     u8 hit;
     s32 moving;
     // matching: only 12 bytes, although collision_castRayWorld writes a whole CollisionTri (18 bytes) here
+    /* port: v[2] of the CollisionTri goes past hitTri. In the US frame those 6 bytes (sp+0x194 to 0x199) are padding
+       that no local uses; they are read only through hitTri, as the triangle (math_getTriEdges,
+       particle_spawnRandomSurfaceMark and weapon_spawnHitDecal). Natively they overwrite a saved register (questions
+       43 and 82) */
+#ifndef NATIVE_PORT
     f32 hitTri[3];
+#else
+    f32 hitTri[5];
+#endif
     f32 ignored0;
     f32 ignored1;
     s32 hitSurface;

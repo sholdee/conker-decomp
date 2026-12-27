@@ -134,7 +134,21 @@ void game_loadLevel(void) {
     gPendingTrailPairTask = NULL;
     effect_clearHomingEffects();
 #endif
+    /* port: the audio thread reads this flag in its next dispatch, so the store is pinned as an audio call: the
+       oracle runs the audio replay to the N64's dispatch count first (question 80). In free play the main thread
+       then waits for that dispatch, as the N64's load gives the audio thread time */
+#ifdef NATIVE_PORT
+    {
+        extern void port_beforeReleaseRawBanks(void);
+        extern void port_afterReleaseRawBanks(void);
+
+        port_beforeReleaseRawBanks();
+        gReleaseRawBanksPending = 1;
+        port_afterReleaseRawBanks();
+    }
+#else
     gReleaseRawBanksPending = 1;
+#endif
     resource = gPlayerSpawnPoints[0];
     slot = actor_resumeAtCheckpoint(&resource);
     if (gFrontEndState == 2) {

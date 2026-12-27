@@ -46,7 +46,11 @@ void anim_play(AnimInstance *model, s32 restart, s32 anim, f32 speed, f32 blendF
  * Loads model `model` (see attach_loadModel) and creates its AnimInstance in *out, playing animation 0.
  * Returns 1 on failure.
  */
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7): the model file stores one word per display list */
+s32 anim_createInstance(s32 model, s32 bank, u32 **dlists, u8 *numDLists, u8 **data, s32 *normals, AnimInstance **out) {
+#else
 s32 anim_createInstance(s32 model, s32 bank, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *normals, AnimInstance **out) {
+#endif
 #if VERSION >= VERSION_US
     s32 numParts;
     Mtx *mtx;
@@ -56,7 +60,11 @@ s32 anim_createInstance(s32 model, s32 bank, Gfx ***dlists, u8 *numDLists, u8 **
     if (*out == NULL) {
         return 1;
     }
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the fields before the header hold pointers */
+    bzero(*out, (s32)(size_t)&((AnimInstance *)0)->header);
+#else
     bzero(*out, 0x40);
+#endif
     (*out)->header[1][5] = 1;
     (*out)->header[0][5] = 1;
     attach_loadModel(model, dlists, numDLists, data, normals, &(*out)->bones, &numParts);

@@ -1,0 +1,57 @@
+{
+ "version": 1,
+ "end": "question 76: the last VI field of logic frame logic_frames; at the cut the native drains, with retraces and timers, to the clock's graphics completions, and nothing after the drained completion is compared",
+ "logic_frames": 1730,
+ "fields": 5149,
+ "tail_fields": 1,
+ "gfx_completions": 1727,
+ "refs": {
+  "reference-prefix.orc": "f4c2fb81d354e5e2f621962ac57970c1ab943f71228fd05fb3f1b0cd26a955a2",
+  "audio.bin": "0ef25ce070486650720d9758d671fd480ad12a39b2f055b0fa5e484832868d4f",
+  "calls.bin": "0a2708fdd5e0e1b861efb67f9de50d22358f5899c1f4ebbb7dd4322256cc33dc",
+  "seed.eep": "ea4d81d6a457424c5b417152a72a1b1e2a383bd67dfe76f8621638c2f036ab35"
+ },
+ "vi_clock_sha256": "2abe8802948e67e14507ee6263d76cf6b1ef9942322d7959de28c940225a77de",
+ "output": {
+  "fields": 5149,
+  "pictures": 5137,
+  "buffers": 2563,
+  "samples": 1882872,
+  "nonzero_buffers": 2018,
+  "picture_sha256": "c07d0aa0754b153780f16060070f51427a202caeb4f62824891f9044f69c8ca0",
+  "pcm_sha256": "fb5b3477880412668961d47903a0a1b9a184c1742a74a0cdbd2137236ec252d1"
+ },
+ "content_sha256": {
+  "output.gz": "c4e45a273214caf3e21fe1eb7a55081fed47379020d81f79c67eddb824c85130"
+ },
+ "played": {
+  "spans": 5118,
+  "pairs": 1882136,
+  "sha256": "d750ec603c656d36b1e18c3c74cad13f1856dc4886cd49604bb5d7f8867c3e38",
+  "pending": [
+   [
+    2562,
+    0,
+    2944
+   ]
+  ],
+  "pending_pairs": 736,
+  "pairs_unlike_queued": 0,
+  "queued_pairs_minus_played": 736
+ },
+ "captures": {
+  "av": {
+   "output.gz": "1dbebee1f8563e78b18532434318a75ef804de0aeeef2d32086ab1fa3b35dcfd",
+   "events.tsv": "173f8a2b52f30b51f86f987ec6b703ea0f754cf489648a8752150415aa9d58af",
+   "stream.bin": "0ab57c27fda1fda3520d9a7af81f33e03f4294ca3bb3801a5343880b75a92897",
+   "final.eep": "6f226487578f6c9196d37fa047e12f56779a99232d71511bef197967da1c646e"
+  },
+  "played": {
+   "played.bin": "0fe3edddf6d9e65c7ce7cd45a27037fe34450071d78e8718d79fe41d4fb98130",
+   "ai.tsv": "f0610ceaf75f6ca2d121f214272a31e29419d0b342d4bf44bbbcd8d7cba06838",
+   "events.tsv": "173f8a2b52f30b51f86f987ec6b703ea0f754cf489648a8752150415aa9d58af",
+   "stream.bin": "0ab57c27fda1fda3520d9a7af81f33e03f4294ca3bb3801a5343880b75a92897",
+   "final.eep": "6f226487578f6c9196d37fa047e12f56779a99232d71511bef197967da1c646e"
+  }
+ }
+}

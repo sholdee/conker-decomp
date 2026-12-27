@@ -1,0 +1,604 @@
+diff --git a/src/gbi/rt64_gbi.cpp b/src/gbi/rt64_gbi.cpp
+--- a/src/gbi/rt64_gbi.cpp
++++ b/src/gbi/rt64_gbi.cpp
+@@ -6,7 +6,9 @@
+ 
+ #include <cassert>
+ #include <cinttypes>
++#include <mutex>
+ 
++#include "rt64_gbi_conker.h"
+ #include "rt64_gbi_extended.h"
+ #include "rt64_gbi_f3d.h"
+ #include "rt64_gbi_f3dgolden.h"
+@@ -43,6 +45,10 @@
+     // 
+     //                  Constant                      Identifier                                   UCode                    LowP    NoN     ReJ     MVP     Point
+     // 
++    const GBIInstance   CONKER_0                  = { "Rare F3DEX.NoN fifo 2.08 (Conker build 0)",    GBIUCode::ConkerActor,          { false,  true,   false,  false,  false } };
++    const GBIInstance   CONKER_1                  = { "Rare F3DEXBS.NoN fifo 2.08 (Conker build 1)",  GBIUCode::ConkerActorBS,        { false,  true,   false,  false,  false } };
++    const GBIInstance   CONKER_4                  = { "Rare F3DEXBG.NoN fifo 2.08 (Conker build 4)",  GBIUCode::ConkerBackground,     { false,  true,   false,  false,  false } };
++    const GBIInstance   CONKER_5                  = { "Rare F3DEXBGBS.No fifo 2.08 (Conker build 5)", GBIUCode::ConkerBackgroundBS,   { false,  true,   false,  false,  false } };
+     const GBIInstance   F3D_SDK_E                 = { "2.0D, 04-01-96 (F3D SDK 2.0E)",             GBIUCode::F3D,         { false,  false,  false,  false,  false } }; // Needs confirmation.
+     const GBIInstance   F3D_SDK_F                 = { "2.0D, 04-01-96 (F3D SDK 2.0F)",             GBIUCode::F3D,         { false,  false,  false,  false,  false } }; // Needs confirmation.
+     const GBIInstance   F3D_SDK_UNKNOWN_G         = { "2.0G, 09-30-96 (F3D SDK Unknown)",          GBIUCode::F3D,         { false,  false,  false,  false,  false } }; // Needs confirmation.
+@@ -160,7 +166,12 @@
+     // 
+     //                  Length      Hash                    Known instances               
+     //     
+-    static std::array<GBISegment, 94> textSegments = {
++    // Conker: the hashes of the US ROM's microcodes in RDRAM as an emulator holds it, each 32-bit word in host order.
++    static std::array<GBISegment, 98> textSegments = {
++            GBISegment{ 0x1510,     0x5C1B21290CECB813ULL,  { &CONKER_0 } },
++            GBISegment{ 0x1530,     0x7FE8213C39C9DFD2ULL,  { &CONKER_1 } },
++            GBISegment{ 0x14A0,     0x54C7842FDDBB6324ULL,  { &CONKER_4 } },
++            GBISegment{ 0x14A0,     0x3873EBBE4229648BULL,  { &CONKER_5 } },
+             GBISegment{ 0x1408,     0x9C0926F5E466BE70ULL,  { &F3D_SDK_E } }, // Needs confirmation.
+             GBISegment{ 0x1400,     0x34EAA6E921BCF1B2ULL,  { &F3D_SDK_F, &F3D_SDK_UNKNOWN_G, &F3D_SDK_UNKNOWN_H } }, // Needs confirmation.
+             GBISegment{ 0x1408,     0x3E05E9BBE814C700ULL,  { &F3D_FIFO_SDK_E } }, // Needs confirmation.
+@@ -257,7 +268,11 @@
+             GBISegment{ 0x10B0,     0xE8028E4BC6529E6EULL,  { &ZSORTP_0_33 } }, // Needs confirmation.
+     };
+ 
+-    static std::array<GBISegment, 105> dataSegments = {
++    static std::array<GBISegment, 109> dataSegments = {
++            GBISegment{ 0x6C0,      0xD7843E48A0715C70ULL,  { &CONKER_0 } },
++            GBISegment{ 0x6C0,      0x950AAC1BC68963DCULL,  { &CONKER_1 } },
++            GBISegment{ 0x6C0,      0x45CACD155D8ADF4EULL,  { &CONKER_4 } },
++            GBISegment{ 0x6C0,      0x020848863D5A2C5BULL,  { &CONKER_5 } },
+             GBISegment{ 0x800,      0xEEB10D73400213B3ULL,  { &F3D_SDK_E } }, // Needs confirmation.
+             GBISegment{ 0x800,      0x49651E384B48F694ULL,  { &F3D_SDK_F } }, // Needs confirmation.
+             GBISegment{ 0x800,      0x1A736198F90E81C5ULL,  { &F3D_SDK_UNKNOWN_G } }, // Needs confirmation.
+@@ -370,13 +385,14 @@
+     // GBIManager
+ 
+     GBIManager::GBIManager() {
+-        GBI_EXTENDED::initialize();
+-
+-        if (!textAndDataSegmentsSorted) {
++        // Conker: sample walks build an Interpreter on worker threads, so the shared tables are set up once.
++        static std::once_flag once;
++        std::call_once(once, [] {
++            GBI_EXTENDED::initialize();
+             std::sort(textSegments.begin(), textSegments.end());
+             std::sort(dataSegments.begin(), dataSegments.end());
+             textAndDataSegmentsSorted = true;
+-        }
++        });
+     }
+ 
+     GBIManager::~GBIManager() {
+@@ -484,6 +500,12 @@
+             case GBIUCode::F3DEX:
+                 GBI_F3DEX::setup(&gbi);
+                 break;
++            case GBIUCode::ConkerActor:
++            case GBIUCode::ConkerActorBS:
++            case GBIUCode::ConkerBackground:
++            case GBIUCode::ConkerBackgroundBS:
++                GBI_CONKER::setup(&gbi);
++                break;
+             case GBIUCode::F3DEX2:
+                 GBI_F3DEX2::setup(&gbi);
+                 break;
+diff --git a/src/gbi/rt64_gbi.h b/src/gbi/rt64_gbi.h
+index 69c35d25eafeec90b1586d55b7024393a70e8729..dafa9c7ef3ef921096a646a6632efc97525daae5 100644
+--- a/src/gbi/rt64_gbi.h
++++ b/src/gbi/rt64_gbi.h
+@@ -28,6 +28,11 @@ namespace RT64 {
+         S2DEX,
+         S2DEX2,
+         L3DEX2,
++        // Conker's Rare builds of F3DEX2, by their index in gUcodeRomTable (docs/formats/gfx-ucode.md).
++        ConkerActor,
++        ConkerActorBS,
++        ConkerBackground,
++        ConkerBackgroundBS,
+         Count
+     };
+ 
+@@ -57,6 +62,7 @@ namespace RT64 {
+ 
+     struct GBI {
+         GBIUCode ucode = GBIUCode::Unknown;
++        bool isConker() const { return (ucode >= GBIUCode::ConkerActor) && (ucode <= GBIUCode::ConkerBackgroundBS); }
+         GBIReset resetFromTask = nullptr;
+         GBIReset resetFromLoad = nullptr;
+         GBIFunction map[UCODE_MAP_SIZE] = {};
+diff --git a/src/gbi/rt64_gbi_conker.cpp b/src/gbi/rt64_gbi_conker.cpp
+new file mode 100644
+--- /dev/null
++++ b/src/gbi/rt64_gbi_conker.cpp
+@@ -0,0 +1,248 @@
++//
++// RT64: local changes for Conker. MIT license: see port/rt64/LICENSE.rt64.
++//
++
++#include "rt64_gbi_conker.h"
++
++#include <algorithm>
++#include <array>
++#include <cstdio>
++#include <mutex>
++
++#include "hle/rt64_interpreter.h"
++
++#include "rt64_gbi_f3dex.h"
++#include "rt64_gbi_f3dex2.h"
++#include "conker/rt64_conker_screen.h"
++#include "conker/rt64_conker_groups.h"
++
++namespace RT64::GBI_CONKER {
++    using namespace Conker;
++
++    // DMEM 0x6B8: the vertex cache, 0x28 bytes a slot (docs/formats/gfx-ucode.md, "Layout").
++    constexpr uint32_t VertexCacheStart = 0x6B8;
++    constexpr uint32_t VertexSlotSize = 0x28;
++    constexpr uint32_t VertexSlots = 32;
++    // The data that a task's boot copies to DMEM: the game's OSTask.ucode_data_size.
++    constexpr uint32_t TaskDataSize = 0x800;
++    constexpr uint32_t MoveLights = 10;
++    constexpr uint32_t MoveNormals = 14;
++    constexpr uint32_t MoveWordLightScale = 0x10;
++
++    static GBIReset stockReset = nullptr;
++
++    static uint32_t buildOf(const GBI *gbi) {
++        switch (gbi->ucode) {
++        case GBIUCode::ConkerActorBS:
++            return BuildActorBS;
++        case GBIUCode::ConkerBackground:
++            return BuildBackground;
++        case GBIUCode::ConkerBackgroundBS:
++            return BuildBackgroundBS;
++        default:
++            return BuildActor;
++        }
++    }
++
++    // Every read of game memory by this GBI goes through here. RT64 holds RDRAM as an emulator does, with
++    // each 32-bit word in host order. The unit gets the bytes in the console's order (Layout::Console).
++    static const uint8_t *readMemory(State *state, uint32_t address, uint32_t bytes, uint8_t *out) {
++        for (uint32_t i = 0; i < bytes; i++) {
++            out[i] = state->RDRAM[((address + i) ^ 3) & RDRAMSize];
++        }
++
++        return out;
++    }
++
++    static void report(const DisplayList *dl, const char *error) {
++        if (error != nullptr) {
++            fprintf(stderr, "Conker GBI: opcode %02X: %s\n", dl->w0 >> 24, error);
++        }
++    }
++
++    // The data image of a build arrives in DMEM: at the start of a task (the boot) or by G_LOAD_UCODE. It
++    // overwrites the state that the vertex rules keep, except the matrices, and the vertex cache slots that
++    // start below its end. Those slots then hold no loaded vertex.
++    static void loadData(State *state, uint32_t build, uint32_t address, uint32_t size, bool task) {
++        std::array<uint8_t, 0x1000> image;
++        size = std::min(size, uint32_t(image.size()));
++        readMemory(state, address, size, image.data());
++        RSP &rsp = *state->rsp;
++        if (task) {
++            rsp.conkerUnit.reset(build, image.data(), size);
++            rsp.conkerStaleSlots = UINT32_MAX;
++            rsp.conkerGroups.reset(rsp);
++        }
++        else {
++            rsp.conkerUnit.loadUcode(build, image.data(), size);
++            rsp.conkerGroups.restore(rsp);
++        }
++
++        for (uint32_t slot = 0; (slot < VertexSlots) && (VertexCacheStart + slot * VertexSlotSize < size); slot++) {
++            rsp.conkerStaleSlots |= 1U << slot;
++        }
++
++        rsp.modifyGeometryMode(0, rsp.conkerUnit.geometryMode());
++        // A triangle can follow the load before the next G_TEXTURE.
++        const uint16_t selection = rsp.conkerUnit.textureSelection();
++        rsp.setTexture((selection >> 8) & 7, (selection >> 11) & 7, (selection >> 1) & 1,
++            rsp.conkerUnit.textureScale(0), rsp.conkerUnit.textureScale(1));
++    }
++
++    static void resetFromTask(State *state) {
++        stockReset(state);
++        const Interpreter &interpreter = *state->ext.interpreter;
++        loadData(state, buildOf(interpreter.hleGBI), interpreter.UCode.dataAddress, TaskDataSize, true);
++    }
++
++    static void loadUCode(State *state, DisplayList **dl) {
++        const uint32_t dataAddress = state->microcode.half1 & 0xFFFFF8;
++        const uint32_t size = (*dl)->p0(0, 16) + 1;
++        GBI_F3DEX::loadUCode(state, dl);
++        const GBI *gbi = state->ext.interpreter->hleGBI;
++        if ((gbi != nullptr) && gbi->isConker()) {
++            loadData(state, buildOf(gbi), dataAddress, size, false);
++        }
++    }
++
++    static void vertex(State *state, DisplayList **dl) {
++        RSP &rsp = *state->rsp;
++        const uint32_t count = (*dl)->p0(12, 8);
++        const uint32_t end = (*dl)->p0(1, 7);
++        if ((count == 0) || (end > VertexSlots) || (end < count)) {
++            report(*dl, "vertex cache range");
++            return;
++        }
++
++        std::array<uint8_t, VertexSlots * 16> bytes;
++        std::array<Shade, VertexSlots> shade;
++        const uint32_t slots = uint32_t((uint64_t(1) << count) - 1) << (end - count);
++        const uint8_t *vertices = readMemory(state, rsp.fromSegmentedMasked((*dl)->w1), count * 16, bytes.data());
++        const char *error = rsp.conkerUnit.vertices((*dl)->w0, vertices, Layout::Console, shade.data(), rsp.conkerGroups.pose());
++        if (error != nullptr) {
++            // A form outside the game's: its triangles are dropped, not drawn with made-up colours.
++            report(*dl, error);
++            rsp.conkerStaleSlots |= slots;
++            return;
++        }
++
++        rsp.setVertexConker((*dl)->w1, count, end - count, shade.data());
++        rsp.conkerGroups.vertices(rsp);
++        rsp.conkerStaleSlots &= ~slots;
++    }
++
++    // A triangle that uses a slot with no loaded vertex would draw what DMEM holds there: the data of a
++    // G_LOAD_UCODE, or an earlier task's vertices.
++    static void triangle(State *state, const DisplayList *dl, uint32_t a, uint32_t b, uint32_t c) {
++        const uint32_t stale = state->rsp->conkerStaleSlots;
++        if ((a >= VertexSlots) || (b >= VertexSlots) || (c >= VertexSlots) || (((stale >> a) | (stale >> b) | (stale >> c)) & 1)) {
++            report(dl, "a triangle uses a vertex cache slot with no loaded vertex");
++            return;
++        }
++
++        if (state->rsp->conkerScreen) {
++            drawTriangle(*state, a, b, c);
++            return;
++        }
++        state->rsp->drawIndexedTri(a, b, c);
++    }
++
++    static void tri1(State *state, DisplayList **dl) {
++        triangle(state, *dl, (*dl)->p0(17, 7), (*dl)->p0(9, 7), (*dl)->p0(1, 7));
++    }
++
++    static void tri2(State *state, DisplayList **dl) {
++        // Both TRI2 and QUAD draw w1 first (docs/formats/gfx-ucode.md, 0x1A68).
++        triangle(state, *dl, (*dl)->p1(17, 7), (*dl)->p1(9, 7), (*dl)->p1(1, 7));
++        triangle(state, *dl, (*dl)->p0(17, 7), (*dl)->p0(9, 7), (*dl)->p0(1, 7));
++    }
++
++    // Commands 0x10 to 0x1F (docs/formats/displaylist.md). A triangle with two equal indices fills an
++    // unused place, and the microcode drops it.
++    static void tri4(State *state, DisplayList **dl) {
++        uint8_t index[4][3];
++        Conker::tri4((*dl)->w0, (*dl)->w1, index);
++        for (const auto &t : index) {
++            if ((t[0] != t[1]) && (t[1] != t[2]) && (t[0] != t[2])) {
++                triangle(state, *dl, t[0], t[1], t[2]);
++            }
++        }
++    }
++
++    static void matrix(State *state, DisplayList **dl) {
++        std::array<uint8_t, 64> bytes;
++        int32_t m[16];
++        readMatrix(readMemory(state, state->rsp->fromSegmentedMasked((*dl)->w1), 64, bytes.data()), Layout::Console, m);
++        report(*dl, state->rsp->conkerUnit.matrix((*dl)->w0, m));
++        GBI_F3DEX2::matrix(state, dl);
++        state->rsp->conkerGroups.matrix(*state->rsp, *dl, (*dl)->w0);
++    }
++
++    static void popMatrix(State *state, DisplayList **dl) {
++        report(*dl, state->rsp->conkerUnit.popMatrix((*dl)->w1));
++        GBI_F3DEX2::popMatrix(state, dl);
++        state->rsp->conkerGroups.pop(*state->rsp, (*dl)->w1 / 64);
++    }
++
++    static void geometryMode(State *state, DisplayList **dl) {
++        state->rsp->conkerUnit.geometryMode((*dl)->w0, (*dl)->w1);
++        GBI_F3DEX2::geometryMode(state, dl);
++    }
++
++    static void texture(State *state, DisplayList **dl) {
++        state->rsp->conkerUnit.texture((*dl)->w0, (*dl)->w1);
++        GBI_F3DEX2::texture(state, dl);
++    }
++
++    // Index 10 (look-at vectors and lights, 0x30 bytes a record) and 14 (the normals) belong to the vertex
++    // rules. RT64 does not light these vertices, so its own lights stay unused.
++    static void moveMem(State *state, DisplayList **dl) {
++        const uint32_t index = (*dl)->p0(0, 8);
++        if ((index == F3DEX2_G_MV_VIEWPORT) || (index == MoveLights) || (index == MoveNormals)) {
++            std::array<uint8_t, 256> bytes;
++            const uint32_t size = ((*dl)->p0(19, 5) + 1) * 8;
++            readMemory(state, state->rsp->fromSegmentedMasked((*dl)->w1), size, bytes.data());
++            report(*dl, state->rsp->conkerUnit.moveMem((*dl)->w0, bytes.data(), Layout::Console));
++            if (index == F3DEX2_G_MV_VIEWPORT) GBI_F3DEX2::moveMem(state, dl);
++        }
++        else {
++            GBI_F3DEX2::moveMem(state, dl);
++        }
++    }
++
++    // G_MW_NUMLIGHT counts records of 0x30 bytes, and index 0x10 sets the light-space scale.
++    static void moveWord(State *state, DisplayList **dl) {
++        const uint32_t index = (*dl)->p0(16, 8);
++        if ((index == G_MW_NUMLIGHT) || (index == MoveWordLightScale) ||
++            (index == G_MW_PERSPNORM)) {
++            report(*dl, state->rsp->conkerUnit.moveWord((*dl)->w0, (*dl)->w1));
++        }
++        else {
++            GBI_F3DEX2::moveWord(state, dl);
++        }
++    }
++
++    void setup(GBI *gbi) {
++        GBI_F3DEX2::setup(gbi);
++        // Each sample walk sets up its own GBI, also on worker threads. The stock reset is the
++        // same function each time, so it is stored once.
++        static std::once_flag once;
++        std::call_once(once, [gbi] { stockReset = gbi->resetFromTask; });
++        gbi->resetFromTask = &resetFromTask;
++        gbi->map[F3DEX2_G_LOAD_UCODE] = &loadUCode;
++        gbi->map[F3DEX2_G_VTX] = &vertex;
++        gbi->map[F3DEX2_G_TRI1] = &tri1;
++        gbi->map[F3DEX2_G_TRI2] = &tri2;
++        gbi->map[F3DEX2_G_QUAD] = &tri2;
++        for (uint32_t op = 0x10; op <= 0x1F; op++) {
++            gbi->map[op] = &tri4;
++        }
++
++        gbi->map[F3DEX2_G_MTX] = &matrix;
++        gbi->map[F3DEX2_G_POPMTX] = &popMatrix;
++        gbi->map[F3DEX2_G_GEOMETRYMODE] = &geometryMode;
++        gbi->map[F3DEX2_G_TEXTURE] = &texture;
++        gbi->map[F3DEX2_G_MOVEMEM] = &moveMem;
++        gbi->map[F3DEX2_G_MOVEWORD] = &moveWord;
++    }
++}
+diff --git a/src/gbi/rt64_gbi_conker.h b/src/gbi/rt64_gbi_conker.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..4444edb9bed18269bbbf46bcc19f954afd93d345
+--- /dev/null
++++ b/src/gbi/rt64_gbi_conker.h
+@@ -0,0 +1,13 @@
++//
++// RT64: local changes for Conker. MIT license: see port/rt64/LICENSE.rt64.
++//
++
++#pragma once
++
++#include "rt64_gbi.h"
++
++namespace RT64::GBI_CONKER {
++    // Conker's Rare builds 0, 1, 4 and 5 of F3DEX2: stock F3DEX2 with the vertex rules of
++    // port/rt64/conker/rt64_conker_ucode.h, tri4, and the state that G_LOAD_UCODE resets.
++    void setup(GBI *gbi);
++}
+diff --git a/src/hle/rt64_game_frame.cpp b/src/hle/rt64_game_frame.cpp
+index 87392d0a3d8a376c8aa97a13ea7e01c998eab2bd..d362f69404db89c02dca59d9612658e3396bd066 100644
+--- a/src/hle/rt64_game_frame.cpp
++++ b/src/hle/rt64_game_frame.cpp
+@@ -560,9 +560,20 @@ namespace RT64 {
+                     }
+                 }
+ 
++                // A draw generates texture coordinates on the GPU only if its vertices carry a look-at index.
++                // The Conker GBI generates them on the CPU, so its draws have none.
+                 const uint32_t textureGenMask = G_LIGHTING | G_TEXTURE_GEN;
+-                const bool curUsesTextureGen = (curCall.callDesc.geometryMode & textureGenMask) == textureGenMask;
+-                const bool prevUsesTextureGen = (prevCall.callDesc.geometryMode & textureGenMask) == textureGenMask;
++                const auto usesTextureGen = [&](const Workload &workload, const GameCall &call) {
++                    if ((call.callDesc.geometryMode & textureGenMask) != textureGenMask) {
++                        return false;
++                    }
++
++                    const uint32_t vertexIndex = workload.drawData.faceIndices[call.meshDesc.faceIndicesStart];
++                    return (workload.drawData.lookAtIndices[vertexIndex] & RSP_LOOKAT_INDEX_ENABLED) != 0;
++                };
++
++                const bool curUsesTextureGen = usesTextureGen(curWorkload, curCall);
++                const bool prevUsesTextureGen = usesTextureGen(prevWorkload, prevCall);
+                 if (curUsesTextureGen && prevUsesTextureGen && (true && true)) { // TODO: Do look at matching condition.
+                     // FIXME: We assume the same look at is used throughout the entire draw call, so we only check the first vertex.
+                     const uint32_t curVertexIndex = curWorkload.drawData.faceIndices[curCall.meshDesc.faceIndicesStart];
+diff --git a/src/hle/rt64_interpreter.cpp b/src/hle/rt64_interpreter.cpp
+index dccaa871f42671fad4dc65439155db5b4bbac27c..a69a69eb803645b15f3f722c31eed2c54eb10be7 100644
+--- a/src/hle/rt64_interpreter.cpp
++++ b/src/hle/rt64_interpreter.cpp
+@@ -31,7 +31,10 @@ namespace RT64 {
+         const uint32_t AddressMask = 0xFFFFF8;
+         const uint32_t maskedTextAddress = textAddress & AddressMask;
+         const uint32_t maskedDataAddress = dataAddress & AddressMask;
+-        if ((UCode.textAddress != maskedTextAddress) || (UCode.dataAddress != maskedDataAddress)) {
++        // Conker reads builds 4 and 5 into the same buffer, and both are 0x14A0 bytes, so the same addresses
++        // can hold another build than last time. A Conker GBI is looked up by its hash at every load.
++        const bool conker = (hleGBI != nullptr) && hleGBI->isConker();
++        if (conker || (UCode.textAddress != maskedTextAddress) || (UCode.dataAddress != maskedDataAddress)) {
+             hleGBI = gbiManager.getGBIForUCode(state->RDRAM, maskedTextAddress, maskedDataAddress);
+             if (hleGBI != nullptr) {
+                 state->rsp->setGBI(hleGBI);
+diff --git a/src/hle/rt64_rsp.cpp b/src/hle/rt64_rsp.cpp
+index 1da25506d217b18f9d3eb424841cea9aa1648e06..a61e92e101927897d6c55be6a91f34ca1f07fe16 100644
+--- a/src/hle/rt64_rsp.cpp
++++ b/src/hle/rt64_rsp.cpp
+@@ -81,6 +81,8 @@ namespace RT64 {
+         vertexLightCount = 0;
+         vertexLookAtIndex = 0;
+         vertexColorPDAddress = 0;
++        conkerUnit = Conker::VertexUnit();
++        conkerStaleSlots = UINT32_MAX;
+         fog.mul = 0.0f;
+         fog.offset = 0.0f;
+         lookAt.x = { 0.0f, 0.0f, 0.0f };
+@@ -427,6 +429,28 @@ namespace RT64 {
+         setVertexCommon<false, sizeof(VertexEXV1)>(rdramAddress, dstIndex, dstIndex + vtxCount);
+     }
+ 
++    // Conker: the GBI has run the vertex rules (gbi/rt64_gbi_conker.cpp). shade holds the shade colour and
++    // the texture coordinates of each vertex, so RT64 neither lights nor generates texture coordinates.
++    void RSP::setVertexConker(uint32_t address, uint32_t vtxCount, uint32_t dstIndex, const Conker::Shade *shade) {
++        if ((dstIndex >= RSP_MAX_VERTICES) || ((dstIndex + vtxCount) > RSP_MAX_VERTICES)) {
++            assert(false && "Vertex indices are not valid. DL is possibly corrupted.");
++            return;
++        }
++
++        const uint32_t rdramAddress = fromSegmentedMasked(address);
++        const Vertex *dlVerts = reinterpret_cast<const Vertex *>(state->fromRDRAM(rdramAddress));
++        memcpy(&vertices[dstIndex], dlVerts, sizeof(Vertex) * vtxCount);
++        for (uint32_t i = 0; i < vtxCount; i++) {
++            auto &color = vertices[dstIndex + i].color;
++            color.r = shade[i].rgba[0];
++            color.g = shade[i].rgba[1];
++            color.b = shade[i].rgba[2];
++            color.a = shade[i].rgba[3];
++        }
++
++        setVertexCommon<true, sizeof(Vertex)>(rdramAddress, dstIndex, dstIndex + vtxCount, shade);
++    }
++
+     void RSP::setVertexColorPD(uint32_t address) {
+         vertexColorPDAddress = fromSegmentedMasked(address);
+     }
+@@ -502,7 +526,7 @@ namespace RT64 {
+     }
+ 
+     template<bool addEmptyVelocity, uint32_t vertexSize>
+-    void RSP::setVertexCommon(uint32_t rdramAddress, uint32_t dstIndex, uint32_t dstMax) {
++    void RSP::setVertexCommon(uint32_t rdramAddress, uint32_t dstIndex, uint32_t dstMax, const Conker::Shade *shade) {
+         const int workloadCursor = state->ext.workloadQueue->writeCursor;
+         Workload &workload = state->ext.workloadQueue->workloads[workloadCursor];
+ 
+@@ -559,7 +583,7 @@ namespace RT64 {
+         // We push a new set of lights if a vertex actually uses it.
+         const GBI *curGBI = state->ext.interpreter->hleGBI;
+         uint32_t &geometryMode = geometryModeStack[geometryModeStackSize - 1];
+-        const bool usesLighting = (geometryMode & G_LIGHTING);
++        const bool usesLighting = (shade == nullptr) && (geometryMode & G_LIGHTING);
+         const bool usesPointLighting = curGBI->flags.pointLighting && (geometryMode & G_POINT_LIGHTING);
+         if (usesLighting) {
+             if (lightsChanged) {
+@@ -639,7 +663,7 @@ namespace RT64 {
+         }
+ 
+         const uint32_t textureGenMask = G_LIGHTING | G_TEXTURE_GEN;
+-        const bool usesTextureGen = (geometryMode & textureGenMask) == textureGenMask;
++        const bool usesTextureGen = (shade == nullptr) && ((geometryMode & textureGenMask) == textureGenMask);
+         if (usesTextureGen) {
+             if (lookAtChanged) {
+                 auto &rspLookAtVector = workload.drawData.rspLookAt;
+@@ -715,7 +739,14 @@ namespace RT64 {
+             floatIndex += 3;
+         }
+ 
+-        if (usesTextureGen) {
++        if (shade != nullptr) {
++            // S10.5, after the G_TEXTURE scale.
++            for (uint32_t i = dstIndex; i < dstMax; i++) {
++                tcFloats.emplace_back(shade[i - dstIndex].st[0] / 32.0f);
++                tcFloats.emplace_back(shade[i - dstIndex].st[1] / 32.0f);
++            }
++        }
++        else if (usesTextureGen) {
+             const float TextureSc = static_cast<float>(textureState.sc);
+             const float TextureTc = static_cast<float>(textureState.tc);
+             for (uint32_t i = dstIndex; i < dstMax; i++) {
+@@ -811,6 +842,12 @@ namespace RT64 {
+         case G_MWO_POINT_XYSCREEN: {
++            if (conkerScreen && dstIndex < 32) {
++                conkerUnit.position[dstIndex].xy[0] = int16_t(value >> 16);
++                conkerUnit.position[dstIndex].xy[1] = int16_t(value);
++                conkerUnit.position[dstIndex].fraction[0] = conkerUnit.position[dstIndex].fraction[1] = 0;
++                break;
++            }
+             // First bit being 0 indicates it should modify only XY.
+             modifyPosUints.emplace_back(globalIndex << 1);
+             modifyPosUints.emplace_back(value);
+ 
+             // We decode on the CPU anyway for draw area tracking and the debugger.
+@@ -822,6 +859,10 @@ namespace RT64 {
+         case G_MWO_POINT_ZSCREEN: {
++            if (conkerScreen && dstIndex < 32) {
++                conkerUnit.position[dstIndex].z = int32_t(value);
++                break;
++            }
+             // First bit being 1 indicates it should modify only Z.
+             modifyPosUints.emplace_back((globalIndex << 1) | 0x1);
+             modifyPosUints.emplace_back(value);
+ 
+             // We decode on the CPU anyway for depth tracking, branchZ and the debugger.
+@@ -1093,6 +1134,6 @@ namespace RT64 {
+         // Swap the indices around if and only if front face culling is enabled.
+         if ((geometryMode & cullBothMask) == cullFrontMask) {
+-            uint8_t swap = c;
++            uint32_t swap = c;
+             c = a;
+             a = swap;
+         }
+diff --git a/src/hle/rt64_rsp.h b/src/hle/rt64_rsp.h
+index 61bb3b18a2444b4e7c56e0c2dbed8b9e48833122..d6a580c646f35a650d4a395aef0f0ca070fba25d 100644
+--- a/src/hle/rt64_rsp.h
++++ b/src/hle/rt64_rsp.h
+@@ -19,6 +19,9 @@
+ #include "rt64_projection.h"
+ #include "rt64_transform_group.h"
+ 
++#include "conker/rt64_conker_ucode.h"
++#include "conker/rt64_conker_groups.h"
++
+ #define RSP_DMA_MASK 0xFFFFF8 // Only bits 3-23 (0-indexed) are used by the DMA hardware.
+ 
+ #define RSP_MAX_LIGHTS              7
+@@ -167,6 +170,12 @@ namespace RT64 {
+         uint32_t vertexLightCount;
+         uint32_t vertexLookAtIndex;
+         uint32_t vertexColorPDAddress;
++        // Conker GBI (gbi/rt64_gbi_conker.cpp): the vertex rules of the Rare builds, and the vertex cache
++        // slots that hold no loaded vertex, one bit per slot.
++        Conker::VertexUnit conkerUnit;
++        Conker::Groups conkerGroups;
++        uint32_t conkerStaleSlots;
++        bool conkerScreen = false;
+         bool fogChanged;
+         bool lightsChanged;
+         bool lookAtChanged;
+@@ -254,12 +261,13 @@ namespace RT64 {
+         void setVertex(uint32_t address, uint32_t vtxCount, uint32_t dstIndex);
+         void setVertexPD(uint32_t address, uint32_t vtxCount, uint32_t dstIndex);
+         void setVertexEXV1(uint32_t address, uint32_t vtxCount, uint32_t dstIndex);
++        void setVertexConker(uint32_t address, uint32_t vtxCount, uint32_t dstIndex, const Conker::Shade *shade);
+         void setVertexColorPD(uint32_t address);
+         void setVertexSegmentV1(bool isEnabled, uint32_t vertexElement, uint32_t vertexAddress, uint32_t baseSegmentAddress);
+         template<uint32_t floatCount, uint32_t vertexSize>
+         void readExtendedVertexSegment(uint32_t rdramAddress, uint32_t dstIndex, uint32_t dstMax, uint32_t globalIndex, uint32_t vertexElement, std::vector<float> &floatsVector);
+         template<bool addEmptyVelocity, uint32_t vertexSize>
+-        void setVertexCommon(uint32_t rdramAddress, uint32_t dstIndex, uint32_t dstMax);
++        void setVertexCommon(uint32_t rdramAddress, uint32_t dstIndex, uint32_t dstMax, const Conker::Shade *shade = nullptr);
+         void modifyVertex(uint16_t dstIndex, uint16_t dstAttribute, uint32_t value);
+         void setGeometryMode(uint32_t mask);
+         void pushGeometryMode();
+diff --git a/src/shaders/RSPModifyCS.hlsl b/src/shaders/RSPModifyCS.hlsl
+--- a/src/shaders/RSPModifyCS.hlsl
++++ b/src/shaders/RSPModifyCS.hlsl
+@@ -19,6 +19,19 @@
+     }
+ 
+     const uint modifyOffset = modifyIndex * 2;
++    // The Conker GBI supplies one complete projected vertex in four pairs: quarter pixels, depth, W and
++    // the part of a quarter pixel below xy (1/65536 each for x and y; zero at 1x).
++    const uint tag = srcModifyPos[modifyOffset];
++    if (tag == 0xffffffffu) return;
++    if ((tag & 0x80000000u) != 0) {
++        const uint xy = srcModifyPos[modifyOffset + 1];
++        const float z = int(srcModifyPos[modifyOffset + 3]) / 67108864.0f;
++        const float w = int(srcModifyPos[modifyOffset + 5]) / 65536.0f;
++        const uint fraction = srcModifyPos[modifyOffset + 7];
++        const float2 quarter = float2(int(xy) >> 16, int(xy << 16) >> 16) + float2(fraction >> 16, fraction & 0xffffu) / 65536.0f;
++        screenPos[tag & 0x7fffffffu] = float4(quarter * 0.25f, z, w);
++        return;
++    }
+     const bool modifyZ = srcModifyPos[modifyOffset] & 0x1;
+     const uint vertexIndex = srcModifyPos[modifyOffset] >> 1;
+     const uint modifyValue = srcModifyPos[modifyOffset + 1];

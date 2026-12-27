@@ -665,12 +665,22 @@ void env_initStars(void) {
         latitude *= 0.01745329238f;
         height = math_sin(latitude) * 256.0f;
         bits = height;
+        /* port: bits is a host-order float; the N64 reads its first halfword, the high half, which is the second on the host */
+#ifndef NATIVE_PORT
         stars[i].y = *(u16 *)&bits;
         ringRadius = sqrtf(0x10000 - height * height);
         bits = (s32)(math_sin(longitude) * ringRadius);
         stars[i].x = *(u16 *)&bits;
         bits = (s32)(math_cos(longitude) * ringRadius);
         stars[i].z = *(u16 *)&bits;
+#else
+        stars[i].y = ((u16 *)&bits)[1];
+        ringRadius = sqrtf(0x10000 - height * height);
+        bits = (s32)(math_sin(longitude) * ringRadius);
+        stars[i].x = ((u16 *)&bits)[1];
+        bits = (s32)(math_cos(longitude) * ringRadius);
+        stars[i].z = ((u16 *)&bits)[1];
+#endif
         stars[i].brightness = (math_random() % 191U) + 64;
         stars[i].colourIndex = math_random() % 5U;
     }

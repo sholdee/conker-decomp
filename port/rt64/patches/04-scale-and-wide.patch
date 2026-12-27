@@ -1,0 +1,306 @@
+diff --git a/src/common/rt64_user_configuration.h b/src/common/rt64_user_configuration.h
+--- a/src/common/rt64_user_configuration.h
++++ b/src/common/rt64_user_configuration.h
+@@ -6,4 +6,5 @@
+ 
+ #include <json/json.hpp>
++#include "wide_present.h"
+ 
+ using json = nlohmann::json;
+@@ -99,4 +100,5 @@
+         Filtering filtering;
+         AspectRatio aspectRatio;
++        WideAspect conkerTarget{}; // Private session value, never serialized.
+         double aspectTarget;
+         AspectRatio extAspectRatio;
+diff --git a/src/hle/rt64_workload_queue.cpp b/src/hle/rt64_workload_queue.cpp
+--- a/src/hle/rt64_workload_queue.cpp
++++ b/src/hle/rt64_workload_queue.cpp
+@@ -137,4 +137,10 @@
+         switch (ratioMode) {
+         case UserConfiguration::AspectRatio::Expand:
++            if (const auto target = ext.sharedResources->userConfig.conkerTarget; target.height) {
++                // The first task can precede the first VI.
++                workloadConfig.aspectRatioSource = 292.0f / 216.0f;
++                workloadConfig.aspectRatioTarget = float(target.width) / target.height;
++                break;
++            }
+             if ((ext.sharedResources->swapChainWidth > 0) && (ext.sharedResources->swapChainHeight > 0)) {
+                 const float derivedRatioTarget = float(ext.sharedResources->swapChainWidth) / float(ext.sharedResources->swapChainHeight);
+@@ -209,4 +215,6 @@
+         // Build the resolution scale vector from the configuration.
+         workloadConfig.aspectRatioScale = workloadConfig.aspectRatioTarget / workloadConfig.aspectRatioSource;
++        if (const auto target = ext.sharedResources->userConfig.conkerTarget; target.height)
++            workloadConfig.aspectRatioScale = wide_scale(target);
+         workloadConfig.resolutionScale = { resolutionMultiplier * workloadConfig.aspectRatioScale, resolutionMultiplier };
+         workloadConfig.downsampleMultiplier = ext.sharedResources->userConfig.downsampleMultiplier;
+@@ -365,4 +373,5 @@
+         // Reset the max height tracking for all active framebuffers.
+         fbManager.resetTracking();
++        fbManager.conkerScale = Conker::copyScale(workloadConfig.resolutionScale, workloadConfig.aspectRatioScale);
+ 
+         if ((overrideTarget != nullptr) && !usingMSAA) {
+@@ -420,4 +429,6 @@
+                 const auto &depthImg = fbPair.depthImage;
+                 fixedResScale = workloadConfig.resolutionScale;
++                // Tile copies do not halve as tall targets do below. The game's 216 rows are too few for that.
++                fixedResScale = Conker::targetScale(fixedResScale, colorImg.address, colorImg.width);
+                 if (!fbPair.drawColorRect.isEmpty()) {
+                     colorFb = nullptr;
+@@ -629,5 +640,6 @@
+                     drawParams.resolutionScale = fixedResScale;
+                     drawParams.aspectRatioSource = workloadConfig.aspectRatioSource;
+-                    drawParams.aspectRatioTarget = workloadConfig.aspectRatioTarget;
++                    drawParams.aspectRatioTarget = Conker::screen(fbPair.colorImage.address, nativeColorWidth) ?
++                        workloadConfig.aspectRatioTarget : workloadConfig.aspectRatioSource;
+                     drawParams.extAspectPercentage = workloadConfig.extAspectPercentage;
+                     drawParams.horizontalMisalignment = (colorTarget != nullptr) ? float(colorTarget->misalignX) : float(depthTarget->misalignX);
+diff --git a/src/hle/rt64_framebuffer_manager.cpp b/src/hle/rt64_framebuffer_manager.cpp
+--- a/src/hle/rt64_framebuffer_manager.cpp
++++ b/src/hle/rt64_framebuffer_manager.cpp
+@@ -15,4 +15,5 @@
+ #include "render/rt64_render_target.h"
+ #include "render/rt64_render_worker.h"
++#include "wide_present.h"
+ 
+ namespace RT64 {
+@@ -111,4 +112,14 @@
+         }
+ 
++        // Read each image at the scale of its own target, not of the pair that draws it.
++        if (conkerScale.x > 0.0f) {
++            resolutionScale = RenderTarget::computeFixedResolutionScale(fbIt->second.width,
++                Conker::targetScale(conkerScale, fbIt->second.addressStart, fbIt->second.width));
++        }
++        // The shadow map stops at its largest scale at the original aspect too.
++        else if (fbIt->second.addressStart == LIVE_SHADOW) {
++            resolutionScale = Conker::targetScale(resolutionScale, fbIt->second.addressStart, fbIt->second.width);
++        }
++
+         const FramebufferTile &fbTile = op.createTileCopy.fbTile;
+         const uint32_t tileWidth = std::clamp<long>(lround((fbTile.right - fbTile.left) * resolutionScale.x), 1L, RenderTarget::MaxDimension);
+@@ -773,4 +784,14 @@
+         reinterpretTileCache.clear();
+         usedTimestamp++;
++
++        // TMEM outlives the task. A draw can still sample a copy that the last task loaded.
++        // A region that a later load cut has no valid tile, so no draw samples it.
++        for (const RegionTMEM &region : activeRegionsTMEM) {
++            if (!region.fbTile.valid()) continue;
++            auto it = tileCopies.find(region.tileCopyId);
++            if (it != tileCopies.end()) {
++                it->second.usedTimestamp = usedTimestamp;
++            }
++        }
+     }
+ 
+@@ -806,6 +827,10 @@
+ 
+         // Make a new tile with a new Id.
++        // The textures belong to the render thread's manager. Without the size in this
++        // record the search above never matches, and every load keeps a texture for good.
+         TileCopy &tileCopy = tileCopies[++newId];
+         tileCopy.id = newId;
++        tileCopy.textureWidth = textureWidth;
++        tileCopy.textureHeight = textureHeight;
+         tileCopy.usedWidth = width;
+         tileCopy.usedHeight = height;
+diff --git a/src/hle/rt64_framebuffer_manager.h b/src/hle/rt64_framebuffer_manager.h
+--- a/src/hle/rt64_framebuffer_manager.h
++++ b/src/hle/rt64_framebuffer_manager.h
+@@ -170,4 +170,5 @@
+         uint64_t usedTimestamp = 0;
+         uint64_t writeTimestamp = 0;
++        hlslpp::float2 conkerScale = { 0.0f, 0.0f }; // Zero unless the screen is wider.
+ 
+         typedef std::list<RegionTMEM>::iterator RegionIterator;
+diff --git a/src/hle/rt64_present_queue.cpp b/src/hle/rt64_present_queue.cpp
+--- a/src/hle/rt64_present_queue.cpp
++++ b/src/hle/rt64_present_queue.cpp
+@@ -100,4 +100,5 @@
+         EnhancementConfiguration::Presentation::Mode presentationMode;
+         bool removeBlackBorders;
++        WideAspect conkerTarget;
+         UserConfiguration::RefreshRate refreshRate;
+         UserConfiguration::Filtering filtering;
+@@ -109,4 +110,5 @@
+             presentationMode = ext.sharedResources->enhancementConfig.presentation.mode;
+             removeBlackBorders = ext.sharedResources->enhancementConfig.presentation.removeBlackBorders;
++            conkerTarget = ext.sharedResources->userConfig.conkerTarget;
+             refreshRate = ext.sharedResources->userConfig.refreshRate;
+             filtering = ext.sharedResources->userConfig.filtering;
+@@ -325,4 +327,5 @@
+                     renderParams.vi = &present.screenVI;
+                     renderParams.removeBlackBorders = removeBlackBorders;
++                    renderParams.conkerTarget = conkerTarget;
+ 
+                     const bool useDownsampling = (colorTarget->downsampleMultiplier > 1);
+diff --git a/src/render/rt64_vi_renderer.h b/src/render/rt64_vi_renderer.h
+--- a/src/render/rt64_vi_renderer.h
++++ b/src/render/rt64_vi_renderer.h
+@@ -30,4 +30,5 @@
+             const VI *vi = nullptr;
+             bool removeBlackBorders = false;
++            WideAspect conkerTarget{};
+         };
+ 
+diff --git a/src/render/rt64_vi_renderer.cpp b/src/render/rt64_vi_renderer.cpp
+--- a/src/render/rt64_vi_renderer.cpp
++++ b/src/render/rt64_vi_renderer.cpp
+@@ -70,5 +70,10 @@
+         RenderViewport viewport;
+         RenderRect scissor;
+-        getViewportAndScissor(p.swapChain, *p.vi, p.resolutionScale, p.downsamplingScale, p.removeBlackBorders, viewport, scissor);
++        if (p.conkerTarget.height) {
++            if (!Conker::presentArea(p.conkerTarget, p.swapChain->getWidth(), p.swapChain->getHeight(), viewport, scissor)) return;
++        }
++        else {
++            getViewportAndScissor(p.swapChain, *p.vi, p.resolutionScale, p.downsamplingScale, p.removeBlackBorders, viewport, scissor);
++        }
+         p.commandList->setViewports(viewport);
+         p.commandList->setScissors(scissor);
+diff --git a/src/render/rt64_framebuffer_renderer.cpp b/src/render/rt64_framebuffer_renderer.cpp
+--- a/src/render/rt64_framebuffer_renderer.cpp
++++ b/src/render/rt64_framebuffer_renderer.cpp
+@@ -1504,4 +1504,5 @@
+         const bool adjustRatio = (abs((scissorRatio / p.aspectRatioSource) - 1.0f) < SimilarityPercentage);
+         const float aspectRatioScale = adjustRatio ? (p.aspectRatioTarget / p.aspectRatioSource) : 1.0f;
++        const bool wideScreen = p.aspectRatioTarget > p.aspectRatioSource;
+         InstanceDrawCall instanceDrawCall;
+         interop::RenderIndices renderIndices;
+@@ -1560,5 +1561,7 @@
+                 bool horizontalRatio = !intersectionRect.isEmpty() && (intersectionRect.width(true, true) > intersectionRect.height(true, true));
+                 bool useWideViewport = (viewportOrigin == G_EX_ORIGIN_NONE) && coversWholeWidth && horizontalRatio;
+-                if (useWideViewport) {
++                const bool expandedView = wideScreen &&
++                    drawData.transformGroups[drawData.viewProjTransformGroups[proj.transformsIndex]].aspectMode == G_EX_ASPECT_STRETCH;
++                if (expandedView || useWideViewport) {
+                     projInvRatioScale = 1.0f;
+                 }
+@@ -1617,5 +1620,16 @@
+                     }
+ 
+-                    clearRect.rect = convertFixedRect(call.callDesc.rect, p.resolutionScale, p.fbWidth, invRatioScale, extOriginPercentage, horizontalMisalignment, call.callDesc.rectLeftOrigin, call.callDesc.rectRightOrigin);
++                    if (wideScreen) {
++                        const FixedRect clipped = call.callDesc.rect.intersection(call.callDesc.scissorRect);
++                        if (clipped.isEmpty()) {
++                            renderIndicesVector.pop_back();
++                            globalCallIndex++;
++                            continue;
++                        }
++                        clearRect.rect = Conker::screenRect<RenderRect>(clipped, p.targetWidth, p.targetHeight, int(p.resolutionScale.y), true);
++                    }
++                    else {
++                        clearRect.rect = convertFixedRect(call.callDesc.rect, p.resolutionScale, p.fbWidth, invRatioScale, extOriginPercentage, horizontalMisalignment, call.callDesc.rectLeftOrigin, call.callDesc.rectRightOrigin);
++                    }
+                 }
+                 else if (call.callDesc.extendedType != DrawExtendedType::None) {
+@@ -1780,4 +1794,6 @@
+ 
+                         triangles.scissor = convertFixedRect(call.callDesc.scissorRect, p.resolutionScale, p.fbWidth, scissorInvRatioScale, extOriginPercentage, int32_t(scissorHorizontalMisalignment), call.callDesc.scissorLeftOrigin, call.callDesc.scissorRightOrigin);
++                        if (wideScreen && call.callDesc.scissorAspect != G_EX_ASPECT_ADJUST)
++                            triangles.scissor = Conker::screenRect<RenderRect>(call.callDesc.scissorRect, p.targetWidth, p.targetHeight, int(p.resolutionScale.y), false);
+ 
+                         bool usesViewport = (proj.type == Projection::Type::Perspective) || (proj.type == Projection::Type::Orthographic);
+diff --git a/src/hle/rt64_draw_call.h b/src/hle/rt64_draw_call.h
+--- a/src/hle/rt64_draw_call.h
++++ b/src/hle/rt64_draw_call.h
+@@ -16,3 +16,4 @@
+ 
+ #include "rt64_framebuffer.h"
++#include "side_list.h"
+ 
+@@ -92,3 +93,4 @@
+         uint32_t loadCount;
++        ConkerPlacement conkerArt{};
+         uint8_t rectAspect;
+         uint8_t scissorAspect;
+diff --git a/src/hle/rt64_interpreter.cpp b/src/hle/rt64_interpreter.cpp
+--- a/src/hle/rt64_interpreter.cpp
++++ b/src/hle/rt64_interpreter.cpp
+@@ -175,3 +175,5 @@
+         while (dl != nullptr) {
+             opCode = (dl->w0 >> 24);
++            if (state->rsp->conkerGroups.wide)
++                state->rsp->conkerGroups.align(dl, dl->w0);
+ 
+diff --git a/src/hle/rt64_rdp.cpp b/src/hle/rt64_rdp.cpp
+--- a/src/hle/rt64_rdp.cpp
++++ b/src/hle/rt64_rdp.cpp
+@@ -1244,3 +1244,4 @@
+         drawCall.rect = drawRect;
++        drawCall.conkerArt = state->rsp->conkerGroups.rect;
+         drawCall.rectDsdx = dsdx;
+         drawCall.rectDtdy = dtdy;
+@@ -1249,2 +1250,4 @@
+         drawCall.rectAspect = extended.global.rectAspect;
++        // Wide play: the software's copy of a screen surface takes the whole width, as RT64's own copy does.
++        if (drawCall.conkerArt.stretch) drawCall.rectAspect = G_EX_ASPECT_STRETCH;
+         drawCall.scissorAspect = extended.global.scissorAspect;
+@@ -1347,10 +1350,25 @@
+         // Divide dsdx by 4 and add an extra pixel to the edges if it uses copy mode.
+         const bool usesCopyMode = (otherMode.cycleType() == G_CYC_COPY);
++        auto &art = state->rsp->conkerGroups.rect;
++        // Undo both clamps before copy mode changes the step and inclusive edge.
++        if (art.cut < 0 && !ulx && !flip) {
++            ulx = art.cut;
++            uls = int16_t(uls + ((ulx * dsdx) >> 7));
++        }
++        if (art.cutRight < 0 && !lrx && !flip) lrx = art.cutRight;
++
+         if (usesCopyMode) {
+             dsdx >>= 2;
+             lrx |= 3;
+             lry |= 3;
+         }
+ 
++        if (art.edge && !flip) {
++            const int16_t edgeS = art.edge < 0 ? uls :
++                int16_t(uls + ((std::max(0, lrx - ulx - 4) * dsdx) >> 7));
++            drawRect(ulx, uly, lrx, lry, edgeS, ult, 0, dtdy, false, extAlignment);
++            art.edge = 0;
++        }
++
+         drawRect(ulx, uly, lrx, lry, uls, ult, dsdx, dtdy, flip, extAlignment);
+     }
+diff --git a/src/hle/rt64_rsp.cpp b/src/hle/rt64_rsp.cpp
+--- a/src/hle/rt64_rsp.cpp
++++ b/src/hle/rt64_rsp.cpp
+@@ -1125,3 +1125,11 @@
+ 
++        if (conkerGroups.wide) {
++            const auto &art = conkerGroups.screenModel;
++            const auto &last = drawCall.conkerArt;
++            if (art.origin != last.origin || art.left != last.left || art.right != last.right ||
++                art.top != last.top || art.bottom != last.bottom)
++                state->flush();
++            drawCall.conkerArt = art;
++        }
+         const bool usesShade = geometryMode & G_SHADE;
+         const bool usesLighting = geometryMode & G_LIGHTING;
+diff --git a/src/render/rt64_framebuffer_renderer.cpp b/src/render/rt64_framebuffer_renderer.cpp
+--- a/src/render/rt64_framebuffer_renderer.cpp
++++ b/src/render/rt64_framebuffer_renderer.cpp
+@@ -1750,3 +1750,5 @@
+                             RenderViewport viewportRect = convertViewportRect(call.callDesc.rect, p.resolutionScale, p.fbWidth, invRatioScale, extOriginPercentage, horizontalMisalignment, call.callDesc.rectLeftOrigin, call.callDesc.rectRightOrigin);
++                            if (wideScreen && call.callDesc.conkerArt.right)
++                                Conker::placeArt(viewportRect, call.callDesc.conkerArt, call.callDesc.rect, wideWidth, p.resolutionScale.y);
+                             triangles.screenScale = { viewportRect.width / framebuffer.viewport.width, viewportRect.height / framebuffer.viewport.height };
+                             triangles.screenOffset.x = halfPixelOffset.x + ((viewportRect.x + viewportRect.width / 2.0f) - halfViewportSize.x) / halfViewportSize.x;
+@@ -1799,4 +1801,15 @@
+                         bool usesViewport = (proj.type == Projection::Type::Perspective) || (proj.type == Projection::Type::Orthographic);
+-                        if (usesViewport) {
++                        const auto &art = call.callDesc.conkerArt;
++                        if (wideScreen && art.right) {
++                            Conker::clipArt(triangles.scissor, art, p.targetWidth, int(p.resolutionScale.y));
++                            if (usesViewport) {
++                                // RSPModifyCS supplies original screen XY even for a perspective HUD.
++                                const float fraction = originalWidth / wideWidth;
++                                triangles.screenScale.x = fraction;
++                                triangles.screenOffset.x = halfPixelOffset.x +
++                                    (1.f - fraction) * (art.origin / 146.f - 1.f);
++                            }
++                        }
++                        else if (usesViewport) {
+                             triangles.scissor = viewportScissorIntersection(viewportClip, triangles.scissor);
+                         }

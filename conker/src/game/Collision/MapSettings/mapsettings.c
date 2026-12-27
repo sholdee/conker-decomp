@@ -49,8 +49,16 @@ void collision_loadMapSettings(s32 map) {
 #endif
 
     res = rom_loadPathTable(&loaded, 0, &count, 2, 21, map);
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the level header address takes four bytes before the size word */
+    if (count != 0 && (((s32 *)res)[1] << 8) != 0) {
+#else
     if (count != 0 && (res->unk4 << 8) != 0) {
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): the first level settings word holds the header address */
+        gLevelHeader = (LevelHeader *)(size_t)((u32 *)res)[0];
+#else
         gLevelHeader = res->header;
+#endif
         if (loaded == 0) {
             gDebugStatusCode = 0xC000037;
             debug_fatalTrap();
@@ -73,8 +81,17 @@ void collision_loadMapSettings(s32 map) {
 
     info = gLevelHeader;
     if (info->taskCount != 0) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the third level settings word before publishing the task count and ID list */
+        {
+            u16 *ids = (u16 *)(size_t)((u32 *)res)[2];
+
+            gLevelTaskCount = info->taskCount;
+            gLevelTaskIds = ids;
+        }
+#else
         gLevelTaskCount = info->taskCount;
         gLevelTaskIds = res->idList;
+#endif
     } else {
         gLevelTaskCount = 0;
         gLevelTaskIds = NULL;

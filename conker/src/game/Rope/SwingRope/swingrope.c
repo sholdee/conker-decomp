@@ -32,7 +32,11 @@ RopeRider *rope_createRider(Actor *obj, f32 radius, s32 extraSize) {
         return NULL;
     }
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the size of a RopeRider, which holds pointers: it grows with the struct at 64 bits (0x30 bytes at 32 bits) */
+    rider = effect_newObject(OBJ_TYPE_30, 0, extraSize + 0x30 + (sizeof(RopeRider) - 0x2C), 1, 0xFF, 1);
+#else
     rider = effect_newObject(OBJ_TYPE_30, 0, extraSize + 0x30, 1, 0xFF, 1);
+#endif
 #else
     rider = effect_newObject(OBJ_TYPE_30, 0, extraSize + 0x30, 1, 0xFF);
 #endif
@@ -126,13 +130,28 @@ Rope *rope_create(void *spawn, s32 extraSize) {
     s32 texS3;
 
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the size of a Rope, which holds pointers: it grows with the struct at 64 bits (0x58 bytes at 32 bits) */
+    rope = effect_newObject((level == LEVEL_W1_POO_CABIN) ? OBJ_TYPE_4E : OBJ_TYPE_2F, 0, extraSize + sizeof(Rope), 1, 0xFF, 1);
+#else
     rope = effect_newObject((level == LEVEL_W1_POO_CABIN) ? OBJ_TYPE_4E : OBJ_TYPE_2F, 0, extraSize + 0x58, 1, 0xFF, 1);
+#endif
 #else
     rope = effect_newObject(OBJ_TYPE_2F, 0, extraSize + 0x58, 1, 0xFF);
 #endif
     if (rope == NULL) {
         return NULL;
     }
+    /* port: this routine never writes the sound handle of the uncleared heap block, and rope_update reads it at the
+       first creak. The N64's two bytes are a STALE read (question 73, site 9) */
+#ifdef NATIVE_PORT
+    {
+        extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+        unsigned char stale[2]; /* the N64 bytes of rope->soundHandle */
+
+        port_staleBytes(9, stale, sizeof(stale));
+        rope->soundHandle = (u16)(stale[0] << 8 | stale[1]);
+    }
+#endif
     memcpy(&rope->id, spawn, 0x24);
     rope->rider = NULL;
     rope->regrabTimer = 0;
@@ -728,7 +747,11 @@ void rope_message(Rope *rope, Actor **objs, u8 msg) {
         if (first == rope->rider) {
             rope->rider = objs[1];
         // matching: indexing rope as an array (word 0x11 is rider) gives IDO's operand order here
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 49): word 0x11 of a Rope is rider only with 4-byte pointers (0x58 at 64 bits) */
+        } else if (objs[1] == rope->rider) {
+#else
         } else if (objs[1] == ((Actor **)rope)[0x11]) {
+#endif
             rope->rider = first;
         }
     }

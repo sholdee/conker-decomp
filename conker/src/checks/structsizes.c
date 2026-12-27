@@ -35,6 +35,11 @@
 
 #define STATIC_ASSERT(cond, name) struct name { unsigned int check : (cond) ? 1 : -1; }
 
+/* port: the N64 sizes are not the host sizes of a 64-bit build. Both port builds, the 32-bit one too, leave out
+   all the checks of this file. The port records the host layouts in port/tests/test_game_abi.c instead (phase 6,
+   question 10) */
+#ifndef NATIVE_PORT
+
 /* structs.h */
 STATIC_ASSERT(sizeof(Vec3f) == 0xC, Vec3f_size);
 STATIC_ASSERT(sizeof(Tri3f) == 0x24, Tri3f_size);
@@ -442,3 +447,4 @@ STATIC_ASSERT(sizeof(RandomPointEmitterData) == 0x34, RandomPointEmitterData_siz
 
 /* conker/weapon.h */
 STATIC_ASSERT(sizeof(WeaponProjectileState) == 0xB0, WeaponProjectileState_size);
+#endif

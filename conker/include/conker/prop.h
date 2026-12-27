@@ -42,7 +42,12 @@ typedef union MoverWork {
     /* 0x7C */ f32 targetSpin[3]; /* rotation to turn to */
     struct {
         /* 0x7C */ s32 target; /* animation position to reach, 0..0xFFFF */
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view slot (question 51): keep the frame pointer between target and pos in the three words of touch */
+        /* Keep the pointer flag in the 32-bit type table. */
+        /* 0x80 */ __typeof__(__builtin_choose_expr(sizeof(void *) == 4, (u8 *)0, (u32)0)) frames;
+#else
         /* 0x80 */ u8 *frames; /* vertex frames loaded from ROM */
+#endif
         /* 0x84 */ s32 pos;
     } anim;
     struct {
@@ -112,7 +117,8 @@ void prop_swingPendulum(WorldObject *pendulum);
 void prop_rampTextureScroll(WorldObject *obj);
 void prop_destroyLevelSprays(void);
 s32 func_150C5280(void);
-s32 func_150C52CC(void *fx);
+struct ModelEffect;
+s32 func_150C52CC(struct ModelEffect *fx);
 s32 func_150C5310(struct ModelParticle *obj);
 
 /* game/Prop/LinkedSpinners/linkedspinners.c */

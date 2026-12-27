@@ -1,0 +1,340 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "menu": [0, 0],
+      "framesAfterSelect": 779,
+      "common": [],
+      "stimulus": [745, 770, "UP"],
+      "before": {"logic_frame": 2428, "rendered_callback": 2424, "state": {"level": 41, "gCurrentTaskId": 8, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 2069.0, "player.ypos": -66.796875, "player.zpos": 1981.0, "player.langle": 20388, "player.animseq": 171}},
+      "after": {"logic_frame": 2430, "rendered_callback": 2426, "state": {"level": 41, "gCurrentTaskId": 8, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": 2068.406982421875, "player.ypos": -66.83984375, "player.zpos": 1980.045166015625, "player.langle": 22180, "player.animseq": 166}},
+      "neutral": {"logic_frame": 2430, "rendered_callback": 2426, "state": {"level": 41, "gCurrentTaskId": 8, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 2069.0, "player.ypos": -66.796875, "player.zpos": 1981.0, "player.langle": 20388, "player.animseq": 171}},
+      "poll": [2430, 0, 0, 80]
+    },
+    {
+      "menu": [1, 1],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 1993, "rendered_callback": 1989, "state": {"level": 44, "gCurrentTaskId": 121, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 340.0, "player.ypos": 673.0, "player.zpos": 1973.0, "player.langle": 728, "player.animseq": 415}},
+      "after": {"logic_frame": 1995, "rendered_callback": 1991, "state": {"level": 44, "gCurrentTaskId": 121, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": 340.4993896484375, "player.ypos": 673.0, "player.zpos": 1972.9774169921875, "player.langle": 473, "player.animseq": 2}},
+      "neutral": {"logic_frame": 1995, "rendered_callback": 1991, "state": {"level": 44, "gCurrentTaskId": 121, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 340.0, "player.ypos": 673.0, "player.zpos": 1973.0, "player.langle": 728, "player.animseq": 415}},
+      "poll": [1995, 0, 0, 80]
+    },
+    {
+      "menu": [1, 2],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2002, "rendered_callback": 1998, "state": {"level": 0, "gCurrentTaskId": 133, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 356.0, "player.ypos": 0.0, "player.zpos": -2325.0, "player.langle": 46057, "player.animseq": 370}},
+      "after": {"logic_frame": 2004, "rendered_callback": 2000, "state": {"level": 0, "gCurrentTaskId": 133, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": 355.8537902832031, "player.ypos": 0.0, "player.zpos": -2324.52197265625, "player.langle": 46057, "player.animseq": 2}},
+      "neutral": {"logic_frame": 2004, "rendered_callback": 2000, "state": {"level": 0, "gCurrentTaskId": 133, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 356.0, "player.ypos": 0.0, "player.zpos": -2325.0, "player.langle": 46057, "player.animseq": 370}},
+      "poll": [2004, 0, 0, 80]
+    },
+    {
+      "menu": [1, 5],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2029, "rendered_callback": 2025, "state": {"level": 6, "gCurrentTaskId": 40, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -3680.0, "player.ypos": -1909.22265625, "player.zpos": -2663.0, "player.langle": 53885, "player.animseq": 155}},
+      "after": {"logic_frame": 2031, "rendered_callback": 2027, "state": {"level": 6, "gCurrentTaskId": 40, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": -3678.90283203125, "player.ypos": -1909.28125, "player.zpos": -2662.767333984375, "player.langle": 58493, "player.animseq": 2}},
+      "neutral": {"logic_frame": 2031, "rendered_callback": 2027, "state": {"level": 6, "gCurrentTaskId": 40, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -3680.0, "player.ypos": -1909.22265625, "player.zpos": -2663.0, "player.langle": 53885, "player.animseq": 155}},
+      "poll": [2031, 0, 0, 80]
+    },
+    {
+      "menu": [1, 6],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2038, "rendered_callback": 2034, "state": {"level": 6, "gCurrentTaskId": 40, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 2524.0, "player.ypos": -3460.0, "player.zpos": -2796.0, "player.langle": 45568, "player.animseq": 85}},
+      "after": {"logic_frame": 2040, "rendered_callback": 2036, "state": {"level": 6, "gCurrentTaskId": 40, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": 2523.59130859375, "player.ypos": -3460.0, "player.zpos": -2795.712158203125, "player.langle": 42496, "player.animseq": 2}},
+      "neutral": {"logic_frame": 2040, "rendered_callback": 2036, "state": {"level": 6, "gCurrentTaskId": 40, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 2524.0, "player.ypos": -3460.0, "player.zpos": -2796.0, "player.langle": 45568, "player.animseq": 85}},
+      "poll": [2040, 0, 0, 80]
+    },
+    {
+      "menu": [2, 0],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2020, "rendered_callback": 2016, "state": {"level": 7, "gCurrentTaskId": 83, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 4026.0, "player.ypos": -1616.0, "player.zpos": 12.0, "player.langle": 45147, "player.animseq": 370}},
+      "after": {"logic_frame": 2022, "rendered_callback": 2018, "state": {"level": 7, "gCurrentTaskId": 83, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": 4025.82421875, "player.ypos": -1616.0, "player.zpos": 12.468048095703125, "player.langle": 45403, "player.animseq": 2}},
+      "neutral": {"logic_frame": 2022, "rendered_callback": 2018, "state": {"level": 7, "gCurrentTaskId": 83, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 4026.0, "player.ypos": -1616.0, "player.zpos": 12.0, "player.langle": 45147, "player.animseq": 370}},
+      "poll": [2022, 0, 0, 80]
+    },
+    {
+      "menu": [2, 1],
+      "framesAfterSelect": 363,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [350, 354, "B"],
+      "before": {"logic_frame": 2114, "rendered_callback": 2110, "state": {"level": 11, "gCurrentTaskId": 86, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -935.0, "player.ypos": -2498.375, "player.zpos": 1740.0, "player.langle": 23808, "player.animseq": 209}},
+      "after": {"logic_frame": 2116, "rendered_callback": 2112, "state": {"level": 11, "gCurrentTaskId": 86, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 16384, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -935.0, "player.ypos": -2498.375, "player.zpos": 1740.0, "player.langle": 23808, "player.animseq": 206}},
+      "neutral": {"logic_frame": 2116, "rendered_callback": 2112, "state": {"level": 11, "gCurrentTaskId": 86, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -935.0, "player.ypos": -2498.375, "player.zpos": 1740.0, "player.langle": 23808, "player.animseq": 209}},
+      "poll": [2116, 16384, 0, 0]
+    },
+    {
+      "menu": [2, 2],
+      "framesAfterSelect": 363,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [350, 354, "B"],
+      "before": {"logic_frame": 2123, "rendered_callback": 2119, "state": {"level": 11, "gCurrentTaskId": 86, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -935.0, "player.ypos": -2498.375, "player.zpos": 1740.0, "player.langle": 23808, "player.animseq": 209}},
+      "after": {"logic_frame": 2125, "rendered_callback": 2121, "state": {"level": 11, "gCurrentTaskId": 86, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 16384, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -935.0, "player.ypos": -2498.375, "player.zpos": 1740.0, "player.langle": 23808, "player.animseq": 206}},
+      "neutral": {"logic_frame": 2125, "rendered_callback": 2121, "state": {"level": 11, "gCurrentTaskId": 86, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -935.0, "player.ypos": -2498.375, "player.zpos": 1740.0, "player.langle": 23808, "player.animseq": 209}},
+      "poll": [2125, 16384, 0, 0]
+    },
+    {
+      "menu": [2, 3],
+      "framesAfterSelect": 363,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [350, 354, "B"],
+      "before": {"logic_frame": 2132, "rendered_callback": 2128, "state": {"level": 7, "gCurrentTaskId": 74, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -955.0, "player.ypos": -2233.375, "player.zpos": 1649.0, "player.langle": 57088, "player.animseq": 209}},
+      "after": {"logic_frame": 2134, "rendered_callback": 2130, "state": {"level": 7, "gCurrentTaskId": 74, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 16384, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -955.0, "player.ypos": -2233.375, "player.zpos": 1649.0, "player.langle": 57088, "player.animseq": 206}},
+      "neutral": {"logic_frame": 2134, "rendered_callback": 2130, "state": {"level": 7, "gCurrentTaskId": 74, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -955.0, "player.ypos": -2233.375, "player.zpos": 1649.0, "player.langle": 57088, "player.animseq": 209}},
+      "poll": [2134, 16384, 0, 0]
+    },
+    {
+      "menu": [2, 4],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2056, "rendered_callback": 2052, "state": {"level": 18, "gCurrentTaskId": 76, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 22.0, "player.ypos": -178.0, "player.zpos": -217.0, "player.langle": 16384, "player.animseq": 94}},
+      "after": {"logic_frame": 2058, "rendered_callback": 2054, "state": {"level": 18, "gCurrentTaskId": 76, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": 21.712095260620117, "player.ypos": -178.0, "player.zpos": -217.40879821777344, "player.langle": 19456, "player.animseq": 2}},
+      "neutral": {"logic_frame": 2058, "rendered_callback": 2054, "state": {"level": 18, "gCurrentTaskId": 76, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 22.0, "player.ypos": -178.0, "player.zpos": -217.0, "player.langle": 16384, "player.animseq": 94}},
+      "poll": [2058, 0, 0, 80]
+    },
+    {
+      "menu": [2, 7],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2083, "rendered_callback": 2079, "state": {"level": 10, "gCurrentTaskId": 135, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -1340.0, "player.ypos": 191.2734375, "player.zpos": 1349.0, "player.langle": 8640, "player.animseq": 87}},
+      "after": {"logic_frame": 2085, "rendered_callback": 2081, "state": {"level": 10, "gCurrentTaskId": 135, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": -1339.19970703125, "player.ypos": 191.26171875, "player.zpos": 1348.20947265625, "player.langle": 8129, "player.animseq": 2}},
+      "neutral": {"logic_frame": 2085, "rendered_callback": 2081, "state": {"level": 10, "gCurrentTaskId": 135, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -1340.0, "player.ypos": 191.2734375, "player.zpos": 1349.0, "player.langle": 8640, "player.animseq": 87}},
+      "poll": [2085, 0, 0, 80]
+    },
+    {
+      "menu": [2, 8],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2092, "rendered_callback": 2088, "state": {"level": 7, "gCurrentTaskId": 74, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -391.0, "player.ypos": -1658.0, "player.zpos": 2867.0, "player.langle": 21117, "player.animseq": 15}},
+      "after": {"logic_frame": 2094, "rendered_callback": 2090, "state": {"level": 7, "gCurrentTaskId": 74, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": -390.9204406738281, "player.ypos": -1658.0, "player.zpos": 2866.50634765625, "player.langle": 18045, "player.animseq": 2}},
+      "neutral": {"logic_frame": 2094, "rendered_callback": 2090, "state": {"level": 7, "gCurrentTaskId": 74, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -391.0, "player.ypos": -1658.0, "player.zpos": 2867.0, "player.langle": 21117, "player.animseq": 15}},
+      "poll": [2094, 0, 0, 80]
+    },
+    {
+      "menu": [3, 1],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2065, "rendered_callback": 2061, "state": {"level": 1, "gCurrentTaskId": 60, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -337.2640380859375, "player.ypos": 0.0, "player.zpos": -428.8901672363281, "player.langle": 16384, "player.animseq": 73}},
+      "after": {"logic_frame": 2067, "rendered_callback": 2063, "state": {"level": 1, "gCurrentTaskId": 60, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": -336.97613525390625, "player.ypos": 0.0, "player.zpos": -429.2989501953125, "player.langle": 13312, "player.animseq": 2}},
+      "neutral": {"logic_frame": 2067, "rendered_callback": 2063, "state": {"level": 1, "gCurrentTaskId": 60, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -337.2640380859375, "player.ypos": 0.0, "player.zpos": -428.8901672363281, "player.langle": 16384, "player.animseq": 73}},
+      "poll": [2067, 0, 0, 80]
+    },
+    {
+      "menu": [3, 3],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2083, "rendered_callback": 2079, "state": {"level": 1, "gCurrentTaskId": 64, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -1060.0, "player.ypos": 1105.0, "player.zpos": -986.0, "player.langle": 65171, "player.animseq": 370}},
+      "after": {"logic_frame": 2085, "rendered_callback": 2081, "state": {"level": 1, "gCurrentTaskId": 64, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": -1059.5, "player.ypos": 1105.0, "player.zpos": -985.9947509765625, "player.langle": 65427, "player.animseq": 2}},
+      "neutral": {"logic_frame": 2085, "rendered_callback": 2081, "state": {"level": 1, "gCurrentTaskId": 64, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -1060.0, "player.ypos": 1105.0, "player.zpos": -986.0, "player.langle": 65171, "player.animseq": 370}},
+      "poll": [2085, 0, 0, 80]
+    },
+    {
+      "menu": [3, 5],
+      "framesAfterSelect": 300,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2101, "rendered_callback": 2097, "state": {"level": 16, "gCurrentTaskId": 67, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 699.1449584960938, "player.ypos": 29.0, "player.zpos": 128.6428985595703, "player.langle": 65051, "player.animseq": 245}},
+      "after": {"logic_frame": 2125, "rendered_callback": 2121, "state": {"level": 16, "gCurrentTaskId": 67, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": 699.1449584960938, "player.ypos": 29.0, "player.zpos": 128.6428985595703, "player.langle": 65051, "player.animseq": 109}},
+      "neutral": {"logic_frame": 2125, "rendered_callback": 2121, "state": {"level": 16, "gCurrentTaskId": 67, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 699.1449584960938, "player.ypos": 29.0, "player.zpos": 128.6428985595703, "player.langle": 65051, "player.animseq": 99}},
+      "poll": [2103, 0, 0, 80]
+    },
+    {
+      "menu": [3, 6],
+      "framesAfterSelect": 321,
+      "selection": {
+        "delay": 41,
+        "samples": [
+          {"logic_frame": 1889, "rendered_callback": 1886, "state": {"level": 29, "gFrontEndState": 7, "gStartedFromListSelection": 0}},
+          {"logic_frame": 1931, "rendered_callback": 1927, "state": {"level": 16, "gStartedFromListSelection": 1, "gCurrentTaskId": 68, "gCheckpointLevel": 16, "gCheckpointSpawn": 0}}
+        ],
+        "poll": 1887
+      },
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2151, "rendered_callback": 2147, "state": {"level": 16, "gCurrentTaskId": 68, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 39.38124084472656, "player.ypos": 73.5443344116211, "player.zpos": 249.92959594726562, "player.langle": 34588, "player.animseq": 204}},
+      "after": {"logic_frame": 2153, "rendered_callback": 2149, "state": {"level": 16, "gCurrentTaskId": 68, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": 38.384151458740234, "player.ypos": 76.77543640136719, "player.zpos": 250.00584411621094, "player.langle": 33565, "player.animseq": 204}},
+      "neutral": {"logic_frame": 2153, "rendered_callback": 2149, "state": {"level": 16, "gCurrentTaskId": 68, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 39.38124084472656, "player.ypos": 76.77543640136719, "player.zpos": 249.92959594726562, "player.langle": 34588, "player.animseq": 204}},
+      "poll": [2153, 0, 0, 80]
+    },
+    {
+      "menu": [4, 0],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2092, "rendered_callback": 2088, "state": {"level": 53, "gCurrentTaskId": 125, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -1139.0, "player.ypos": 476.5546875, "player.zpos": 4173.0, "player.langle": 2730, "player.animseq": 415}},
+      "after": {"logic_frame": 2094, "rendered_callback": 2090, "state": {"level": 53, "gCurrentTaskId": 125, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": -1138.6802978515625, "player.ypos": 476.5546875, "player.zpos": 4172.61669921875, "player.langle": 5802, "player.animseq": 2}},
+      "neutral": {"logic_frame": 2094, "rendered_callback": 2090, "state": {"level": 53, "gCurrentTaskId": 125, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -1139.0, "player.ypos": 476.5546875, "player.zpos": 4173.0, "player.langle": 2730, "player.animseq": 415}},
+      "poll": [2094, 0, 0, 80]
+    },
+    {
+      "menu": [4, 1],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2101, "rendered_callback": 2097, "state": {"level": 53, "gCurrentTaskId": 125, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 867.0, "player.ypos": 875.0, "player.zpos": 309.0, "player.langle": 27670, "player.animseq": 87}},
+      "after": {"logic_frame": 2103, "rendered_callback": 2099, "state": {"level": 53, "gCurrentTaskId": 125, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": 866.5119018554688, "player.ypos": 875.0, "player.zpos": 308.8914794921875, "player.langle": 30486, "player.animseq": 2}},
+      "neutral": {"logic_frame": 2103, "rendered_callback": 2099, "state": {"level": 53, "gCurrentTaskId": 125, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 867.0, "player.ypos": 875.0, "player.zpos": 309.0, "player.langle": 27670, "player.animseq": 87}},
+      "poll": [2103, 0, 0, 80]
+    },
+    {
+      "menu": [5, 3],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2119, "rendered_callback": 2115, "state": {"level": 2, "gCurrentTaskId": 109, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 5874.0, "player.ypos": -1420.65625, "player.zpos": -301.0, "player.langle": 20206, "player.animseq": 415}},
+      "after": {"logic_frame": 2121, "rendered_callback": 2117, "state": {"level": 2, "gCurrentTaskId": 109, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": 5872.927734375, "player.ypos": -1420.76953125, "player.zpos": -301.32733154296875, "player.langle": 24814, "player.animseq": 2}},
+      "neutral": {"logic_frame": 2121, "rendered_callback": 2117, "state": {"level": 2, "gCurrentTaskId": 109, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 5874.0, "player.ypos": -1420.65625, "player.zpos": -301.0, "player.langle": 20206, "player.animseq": 415}},
+      "poll": [2121, 0, 0, 80]
+    },
+    {
+      "menu": [5, 6],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2146, "rendered_callback": 2142, "state": {"level": 50, "gCurrentTaskId": 131, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 2149.0, "player.ypos": 99.12890625, "player.zpos": 5314.0, "player.langle": 14745, "player.animseq": 13}},
+      "after": {"logic_frame": 2148, "rendered_callback": 2144, "state": {"level": 50, "gCurrentTaskId": 131, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": 2149.01708984375, "player.ypos": 99.12890625, "player.zpos": 5313.50048828125, "player.langle": 16025, "player.animseq": 2}},
+      "neutral": {"logic_frame": 2148, "rendered_callback": 2144, "state": {"level": 50, "gCurrentTaskId": 131, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 2149.0, "player.ypos": 99.12890625, "player.zpos": 5314.0, "player.langle": 14745, "player.animseq": 13}},
+      "poll": [2148, 0, 0, 80]
+    },
+    {
+      "menu": [5, 7],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2155, "rendered_callback": 2151, "state": {"level": 20, "gCurrentTaskId": 113, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 911.0, "player.ypos": -38.0, "player.zpos": -2346.0, "player.langle": 47877, "player.animseq": 370}},
+      "after": {"logic_frame": 2157, "rendered_callback": 2153, "state": {"level": 20, "gCurrentTaskId": 113, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": 911.1336059570312, "player.ypos": -38.0, "player.zpos": -2345.51806640625, "player.langle": 50949, "player.animseq": 2}},
+      "neutral": {"logic_frame": 2157, "rendered_callback": 2153, "state": {"level": 20, "gCurrentTaskId": 113, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 911.0, "player.ypos": -38.0, "player.zpos": -2346.0, "player.langle": 47877, "player.animseq": 370}},
+      "poll": [2157, 0, 0, 80]
+    },
+    {
+      "menu": [5, 8],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2164, "rendered_callback": 2160, "state": {"level": 20, "gCurrentTaskId": 114, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 1631.4329833984375, "player.ypos": 45.839393615722656, "player.zpos": -812.9412841796875, "player.langle": 47331, "player.animseq": 140}},
+      "after": {"logic_frame": 2166, "rendered_callback": 2162, "state": {"level": 20, "gCurrentTaskId": 114, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": 1622.799072265625, "player.ypos": 43.747093200683594, "player.zpos": -815.4832763671875, "player.langle": 46307, "player.animseq": 140}},
+      "neutral": {"logic_frame": 2166, "rendered_callback": 2162, "state": {"level": 20, "gCurrentTaskId": 114, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 1633.204833984375, "player.ypos": 45.199546813964844, "player.zpos": -812.6287841796875, "player.langle": 47331, "player.animseq": 140}},
+      "poll": [2166, 0, 0, 80]
+    },
+    {
+      "menu": [6, 0],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2056, "rendered_callback": 2052, "state": {"level": 65, "gCurrentTaskId": 166, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -7382.23388671875, "player.ypos": -1222.0, "player.zpos": 1051.505859375, "player.langle": 5279, "player.animseq": 73}},
+      "after": {"logic_frame": 2058, "rendered_callback": 2054, "state": {"level": 65, "gCurrentTaskId": 166, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": -7381.22412109375, "player.ypos": -1222.0, "player.zpos": 1051.0093994140625, "player.langle": 4768, "player.animseq": 139}},
+      "neutral": {"logic_frame": 2058, "rendered_callback": 2054, "state": {"level": 65, "gCurrentTaskId": 166, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -7382.23388671875, "player.ypos": -1222.0, "player.zpos": 1051.505859375, "player.langle": 5279, "player.animseq": 73}},
+      "poll": [2058, 0, 0, 80]
+    },
+    {
+      "menu": [6, 1],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2065, "rendered_callback": 2061, "state": {"level": 60, "gCurrentTaskId": 170, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 668.0, "player.ypos": 99.0, "player.zpos": -1379.0, "player.langle": 50432, "player.animseq": 22}},
+      "after": {"logic_frame": 2067, "rendered_callback": 2063, "state": {"level": 60, "gCurrentTaskId": 170, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": 668.0, "player.ypos": 99.0, "player.zpos": -1379.0, "player.langle": 49152, "player.animseq": 16}},
+      "neutral": {"logic_frame": 2067, "rendered_callback": 2063, "state": {"level": 60, "gCurrentTaskId": 170, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 668.0, "player.ypos": 99.0, "player.zpos": -1379.0, "player.langle": 50432, "player.animseq": 22}},
+      "poll": [2067, 0, 0, 80]
+    },
+    {
+      "menu": [7, 0],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2020, "rendered_callback": 2016, "state": {"level": 6, "gCurrentTaskId": 33, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 5855.0, "player.ypos": -2568.6875, "player.zpos": 1455.0, "player.langle": 28672, "player.animseq": 370}},
+      "after": {"logic_frame": 2022, "rendered_callback": 2018, "state": {"level": 6, "gCurrentTaskId": 33, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": 5854.5166015625, "player.ypos": -2568.6875, "player.zpos": 1455.1085205078125, "player.langle": 31744, "player.animseq": 2}},
+      "neutral": {"logic_frame": 2022, "rendered_callback": 2018, "state": {"level": 6, "gCurrentTaskId": 33, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 5855.0, "player.ypos": -2568.6875, "player.zpos": 1455.0, "player.langle": 28672, "player.animseq": 370}},
+      "poll": [2022, 0, 0, 80]
+    },
+    {
+      "menu": [7, 3],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2047, "rendered_callback": 2043, "state": {"level": 4, "gCurrentTaskId": 138, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -806.0, "player.ypos": -999.359375, "player.zpos": 9517.0, "player.langle": 16930, "player.animseq": 175}},
+      "after": {"logic_frame": 2049, "rendered_callback": 2045, "state": {"level": 4, "gCurrentTaskId": 138, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": -805.1926879882812, "player.ypos": -998.86328125, "player.zpos": 9516.298828125, "player.langle": 12322, "player.animseq": 434}},
+      "neutral": {"logic_frame": 2049, "rendered_callback": 2045, "state": {"level": 4, "gCurrentTaskId": 138, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -806.0, "player.ypos": -999.359375, "player.zpos": 9517.0, "player.langle": 16930, "player.animseq": 175}},
+      "poll": [2049, 0, 0, 80]
+    },
+    {
+      "menu": [7, 4],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2056, "rendered_callback": 2052, "state": {"level": 4, "gCurrentTaskId": 139, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -1870.0, "player.ypos": -260.1171875, "player.zpos": 4126.0, "player.langle": 5461, "player.animseq": 85}},
+      "after": {"logic_frame": 2058, "rendered_callback": 2054, "state": {"level": 4, "gCurrentTaskId": 139, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": -1869.7901611328125, "player.ypos": -260.1171875, "player.zpos": 4125.546875, "player.langle": 8533, "player.animseq": 434}},
+      "neutral": {"logic_frame": 2058, "rendered_callback": 2054, "state": {"level": 4, "gCurrentTaskId": 139, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -1870.0, "player.ypos": -260.1171875, "player.zpos": 4126.0, "player.langle": 5461, "player.animseq": 85}},
+      "poll": [2058, 0, 0, 80]
+    },
+    {
+      "menu": [7, 5],
+      "framesAfterSelect": 301,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2065, "rendered_callback": 2061, "state": {"level": 47, "gCurrentTaskId": 164, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 4473.33349609375, "player.ypos": 2.0, "player.zpos": -26.662038803100586, "player.langle": 38183, "player.animseq": 211}},
+      "after": {"logic_frame": 2090, "rendered_callback": 2086, "state": {"level": 47, "gCurrentTaskId": 164, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": 4475.43017578125, "player.ypos": 2.0, "player.zpos": -46.77429962158203, "player.langle": 44848, "player.animseq": 126}},
+      "neutral": {"logic_frame": 2090, "rendered_callback": 2086, "state": {"level": 47, "gCurrentTaskId": 164, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 4475.76416015625, "player.ypos": 2.0, "player.zpos": -47.14631652832031, "player.langle": 47920, "player.animseq": 127}},
+      "poll": [2067, 0, 0, 80]
+    },
+    {
+      "menu": [7, 6],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2074, "rendered_callback": 2070, "state": {"level": 28, "gCurrentTaskId": 150, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 1165.0, "player.ypos": 96.0, "player.zpos": 5679.0, "player.langle": 31493, "player.animseq": 127}},
+      "after": {"logic_frame": 2076, "rendered_callback": 2072, "state": {"level": 28, "gCurrentTaskId": 150, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": 1164.5001220703125, "player.ypos": 96.0, "player.zpos": 5679.0126953125, "player.langle": 33029, "player.animseq": 126}},
+      "neutral": {"logic_frame": 2076, "rendered_callback": 2072, "state": {"level": 28, "gCurrentTaskId": 150, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 1165.0, "player.ypos": 96.0, "player.zpos": 5679.0, "player.langle": 31493, "player.animseq": 127}},
+      "poll": [2076, 0, 0, 80]
+    },
+    {
+      "menu": [7, 9],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 2101, "rendered_callback": 2097, "state": {"level": 35, "gCurrentTaskId": 161, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 6649.0, "player.ypos": 1039.0, "player.zpos": -16.0, "player.langle": 32221, "player.animseq": 15}},
+      "after": {"logic_frame": 2103, "rendered_callback": 2099, "state": {"level": 35, "gCurrentTaskId": 161, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": 6648.50048828125, "player.ypos": 1039.0, "player.zpos": -15.977142333984375, "player.langle": 33245, "player.animseq": 2}},
+      "neutral": {"logic_frame": 2103, "rendered_callback": 2099, "state": {"level": 35, "gCurrentTaskId": 161, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 6649.0, "player.ypos": 1039.0, "player.zpos": -16.0, "player.langle": 32221, "player.animseq": 15}},
+      "poll": [2103, 0, 0, 80]
+    },
+    {
+      "menu": [7, 12],
+      "kind": "cutscene",
+      "framesAfterSelect": 863,
+      "description": "Watch the two scripted sequences on level 4 during task 141. The original then enters the following cutscene on level 19, task 160, with controller 1 neutral after selection.",
+      "observations": [{"logic_frame": 1908, "rendered_callback": 1904, "state": {"level": 4, "gCurrentTaskId": 141, "gStartedFromListSelection": 1, "gCutsceneStates[0]": 1, "gCutsceneTimes[0]": 2, "camera.eye.x": -1510.1199951171875, "camera.eye.y": -922.7098999023438, "camera.eye.z": 9599.58984375}}, {"logic_frame": 2097, "rendered_callback": 2093, "state": {"level": 4, "gCurrentTaskId": 141, "gStartedFromListSelection": 1, "gCutsceneStates[0]": 1, "gCutsceneTimes[0]": 3, "camera.eye.x": -1413.0, "camera.eye.y": -964.0, "camera.eye.z": 9837.0}}, {"logic_frame": 2717, "rendered_callback": 2713, "state": {"level": 4, "gCurrentTaskId": 141, "gStartedFromListSelection": 1, "gCutsceneStates[0]": 1, "gCutsceneTimes[0]": 2049, "camera.eye.x": -1239.0755615234375, "camera.eye.y": -952.9777221679688, "camera.eye.z": 10057.03515625}}, {"logic_frame": 2720, "rendered_callback": 2715, "state": {"level": 19, "gCurrentTaskId": 160, "gStartedFromListSelection": 1, "gCutsceneStates[0]": 1, "gCutsceneTimes[0]": 2, "camera.eye.x": -35.0, "camera.eye.y": 3218.0, "camera.eye.z": 3498.0}}]
+    },
+    {
+      "menu": [8, 1],
+      "framesAfterSelect": 299,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [265, 290, "UP"],
+      "before": {"logic_frame": 1993, "rendered_callback": 1989, "state": {"level": 54, "gCurrentTaskId": 177, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -56.0, "player.ypos": 0.0, "player.zpos": 1508.0, "player.langle": 16384, "player.animseq": 127}},
+      "after": {"logic_frame": 1995, "rendered_callback": 1991, "state": {"level": 54, "gCurrentTaskId": 177, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 73, "player.xpos": -55.987728118896484, "player.ypos": 0.0, "player.zpos": 1507.5001220703125, "player.langle": 16129, "player.animseq": 126}},
+      "neutral": {"logic_frame": 1995, "rendered_callback": 1991, "state": {"level": 54, "gCurrentTaskId": 177, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": -56.0, "player.ypos": 0.0, "player.zpos": 1508.0, "player.langle": 16384, "player.animseq": 127}},
+      "poll": [1995, 0, 0, 80]
+    },
+    {
+      "menu": [8, 2],
+      "framesAfterSelect": 323,
+      "common": [[65, 68, "L"], [122, 125, "L"], [180, 183, "L"]],
+      "stimulus": [310, 314, "A"],
+      "before": {"logic_frame": 2047, "rendered_callback": 2043, "state": {"level": 64, "gCurrentTaskId": 182, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 1075.837890625, "player.ypos": 247.0, "player.zpos": -66.51498413085938, "player.langle": 36306, "player.animseq": 77}},
+      "after": {"logic_frame": 2049, "rendered_callback": 2045, "state": {"level": 64, "gCurrentTaskId": 182, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 32768, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 1075.837890625, "player.ypos": 247.0, "player.zpos": -66.51498413085938, "player.langle": 36306, "player.animseq": 633}},
+      "neutral": {"logic_frame": 2049, "rendered_callback": 2045, "state": {"level": 64, "gCurrentTaskId": 182, "gCutsceneStates[0]": 0, "gButtonsHeld[0]": 0, "gPads[0].stick_x": 0, "gPads[0].stick_y": 0, "player.xpos": 1075.837890625, "player.ypos": 247.0, "player.zpos": -66.51498413085938, "player.langle": 36306, "player.animseq": 77}},
+      "poll": [2049, 32768, 0, 0]
+    }
+  ]
+}

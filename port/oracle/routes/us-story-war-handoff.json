@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "id": "us-story-war-handoff",
+  "rom_sha1": "4cbadd3c4e0729dec46af64ad018050eada4f47a",
+  "start": {
+    "kind": "blank",
+    "seed_sha256": "d0ff1b294b5288d1ae1421eadf5b2d38a8752b76d472ff30bed9028e25b1c5b8",
+    "producing_route": null
+  },
+  "port_mask": 1,
+  "frames": 5200,
+  "input": {
+    "kind": "authored",
+    "timebase": "rendered-callback",
+    "holds": [
+      "169-173:A",
+      "232-236:A",
+      "925-927:A",
+      "959-961:RIGHT",
+      "979-981:RIGHT",
+      "999-1001:A",
+      "1025-1027:DOWN",
+      "1045-1047:A",
+      "1066-1068:UP",
+      "1076-1078:UP",
+      "1086-1088:LEFT",
+      "1096-1098:UP",
+      "1106-1108:A",
+      "1116-1118:UP",
+      "1126-1128:UP",
+      "1136-1138:UP",
+      "1146-1148:A",
+      "1156-1158:RIGHT",
+      "1166-1168:DOWN",
+      "1176-1178:A",
+      "1186-1188:LEFT",
+      "1196-1198:LEFT",
+      "1206-1208:UP",
+      "1216-1218:A",
+      "1226-1228:RIGHT",
+      "1236-1238:A",
+      "1246-1248:RIGHT",
+      "1256-1258:DOWN",
+      "1266-1268:DOWN",
+      "1276-1278:A",
+      "1286-1288:RIGHT",
+      "1296-1298:DOWN",
+      "1306-1308:A",
+      "1316-1318:RIGHT",
+      "1326-1328:UP",
+      "1336-1338:UP",
+      "1346-1348:UP",
+      "1356-1358:A",
+      "1366-1368:RIGHT",
+      "1376-1378:RIGHT",
+      "1386-1388:RIGHT",
+      "1396-1398:A",
+      "1406-1408:RIGHT",
+      "1416-1418:RIGHT",
+      "1426-1428:RIGHT",
+      "1436-1438:DOWN",
+      "1446-1448:DOWN",
+      "1456-1458:A",
+      "1466-1468:RIGHT",
+      "1476-1478:UP",
+      "1486-1488:UP",
+      "1496-1498:A",
+      "1506-1508:LEFT",
+      "1516-1518:DOWN",
+      "1526-1528:A",
+      "1536-1538:UP",
+      "1546-1548:UP",
+      "1556-1558:UP",
+      "1566-1568:LEFT",
+      "1576-1578:A",
+      "1587-1589:B",
+      "1609-1611:B",
+      "1634-1636:RIGHT",
+      "1654-1656:A",
+      "1680-1682:LEFT",
+      "1716-1718:LEFT",
+      "1752-1754:DOWN",
+      "1761-1763:DOWN",
+      "1770-1772:DOWN",
+      "1779-1781:DOWN",
+      "1788-1790:DOWN",
+      "1797-1799:DOWN",
+      "1806-1808:DOWN",
+      "1815-1817:DOWN",
+      "1824-1826:DOWN",
+      "1833-1835:DOWN",
+      "1842-1844:DOWN",
+      "1851-1853:DOWN",
+      "1860-1862:A"
+    ],
+    "sha256": "0346f7e3ce7c185648b8b45ceb83dd41dc68d62ac2bb55b6a55ad984a8952f40"
+  },
+  "entry": {
+    "description": "Choose US chapter category 7, row 12, through the unlocked menu.",
+    "samples": [
+      {
+        "logic_frame": 1866,
+        "rendered_callback": 1863,
+        "state": {
+          "level": 29,
+          "gFrontEndState": 7,
+          "gStartedFromListSelection": 0
+        }
+      },
+      {
+        "logic_frame": 1908,
+        "rendered_callback": 1904,
+        "state": {
+          "level": 4,
+          "gStartedFromListSelection": 1,
+          "gCurrentTaskId": 141,
+          "gCheckpointLevel": 19,
+          "gCheckpointSpawn": 2
+        }
+      }
+    ],
+    "poll": {
+      "ordinal_zero_based": 1864,
+      "port": 1,
+      "buttons": 32768,
+      "stick_x": 0,
+      "stick_y": 0,
+      "error": 0
+    }
+  },
+  "end": {
+    "description": "Leave controller 1 neutral after selection. Watch the chained scenes through the natural ending of level 19 sequence 17 and observe its handoff.",
+    "samples": [
+      {
+        "logic_frame": 1908,
+        "rendered_callback": 1904,
+        "state": {
+          "level": 4,
+          "gCurrentTaskId": 141,
+          "gStartedFromListSelection": 1,
+          "gCutsceneStates[0]": 1,
+          "gCutsceneTimes[0]": 2,
+          "camera.eye.x": -1510.1199951171875,
+          "camera.eye.y": -922.7098999023438,
+          "camera.eye.z": 9599.58984375
+        }
+      },
+      {
+        "logic_frame": 2097,
+        "rendered_callback": 2093,
+        "state": {
+          "level": 4,
+          "gCurrentTaskId": 141,
+          "gStartedFromListSelection": 1,
+          "gCutsceneStates[0]": 1,
+          "gCutsceneTimes[0]": 3,
+          "camera.eye.x": -1413,
+          "camera.eye.y": -964,
+          "camera.eye.z": 9837
+        }
+      },
+      {
+        "logic_frame": 2717,
+        "rendered_callback": 2713,
+        "state": {
+          "level": 4,
+          "gCurrentTaskId": 141,
+          "gStartedFromListSelection": 1,
+          "gCutsceneStates[0]": 1,
+          "gCutsceneTimes[0]": 2049,
+          "camera.eye.x": -1239.0755615234375,
+          "camera.eye.y": -952.9777221679688,
+          "camera.eye.z": 10057.03515625
+        }
+      },
+      {
+        "logic_frame": 2720,
+        "rendered_callback": 2715,
+        "state": {
+          "level": 19,
+          "gCurrentTaskId": 160,
+          "gStartedFromListSelection": 1,
+          "gCutsceneStates[0]": 1,
+          "gCutsceneTimes[0]": 2,
+          "camera.eye.x": -35,
+          "camera.eye.y": 3218,
+          "camera.eye.z": 3498
+        }
+      },
+      {
+        "logic_frame": 4427,
+        "rendered_callback": 4419,
+        "state": {
+          "level": 19,
+          "gCurrentTaskId": 160,
+          "gCutsceneStates[0]": 1,
+          "gCutsceneTimes[0]": 2
+        }
+      }
+    ]
+  }
+}

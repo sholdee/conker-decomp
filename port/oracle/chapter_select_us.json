@@ -1,0 +1,745 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "menu": [0, 0],
+      "destination": [0, 41, 0],
+      "select": [1686, 1683, 1684],
+      "launch": [1728, 1724, 8, 41, 0],
+      "status": "needs-action",
+      "observations": [
+        {"logic_frame": 1728, "rendered_callback": 1724, "state": {"level": 41, "gCurrentTaskId": 8, "gCutsceneStates[0]": 1, "camera.eye.x": 1993.1011962890625, "camera.eye.y": 29.91942596435547, "camera.eye.z": 1619.411376953125}},
+        {"logic_frame": 1928, "rendered_callback": 1924, "state": {"level": 41, "gCurrentTaskId": 8, "gCutsceneStates[0]": 1, "camera.eye.x": 2054.0, "camera.eye.y": -10.0, "camera.eye.z": 1911.0}}
+      ]
+    },
+    {
+      "menu": [0, 1],
+      "destination": [4, 41, 0],
+      "select": [1695, 1692, 1693],
+      "launch": [1737, 1733, 8, 41, 0],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1837, "rendered_callback": 1833, "state": {"level": 41, "gCurrentTaskId": 8, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 2149.0, "player.ypos": -52.71484375, "player.zpos": 1926.0, "player.animseq": 15}},
+        {"logic_frame": 1839, "rendered_callback": 1835, "state": {"level": 41, "gCurrentTaskId": 8, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": 2148.504150390625, "player.ypos": -52.71484375, "player.zpos": 1925.951171875, "player.animseq": 2}}
+      ],
+      "actionPoll": 1839,
+      "neutral": {"sample": {"logic_frame": 1839, "rendered_callback": 1835, "state": {"level": 41, "gCurrentTaskId": 8, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 2149.0, "player.ypos": -52.71484375, "player.zpos": 1926.0, "player.animseq": 15}}, "poll": 1839}
+    },
+    {
+      "menu": [0, 2],
+      "destination": [6, 41, 6],
+      "select": [1704, 1701, 1702],
+      "launch": [1746, 1742, 6, 41, 6],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1846, "rendered_callback": 1842, "state": {"level": 41, "gCurrentTaskId": 6, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 2083.0, "player.ypos": 1726.82421875, "player.zpos": -3149.0, "player.animseq": 15}},
+        {"logic_frame": 1848, "rendered_callback": 1844, "state": {"level": 41, "gCurrentTaskId": 6, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": 2082.83154296875, "player.ypos": 1726.6875, "player.zpos": -3148.529541015625, "player.animseq": 2}}
+      ],
+      "actionPoll": 1848,
+      "neutral": {"sample": {"logic_frame": 1848, "rendered_callback": 1844, "state": {"level": 41, "gCurrentTaskId": 6, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 2083.0, "player.ypos": 1726.82421875, "player.zpos": -3149.0, "player.animseq": 15}}, "poll": 1848}
+    },
+    {
+      "menu": [1, 0],
+      "destination": [10, 6, 0],
+      "select": [1722, 1719, 1720],
+      "launch": [1764, 1760, 41, 6, 0],
+      "canonical": "us-chapter-select-windy-mrs-bee",
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1864, "rendered_callback": 1860, "state": {"level": 6, "gCurrentTaskId": 41, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 2454.57421875, "player.ypos": -3444.3984375, "player.zpos": -2601.96826171875, "player.animseq": 94}},
+        {"logic_frame": 1866, "rendered_callback": 1862, "state": {"level": 6, "gCurrentTaskId": 41, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": 2453.730224609375, "player.ypos": -3444.05078125, "player.zpos": -2601.275634765625, "player.animseq": 2}}
+      ],
+      "actionPoll": 1866,
+      "neutral": {"sample": {"logic_frame": 1866, "rendered_callback": 1862, "state": {"level": 6, "gCurrentTaskId": 41, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 2454.57421875, "player.ypos": -3444.3984375, "player.zpos": -2601.96826171875, "player.animseq": 94}}, "poll": 1866}
+    },
+    {
+      "menu": [1, 1],
+      "destination": [117, 44, 0],
+      "select": [1731, 1728, 1729],
+      "launch": [1771, 1767, 121, 44, 0],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1771, "rendered_callback": 1767, "state": {"level": 44, "gCurrentTaskId": 121, "gCutsceneStates[0]": 1, "camera.eye.x": 394.6327819824219, "camera.eye.y": 794.8980102539062, "camera.eye.z": 1505.2689208984375, "player.xpos": 117.8248291015625, "player.ypos": 685.8994140625, "player.zpos": 2247.97216796875, "player.animseq": 1}},
+        {"logic_frame": 1973, "rendered_callback": 1969, "state": {"level": 44, "gCurrentTaskId": 121, "gCutsceneStates[0]": 1, "camera.eye.x": 305.0, "camera.eye.y": 770.0, "camera.eye.z": 1815.0, "player.xpos": 200.81297302246094, "player.ypos": 675.96142578125, "player.zpos": 1950.2957763671875, "player.animseq": 704}}
+      ]
+    },
+    {
+      "menu": [1, 2],
+      "destination": [132, 0, 0],
+      "select": [1740, 1737, 1738],
+      "launch": [1782, 1778, 133, 0, 0],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1782, "rendered_callback": 1778, "state": {"level": 0, "gCurrentTaskId": 133, "gCutsceneStates[0]": 1, "camera.eye.x": 528.1199951171875, "camera.eye.y": 98.09999084472656, "camera.eye.z": -2101.85986328125, "player.xpos": 398.6299743652344, "player.ypos": 0.0, "player.zpos": -2456.809814453125, "player.animseq": 1}},
+        {"logic_frame": 1982, "rendered_callback": 1978, "state": {"level": 0, "gCurrentTaskId": 133, "gCutsceneStates[0]": 1, "camera.eye.x": 334.0, "camera.eye.y": 75.0, "camera.eye.z": -2189.0, "player.xpos": 356.0, "player.ypos": 0.0, "player.zpos": -2325.0, "player.animseq": 699}}
+      ]
+    },
+    {
+      "menu": [1, 3],
+      "destination": [133, 0, 0],
+      "select": [1749, 1746, 1747],
+      "launch": [1791, 1787, 133, 0, 0],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1891, "rendered_callback": 1887, "state": {"level": 0, "gCurrentTaskId": 133, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 419.0, "player.ypos": 0.0, "player.zpos": -2517.0, "player.animseq": 15}},
+        {"logic_frame": 1893, "rendered_callback": 1889, "state": {"level": 0, "gCurrentTaskId": 133, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": 418.86663818359375, "player.ypos": 0.0, "player.zpos": -2516.51806640625, "player.animseq": 2}}
+      ],
+      "actionPoll": 1893,
+      "neutral": {"sample": {"logic_frame": 1893, "rendered_callback": 1889, "state": {"level": 0, "gCurrentTaskId": 133, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 419.0, "player.ypos": 0.0, "player.zpos": -2517.0, "player.animseq": 15}}, "poll": 1893}
+    },
+    {
+      "menu": [1, 4],
+      "destination": [120, 44, 1],
+      "select": [1758, 1755, 1756],
+      "launch": [1800, 1796, 121, 44, 1],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1900, "rendered_callback": 1896, "state": {"level": 44, "gCurrentTaskId": 121, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -2470.68359375, "player.ypos": 659.0, "player.zpos": -1790.8907470703125, "player.animseq": 15}},
+        {"logic_frame": 1902, "rendered_callback": 1898, "state": {"level": 44, "gCurrentTaskId": 121, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": -2470.35693359375, "player.ypos": 659.0, "player.zpos": -1791.2694091796875, "player.animseq": 2}}
+      ],
+      "actionPoll": 1902,
+      "neutral": {"sample": {"logic_frame": 1902, "rendered_callback": 1898, "state": {"level": 44, "gCurrentTaskId": 121, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -2470.68359375, "player.ypos": 659.0, "player.zpos": -1790.8907470703125, "player.animseq": 15}}, "poll": 1902}
+    },
+    {
+      "menu": [1, 5],
+      "destination": [28, 6, 6],
+      "select": [1767, 1764, 1765],
+      "launch": [1809, 1805, 40, 6, 6],
+      "status": "needs-action",
+      "observations": [
+        {"logic_frame": 1809, "rendered_callback": 1805, "state": {"level": 6, "gCurrentTaskId": 40, "gCutsceneStates[0]": 1, "camera.eye.x": -3992.22412109375, "camera.eye.y": -1807.239990234375, "camera.eye.z": -2306.10400390625}},
+        {"logic_frame": 2009, "rendered_callback": 2005, "state": {"level": 6, "gCurrentTaskId": 40, "gCutsceneStates[0]": 0, "camera.eye.x": -3686.652099609375, "camera.eye.y": -1736.920654296875, "camera.eye.z": -2282.05810546875}}
+      ]
+    },
+    {
+      "menu": [1, 6],
+      "destination": [11, 6, 0],
+      "select": [1776, 1773, 1774],
+      "launch": [1818, 1814, 40, 6, 0],
+      "status": "needs-action",
+      "observations": [
+        {"logic_frame": 1818, "rendered_callback": 1814, "state": {"level": 6, "gCurrentTaskId": 40, "gCutsceneStates[0]": 1, "camera.eye.x": 672.0, "camera.eye.y": -1972.0, "camera.eye.z": 1390.0}},
+        {"logic_frame": 2018, "rendered_callback": 2014, "state": {"level": 6, "gCurrentTaskId": 40, "gCutsceneStates[0]": 0, "camera.eye.x": 2514.748291015625, "camera.eye.y": -3060.0, "camera.eye.z": -2266.08056640625}}
+      ]
+    },
+    {
+      "menu": [1, 7],
+      "destination": [39, 6, 0],
+      "select": [1785, 1782, 1783],
+      "launch": [1827, 1823, 40, 6, 0],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1927, "rendered_callback": 1923, "state": {"level": 6, "gCurrentTaskId": 40, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 2458.674072265625, "player.ypos": -3445.66015625, "player.zpos": -2613.425537109375, "player.animseq": 15}},
+        {"logic_frame": 1929, "rendered_callback": 1925, "state": {"level": 6, "gCurrentTaskId": 40, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": 2457.814453125, "player.ypos": -3445.33984375, "player.zpos": -2612.754638671875, "player.animseq": 2}}
+      ],
+      "actionPoll": 1929,
+      "neutral": {"sample": {"logic_frame": 1929, "rendered_callback": 1925, "state": {"level": 6, "gCurrentTaskId": 40, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 2458.674072265625, "player.ypos": -3445.66015625, "player.zpos": -2613.425537109375, "player.animseq": 15}}, "poll": 1929}
+    },
+    {
+      "menu": [2, 0],
+      "destination": [69, 7, 0],
+      "select": [1758, 1755, 1756],
+      "launch": [1800, 1796, 83, 7, 0],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1800, "rendered_callback": 1796, "state": {"level": 7, "gCurrentTaskId": 83, "gCutsceneStates[0]": 1, "camera.eye.x": 6372.56982421875, "camera.eye.y": -1561.5499267578125, "camera.eye.z": -934.3799438476562, "player.xpos": 5906.14990234375, "player.ypos": -1714.0, "player.zpos": -903.6400146484375, "player.animseq": 108}},
+        {"logic_frame": 2000, "rendered_callback": 1996, "state": {"level": 7, "gCurrentTaskId": 83, "gCutsceneStates[0]": 1, "camera.eye.x": 3793.24951171875, "camera.eye.y": -1551.0, "camera.eye.z": 580.2720336914062, "player.xpos": 4944.74560546875, "player.ypos": -1627.221435546875, "player.zpos": -1039.5439453125, "player.animseq": 1}}
+      ]
+    },
+    {
+      "menu": [2, 1],
+      "destination": [85, 11, 0],
+      "select": [1767, 1764, 1765],
+      "launch": [1809, 1805, 86, 11, 0],
+      "status": "needs-action",
+      "observations": [
+        {"logic_frame": 1809, "rendered_callback": 1805, "state": {"level": 11, "gCurrentTaskId": 86, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -935.0, "player.ypos": -2498.0, "player.zpos": 1740.0, "player.animseq": 209}},
+        {"logic_frame": 2009, "rendered_callback": 2005, "state": {"level": 11, "gCurrentTaskId": 86, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -935.0, "player.ypos": -2498.375, "player.zpos": 1740.0, "player.animseq": 209}}
+      ]
+    },
+    {
+      "menu": [2, 2],
+      "destination": [81, 11, 0],
+      "select": [1776, 1773, 1774],
+      "launch": [1818, 1814, 86, 11, 0],
+      "status": "needs-action",
+      "observations": [
+        {"logic_frame": 1818, "rendered_callback": 1814, "state": {"level": 11, "gCurrentTaskId": 86, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -935.0, "player.ypos": -2498.0, "player.zpos": 1740.0, "player.animseq": 209}},
+        {"logic_frame": 2018, "rendered_callback": 2014, "state": {"level": 11, "gCurrentTaskId": 86, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -935.0, "player.ypos": -2498.375, "player.zpos": 1740.0, "player.animseq": 209}}
+      ]
+    },
+    {
+      "menu": [2, 3],
+      "destination": [70, 7, 1],
+      "select": [1785, 1782, 1783],
+      "launch": [1827, 1823, 74, 7, 1],
+      "status": "needs-action",
+      "observations": [
+        {"logic_frame": 1827, "rendered_callback": 1823, "state": {"level": 7, "gCurrentTaskId": 74, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -955.0, "player.ypos": -2233.0, "player.zpos": 1649.0, "player.animseq": 209}},
+        {"logic_frame": 2027, "rendered_callback": 2023, "state": {"level": 7, "gCurrentTaskId": 74, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -955.0, "player.ypos": -2233.375, "player.zpos": 1649.0, "player.animseq": 209}}
+      ]
+    },
+    {
+      "menu": [2, 4],
+      "destination": [75, 18, 0],
+      "select": [1794, 1791, 1792],
+      "launch": [1836, 1832, 75, 18, 0],
+      "status": "opening-unclassified",
+      "observations": [
+        {"logic_frame": 1836, "rendered_callback": 1832, "state": {"level": 18, "gCurrentTaskId": 75, "gCutsceneStates[0]": 1, "camera.eye.x": 137.0, "camera.eye.y": -125.0, "camera.eye.z": -314.0, "player.xpos": 22.0, "player.ypos": -178.0, "player.zpos": -217.0, "player.animseq": 15}},
+        {"logic_frame": 2036, "rendered_callback": 2032, "state": {"level": 18, "gCurrentTaskId": 75, "gCutsceneStates[0]": 1, "camera.eye.x": 137.0, "camera.eye.y": -125.0, "camera.eye.z": -314.0, "player.xpos": 22.0, "player.ypos": -178.0, "player.zpos": -217.0, "player.animseq": 15}}
+      ]
+    },
+    {
+      "menu": [2, 5],
+      "destination": [77, 18, 0],
+      "select": [1803, 1800, 1801],
+      "launch": [1845, 1841, 77, 18, 0],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1945, "rendered_callback": 1941, "state": {"level": 18, "gCurrentTaskId": 77, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -11.0, "player.ypos": -177.765625, "player.zpos": -229.0, "player.animseq": 15}},
+        {"logic_frame": 1947, "rendered_callback": 1943, "state": {"level": 18, "gCurrentTaskId": 77, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": -11.257036209106445, "player.ypos": -177.765625, "player.zpos": -229.4288330078125, "player.animseq": 2}}
+      ],
+      "actionPoll": 1947,
+      "neutral": {"sample": {"logic_frame": 1947, "rendered_callback": 1943, "state": {"level": 18, "gCurrentTaskId": 77, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -11.0, "player.ypos": -177.765625, "player.zpos": -229.0, "player.animseq": 15}}, "poll": 1947}
+    },
+    {
+      "menu": [2, 6],
+      "destination": [134, 10, 0],
+      "select": [1812, 1809, 1810],
+      "launch": [1854, 1850, 134, 10, 0],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1954, "rendered_callback": 1950, "state": {"level": 10, "gCurrentTaskId": 134, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 10.0, "player.ypos": 511.0, "player.zpos": -2856.0, "player.animseq": 15}},
+        {"logic_frame": 1956, "rendered_callback": 1952, "state": {"level": 10, "gCurrentTaskId": 134, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": 10.0, "player.ypos": 511.0, "player.zpos": -2855.5, "player.animseq": 2}}
+      ],
+      "actionPoll": 1956,
+      "neutral": {"sample": {"logic_frame": 1956, "rendered_callback": 1952, "state": {"level": 10, "gCurrentTaskId": 134, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 10.0, "player.ypos": 511.0, "player.zpos": -2856.0, "player.animseq": 15}}, "poll": 1956}
+    },
+    {
+      "menu": [2, 7],
+      "destination": [135, 10, 0],
+      "select": [1821, 1818, 1819],
+      "launch": [1863, 1859, 135, 10, 0],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1863, "rendered_callback": 1859, "state": {"level": 10, "gCurrentTaskId": 135, "gCutsceneStates[0]": 1, "camera.eye.x": 745.0, "camera.eye.y": 41.0, "camera.eye.z": -188.0, "player.xpos": 1193.0, "player.ypos": -9.0, "player.zpos": -9.0, "player.animseq": 0}},
+        {"logic_frame": 2063, "rendered_callback": 2059, "state": {"level": 10, "gCurrentTaskId": 135, "gCutsceneStates[0]": 1, "camera.eye.x": 625.932861328125, "camera.eye.y": 19.979028701782227, "camera.eye.z": -221.20062255859375, "player.xpos": 1193.0, "player.ypos": -9.0, "player.zpos": -9.0, "player.animseq": 15}}
+      ]
+    },
+    {
+      "menu": [2, 8],
+      "destination": [73, 7, 2],
+      "select": [1830, 1827, 1828],
+      "launch": [1872, 1868, 74, 7, 2],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1872, "rendered_callback": 1868, "state": {"level": 7, "gCurrentTaskId": 74, "gCutsceneStates[0]": 1, "camera.eye.x": -507.0, "camera.eye.y": -1610.0, "camera.eye.z": 2685.0, "player.xpos": -124.90966796875, "player.ypos": -1591.0, "player.zpos": 3048.46923828125, "player.animseq": 1}},
+        {"logic_frame": 2072, "rendered_callback": 2068, "state": {"level": 7, "gCurrentTaskId": 74, "gCutsceneStates[0]": 1, "camera.eye.x": -498.0, "camera.eye.y": -1645.0, "camera.eye.z": 2768.0, "player.xpos": -391.0, "player.ypos": -1658.0, "player.zpos": 2867.0, "player.animseq": 15}}
+      ]
+    },
+    {
+      "menu": [3, 0],
+      "destination": [45, 12, 0],
+      "select": [1794, 1791, 1792],
+      "launch": [1836, 1832, 58, 12, 0],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1936, "rendered_callback": 1932, "state": {"level": 12, "gCurrentTaskId": 58, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 717.0, "player.ypos": -479.6171875, "player.zpos": -5909.0, "player.animseq": 15}},
+        {"logic_frame": 1938, "rendered_callback": 1934, "state": {"level": 12, "gCurrentTaskId": 58, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": 717.1913452148438, "player.ypos": -479.71484375, "player.zpos": -5907.89697265625, "player.animseq": 2}}
+      ],
+      "actionPoll": 1938,
+      "neutral": {"sample": {"logic_frame": 1938, "rendered_callback": 1934, "state": {"level": 12, "gCurrentTaskId": 58, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 717.0, "player.ypos": -479.6171875, "player.zpos": -5909.0, "player.animseq": 15}}, "poll": 1938}
+    },
+    {
+      "menu": [3, 1],
+      "destination": [60, 1, 0],
+      "select": [1803, 1800, 1801],
+      "launch": [1845, 1841, 60, 1, 0],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1845, "rendered_callback": 1841, "state": {"level": 1, "gCurrentTaskId": 60, "gCutsceneStates[0]": 1, "camera.eye.x": -1040.0, "camera.eye.y": 1530.0, "camera.eye.z": -1380.0, "player.xpos": -335.0398254394531, "player.ypos": 0.0, "player.zpos": -238.6687774658203, "player.animseq": 1}},
+        {"logic_frame": 2045, "rendered_callback": 2041, "state": {"level": 1, "gCurrentTaskId": 60, "gCutsceneStates[0]": 1, "camera.eye.x": -291.9659118652344, "camera.eye.y": 129.92208862304688, "camera.eye.z": -442.3875732421875, "player.xpos": -337.9874572753906, "player.ypos": 0.0, "player.zpos": -436.1583557128906, "player.animseq": 15}}
+      ]
+    },
+    {
+      "menu": [3, 2],
+      "destination": [54, 12, 0],
+      "select": [1812, 1809, 1810],
+      "launch": [1854, 1850, 58, 12, 0],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1954, "rendered_callback": 1950, "state": {"level": 12, "gCurrentTaskId": 58, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 717.0, "player.ypos": -479.6171875, "player.zpos": -5909.0, "player.animseq": 369}},
+        {"logic_frame": 1956, "rendered_callback": 1952, "state": {"level": 12, "gCurrentTaskId": 58, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": 717.0850219726562, "player.ypos": -479.6171875, "player.zpos": -5908.509765625, "player.animseq": 2}}
+      ],
+      "actionPoll": 1956,
+      "neutral": {"sample": {"logic_frame": 1956, "rendered_callback": 1952, "state": {"level": 12, "gCurrentTaskId": 58, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 717.0, "player.ypos": -479.6171875, "player.zpos": -5909.0, "player.animseq": 369}}, "poll": 1956}
+    },
+    {
+      "menu": [3, 3],
+      "destination": [61, 1, 1],
+      "select": [1821, 1818, 1819],
+      "launch": [1863, 1859, 64, 1, 1],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1863, "rendered_callback": 1859, "state": {"level": 1, "gCurrentTaskId": 64, "gCutsceneStates[0]": 1, "camera.eye.x": -436.0, "camera.eye.y": 1400.0, "camera.eye.z": -1076.0, "player.xpos": -1164.0, "player.ypos": 1105.0, "player.zpos": -991.0, "player.animseq": 0}},
+        {"logic_frame": 2063, "rendered_callback": 2059, "state": {"level": 1, "gCurrentTaskId": 64, "gCutsceneStates[0]": 1, "camera.eye.x": -436.0, "camera.eye.y": 1400.0, "camera.eye.z": -1076.0, "player.xpos": -1060.0, "player.ypos": 1105.0, "player.zpos": -986.0, "player.animseq": 4}}
+      ]
+    },
+    {
+      "menu": [3, 4],
+      "destination": [65, 1, 0],
+      "select": [1830, 1827, 1828],
+      "launch": [1872, 1868, 65, 1, 0],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1972, "rendered_callback": 1968, "state": {"level": 1, "gCurrentTaskId": 65, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -310.0, "player.ypos": 0.0, "player.zpos": -250.0, "player.animseq": 15}},
+        {"logic_frame": 1974, "rendered_callback": 1970, "state": {"level": 1, "gCurrentTaskId": 65, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": -309.63787841796875, "player.ypos": 0.0, "player.zpos": -250.3447723388672, "player.animseq": 2}}
+      ],
+      "actionPoll": 1974,
+      "neutral": {"sample": {"logic_frame": 1974, "rendered_callback": 1970, "state": {"level": 1, "gCurrentTaskId": 65, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -310.0, "player.ypos": 0.0, "player.zpos": -250.0, "player.animseq": 15}}, "poll": 1974}
+    },
+    {
+      "menu": [3, 5],
+      "destination": [67, 16, 0],
+      "select": [1839, 1836, 1837],
+      "launch": [1881, 1877, 67, 16, 0],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1881, "rendered_callback": 1877, "state": {"level": 16, "gCurrentTaskId": 67, "gCutsceneStates[0]": 1, "camera.eye.x": -345.0, "camera.eye.y": 85.0, "camera.eye.z": 232.0, "player.xpos": 0.0, "player.ypos": 3498.1201171875, "player.zpos": 0.0, "player.animseq": 243}},
+        {"logic_frame": 2081, "rendered_callback": 2077, "state": {"level": 16, "gCurrentTaskId": 67, "gCutsceneStates[0]": 1, "camera.eye.x": -60.0, "camera.eye.y": 90.0, "camera.eye.z": 238.0, "player.xpos": 0.0, "player.ypos": 328.0593566894531, "player.zpos": 0.0, "player.animseq": 245}}
+      ]
+    },
+    {
+      "menu": [3, 6],
+      "destination": [68, 16, 0],
+      "select": [1848, 1845, 1846],
+      "launch": [1890, 1886, 68, 16, 0],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1890, "rendered_callback": 1886, "state": {"level": 16, "gCurrentTaskId": 68, "gCutsceneStates[0]": 1, "camera.eye.x": -134.11334228515625, "camera.eye.y": 97.0, "camera.eye.z": -238.73333740234375, "player.xpos": -185.0, "player.ypos": 29.0, "player.zpos": -80.0, "player.animseq": 615}},
+        {"logic_frame": 2090, "rendered_callback": 2086, "state": {"level": 16, "gCurrentTaskId": 68, "gCutsceneStates[0]": 1, "camera.eye.x": -151.0, "camera.eye.y": 97.0, "camera.eye.z": -199.0, "player.xpos": -185.0, "player.ypos": 29.0, "player.zpos": -80.0, "player.animseq": 379}}
+      ]
+    },
+    {
+      "menu": [3, 7],
+      "destination": [59, 12, 5],
+      "select": [1857, 1854, 1855],
+      "launch": [1899, 1895, 59, 12, 5],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1999, "rendered_callback": 1995, "state": {"level": 12, "gCurrentTaskId": 59, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 878.0, "player.ypos": 1112.0, "player.zpos": -3051.0, "player.animseq": 15}},
+        {"logic_frame": 2001, "rendered_callback": 1997, "state": {"level": 12, "gCurrentTaskId": 59, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": 878.9036254882812, "player.ypos": 1112.0, "player.zpos": -3051.670166015625, "player.animseq": 2}}
+      ],
+      "actionPoll": 2001,
+      "neutral": {"sample": {"logic_frame": 2001, "rendered_callback": 1997, "state": {"level": 12, "gCurrentTaskId": 59, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 878.0, "player.ypos": 1112.0, "player.zpos": -3051.0, "player.animseq": 94}}, "poll": 2001}
+    },
+    {
+      "menu": [4, 0],
+      "destination": [122, 53, 0],
+      "select": [1830, 1827, 1828],
+      "launch": [1872, 1868, 125, 53, 0],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1872, "rendered_callback": 1868, "state": {"level": 53, "gCurrentTaskId": 125, "gCutsceneStates[0]": 1, "camera.eye.x": -1213.3740234375, "camera.eye.y": 636.6259765625, "camera.eye.z": 3935.51171875, "player.xpos": -1304.384033203125, "player.ypos": 493.0639953613281, "player.zpos": 4586.90380859375, "player.animseq": 1}},
+        {"logic_frame": 2072, "rendered_callback": 2068, "state": {"level": 53, "gCurrentTaskId": 125, "gCutsceneStates[0]": 1, "camera.eye.x": -1001.0, "camera.eye.y": 580.0, "camera.eye.z": 3507.0, "player.xpos": -1088.0, "player.ypos": 485.0, "player.zpos": 4263.0, "player.animseq": 15}}
+      ]
+    },
+    {
+      "menu": [4, 1],
+      "destination": [123, 53, 0],
+      "select": [1839, 1836, 1837],
+      "launch": [1881, 1877, 125, 53, 0],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1881, "rendered_callback": 1877, "state": {"level": 53, "gCurrentTaskId": 125, "gCutsceneStates[0]": 1, "camera.eye.x": 543.219970703125, "camera.eye.y": 723.0, "camera.eye.z": 320.6399841308594, "player.xpos": 924.9299926757812, "player.ypos": 870.510009765625, "player.zpos": 322.8399963378906, "player.animseq": 1}},
+        {"logic_frame": 2081, "rendered_callback": 2077, "state": {"level": 53, "gCurrentTaskId": 125, "gCutsceneStates[0]": 1, "camera.eye.x": 610.3694458007812, "camera.eye.y": 664.4105224609375, "camera.eye.z": 127.62364959716797, "player.xpos": 867.0, "player.ypos": 875.0, "player.zpos": 309.0, "player.animseq": 15}}
+      ]
+    },
+    {
+      "menu": [4, 2],
+      "destination": [124, 53, 0],
+      "select": [1848, 1845, 1846],
+      "launch": [1890, 1886, 125, 53, 0],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1990, "rendered_callback": 1986, "state": {"level": 53, "gCurrentTaskId": 125, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -1340.0, "player.ypos": 497.0, "player.zpos": 4668.0, "player.animseq": 15}},
+        {"logic_frame": 1992, "rendered_callback": 1988, "state": {"level": 53, "gCurrentTaskId": 125, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": -1339.7325439453125, "player.ypos": 497.0, "player.zpos": 4667.57763671875, "player.animseq": 2}}
+      ],
+      "actionPoll": 1992,
+      "neutral": {"sample": {"logic_frame": 1992, "rendered_callback": 1988, "state": {"level": 53, "gCurrentTaskId": 125, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -1340.0, "player.ypos": 497.0, "player.zpos": 4668.0, "player.animseq": 15}}, "poll": 1992}
+    },
+    {
+      "menu": [4, 3],
+      "destination": [126, 55, 4],
+      "select": [1857, 1854, 1855],
+      "launch": [1899, 1895, 126, 55, 4],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1999, "rendered_callback": 1995, "state": {"level": 55, "gCurrentTaskId": 126, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 75.0, "player.ypos": 1072.0, "player.zpos": 91.0, "player.animseq": 15}},
+        {"logic_frame": 2001, "rendered_callback": 1997, "state": {"level": 55, "gCurrentTaskId": 126, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": 75.43504333496094, "player.ypos": 1072.0, "player.zpos": 90.75354766845703, "player.animseq": 2}}
+      ],
+      "actionPoll": 2001,
+      "neutral": {"sample": {"logic_frame": 2001, "rendered_callback": 1997, "state": {"level": 55, "gCurrentTaskId": 126, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 75.0, "player.ypos": 1072.0, "player.zpos": 91.0, "player.animseq": 15}}, "poll": 2001}
+    },
+    {
+      "menu": [5, 0],
+      "destination": [87, 2, 0],
+      "select": [1830, 1827, 1828],
+      "launch": [1872, 1868, 109, 2, 0],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1972, "rendered_callback": 1968, "state": {"level": 2, "gCurrentTaskId": 109, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -645.0, "player.ypos": 23.32421875, "player.zpos": 4.0, "player.animseq": 15}},
+        {"logic_frame": 1974, "rendered_callback": 1970, "state": {"level": 2, "gCurrentTaskId": 109, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": -645.38427734375, "player.ypos": 23.32421875, "player.zpos": 3.684631824493408, "player.animseq": 2}}
+      ],
+      "actionPoll": 1974,
+      "neutral": {"sample": {"logic_frame": 1974, "rendered_callback": 1970, "state": {"level": 2, "gCurrentTaskId": 109, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -645.0, "player.ypos": 23.32421875, "player.zpos": 4.0, "player.animseq": 15}}, "poll": 1974}
+    },
+    {
+      "menu": [5, 1],
+      "destination": [102, 67, 1],
+      "select": [1839, 1836, 1837],
+      "launch": [1881, 1877, 102, 67, 1],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1981, "rendered_callback": 1977, "state": {"level": 67, "gCurrentTaskId": 102, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -3528.51220703125, "player.ypos": 830.2421875, "player.zpos": 1402.9931640625, "player.animseq": 15}},
+        {"logic_frame": 1983, "rendered_callback": 1979, "state": {"level": 67, "gCurrentTaskId": 102, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": -3528.0302734375, "player.ypos": 830.2421875, "player.zpos": 1402.8724365234375, "player.animseq": 2}}
+      ],
+      "actionPoll": 1983,
+      "neutral": {"sample": {"logic_frame": 1983, "rendered_callback": 1979, "state": {"level": 67, "gCurrentTaskId": 102, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -3528.51220703125, "player.ypos": 830.2421875, "player.zpos": 1402.9931640625, "player.animseq": 15}}, "poll": 1983}
+    },
+    {
+      "menu": [5, 2],
+      "destination": [94, 2, 7],
+      "select": [1848, 1845, 1846],
+      "launch": [1890, 1886, 109, 2, 7],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1990, "rendered_callback": 1986, "state": {"level": 2, "gCurrentTaskId": 109, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 3610.0, "player.ypos": -418.0, "player.zpos": 0.0, "player.animseq": 71}},
+        {"logic_frame": 1992, "rendered_callback": 1988, "state": {"level": 2, "gCurrentTaskId": 109, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": 3611.124755859375, "player.ypos": -418.0, "player.zpos": 0.02760903164744377, "player.animseq": 2}}
+      ],
+      "actionPoll": 1992,
+      "neutral": {"sample": {"logic_frame": 1992, "rendered_callback": 1988, "state": {"level": 2, "gCurrentTaskId": 109, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 3610.0, "player.ypos": -418.0, "player.zpos": 0.0, "player.animseq": 71}}, "poll": 1992}
+    },
+    {
+      "menu": [5, 3],
+      "destination": [96, 2, 2],
+      "select": [1857, 1854, 1855],
+      "launch": [1899, 1895, 109, 2, 2],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1899, "rendered_callback": 1895, "state": {"level": 2, "gCurrentTaskId": 109, "gCutsceneStates[0]": 1, "camera.eye.x": 8006.9375, "camera.eye.y": -787.2901000976562, "camera.eye.z": -1999.1888427734375, "player.xpos": 9955.95703125, "player.ypos": -568.5921020507812, "player.zpos": -1.7300612926483154, "player.animseq": 1}},
+        {"logic_frame": 2099, "rendered_callback": 2095, "state": {"level": 2, "gCurrentTaskId": 109, "gCutsceneStates[0]": 1, "camera.eye.x": 8402.005859375, "camera.eye.y": -740.0537109375, "camera.eye.z": -947.1046752929688, "player.xpos": 8391.4990234375, "player.ypos": -826.9124145507812, "player.zpos": 22.51509666442871, "player.animseq": 1}}
+      ]
+    },
+    {
+      "menu": [5, 4],
+      "destination": [107, 49, 0],
+      "select": [1866, 1863, 1864],
+      "launch": [1908, 1904, 109, 49, 0],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 2008, "rendered_callback": 2004, "state": {"level": 49, "gCurrentTaskId": 109, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -25.0, "player.ypos": 529.0, "player.zpos": -1433.75, "player.animseq": 15}},
+        {"logic_frame": 2010, "rendered_callback": 2006, "state": {"level": 49, "gCurrentTaskId": 109, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": -25.287904739379883, "player.ypos": 529.0, "player.zpos": -1433.3411865234375, "player.animseq": 2}}
+      ],
+      "actionPoll": 2010,
+      "neutral": {"sample": {"logic_frame": 2010, "rendered_callback": 2006, "state": {"level": 49, "gCurrentTaskId": 109, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -25.0, "player.ypos": 529.0, "player.zpos": -1433.75, "player.animseq": 15}}, "poll": 2010}
+    },
+    {
+      "menu": [5, 5],
+      "destination": [98, 2, 6],
+      "select": [1875, 1872, 1873],
+      "launch": [1917, 1913, 109, 2, 6],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 2017, "rendered_callback": 2013, "state": {"level": 2, "gCurrentTaskId": 109, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -3750.0, "player.ypos": 0.0, "player.zpos": 19.0, "player.animseq": 506}},
+        {"logic_frame": 2020, "rendered_callback": 2016, "state": {"level": 2, "gCurrentTaskId": 109, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": -3749.4697265625, "player.ypos": 0.0, "player.zpos": 18.469669342041016, "player.animseq": 507}}
+      ],
+      "actionPoll": 2019,
+      "neutral": {"sample": {"logic_frame": 2020, "rendered_callback": 2016, "state": {"level": 2, "gCurrentTaskId": 109, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -3750.0, "player.ypos": 0.0, "player.zpos": 19.0, "player.animseq": 506}}, "poll": 2019}
+    },
+    {
+      "menu": [5, 6],
+      "destination": [130, 50, 0],
+      "select": [1884, 1881, 1882],
+      "launch": [1926, 1922, 130, 50, 0],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1926, "rendered_callback": 1922, "state": {"level": 50, "gCurrentTaskId": 130, "gCutsceneStates[0]": 1, "camera.eye.x": 3031.548583984375, "camera.eye.y": 214.7714080810547, "camera.eye.z": 5526.55419921875, "player.xpos": 3330.800048828125, "player.ypos": 112.0057144165039, "player.zpos": 6456.13134765625, "player.animseq": 1}},
+        {"logic_frame": 2126, "rendered_callback": 2122, "state": {"level": 50, "gCurrentTaskId": 130, "gCutsceneStates[0]": 1, "camera.eye.x": 2974.0, "camera.eye.y": 148.0, "camera.eye.z": 5903.0, "player.xpos": 2948.0, "player.ypos": 113.0, "player.zpos": 5957.0, "player.animseq": 15}}
+      ]
+    },
+    {
+      "menu": [5, 7],
+      "destination": [113, 20, 0],
+      "select": [1893, 1890, 1891],
+      "launch": [1935, 1931, 113, 20, 0],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1935, "rendered_callback": 1931, "state": {"level": 20, "gCurrentTaskId": 113, "gCutsceneStates[0]": 1, "camera.eye.x": 789.0874633789062, "camera.eye.y": 853.5054931640625, "camera.eye.z": -14549.798828125, "player.xpos": 1135.2657470703125, "player.ypos": 899.1231079101562, "player.zpos": -14525.080078125, "player.animseq": 188}},
+        {"logic_frame": 2135, "rendered_callback": 2131, "state": {"level": 20, "gCurrentTaskId": 113, "gCutsceneStates[0]": 1, "camera.eye.x": 996.0, "camera.eye.y": 15.0, "camera.eye.z": -2204.0, "player.xpos": 925.0263061523438, "player.ypos": -38.0, "player.zpos": -2401.81591796875, "player.animseq": 208}}
+      ]
+    },
+    {
+      "menu": [5, 8],
+      "destination": [114, 20, 0],
+      "select": [1902, 1899, 1900],
+      "launch": [1944, 1940, 114, 20, 0],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1944, "rendered_callback": 1940, "state": {"level": 20, "gCurrentTaskId": 114, "gCutsceneStates[0]": 1, "camera.eye.x": -6734.0, "camera.eye.y": 2870.0, "camera.eye.z": -277.0, "player.xpos": 815.0, "player.ypos": -34.0, "player.zpos": -2960.0, "player.animseq": 0}},
+        {"logic_frame": 2144, "rendered_callback": 2140, "state": {"level": 20, "gCurrentTaskId": 114, "gCutsceneStates[0]": 1, "camera.eye.x": -7516.0, "camera.eye.y": 3055.0, "camera.eye.z": -73.0, "player.xpos": 815.0, "player.ypos": -34.0, "player.zpos": -2960.0, "player.animseq": 0}}
+      ]
+    },
+    {
+      "menu": [6, 0],
+      "destination": [166, 65, 0],
+      "select": [1794, 1791, 1792],
+      "launch": [1836, 1832, 166, 65, 0],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1836, "rendered_callback": 1832, "state": {"level": 65, "gCurrentTaskId": 166, "gCutsceneStates[0]": 1, "camera.eye.x": -7501.0, "camera.eye.y": -1147.0, "camera.eye.z": 1257.0, "player.xpos": -7499.3251953125, "player.ypos": -1222.0, "player.zpos": 1098.9000244140625, "player.animseq": 108}},
+        {"logic_frame": 2036, "rendered_callback": 2032, "state": {"level": 65, "gCurrentTaskId": 166, "gCutsceneStates[0]": 1, "camera.eye.x": -7352.0, "camera.eye.y": -1157.0, "camera.eye.z": 979.0, "player.xpos": -7395.0, "player.ypos": -1222.0, "player.zpos": 1056.0, "player.animseq": 15}}
+      ]
+    },
+    {
+      "menu": [6, 1],
+      "destination": [169, 60, 5],
+      "select": [1803, 1800, 1801],
+      "launch": [1845, 1841, 169, 60, 5],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1845, "rendered_callback": 1841, "state": {"level": 60, "gCurrentTaskId": 169, "gCutsceneStates[0]": 1, "camera.eye.x": -0.9933332204818726, "camera.eye.y": -745.0, "camera.eye.z": 7794.3466796875, "player.xpos": 668.0, "player.ypos": 99.0, "player.zpos": -1379.0, "player.animseq": 22}},
+        {"logic_frame": 2045, "rendered_callback": 2041, "state": {"level": 60, "gCurrentTaskId": 169, "gCutsceneStates[0]": 1, "camera.eye.x": -6.146728992462158e-08, "camera.eye.y": -745.0, "camera.eye.z": 7548.0, "player.xpos": 668.0, "player.ypos": 99.0, "player.zpos": -1379.0, "player.animseq": 22}}
+      ]
+    },
+    {
+      "menu": [6, 2],
+      "destination": [171, 60, 0],
+      "select": [1812, 1809, 1810],
+      "launch": [1854, 1850, 172, 60, 0],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1954, "rendered_callback": 1950, "state": {"level": 60, "gCurrentTaskId": 172, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 16.0, "player.ypos": -931.9296875, "player.zpos": 6955.0, "player.animseq": 15}},
+        {"logic_frame": 1956, "rendered_callback": 1952, "state": {"level": 60, "gCurrentTaskId": 172, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": 16.287900924682617, "player.ypos": -931.92578125, "player.zpos": 6954.59130859375, "player.animseq": 2}}
+      ],
+      "actionPoll": 1956,
+      "neutral": {"sample": {"logic_frame": 1956, "rendered_callback": 1952, "state": {"level": 60, "gCurrentTaskId": 172, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 16.0, "player.ypos": -931.9296875, "player.zpos": 6955.0, "player.animseq": 15}}, "poll": 1956}
+    },
+    {
+      "menu": [6, 3],
+      "destination": [173, 60, 0],
+      "select": [1821, 1818, 1819],
+      "launch": [1863, 1859, 173, 60, 0],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1963, "rendered_callback": 1959, "state": {"level": 60, "gCurrentTaskId": 173, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 16.0, "player.ypos": -931.9296875, "player.zpos": 6955.0, "player.animseq": 15}},
+        {"logic_frame": 1965, "rendered_callback": 1961, "state": {"level": 60, "gCurrentTaskId": 173, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": 15.712100982666016, "player.ypos": -931.92578125, "player.zpos": 6954.59130859375, "player.animseq": 2}}
+      ],
+      "actionPoll": 1965,
+      "neutral": {"sample": {"logic_frame": 1965, "rendered_callback": 1961, "state": {"level": 60, "gCurrentTaskId": 173, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 16.0, "player.ypos": -931.9296875, "player.zpos": 6955.0, "player.animseq": 15}}, "poll": 1965}
+    },
+    {
+      "menu": [7, 0],
+      "destination": [197, 6, 26],
+      "select": [1758, 1755, 1756],
+      "launch": [1800, 1796, 197, 6, 26],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1800, "rendered_callback": 1796, "state": {"level": 6, "gCurrentTaskId": 197, "gCutsceneStates[0]": 1, "camera.eye.x": 3528.0, "camera.eye.y": -2326.0, "camera.eye.z": -842.0, "player.xpos": 5855.0, "player.ypos": -2568.0, "player.zpos": 1455.0, "player.animseq": 0}},
+        {"logic_frame": 2000, "rendered_callback": 1996, "state": {"level": 6, "gCurrentTaskId": 197, "gCutsceneStates[0]": 1, "camera.eye.x": 5587.83984375, "camera.eye.y": -2508.050048828125, "camera.eye.z": 1287.800048828125, "player.xpos": 5855.0, "player.ypos": -2568.0, "player.zpos": 1455.0, "player.animseq": 0}}
+      ]
+    },
+    {
+      "menu": [7, 1],
+      "destination": [158, 19, 0],
+      "select": [1767, 1764, 1765],
+      "launch": [1809, 1805, 159, 19, 0],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1909, "rendered_callback": 1905, "state": {"level": 19, "gCurrentTaskId": 159, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -209.0, "player.ypos": 1192.0, "player.zpos": -4394.0, "player.animseq": 15}},
+        {"logic_frame": 1911, "rendered_callback": 1907, "state": {"level": 19, "gCurrentTaskId": 159, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": -209.9036102294922, "player.ypos": 1192.0, "player.zpos": -4393.330078125, "player.animseq": 2}}
+      ],
+      "actionPoll": 1911,
+      "neutral": {"sample": {"logic_frame": 1911, "rendered_callback": 1907, "state": {"level": 19, "gCurrentTaskId": 159, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -209.0, "player.ypos": 1192.0, "player.zpos": -4394.0, "player.animseq": 17}}, "poll": 1911}
+    },
+    {
+      "menu": [7, 2],
+      "destination": [159, 19, 0],
+      "select": [1776, 1773, 1774],
+      "launch": [1818, 1814, 159, 19, 0],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1918, "rendered_callback": 1914, "state": {"level": 19, "gCurrentTaskId": 159, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -209.0, "player.ypos": 1192.0, "player.zpos": -4394.0, "player.animseq": 15}},
+        {"logic_frame": 1920, "rendered_callback": 1916, "state": {"level": 19, "gCurrentTaskId": 159, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": -209.9036102294922, "player.ypos": 1192.0, "player.zpos": -4393.330078125, "player.animseq": 2}}
+      ],
+      "actionPoll": 1920,
+      "neutral": {"sample": {"logic_frame": 1920, "rendered_callback": 1916, "state": {"level": 19, "gCurrentTaskId": 159, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": -209.0, "player.ypos": 1192.0, "player.zpos": -4394.0, "player.animseq": 15}}, "poll": 1920}
+    },
+    {
+      "menu": [7, 3],
+      "destination": [138, 4, 0],
+      "select": [1785, 1782, 1783],
+      "launch": [1827, 1823, 138, 4, 0],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1827, "rendered_callback": 1823, "state": {"level": 4, "gCurrentTaskId": 138, "gCutsceneStates[0]": 1, "camera.eye.x": -660.0, "camera.eye.y": 330.0, "camera.eye.z": 11963.0, "player.xpos": -656.0, "player.ypos": 168.0, "player.zpos": 11900.0, "player.animseq": 0}},
+        {"logic_frame": 2027, "rendered_callback": 2023, "state": {"level": 4, "gCurrentTaskId": 138, "gCutsceneStates[0]": 1, "camera.eye.x": -660.0, "camera.eye.y": 330.0, "camera.eye.z": 11963.0, "player.xpos": -656.0, "player.ypos": 168.0, "player.zpos": 11900.0, "player.animseq": 240}}
+      ]
+    },
+    {
+      "menu": [7, 4],
+      "destination": [139, 4, 1],
+      "select": [1794, 1791, 1792],
+      "launch": [1836, 1832, 139, 4, 1],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1836, "rendered_callback": 1832, "state": {"level": 4, "gCurrentTaskId": 139, "gCutsceneStates[0]": 1, "camera.eye.x": -726.0, "camera.eye.y": -267.0, "camera.eye.z": 4160.0, "player.xpos": -492.9498291015625, "player.ypos": -200.87351989746094, "player.zpos": 4563.53125, "player.animseq": 2}},
+        {"logic_frame": 2036, "rendered_callback": 2032, "state": {"level": 4, "gCurrentTaskId": 139, "gCutsceneStates[0]": 1, "camera.eye.x": -1768.0, "camera.eye.y": -237.0, "camera.eye.z": 4105.0, "player.xpos": -1870.0, "player.ypos": -260.0, "player.zpos": 4126.0, "player.animseq": 183}}
+      ]
+    },
+    {
+      "menu": [7, 5],
+      "destination": [164, 47, 0],
+      "select": [1803, 1800, 1801],
+      "launch": [1845, 1841, 164, 47, 0],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1845, "rendered_callback": 1841, "state": {"level": 47, "gCurrentTaskId": 164, "gCutsceneStates[0]": 1, "camera.eye.x": 4710.78076171875, "camera.eye.y": 61.76192092895508, "camera.eye.z": -23.352384567260742, "player.xpos": 4576.19482421875, "player.ypos": 2.0, "player.zpos": -7.0, "player.animseq": 126}},
+        {"logic_frame": 2045, "rendered_callback": 2041, "state": {"level": 47, "gCurrentTaskId": 164, "gCutsceneStates[0]": 1, "camera.eye.x": 3805.19384765625, "camera.eye.y": 78.96875, "camera.eye.z": -32.825035095214844, "player.xpos": 4471.0, "player.ypos": 2.0, "player.zpos": -7.0, "player.animseq": 667}}
+      ]
+    },
+    {
+      "menu": [7, 6],
+      "destination": [147, 28, 0],
+      "select": [1812, 1809, 1810],
+      "launch": [1854, 1850, 150, 28, 0],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1854, "rendered_callback": 1850, "state": {"level": 28, "gCurrentTaskId": 150, "gCutsceneStates[0]": 1, "camera.eye.x": 1267.0, "camera.eye.y": 165.0, "camera.eye.z": 6079.0, "player.xpos": 1704.64794921875, "player.ypos": 99.96837615966797, "player.zpos": 5918.3359375, "player.animseq": 126}},
+        {"logic_frame": 2054, "rendered_callback": 2050, "state": {"level": 28, "gCurrentTaskId": 150, "gCutsceneStates[0]": 1, "camera.eye.x": 1143.0, "camera.eye.y": 151.0, "camera.eye.z": 5850.0, "player.xpos": 1261.87158203125, "player.ypos": 96.0, "player.zpos": 5807.25439453125, "player.animseq": 127}}
+      ]
+    },
+    {
+      "menu": [7, 7],
+      "destination": [154, 14, 0],
+      "select": [1821, 1818, 1819],
+      "launch": [1863, 1859, 154, 14, 0],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1963, "rendered_callback": 1959, "state": {"level": 14, "gCurrentTaskId": 154, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 1010.0, "player.ypos": 224.7578125, "player.zpos": 8221.0, "player.animseq": 15}},
+        {"logic_frame": 1965, "rendered_callback": 1961, "state": {"level": 14, "gCurrentTaskId": 154, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": 1009.9509887695312, "player.ypos": 224.75, "player.zpos": 8220.5029296875, "player.animseq": 2}}
+      ],
+      "actionPoll": 1965,
+      "neutral": {"sample": {"logic_frame": 1965, "rendered_callback": 1961, "state": {"level": 14, "gCurrentTaskId": 154, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 1010.0, "player.ypos": 224.7578125, "player.zpos": 8221.0, "player.animseq": 15}}, "poll": 1965}
+    },
+    {
+      "menu": [7, 8],
+      "destination": [155, 14, 0],
+      "select": [1830, 1827, 1828],
+      "launch": [1872, 1868, 155, 14, 0],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1972, "rendered_callback": 1968, "state": {"level": 14, "gCurrentTaskId": 155, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 1010.0, "player.ypos": 224.7578125, "player.zpos": 8221.0, "player.animseq": 15}},
+        {"logic_frame": 1974, "rendered_callback": 1970, "state": {"level": 14, "gCurrentTaskId": 155, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": 1009.9509887695312, "player.ypos": 224.75, "player.zpos": 8220.5029296875, "player.animseq": 2}}
+      ],
+      "actionPoll": 1974,
+      "neutral": {"sample": {"logic_frame": 1974, "rendered_callback": 1970, "state": {"level": 14, "gCurrentTaskId": 155, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 1010.0, "player.ypos": 224.7578125, "player.zpos": 8221.0, "player.animseq": 15}}, "poll": 1974}
+    },
+    {
+      "menu": [7, 9],
+      "destination": [161, 35, 0],
+      "select": [1839, 1836, 1837],
+      "launch": [1881, 1877, 161, 35, 0],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1881, "rendered_callback": 1877, "state": {"level": 35, "gCurrentTaskId": 161, "gCutsceneStates[0]": 1, "camera.eye.x": 6516.0, "camera.eye.y": 1093.0, "camera.eye.z": -61.0, "player.xpos": 6649.0, "player.ypos": 1722.0999755859375, "player.zpos": -16.0, "player.animseq": 9}},
+        {"logic_frame": 2081, "rendered_callback": 2077, "state": {"level": 35, "gCurrentTaskId": 161, "gCutsceneStates[0]": 1, "camera.eye.x": 6516.0, "camera.eye.y": 1093.0, "camera.eye.z": -61.0, "player.xpos": 6649.0, "player.ypos": 1039.0, "player.zpos": -16.0, "player.animseq": 154}}
+      ]
+    },
+    {
+      "menu": [7, 10],
+      "destination": [162, 35, 0],
+      "select": [1848, 1845, 1846],
+      "launch": [1890, 1886, 162, 35, 0],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1990, "rendered_callback": 1986, "state": {"level": 35, "gCurrentTaskId": 162, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 6961.0, "player.ypos": 1039.0, "player.zpos": -45.0, "player.animseq": 15}},
+        {"logic_frame": 1992, "rendered_callback": 1988, "state": {"level": 35, "gCurrentTaskId": 162, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": 6960.5, "player.ypos": 1039.0, "player.zpos": -45.012271881103516, "player.animseq": 2}}
+      ],
+      "actionPoll": 1992,
+      "neutral": {"sample": {"logic_frame": 1992, "rendered_callback": 1988, "state": {"level": 35, "gCurrentTaskId": 162, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 6961.0, "player.ypos": 1039.0, "player.zpos": -45.0, "player.animseq": 15}}, "poll": 1992}
+    },
+    {
+      "menu": [7, 11],
+      "destination": [163, 35, 2],
+      "select": [1857, 1854, 1855],
+      "launch": [1899, 1895, 163, 35, 2],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1999, "rendered_callback": 1995, "state": {"level": 35, "gCurrentTaskId": 163, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 2218.0, "player.ypos": 1040.0, "player.zpos": 46.0, "player.animseq": 15}},
+        {"logic_frame": 2001, "rendered_callback": 1997, "state": {"level": 35, "gCurrentTaskId": 163, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": 2218.499755859375, "player.ypos": 1040.0, "player.zpos": 46.012271881103516, "player.animseq": 2}}
+      ],
+      "actionPoll": 2001,
+      "neutral": {"sample": {"logic_frame": 2001, "rendered_callback": 1997, "state": {"level": 35, "gCurrentTaskId": 163, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 2218.0, "player.ypos": 1040.0, "player.zpos": 46.0, "player.animseq": 15}}, "poll": 2001}
+    },
+    {
+      "menu": [7, 12],
+      "destination": [141, 4, 0],
+      "select": [1866, 1863, 1864],
+      "launch": [1908, 1904, 141, 19, 2],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1908, "rendered_callback": 1904, "state": {"level": 4, "gCurrentTaskId": 141, "gCutsceneStates[0]": 1, "camera.eye.x": -1510.1199951171875, "camera.eye.y": -922.7098999023438, "camera.eye.z": 9599.58984375, "player.xpos": 815.0, "player.ypos": -635.0, "player.zpos": 8666.0, "player.animseq": 2}},
+        {"logic_frame": 2108, "rendered_callback": 2104, "state": {"level": 4, "gCurrentTaskId": 141, "gCutsceneStates[0]": 1, "camera.eye.x": -1413.0, "camera.eye.y": -964.0, "camera.eye.z": 9837.0, "player.xpos": -268.7653503417969, "player.ypos": -895.3740234375, "player.zpos": 9317.2041015625, "player.animseq": 2}}
+      ]
+    },
+    {
+      "menu": [8, 0],
+      "destination": [42, 59, 2],
+      "select": [1722, 1719, 1720],
+      "launch": [1764, 1760, 42, 59, 2],
+      "status": "player-action",
+      "observations": [
+        {"logic_frame": 1864, "rendered_callback": 1860, "state": {"level": 59, "gCurrentTaskId": 42, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 5835.1689453125, "player.ypos": -2571.0703125, "player.zpos": 1463.07373046875, "player.animseq": 15}},
+        {"logic_frame": 1866, "rendered_callback": 1862, "state": {"level": 59, "gCurrentTaskId": 42, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 73, "player.xpos": 5834.68798828125, "player.ypos": -2571.0703125, "player.zpos": 1463.1942138671875, "player.animseq": 2}}
+      ],
+      "actionPoll": 1866,
+      "neutral": {"sample": {"logic_frame": 1866, "rendered_callback": 1862, "state": {"level": 59, "gCurrentTaskId": 42, "gCutsceneStates[0]": 0, "gPads[0].stick_y": 0, "player.xpos": 5835.1689453125, "player.ypos": -2571.0703125, "player.zpos": 1463.07373046875, "player.animseq": 15}}, "poll": 1866}
+    },
+    {
+      "menu": [8, 1],
+      "destination": [177, 54, 0],
+      "select": [1731, 1728, 1729],
+      "launch": [1771, 1767, 177, 54, 0],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1771, "rendered_callback": 1767, "state": {"level": 54, "gCurrentTaskId": 177, "gCutsceneStates[0]": 1, "camera.eye.x": 164.0, "camera.eye.y": 22.0, "camera.eye.z": 3005.0, "player.xpos": 145.88272094726562, "player.ypos": 0.0, "player.zpos": 3221.34423828125, "player.animseq": 571}},
+        {"logic_frame": 1973, "rendered_callback": 1969, "state": {"level": 54, "gCurrentTaskId": 177, "gCutsceneStates[0]": 1, "camera.eye.x": 164.0, "camera.eye.y": 22.0, "camera.eye.z": 3005.0, "player.xpos": 119.08951568603516, "player.ypos": 0.0, "player.zpos": 3089.74951171875, "player.animseq": 571}}
+      ]
+    },
+    {
+      "menu": [8, 2],
+      "destination": [182, 64, 1],
+      "select": [1740, 1737, 1738],
+      "launch": [1782, 1778, 182, 64, 1],
+      "status": "opening-cue",
+      "observations": [
+        {"logic_frame": 1782, "rendered_callback": 1778, "state": {"level": 64, "gCurrentTaskId": 182, "gCutsceneStates[0]": 1, "camera.eye.x": 836.260009765625, "camera.eye.y": 325.0, "camera.eye.z": 477.2900085449219, "player.xpos": 1672.0, "player.ypos": 247.0, "player.zpos": -146.0, "player.animseq": 77}},
+        {"logic_frame": 1982, "rendered_callback": 1978, "state": {"level": 64, "gCurrentTaskId": 182, "gCutsceneStates[0]": 1, "camera.eye.x": 938.43994140625, "camera.eye.y": 305.9931640625, "camera.eye.z": -99.87301635742188, "player.xpos": 1226.185302734375, "player.ypos": 247.0, "player.zpos": -86.66494750976562, "player.animseq": 78}}
+      ]
+    },
+    {
+      "menu": [8, 3],
+      "destination": [199, 64, 0],
+      "select": [1749, 1746, 1747],
+      "launch": [1791, 1787, 199, 64, 0],
+      "canonical": "us-chapter-select-heist-ending",
+      "status": "cutscene",
+      "observations": [
+        {"logic_frame": 1791, "rendered_callback": 1787, "state": {"level": 64, "gCurrentTaskId": 199, "gCutsceneStates[0]": 1, "camera.eye.x": -745.6533203125, "camera.eye.y": 370.0, "camera.eye.z": 233.7333221435547, "player.xpos": -36.0, "player.ypos": 288.0, "player.zpos": 1666.0, "player.animseq": 0}},
+        {"logic_frame": 1991, "rendered_callback": 1987, "state": {"level": 64, "gCurrentTaskId": 199, "gCutsceneStates[0]": 1, "camera.eye.x": -69.0, "camera.eye.y": 344.0, "camera.eye.z": 51.0, "player.xpos": 175.0, "player.ypos": 247.0, "player.zpos": 76.0, "player.animseq": 784}}
+      ]
+    }
+  ]
+}

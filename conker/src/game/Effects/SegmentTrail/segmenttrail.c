@@ -56,9 +56,15 @@ void effect_emitSquareEdgeSegmentTrails(Actor *actor, u8 owner, s32 list) {
 }
 
 /* Spawns one trail at (x, y, z) moving along dir. */
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 effect_spawnSegmentTrail(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX,
+                  f32 originY, f32 originZ, s32 angle, s32 baseAngle, f32 radius, s32 arg11,
+                  f32 arg12, f32 *dir, u8 owner) {
+#else
 s32 effect_spawnSegmentTrail(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX,
                   f32 originY, f32 originZ, s32 angle, s32 baseAngle, f32 radius, s32 arg11,
                   s32 arg12, f32 *dir, u8 owner) {
+#endif
     u8 pad[4]; // matching: frame size
     EffectTemplate spawn;
     TrailMotion motion;

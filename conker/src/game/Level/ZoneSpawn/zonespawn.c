@@ -176,7 +176,19 @@ s32 level_spawnPointGlowZone(TriggerZone *obj) {
         pulse.phase = 0.0f;
         pulse.speed = 0.05959999934f;
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): GlowParams holds the pointer shape.attach, so the glow data after it moves */
+        /* The copy reads past emit, a GlowShape. The bytes past it go into pad5C, which no code reads, and into
+           anim.pulse, which the pulse copy below writes over. So the shape goes through a zeroed GlowParams, as in
+           the default case. */
+        {
+            GlowParams full = { { 0 } };
+
+            full.shape = emit;
+            particle = flare_spawnGlow(&full, (s32)(size_t)&((GlowParams *)0)->anim + (s32)sizeof(pulse), &spawn, 0, 0x29, 0, 0, -1, 0xFF, 1);
+        }
+#else
         particle = flare_spawnGlow(&emit, 0x70, &spawn, 0, 0x29, 0, 0, -1, 0xFF, 1);
+#endif
 #else
         particle = flare_spawnGlow(&emit, 0x50, &spawn, 0, 0x29, 0, 0, -1, 0xFF, 1);
 #endif
@@ -193,7 +205,18 @@ s32 level_spawnPointGlowZone(TriggerZone *obj) {
 
         emit.type = gPointGlowEmitterTypes[kind - 1];
 #if VERSION >= VERSION_US
+        /* port: emit is 0x5C bytes. The N64 copies 4 more, and only pad5C keeps them, which no code reads
+           (questions 64 and 77) */
+#ifdef NATIVE_PORT
+        {
+            GlowParams full = { { 0 } };
+
+            full.shape = emit;
+            unused = flare_spawnGlow(&full, (s32)(size_t)&((GlowParams *)0)->anim, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
+        }
+#else
         unused = flare_spawnGlow(&emit, 0x60, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
+#endif
 #else
         unused = flare_spawnGlow(&emit, 0x40, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
 #endif
@@ -207,7 +230,18 @@ s32 level_spawnPointGlowZone(TriggerZone *obj) {
 
         emit.type = gPointGlowEmitterTypes[kind - 5];
 #if VERSION >= VERSION_US
+        /* port: emit is 0x5C bytes. The N64 copies 4 more, and only pad5C keeps them, which no code reads
+           (questions 64 and 77) */
+#ifdef NATIVE_PORT
+        {
+            GlowParams full = { { 0 } };
+
+            full.shape = emit;
+            unused = flare_spawnGlow(&full, (s32)(size_t)&((GlowParams *)0)->anim, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
+        }
+#else
         unused = flare_spawnGlow(&emit, 0x60, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
+#endif
 #else
         unused = flare_spawnGlow(&emit, 0x40, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
 #endif
@@ -220,7 +254,19 @@ s32 level_spawnPointGlowZone(TriggerZone *obj) {
 
         emit.type = ids[kind - 5];
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): GlowParams holds the pointer shape.attach, so its anim data moves */
+        /* The copy reads past emit, a GlowShape: 4 bytes at 32 bits (pad5C), and 8 at 64 bits, where GlowShape is
+           0x68 bytes and anim starts at 0x70 (pad5C and 4 alignment bytes). No code reads them. So the shape goes
+           through a zeroed GlowParams, as in the default case. */
+        {
+            GlowParams full = { { 0 } };
+
+            full.shape = emit;
+            flare_spawnGlow(&full, (s32)(size_t)&((GlowParams *)0)->anim, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
+        }
+#else
         flare_spawnGlow(&emit, 0x60, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
+#endif
 #else
         flare_spawnGlow(&emit, 0x40, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
 #endif
@@ -247,7 +293,18 @@ s32 level_spawnPointGlowZone(TriggerZone *obj) {
         orbit.pivot[2] = orbit.object->z;
         emit.type = 0;
 #if VERSION >= VERSION_US
+        /* port: emit is 0x5C bytes, and the N64 copies 0x1C more. The orbit copy below writes 0x60 and up, so only
+           pad5C keeps stray bytes, which no code reads (questions 64 and 77) */
+#ifdef NATIVE_PORT
+        {
+            GlowParams full = { { 0 } };
+
+            full.shape = emit;
+            particle = flare_spawnGlow(&full, (s32)(size_t)&((GlowParams *)0)->anim + (s32)sizeof(orbit), &spawn, 0x25, 0, 0, 0, -1, 0xFF, 1);
+        }
+#else
         particle = flare_spawnGlow(&emit, 0x78, &spawn, 0x25, 0, 0, 0, -1, 0xFF, 1);
+#endif
 #else
         particle = flare_spawnGlow(&emit, 0x58, &spawn, 0x25, 0, 0, 0, -1, 0xFF, 1);
 #endif
@@ -260,14 +317,35 @@ s32 level_spawnPointGlowZone(TriggerZone *obj) {
         emit.type = 0x11;
         spawn.flags &= ~2;
 #if VERSION >= VERSION_US
+        /* port: the extra four bytes go into pad5C, which no code reads (questions 64 and 77) */
+#ifdef NATIVE_PORT
+        {
+            GlowParams full = { { 0 } };
+
+            full.shape = emit;
+            flare_spawnGlow(&full, (s32)(size_t)&((GlowParams *)0)->anim, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
+        }
+#else
         flare_spawnGlow(&emit, 0x60, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
+#endif
 #else
         flare_spawnGlow(&emit, 0x40, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
 #endif
         return 1;
     default:
 #if VERSION >= VERSION_US
+        /* port: emit is 0x5C bytes. The N64 copies 4 more, and only pad5C keeps them, which no code reads
+           (questions 64 and 77) */
+#ifdef NATIVE_PORT
+        {
+            GlowParams full = { { 0 } };
+
+            full.shape = emit;
+            flare_spawnGlow(&full, (s32)(size_t)&((GlowParams *)0)->anim, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
+        }
+#else
         flare_spawnGlow(&emit, 0x60, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
+#endif
 #else
         flare_spawnGlow(&emit, 0x40, &spawn, 0, 0, 0, 0, -1, 0xFF, 1);
 #endif
@@ -776,7 +854,11 @@ s32 level_spawnBulletZone(TriggerZone *obj) {
     emitter.wobbleSpeed = ((obj->data2 >> 16) & 0xFF) * 0.00390625f * 0.7853982f;
     value = (u32)effect_newTimedEffect(300, -1, 0x2A, -1, 0, 0, sizeof(emitter), 0xFF, 0);
     if (value != 0) {
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): TimedEffect holds pointers, so the emitter after it moves */
+        memcpy((TimedEffect *)value + 1, &emitter, sizeof(emitter));
+#else
         memcpy((void *)(value + 0x28U), &emitter, sizeof(emitter));
+#endif
     }
     return 1;
 }
@@ -911,8 +993,14 @@ s32 level_spawnLaserTubeZone(TriggerZone *obj) {
     return 1;
 }
 
+/* port: light_newRegionNode takes the zone, which the N64 leaves in a0 from level_spawnNeutralZone (question 66) */
+#ifdef NATIVE_PORT
+s32 level_addDustRegionZone(TriggerZone *zone) {
+    RegionNode *item = ((RegionNode *(*)(TriggerZone *))light_newRegionNode)(zone);
+#else
 s32 level_addDustRegionZone(void) {
     RegionNode *item = light_newRegionNode();
+#endif
 
     if (item == NULL) {
         return 1;

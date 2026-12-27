@@ -641,6 +641,18 @@ u32 music_updateSeq34(u32 state, u8 channel, f32 x, f32 y, f32 z) {
     volumeChanged = 0;
     panChanged = 0;
     sound_getPanVolumeAt(-351, 0, 407, 0x7FFF, 3000, 300, &pan, &volume, NULL);
+    /* port: out of range, sound_getPanVolumeAt writes no pan and a volume of 0 (it passes 0x7FFF, so 0 means
+       exactly that case). The N64 then reads the stale word at 72($sp), a STALE read (question 69, site 14). The
+       two later calls write pan or keep this word, as on the N64 */
+#ifdef NATIVE_PORT
+    if (volume == 0) {
+        extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+        unsigned char stale[4]; /* the N64 word at 72($sp) */
+
+        port_staleBytes(14, stale, sizeof(stale));
+        pan = (u32)stale[0] << 24 | (u32)stale[1] << 16 | (u32)stale[2] << 8 | stale[3];
+    }
+#endif
 
     if (volume < 0x4000) {
         volume = 0x40;
@@ -1045,7 +1057,14 @@ s32 music_isSyncReached(u8 waitMask, MusicTrack *syncTo) {
 /* Drains the channel's marker messages into gMarkerBits and the per-event tables, then updates
    the channel's paused state and decays the event levels. */
 void music_readMarkers(s32 channel) {
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 52): osRecvMesg stores a whole OSMesg, so msg is a slot that holds one and the uses read its s32 word */
+    union {
+        OSMesg mesg;
+        s32 word;
+    } msg;
+#else
     s32 msg;
+#endif
     s32 *types;
     s32 rate;
     u32 markerChannel;
@@ -1057,17 +1076,45 @@ void music_readMarkers(s32 channel) {
         types = gChannelTunes[channel]->eventTypes;
         masks = gChannelTunes[channel]->eventMasks;
         gMarkerBits[channel] = 0;
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 52): receive into the whole slot */
+        while (osRecvMesg(&gMarkerQueues[channel], &msg.mesg, OS_MESG_NOBLOCK) == 0) {
+#else
         while (osRecvMesg(&gMarkerQueues[channel], (OSMesg *)&msg, OS_MESG_NOBLOCK) == 0) {
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 52): use the s32 word of the slot */
+            markerChannel = msg.word & 7;
+#else
             markerChannel = msg & 7;
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 52): use the s32 word of the slot */
+            if (msg.word & 0x10) {
+#else
             if (msg & 0x10) {
+#endif
                 if (markerChannel < 2) {
                     rate = 1300;
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 52): use the s32 word of the slot */
+                    msg.word >>= 5;
+#else
                     msg >>= 5;
+#endif
                     if (gLastMarkerPos[channel] != 0) {
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 52): use the s32 word of the slot */
+                        gMarkerInterval[channel] = msg.word - gLastMarkerPos[channel];
+#else
                         gMarkerInterval[channel] = msg - gLastMarkerPos[channel];
+#endif
                     }
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 52): use the s32 word of the slot */
+                    gLastMarkerPos[channel] = msg.word;
+#else
                     gLastMarkerPos[channel] = msg;
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 52): use the s32 word of the slot */
+                    D_80041880[channel] = msg.word;
+#else
                     D_80041880[channel] = msg;
+#endif
                 }
                 if (masks[markerChannel] != 0) {
                     bits = masks[markerChannel];
@@ -1159,7 +1206,12 @@ void music_updateChannel(s32 index, f32 x, f32 y, f32 z) {
     track = *slot;
     if (track != NULL) {
         if (track->jumpPoint != 0 && music_isSyncReached(track->jumpSync, track->syncTune)) {
+            /* port: channel is a host-order s32; byte 3 on the N64 is its low byte */
+#ifndef NATIVE_PORT
             audio_jumpToSeqMarker(((u8 *)&channel)[3], (*slot)->jumpPoint - 1);
+#else
+            audio_jumpToSeqMarker((u8)channel, (*slot)->jumpPoint - 1);
+#endif
             track = *slot;
             // matching: the u32 casts steer IDO's register choice for the pending volume
             if (track->jumpVolume != 0) {
@@ -1196,9 +1248,15 @@ void music_updateChannel(s32 index, f32 x, f32 y, f32 z) {
                             *slot = (*slot)->waitingTune;
                             (*slot)->player = ((u32 *)&index)[0];
                             (*slot)->startSync = 0;
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 49): offset steps over the MusicTrack * table; these three tables hold s32 */
+                            *(s32 *)((u8 *)gMarkerInterval + ((u32 *)&index)[0] * sizeof(s32)) = 0;
+                            *(s32 *)((u8 *)gLastMarkerPos + ((u32 *)&index)[0] * sizeof(s32)) = 0;
+                            *(s32 *)((u8 *)D_80041880 + ((u32 *)&index)[0] * sizeof(s32)) = 0;
+#else
                             *(s32 *)((u8 *)gMarkerInterval + offset) = 0;
                             *(s32 *)((u8 *)gLastMarkerPos + offset) = 0;
                             *(s32 *)((u8 *)D_80041880 + offset) = 0;
+#endif
                             track = *slot;
                             if (gMusicInfo[track->seq_number].markerCount != 0) {
                                 audio_findSeqLoopMarkers(channel, gMusicInfo[track->seq_number].markerCount, 100);
@@ -1248,7 +1306,9 @@ void music_updateChannel(s32 index, f32 x, f32 y, f32 z) {
             if (track->seq_number > 0) {
                 callback = gMusicInfo[track->seq_number].update;
                 if (callback != NULL) {
-                    (*slot)->tuneStatus = callback(track->tuneStatus, (u8)channel, x, y, z);
+                    /* the callback can change *slot, so read it after the call */
+                    status = callback(track->tuneStatus, (u8)channel, x, y, z);
+                    (*slot)->tuneStatus = status;
                     track = *slot;
                 }
             }

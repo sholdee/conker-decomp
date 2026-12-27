@@ -38,7 +38,12 @@ Acmd *n_alAdpcmPull(N_PVoice *f, s16 *outp, s32 outCount, Acmd *p) {
         return ptr;
     }
 
+    /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+    if (K0_TO_PHYS(((ALADPCMBook *)(size_t)e->dc_table->waveInfo.adpcmWave.book)->book) > 0x800000) {
+#else
     if (K0_TO_PHYS(e->dc_table->waveInfo.adpcmWave.book->book) > 0x800000) {
+#endif
 #if VERSION == VERSION_EU
         aClearBuffer(ptr++, *outp, outCount << 1); /* EU outputs silence instead of the debug trap */
         return ptr;
@@ -49,7 +54,12 @@ Acmd *n_alAdpcmPull(N_PVoice *f, s16 *outp, s32 outCount, Acmd *p) {
     }
 #endif
 
+    /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+    n_aLoadADPCM(ptr++, e->dc_bookSize, K0_TO_PHYS(((ALADPCMBook *)(size_t)e->dc_table->waveInfo.adpcmWave.book)->book));
+#else
     n_aLoadADPCM(ptr++, e->dc_bookSize, K0_TO_PHYS(e->dc_table->waveInfo.adpcmWave.book->book));
+#endif
 
     looped = (outCount + e->dc_sample > e->dc_loop.end) && (e->dc_loop.count != 0);
     if (looped) {
@@ -172,14 +182,28 @@ s32 audio_setDecoderParam(N_PVoice *f, s32 paramID, void *param) {
                 f->dc_loop.start = f->dc_loop.end = f->dc_loop.count;
                 break;
             } else {
+                /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                f->dc_bookSize = ((ALADPCMBook *)(size_t)f->dc_table->waveInfo.adpcmWave.book)->order * 2 *
+                                 ((ALADPCMBook *)(size_t)f->dc_table->waveInfo.adpcmWave.book)->npredictors * 8;
+#else
                 f->dc_bookSize = f->dc_table->waveInfo.adpcmWave.book->order * 2 *
                                  f->dc_table->waveInfo.adpcmWave.book->npredictors * 8;
+#endif
             }
             if (f->dc_table->waveInfo.adpcmWave.loop) {
+                /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                f->dc_loop.start = ((ALADPCMloop *)(size_t)f->dc_table->waveInfo.adpcmWave.loop)->start;
+                f->dc_loop.end = ((ALADPCMloop *)(size_t)f->dc_table->waveInfo.adpcmWave.loop)->end;
+                f->dc_loop.count = ((ALADPCMloop *)(size_t)f->dc_table->waveInfo.adpcmWave.loop)->count;
+                bcopy(&((ALADPCMloop *)(size_t)f->dc_table->waveInfo.adpcmWave.loop)->state, f->dc_lstate,
+#else
                 f->dc_loop.start = f->dc_table->waveInfo.adpcmWave.loop->start;
                 f->dc_loop.end = f->dc_table->waveInfo.adpcmWave.loop->end;
                 f->dc_loop.count = f->dc_table->waveInfo.adpcmWave.loop->count;
                 bcopy(&f->dc_table->waveInfo.adpcmWave.loop->state, f->dc_lstate,
+#endif
                       sizeof(ADPCM_STATE));
             } else {
                 f->dc_loop.count = 0;

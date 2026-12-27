@@ -30,7 +30,11 @@ ModelAttachment *gAttachments; // head of the model attachment list
 
 
 /* Loads (or reuses) attachment model `model` and returns its display lists and vertex data. */
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7): the model file stores one word per display list */
+s32 attach_loadModel(s32 model, u32 **dlists, u8 *numDLists, u8 **data, s32 *normals, void **bones, s32 *numParts) {
+#else
 s32 attach_loadModel(s32 model, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *normals, void **bones, s32 *numParts) {
+#endif
     AttachModelHeader *header;
     s32 i;
 
@@ -43,28 +47,66 @@ s32 attach_loadModel(s32 model, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *no
             return 0;
 #endif
         }
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): the first attachment word holds the display list table address */
+        *dlists = (u32 *)(size_t)((u32 *)header)[0];
+#else
         *dlists = header->dlists;
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the display list table size follows its four-byte address */
+        *numDLists = ((u32 *)header)[1] >> 2;
+#else
         *numDLists = header->dlistsSize >> 2;
+#endif
         for (i = 0; i < *numDLists; i++) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): relocate each word before passing its address to the display list readers */
+            (*dlists)[i] += (u32)(size_t)header;
+            texture_resolveDl((Gfx *)(size_t)(*dlists)[i], 0, 1, 0x3E, &gAttachModelTexIds[model]);
+            effect_relocateDisplayList((Gfx *)(size_t)(*dlists)[i], (s32)(size_t)header);
+#else
             (*dlists)[i] = (Gfx *)((u8 *)(*dlists)[i] + (s32)header);
             texture_resolveDl((*dlists)[i], 0, 1, 0x3E, &gAttachModelTexIds[model]);
             effect_relocateDisplayList((*dlists)[i], (s32)header);
+#endif
         }
         gAttachModelHeaders[model] = header;
     } else {
         header = gAttachModelHeaders[model];
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): the first attachment word holds the display list table address */
+        *dlists = (u32 *)(size_t)((u32 *)header)[0];
+#else
         *dlists = header->dlists;
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the display list table size follows its four-byte address */
+        *numDLists = ((u32 *)header)[1] >> 2;
+#else
         *numDLists = header->dlistsSize >> 2;
+#endif
     }
     gAttachModelRefCounts[model]++;
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): attachment vertex data starts after the six file words */
+    *data = (u8 *)header + 0x18;
+#else
     *data = header->data;
+#endif
     if (normals != NULL) {
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the normals address follows the two address and size pairs */
+        *normals = ((s32 *)header)[4];
+#else
         *normals = header->normals;
+#endif
     }
     if (bones != NULL) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): the third attachment word holds the bone table address */
+        *bones = (void *)(size_t)((u32 *)header)[2];
+#else
         *bones = header->bones;
+#endif
         if (numParts != NULL) {
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the bone table size follows its four-byte address */
+            *numParts = ((u32 *)header)[3] >> 4;
+#else
             *numParts = header->bonesSize >> 4;
+#endif
         }
     }
 #if VERSION >= VERSION_US
@@ -1158,7 +1200,11 @@ s32 attach_hookFrameTile(ModelAttachment *att, Actor *owner) {
         return 0;
     }
 
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the display list address from an attachment table word */
+    gfx = (Gfx *)(size_t)att->dlists[0];
+#else
     gfx = att->dlists[0];
+#endif
     if (gfx == NULL) {
         return 0;
     }
@@ -2551,7 +2597,11 @@ s32 attach_scrollTile(ModelAttachment *att, Actor *owner) {
     count = 0;
     offset = 0;
     if (att->model == 0x37) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the display list address from an attachment table word */
+        gfx = (Gfx *)(size_t)att->dlists[0];
+#else
         gfx = att->dlists[0];
+#endif
         count = 4;
         offset = -100;
     }

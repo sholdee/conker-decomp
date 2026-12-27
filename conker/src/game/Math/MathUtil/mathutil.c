@@ -78,9 +78,16 @@ void math_getBoneTranslation(bones, bone, out)
         m = (MtxView *)((u8 *)bones + bone * sizeof(Mtx));
         {
             f32 scale = 1.0f / 65536.0f;
+            /* port: a fixed Mtx is host-order u32 pairs, high half first, so the N64's s16 i is the host's i ^ 1 (x 1, y 0, z 3). */
+#ifdef NATIVE_PORT
+            out->x = ((f32)(m->fx.intPart[3][1] << 16) + m->fx.fracPart[3][1]) * scale;
+            out->y = ((f32)(m->fx.intPart[3][0] << 16) + m->fx.fracPart[3][0]) * scale;
+            out->z = ((f32)(m->fx.intPart[3][3] << 16) + m->fx.fracPart[3][3]) * scale;
+#else
             out->x = ((f32)(m->fx.intPart[3][0] << 16) + m->fx.fracPart[3][0]) * scale;
             out->y = ((f32)(m->fx.intPart[3][1] << 16) + m->fx.fracPart[3][1]) * scale;
             out->z = ((f32)(m->fx.intPart[3][2] << 16) + m->fx.fracPart[3][2]) * scale;
+#endif
         }
         return;
     }

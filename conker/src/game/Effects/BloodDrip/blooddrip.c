@@ -64,13 +64,21 @@ void blood_emitSprayDripParticle(f32 x, f32 y, f32 z, f32 dirX, f32 dirY, f32 di
 
         roll = math_randomFloat();
         hitsFloor = (roll > 0.0f) ? 1 : 0; // matching: a plain `roll > 0.0f` compiles differently
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 49): byte 0xC is EffectHeader.owner at 32 bits (by reading) */
+        blood_spawnSprayDripSplash(&pos, hitsFloor, emitter[(int)(size_t)&((EffectHeader *)0)->owner]);
+#else
         blood_spawnSprayDripSplash(&pos, hitsFloor, emitter[0xC]);
+#endif
     } else {
         s32 hitsFloor;
 
         roll = math_randomFloat();
         hitsFloor = (roll > 0.8050000668f) ? 1 : 0;
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 49): byte 0xC is EffectHeader.owner at 32 bits (by reading) */
+        blood_spawnSprayDripDrop(&pos, dirX, dirY, dirZ, hitsFloor, emitter[(int)(size_t)&((EffectHeader *)0)->owner]);
+#else
         blood_spawnSprayDripDrop(&pos, dirX, dirY, dirZ, hitsFloor, emitter[0xC]);
+#endif
     }
 }
 

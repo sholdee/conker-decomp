@@ -17,7 +17,14 @@ struct N_ALMainBus_s {
 };
 
 struct N_ALAuxBus_s {
+#ifdef NATIVE_PORT /* port: phase 6, runtime layout (question 34). Match AuxBus up to its low-pass filter. */
+    u8       pad0[0x14];
+    ALLink   link;
+    ALFxRef  primaryFx;
+    ALFxRef  effects[8];
+#else
     /* 0x00 */ u8       pad0[0x40];
+#endif
     /* 0x40 */ LowPass *lowPass;
 };
 

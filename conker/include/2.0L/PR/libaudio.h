@@ -206,16 +206,32 @@ typedef struct {
 } ALKeyMap;
 
 typedef struct {
+    /* port: the file stores each address in a four-byte slot */
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7) */
+    u32 loop;
+    u32 book;
+#else
     ALADPCMloop *loop;
     ALADPCMBook *book;
+#endif
 } ALADPCMWaveInfo;
 
 typedef struct {
+    /* port: the file stores each address in a four-byte slot */
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7) */
+    u32 loop;
+#else
     ALRawLoop *loop;
+#endif
 } ALRAWWaveInfo;
 
 typedef struct ALWaveTable_s {
+    /* port: the file stores each address in a four-byte slot */
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7) */
+    u32         base;
+#else
     u8          *base;          /* ptr to start of wave data    */
+#endif
     s32         len;            /* length of data in bytes      */
     u8          type;           /* compression type             */
     u8          flags;          /* offset/address flags         */
@@ -229,9 +245,16 @@ typedef struct ALWaveTable_s {
 } ALWaveTable;
 
 typedef struct ALSound_s {
+    /* port: the file stores each address in a four-byte slot */
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7) */
+    u32         envelope;
+    u32         keyMap;
+    u32         wavetable;
+#else
     ALEnvelope  *envelope;
     ALKeyMap    *keyMap;
     ALWaveTable *wavetable;     /* offset to wavetable struct           */
+#endif
     ALPan       samplePan;
     u8          sampleVolume;
     u8          flags;
@@ -252,7 +275,12 @@ typedef struct {
     u8          vibDelay;       /* the delay for the tremelo osc        */
     s16         bendRange;      /* pitch bend range in cents            */
     s16         soundCount;     /* number of sounds in this array       */
+    /* port: the file stores each address in a four-byte slot */
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7) */
+    u32         soundArray[1];
+#else
     ALSound     *soundArray[1];
+#endif
 } ALInstrument;
 
 typedef struct ALBank_s {
@@ -260,14 +288,25 @@ typedef struct ALBank_s {
     u8                  flags;
     u8                  pad;
     s32                 sampleRate;     /* e.g. 44100, 22050, etc...       */
+    /* port: the file stores each address in a four-byte slot */
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7) */
+    u32                 percussion;
+    u32                 instArray[1];
+#else
     ALInstrument        *percussion;    /* default percussion for GM       */
     ALInstrument        *instArray[1];  /* ARRAY of instruments            */
+#endif
 } ALBank;
 
 typedef struct {                /* Note: sizeof won't be correct        */
     s16         revision;       /* format revision of this file         */
     s16         bankCount;      /* number of banks                      */
+    /* port: the file stores each address in a four-byte slot */
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7) */
+    u32         bankArray[1];
+#else
     ALBank      *bankArray[1];  /* ARRAY of bank offsets                */
+#endif
 } ALBankFile;
 
 void    alBnkfNew(ALBankFile *f, u8 *table, s32 romBase); /* Conker: a third argument, which relocates the instruments (see bnkf.c) */
@@ -278,7 +317,12 @@ void    alBnkfNew(ALBankFile *f, u8 *table, s32 romBase); /* Conker: a third arg
 #define AL_SEQBANK_VERSION    'S1'
 
 typedef struct {
+    /* port: the file stores each address in a four-byte slot */
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7) */
+    u32         offset;
+#else
     u8          *offset;
+#endif
     s32         len;
 } ALSeqData;
 

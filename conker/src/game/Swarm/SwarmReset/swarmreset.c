@@ -89,7 +89,11 @@ void swarm_resetModelSlots(void) {
 #endif
     }
 
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): the 11 slots grow from 220 to 440 bytes, as each holds five pointers */
+    bzero(gEffectModelSlots, sizeof(gEffectModelSlots));
+#else
     bzero(gEffectModelSlots, 220); // bzero 220 bytes
+#endif
 
 #if VERSION >= VERSION_US
     for (i = 0; i < 11; i++) {

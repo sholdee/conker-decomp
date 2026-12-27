@@ -82,6 +82,18 @@ void particle_attachBloodStrip(Actor *owner, s32 fxOwner, s32 fxList) {
         desc.rate = 0.3115699887f;
         desc.mode = 4;
         desc.updateCallback = -1;
+        /* port: this routine never writes desc.sound, and blood_spawnStrip copies it into the strip.
+           blood_destroyStrip and blood_freeStrip call sound_stop when it is not 0. The N64's two bytes are
+           stale stack bytes, a STALE read (question 69, site 10) */
+#ifdef NATIVE_PORT
+        {
+            extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+            unsigned char stale[2]; /* the N64 bytes of desc.sound */
+
+            port_staleBytes(10, stale, sizeof(stale));
+            desc.sound = (u16)(stale[0] << 8 | stale[1]);
+        }
+#endif
         blood_spawnStrip(&desc, 0);
     }
 }

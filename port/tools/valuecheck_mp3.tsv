@@ -1,0 +1,47 @@
+# The MP3 decoder (port/tools/valuecheck.py): the Huffman tables of bank 0x17 files 4 to 6 and the first frame header
+# that mp3_getBits reads from the stream (bank 0x16). Run it with the N64 RAM of rendered frame 444 or 447 and the
+# port's memory at its stop in logic frame 448. The tables are loaded at rendered frame 443, and the reference frees
+# them when the stream ends (before rendered frame 470). The decoder is StreamVoice.decoder (gStreamVoice + 4).
+# The roots are heap addresses, and the heap of the port has the blocks at other places. So the check reads the first 16
+# nodes at each root: with the trees equal byte for byte, equal nodes at a root give the same root offset in the trees.
+# The frame header of the current frame changes its padding bit from frame to frame, so the check skips it.
+# name	type	address (both sides)	count
+Huffman tree root 0 (bank 0x17 file 4: 0, not relocated)	fields:root:u32	*(gMp3HuffTreeRoots)	1
+Huffman tree root 1: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+4)	64
+Huffman tree root 2: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+8)	64
+Huffman tree root 3: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+12)	64
+Huffman tree root 4: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+16)	64
+Huffman tree root 5: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+20)	64
+Huffman tree root 6: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+24)	64
+Huffman tree root 7: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+28)	64
+Huffman tree root 8: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+32)	64
+Huffman tree root 9: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+36)	64
+Huffman tree root 10: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+40)	64
+Huffman tree root 11: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+44)	64
+Huffman tree root 12: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+48)	64
+Huffman tree root 13: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+52)	64
+Huffman tree root 14: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+56)	64
+Huffman tree root 15: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+60)	64
+Huffman tree root 16: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+64)	64
+Huffman tree root 17: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+68)	64
+Huffman tree root 18: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+72)	64
+Huffman tree root 19: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+76)	64
+Huffman tree root 20: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+80)	64
+Huffman tree root 21: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+84)	64
+Huffman tree root 22: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+88)	64
+Huffman tree root 23: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+92)	64
+Huffman tree root 24: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+96)	64
+Huffman tree root 25: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+100)	64
+Huffman tree root 26: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+104)	64
+Huffman tree root 27: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+108)	64
+Huffman tree root 28: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+112)	64
+Huffman tree root 29: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+116)	64
+Huffman tree root 30: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+120)	64
+Huffman tree root 31: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+124)	64
+Huffman tree root 32: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+128)	64
+Huffman tree root 33: its first 16 nodes	fields:b:u8	*(*(gMp3HuffTreeRoots)+132)	64
+Huffman lookup (bank 0x17 file 5)	fields:b:u8	*(gMp3HuffLookup)	17408
+Huffman trees (bank 0x17 file 6)	fields:b:u8	*(gMp3HuffTrees)	42000
+MP3 first frame header (mp3_getBits)	fields:id:s32,layer:s32,protectionBit:s32,sampleRateIndex:s32,mode:s32,copyright:s32,original:s32	*(gStreamVoice+4)+15320	1
+MP3 frame header (mp3_getBits): id to sampleRateIndex	fields:id:s32,layer:s32,protectionBit:s32,bitrateIndex:s32,sampleRateIndex:s32	*(gStreamVoice+4)+15268	1
+MP3 frame header (mp3_getBits): privateBit to emphasis	fields:privateBit:s32,mode:s32,modeExtension:s32,copyright:s32,original:s32,emphasis:s32	*(gStreamVoice+4)+15292	1

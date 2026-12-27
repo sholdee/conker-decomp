@@ -652,10 +652,14 @@ void game_updateFrameTiming(void) {
             ticks = 0;
             gFrameDelta = 0.0f;
         } else {
+#ifdef NATIVE_PORT /* port: N64 index 10 (11 in debug) is gTickRemainder, 0x800BE610 in US (question 41) */
+            i = gTickRemainder;
+#else
 #if VERSION == VERSION_DEBUG
             i = ((u32 *)gFrameDeltaHistory)[11]; // matching: reads gTickRemainder (after the array and gStepTicks in debug's order) through gFrameDeltaHistory, keeping its address out of CSE, as US does
 #else
             i = ((u32 *)gFrameDeltaHistory)[10]; // matching: reads gTickRemainder (the word after the array) through gFrameDeltaHistory, keeping its address out of CSE
+#endif
 #endif
             i += ticks;
             gFrameDelta = (f32)ticks / (u32)rate;

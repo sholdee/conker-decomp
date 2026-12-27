@@ -1,0 +1,5 @@
+libc6:amd64	2.35-0ubuntu3.19
+libgcc-s1:amd64	12.3.0-1ubuntu1~22.04.5
+libgtk-3-0:amd64	3.24.33-1ubuntu2.2
+libstdc++6:amd64	12.3.0-1ubuntu1~22.04.5
+zlib1g:amd64	1:1.2.11.dfsg-2ubuntu9.2

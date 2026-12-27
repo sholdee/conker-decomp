@@ -15,6 +15,21 @@ static s32 (*gStripUpdateHandlers[])(StripObj *) = { beam_stripFollowTarget, bea
 
 /* Render setup and reset display lists of the strips; the strip type's entry in the object type table
  * D_8008B4D4 points to them. */
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillStrip writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+Gfx gStripRenderSetupDl[] = {
+    gsDPPipeSync(),
+    gsSPMatrix(0, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW),
+    gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
+    gsDPSetConvert(0, 0, 0, 0, 0, 255),
+    gsSPEndDisplayList(),
+};
+void port_fillStrip(void);
+void port_fillStrip(void) {
+    gSPMatrix(&gStripRenderSetupDl[1], &gIdentityMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+}
+#else
 Gfx gStripRenderSetupDl[] = {
     gsDPPipeSync(),
     gsSPMatrix(&gIdentityMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW),
@@ -22,6 +37,7 @@ Gfx gStripRenderSetupDl[] = {
     gsDPSetConvert(0, 0, 0, 0, 0, 255),
     gsSPEndDisplayList(),
 };
+#endif
 Gfx gStripRenderResetDl[] = {
     gsDPPipeSync(),
     gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF),
@@ -41,7 +57,11 @@ StripObj *beam_newStrip(StripDesc *desc, s32 payloadSize) {
     StripObj *strip;
 
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the size of a StripObj, which holds pointers: it grows with the struct at 64 bits (0xC8 bytes at 32 bits) */
+    strip = effect_newObject(OBJ_TYPE_46, 0, payloadSize + 0xC8 + (sizeof(StripObj) - 0xE0), 1, 0xFF, 1);
+#else
     strip = effect_newObject(OBJ_TYPE_46, 0, payloadSize + 0xC8, 1, 0xFF, 1);
+#endif
 #else
     strip = effect_newObject(OBJ_TYPE_46, 0, payloadSize + 0xC8, 1, 0xFF);
 #endif

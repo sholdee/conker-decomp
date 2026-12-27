@@ -1,0 +1,25 @@
+# The controller through the SDL that the launcher ships, with no controller attached (sdl_pad_test.cpp): the hints,
+# SDL's start, the empty list, the open error and free play that waits for a controller. It runs on every build with
+# SDL, also under Wine. virtual.txt covers the rest with a test SDL. The format is in virtual.txt.
+controllers
+expect controllers
+open -1
+expect error no SDL game controllers found. Connect the Xbox controller and run controllers again
+open -2
+expect error no SDL game controllers found. Connect the Xbox controller and run controllers again
+open 0
+expect error no SDL game controllers found. Connect the Xbox controller and run controllers again
+sample
+expect disconnected the selected controller disconnected
+free absent
+word
+expect word ffffffff absent 1
+word
+expect word ffffffff absent 1
+free present
+word
+expect word ffffffff absent 1
+word
+expect word ffffffff absent 1
+removed
+expect removed 0

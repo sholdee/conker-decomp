@@ -173,7 +173,17 @@ void effect_spawnDelayedBurst(Actor *actor, u8 owner, s32 kind) {
             spawn.zone = 0;
             spawn.viewportMask = 0xFF;
             for (glow.index = 0; glow.index < 2; glow.index++) {
+                /* port: the burst data copy replaces the bytes after pad5C. No code reads pad5C (questions 64 and 77) */
+#ifdef NATIVE_PORT
+                {
+                    GlowParams full = { { 0 } };
+
+                    full.shape = shape;
+                    burst->glows[glow.index] = flare_spawnGlow(&full, offsetof(GlowParams, anim) + sizeof(BurstGlowData), &spawn, 0, 0x2A, 0, 0, -1, owner, kind);
+                }
+#else
                 burst->glows[glow.index] = flare_spawnGlow(&shape, offsetof(GlowParams, anim) + sizeof(BurstGlowData), &spawn, 0, 0x2A, 0, 0, -1, owner, kind);
+#endif
                 if (burst->glows[glow.index] != NULL) {
                     memcpy(&burst->glows[glow.index]->data, &glow, sizeof(glow));
                 }
@@ -524,6 +534,10 @@ void effect_showHideGlowMessage(DefParticleHead *obj, s32 unused, u8 event) {
 
 /* Objects created by effect_newModelEffect / sprite_newScreenSprite; this caller stores a tag in each. */
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of ModelEffect, padded by its real offsets (by reading) */
+    u8 pad0[(int)__builtin_offsetof(ModelEffect, extra)];
+    s16 tag;
+#else
 #if VERSION >= VERSION_US
     /* 0x000 */ u8 pad0[0x120];
     /* 0x120 */ s16 tag;
@@ -531,10 +545,15 @@ typedef struct {
     /* 0x000 */ u8 pad0[0x110]; /* debug's model effect is 0x10 bytes shorter */
     /* 0x110 */ s16 tag;
 #endif
+#endif
 } TaggedModel;
 
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of ScreenSprite, padded by its real size (by reading) */
+    u8 pad0[sizeof(ScreenSprite)];
+#else
     /* 0x00 */ u8 pad0[0x70];
+#endif
     /* 0x70 */ s16 tag;
 } TaggedSprite;
 
@@ -635,7 +654,7 @@ void effect_spawnScreenCash(s16 duration, u8 owner, s32 kind) {
     }
 }
 
-/* Update callback (gModelEffectUpdate2FuncsTail[2]): places the model at (-95, -80, 0), unrotated, scaled by 0.3. */
+/* Update callback (gModelEffectUpdate2Funcs[4]): places the model at (-95, -80, 0), unrotated, scaled by 0.3. */
 s32 effect_placeScreenCashModel(ModelEffect *fx) {
     f32 xform[5];
 
@@ -658,6 +677,16 @@ Gfx *effect_preDrawScreenCashModel(Gfx *gfx, ModelEffect *fx, s32 view, u8 *need
 
 /* Layout of Effect (game/Effects/ModelEffect/modeleffect.c), as far as effect_updateFadeInEffect uses it. */
 struct FadeInEffect {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of ModelEffect, padded by its real offsets (by reading) */
+    u8 pad0[(int)__builtin_offsetof(ModelEffect, params.lifetime)];
+    s16 lifetime;
+    u8 pad18[(int)__builtin_offsetof(ModelEffect, params.color0) + 3 - (int)__builtin_offsetof(ModelEffect, params.lifetime) - 2];
+    u8 alpha;
+    u8 pad44[(int)__builtin_offsetof(ModelEffect, params.fadeStart) - (int)__builtin_offsetof(ModelEffect, params.color0) - 4];
+    s16 fadeStart;
+    s16 fadeRate;
+    u8 pad68[(int)__builtin_offsetof(ModelEffect, extra) - (int)__builtin_offsetof(ModelEffect, params.fadeRate) - 2];
+#else
     /* 0x000 */ u8 pad0[0x16];
     /* 0x016 */ s16 lifetime;  /* EffectParams.lifetime, counts down */
     /* 0x018 */ u8 pad18[0x2B];
@@ -669,6 +698,7 @@ struct FadeInEffect {
     /* 0x068 */ u8 pad68[0xB8];
 #else
     /* 0x068 */ u8 pad68[0xA8]; /* debug: the head's ModelLink is smaller */
+#endif
 #endif
     /* 0x120 */ s16 duration;  /* Effect.extra: the lifetime's starting value */
 };
@@ -693,6 +723,16 @@ s32 effect_updateFadeInEffect(FadeInEffect *effect) {
 
 /* Layout of ScreenSprite (game/Sprite/ScreenSprite/screensprite.c), as far as effect_updateFadeInSprite uses it. */
 struct FadeInSprite {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of ScreenSprite, padded by its real offsets and size */
+    u8 pad0[(int)__builtin_offsetof(ScreenSprite, info.timer)];
+    s16 timer;
+    u8 pad24[(int)__builtin_offsetof(ScreenSprite, info.fadeStart) - (int)__builtin_offsetof(ScreenSprite, info.timer) - 2];
+    s16 fadeStart;
+    s16 fadeRate;
+    u8 pad2A[(int)__builtin_offsetof(ScreenSprite, info.color1.alpha) - (int)__builtin_offsetof(ScreenSprite, info.fadeRate) - 2];
+    u8 alpha;
+    u8 pad2F[(int)sizeof(ScreenSprite) - (int)__builtin_offsetof(ScreenSprite, info.color1.alpha) - 1];
+#else
     /* 0x00 */ u8 pad0[0x22];
     /* 0x22 */ s16 timer;     /* ScreenSpriteInfo.timer, counts down */
     /* 0x24 */ u8 pad24[2];
@@ -701,6 +741,7 @@ struct FadeInSprite {
     /* 0x2A */ u8 pad2A[4];
     /* 0x2E */ u8 alpha;      /* ScreenSpriteInfo.color1.alpha */
     /* 0x2F */ u8 pad2F[0x41];
+#endif
     /* 0x70 */ s16 duration;  /* the timer's starting value */
 };
 

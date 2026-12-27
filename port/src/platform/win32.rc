@@ -1,0 +1,4 @@
+// Resource 1 of type 24 (RT_MANIFEST) of the game programs. Their C runtime then takes file names, arguments and
+// variables as UTF-8. Without it, a folder name with letters outside the code page of Windows cannot be opened.
+// Windows 10 before version 1903 ignores it.
+1 24 "win32.manifest"

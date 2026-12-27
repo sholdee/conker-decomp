@@ -11,7 +11,11 @@ CamMsgQueue *gCameraMsgQueues; // one per camera (allocated by game/Camera/Camer
 /* Queues message (type, arg) for the camera; arg is a pointer or a small integer, depending on the type. */
 void camera_queueMessage(Camera *camera, s32 type, void *arg) {
     gCameraMsgQueues[camera->CNumber].msgs[gCameraMsgQueues[camera->CNumber].tail].type = type;
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 52): store the full pointer in the union so its upper bytes cannot keep an old value */
+    gCameraMsgQueues[camera->CNumber].msgs[gCameraMsgQueues[camera->CNumber].tail].arg.data = arg;
+#else
     gCameraMsgQueues[camera->CNumber].msgs[gCameraMsgQueues[camera->CNumber].tail].arg.index = (s32)arg;
+#endif
     gCameraMsgQueues[camera->CNumber].tail++;
     if (gCameraMsgQueues[camera->CNumber].tail == 20) {
         gCameraMsgQueues[camera->CNumber].tail = 0;

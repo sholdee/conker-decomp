@@ -19,6 +19,18 @@ static u8 D_800DD420;
 /* Object type 0x3A: a swarm centre that steers towards a target and owns a group of members. */
 struct Swarm {
     /* 0x00 */ EffectHeader header;
+    /* port: keep the packed coordinates' word values and place the halfwords in host order. */
+#ifdef NATIVE_PORT
+    /* 0x10 */ union {
+        f32 *pos;
+        struct { s16 y; s16 x; } fixed;
+        s32 packed;
+    } target;
+    /* 0x14 */ union {
+        struct { u16 unused; s16 z; };
+        s32 packed;
+    } targetZ;
+#else
     /* 0x10 */ union {
         f32 *pos;                       /* when targetZ.z == -0x8000 */
         struct { s16 x; s16 y; } fixed; /* otherwise, with targetZ.z */
@@ -28,6 +40,7 @@ struct Swarm {
         s16 z;
         s32 packed;
     } targetZ;
+#endif
     /* 0x18 */ s32 x;
     /* 0x1C */ s32 y;
     /* 0x20 */ s32 z;
@@ -47,7 +60,11 @@ struct Swarm {
 /* Per-member state; a template copy of it initialises each new member. */
 typedef struct SwarmMemberState {
     /* 0x00 */ TextureDesc *anim; /* an entry of gEffectAnimTextures */
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view slot (question 51): the swarm pointer shares the four bytes of BillboardTemplate.unk4 */
+    /* 0x04 */ u32 swarm;
+#else
     /* 0x04 */ Swarm *swarm;
+#endif
     /* 0x08 */ s32 steer; /* (heading << 4) | timer */
     /* 0x0C */ s16 frame;
     /* 0x0E */ s16 frameStep;
@@ -136,7 +153,25 @@ void swarm_createSwarm(u8 memberCount, f32 *targetPos, u8 tag, s32 x, s32 y, s32
     swarm->sfxHandle = 0;
     if (0) {} // matching: the extra basic block steers IDO's register allocation
     template.anim = gEffectAnimTextures[6];
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the swarm pointer in the billboard's four-byte slot */
+    template.swarm = (u32)(size_t)swarm;
+#else
     template.swarm = swarm;
+#endif
+    /* port: the code never writes steer, subX, subZ and subY, so the N64 reads stale stack bytes that vary from
+       call to call. Strict replay takes them from the recording; free play gets 0 (question 69) */
+#ifdef NATIVE_PORT
+    {
+        extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+        unsigned char stale[7]; /* the N64 bytes at template + 0x08 (steer) and + 0x1C (subX, subZ, subY) */
+
+        port_staleBytes(1, stale, sizeof(stale));
+        template.steer = (s32)((u32)stale[0] << 24 | (u32)stale[1] << 16 | (u32)stale[2] << 8 | stale[3]);
+        template.subX = stale[4];
+        template.subZ = stale[5];
+        template.subY = stale[6];
+    }
+#endif
     template.velX = 0;
     template.velZ = 0;
     template.angle = 0;
@@ -216,7 +251,11 @@ void swarm_updateMember(SwarmMember *member) {
     { // matching: -g3 scope (with a local) is a scheduling barrier for as1
         s32 pad;
 
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): read the swarm pointer from the billboard's four-byte slot */
+        swarm = (Swarm *)(size_t)member->s.swarm;
+#else
         swarm = member->s.swarm;
+#endif
         angle = member->s.angle;
         x = swarm->x;
         y = swarm->y;
@@ -336,7 +375,11 @@ void swarm_updateMember(SwarmMember *member) {
 Gfx *swarm_drawMember(Gfx *gfx, SwarmMember *member, s16 view) {
     Swarm *swarm;
 
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): read the swarm pointer from the billboard's four-byte slot */
+    swarm = (Swarm *)(size_t)member->s.swarm;
+#else
     swarm = member->s.swarm;
+#endif
     if (swarm->viewMask & (1 << view)) {
         return effect_drawBillboard(gfx, (BillboardParticle *)member, view);
     }
@@ -623,7 +666,11 @@ void swarm_freeSwarm(Swarm *swarm) {
     sound_stop(swarm->sfxHandle);
     while (member != NULL) {
         next = (SwarmMember *)member->header.next;
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): compare the swarm pointer with the address in the billboard's four-byte slot */
+        if ((u32)(size_t)swarm == member->s.swarm) {
+#else
         if (swarm == member->s.swarm) {
+#endif
             effect_destroyObject(&member->header);
         }
         member = next;

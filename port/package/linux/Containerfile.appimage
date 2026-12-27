@@ -1,0 +1,10 @@
+# The image in which port/package/appimage.py packs the AppImage: the release image
+# (port/package/release/Containerfile) with mksquashfs and desktop-file-validate, from the same dated Ubuntu snapshot
+# and pinned by version. The release image itself stays as it is, so the release programs and their RT64 build key do
+# not change. appimage.py passes BASE, the tag of the release image, and tags this image with a hash of both files.
+ARG BASE
+FROM ${BASE}
+RUN PKGS="squashfs-tools=1:4.5-3build1 desktop-file-utils=0.26-1ubuntu3" \
+ && { n=0; until apt-get update; do n=$((n+1)); [ $n -lt 8 ] || exit 1; sleep 60; done; } \
+ && apt-get install -y --no-install-recommends $PKGS \
+ && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb

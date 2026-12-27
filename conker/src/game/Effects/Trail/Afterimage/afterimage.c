@@ -90,7 +90,11 @@ void trail_startObjectAfterimage(WorldObject *owner, s32 duration, s32 maxDist) 
         }
     }
 
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 49): the object trail ends after its owner pointer, just before hiddenParts */
+    trail = allocate_memory((s32)__builtin_offsetof(BoneTrail, hiddenParts), 1, 0, 0);
+#else
     trail = allocate_memory(0x14, 1, 0, 0);
+#endif
     if (trail != NULL) {
         frames = allocate_memory(3 * 2 * sizeof(Mtx), 1, 1, 0);
         if (frames == NULL) {
@@ -321,7 +325,12 @@ void trail_shiftObjectHistory(BoneTrail *arg) {
 }
 
 /* Translation component `c` (0 = x, 1 = y, 2 = z) of a fixed-point matrix. */
+/* port: a fixed Mtx is host-order u32 pairs, high half first, so the N64's s16 i is the host's i ^ 1. */
+#ifdef NATIVE_PORT
+#define MTX_TRANSLATION(mtx, c) ((((mtx)->intPart[3][(c) ^ 1] << 16) + (mtx)->fracPart[3][(c) ^ 1]) * (1.0f / 65536.0f))
+#else
 #define MTX_TRANSLATION(mtx, c) ((((mtx)->intPart[3][c] << 16) + (mtx)->fracPart[3][c]) * (1.0f / 65536.0f))
+#endif
 
 /*
  * Limits how far apart consecutive history frames of list `listIndex` may be:
@@ -386,12 +395,22 @@ void trail_limitHistorySpacing(s32 listIndex) {
                         cx = (cx - nx) * ratio + nx;
                         cy = (cy - ny) * ratio + ny;
                         cz = (cz - nz) * ratio + nz;
+                        /* port: a fixed Mtx is host-order u32 pairs, high half first, so the N64's s16 i is the host's i ^ 1 (x 1, y 0, z 3). */
+#ifdef NATIVE_PORT
+                        cur->intPart[3][1] = cx;
+                        cur->intPart[3][0] = cy;
+                        cur->intPart[3][3] = cz;
+                        cur->fracPart[3][1] = 0;
+                        cur->fracPart[3][0] = 0;
+                        cur->fracPart[3][3] = 0;
+#else
                         cur->intPart[3][0] = cx;
                         cur->intPart[3][1] = cy;
                         cur->intPart[3][2] = cz;
                         cur->fracPart[3][0] = 0;
                         cur->fracPart[3][1] = 0;
                         cur->fracPart[3][2] = 0;
+#endif
                         cur++;
                         newer++;
                     }
@@ -432,7 +451,12 @@ Gfx *trail_drawActorAfterimage(Gfx *gfx, BoneTrail *trail, s16 player) {
     if (!hasFrames) {
         return gfx;
     }
-    model_loadForActor(trail->owner.object, collision_getLodModelId(trail->owner.object, &lod), lod, 1);
+    {
+        /* collision_getLodModelId sets lod, which the load reads */
+        s32 modelId = collision_getLodModelId(trail->owner.object, &lod);
+
+        model_loadForActor(trail->owner.object, modelId, lod, 1);
+    }
     numFrames = trail->numFrames;
     alpha = trail->alpha;
     numBones = actor_getBoneMatrixCount(trail->owner.object->character_type);

@@ -8,7 +8,11 @@
 
 /* The timer task effect_newTimedEffectNoDraw creates; effect_updatePuffTimer is its tick callback. */
 struct PuffTimer {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of EffectHeader, padded by its real offsets, so sceneTag is EffectHeader.owner (by reading) */
+    u8 pad0[(int)__builtin_offsetof(EffectHeader, owner)];
+#else
     u8 pad0[0xC];
+#endif
     u8 sceneTag;
 };
 

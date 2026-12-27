@@ -148,22 +148,25 @@ def blank_comments(text):
     return _TOKENS.sub(blank, text)
 
 
-def functions_in(text, version, values):
+def functions_in(text, version, values, where="C copy"):
     """[(name, start, end, active, brace)] of the top-level function definitions of C text that VERSION =
     version compiles: start is the first character of the definition (after the item before it), end is one
     past its closing brace, brace the position of its opening brace. active is None when a conditional that is not a version test (or #if 0) encloses
-    the definition (devicecheck.py's reading: its first branch), else True."""
+    the definition (devicecheck.py's reading: its first branch), else True. A port edit (`#ifdef NATIVE_PORT`)
+    is read as its original side, the only one that a ROM build compiles, so it is not such a conditional."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import devicecheck
+    devicecheck.check_port_edits(text, where)
     s = blank_comments(text)
-    pre, _, _ = devicecheck.preprocess(s, version, values, "C copy")
+    pre, _, _ = devicecheck.preprocess(s, version, values, where)
     unknown, depth_other = set(), []
     for k, line in enumerate(s.split("\n"), 1):
         d = re.match(r"\s*#\s*(\w+)(.*)", line)
         word = d.group(1) if d else None
         if word in ("if", "ifdef", "ifndef"):
             other = not (word == "if" and (devicecheck.VERSION_TEST.match("if" + d.group(2)) or
-                                           re.fullmatch(r"\s*\(?\s*0\s*\)?\s*", d.group(2))))
+                                           re.fullmatch(r"\s*\(?\s*0\s*\)?\s*", d.group(2)))
+                         or devicecheck.PORT_SITE.fullmatch((word + d.group(2)).strip()))
             depth_other.append(other)
         elif word == "endif" and depth_other:
             depth_other.pop()
@@ -341,7 +344,7 @@ def gen_copy(ver, obj, listed_funcs, root=M):
     if not src.is_file() or src.is_symlink():
         raise ListError(f"{obj}: no C file {src}")
     text = src.read_text()
-    defs = functions_in(text, version, values)
+    defs = functions_in(text, version, values, f"src/{obj}.c")
     rom = rom_functions(ver, obj, root)
     rom_names = [n for n, _ in rom]
     listed_funcs = set(listed_funcs)

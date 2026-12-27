@@ -36,7 +36,11 @@ typedef struct ObjSound {
     /* 0x02 */ s16 x;
     /* 0x04 */ s16 y;
     /* 0x06 */ s16 z;
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of SoundRecord, padded by the real offset of callback_param1 */
+    /* 0x08 */ u8 pad8[(int)__builtin_offsetof(SoundRecord, callback_param1) - 8];
+#else
     /* 0x08 */ u8 pad8[0x10];
+#endif
     /* 0x18 */ WorldObject *obj;
     /* 0x1C */ s32 positioned;
 } ObjSound;

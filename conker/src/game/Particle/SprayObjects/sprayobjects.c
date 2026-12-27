@@ -135,7 +135,23 @@ void particle_updateBomb(Actor *obj) {
             eventData.pos.x = obj->xpos;
             eventData.pos.y = obj->ypos;
             eventData.pos.z = obj->zpos;
+            /* port: with owner 0 the source is the 0x32C bytes before movement_obj. effect_spawnImpactBlast reads only
+               type (actor_computeSize: 0, a fixed size), noshove, floorY, floorMaterial, floorTri and propNum
+               (collision_initHitFromObject) of it, and writes none of it. On the N64 the fields that it reads lie in
+               gRspDramStack, which the RSP never reaches there,
+               and a measurement with the recordings finds them 0
+               at each event; give a zeroed actor (question 63) */
+#ifdef NATIVE_PORT
+            if (obj->owner == 0) {
+                static Actor noOwner;
+
+                eventData.source = &noOwner;
+            } else {
+                eventData.source = &movement_obj[obj->owner - 1];
+            }
+#else
             eventData.source = &movement_obj[obj->owner - 1];
+#endif
 #if VERSION >= VERSION_US
             eventData.unk10 = obj->attach_char;
             if (target != NULL) {

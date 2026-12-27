@@ -256,9 +256,15 @@ void effect_getBone5Point(Actor *obj, Vec3f *out) {
 struct BoltRingEffect {
     /* 0x00 */ u8 unk0;
     /* 0x01 */ u8 kind;
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of TimedEffect, padded by the real offset of EffectHeader.owner and the real size of TimedEffect, after which effect_newTimedEffect puts the data */
+    /* 0x02 */ u8 pad2[(int)__builtin_offsetof(EffectHeader, owner) - 2];
+    /* 0x0C */ u8 owner;
+    /* 0x0D */ u8 padD[(int)sizeof(TimedEffect) - (int)__builtin_offsetof(EffectHeader, owner) - 1];
+#else
     /* 0x02 */ u8 pad2[0xA];
     /* 0x0C */ u8 owner;
     /* 0x0D */ u8 padD[0x1B];
+#endif
     /* 0x28 */ BoltRingData data;
 };
 

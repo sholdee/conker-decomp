@@ -128,7 +128,20 @@ void blood_spawnDebris(DebrisEmitter *emitter, u8 mode, u8 owner, s32 list) {
             trailDesc.emitter = 1;
             trailDesc.rate = 0.3580000103f;
             data->trail = NULL;
+            /* port: the trail copies a whole BloodTrailDesc (0x1C bytes), 4 past trailDesc. The N64 copies stale stack
+               bytes into mode, callback and pad1A. callback is read only with BLOOD_TRAIL_CALLBACK, and these flags are
+               0. mode 1 passes owner messages on: the probe found mode 0 at every call; give 0 (questions 63 and 77) */
+#ifdef NATIVE_PORT
+            {
+                BloodTrailDesc full;
+
+                bcopy(&trailDesc, &full, sizeof(trailDesc));
+                bzero((u8 *)&full + sizeof(trailDesc), sizeof(full) - sizeof(trailDesc));
+                trail = blood_spawnTrail(&full, sizeof(f32), owner, list);
+            }
+#else
             trail = blood_spawnTrail(&trailDesc, sizeof(f32), owner, list);
+#endif
             data->trail = trail;
             if (trail != NULL) {
                 memcpy(&trail->size, &size, sizeof(f32));

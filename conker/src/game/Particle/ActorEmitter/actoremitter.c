@@ -490,6 +490,16 @@ void particle_updateActorEmitter(ActorEmitterProcess *emitter) {
                             prevFree = freeSlot;
                             freeSlot = freeSlot->next;
                         }
+                        /* port: this routine never writes spawnFlag, and particle_pickPaletteTexture (spawnCb 1) only ORs
+                           bit 0 into it, so the flip of the quad comes from the stale byte at 174($sp), a STALE read
+                           (question 69, site 16) */
+#ifdef NATIVE_PORT
+                        if (tmpl->spawnCb == 1) {
+                            extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+
+                            port_staleBytes(16, &spawnFlag, 1);
+                        }
+#endif
                         gActorEmitterSpawnFuncs[tmpl->spawnCb](&spawn.texture, &spawnFlag, &spawn.rgba[0], &spawn.rgba[1],
                                                   &spawn.rgba[2], &spawn.rgba[3], &spawn.renderModes);
                         freeSlot->particle = particle_newQuadParticleWhite(&spawn, tmpl->updateFn1, tmpl->updateFn2, 0, tmpl->vertexFn,
@@ -618,7 +628,11 @@ ActorEmitterProcess *particle_newActorEmitter(ActorEmitterParams *params, u8 own
         return NULL;
     }
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the size of an ActorEmitterProcess, which holds pointers: it grows with the struct at 64 bits (0x9EC bytes at 32 bits) */
+    emitter = effect_newObject(OBJ_TYPE_21, 1, 0x9EC + (sizeof(ActorEmitterProcess) - 0x9A8), 1, owner, 1);
+#else
     emitter = effect_newObject(OBJ_TYPE_21, 1, 0x9EC, 1, owner, 1);
+#endif
 #else
     emitter = effect_newObject(OBJ_TYPE_21, 1, 0x9EC, 1, owner);
 #endif
@@ -758,7 +772,13 @@ Vtx *particle_buildActorEmitterQuad(ActorEmitterParticle *p, s16 vp) {
     {
         u8 angle256;
 
+        /* port: IDO converts out-of-range unsigned results to -1 before extracting the byte. */
+#ifdef NATIVE_PORT
+        f32 scaled = angle * 40.74366379f;
+        angle256 = scaled > -1.0f && scaled < 4294967296.0f ? (u32)scaled : 255;
+#else
         angle256 = angle * 40.74366379f; // radians to 256ths of a turn
+#endif
         sinAngle = math_sinBinAngle(angle256);
         cosAngle = math_cosBinAngle(angle256);
     }

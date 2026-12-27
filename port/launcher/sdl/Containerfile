@@ -1,0 +1,47 @@
+# The Linux build image of the native launcher's SDL parts. The launcher plays the sound and reads the
+# controller, so its static SDL needs the audio servers and udev that the RT64 image's SDL leaves out (that one has
+# only the disk, dummy and OSS audio drivers, and no libudev: HAVE_LIBUDEV_H is unset in its SDL_config.h). Wayland
+# needs EGL headers to build (libegl-dev). ALSA, PulseAudio, PipeWire and libudev are loaded at run time, as are
+# X11 and Wayland for message windows, so the program needs none of them to start. HIDAPI is left out, as in the
+# presenter, conker-gpu and the Windows SDL2.dll.
+#
+# For the tests only:
+# - python3 and Ubuntu's shared SDL 2 (libsdl2-2.0-0) run Python's helpers (tools/live_audio.py,
+#   oracle/live_movie.py) next to the native code;
+# - /opt/sdl2-virtual is the same SDL release with SDL's virtual joystick, which needs HIDAPI in SDL's build, for the
+#   controller test through SDL (sdl_pad_test). The launcher links neither.
+#
+# The base image is pinned by digest, the same digest as port/toolchain/Containerfile. The apt packages are not
+# pinned, as in port/rt64/Containerfile: they come from the live Ubuntu 24.04 archive when the image is built.
+FROM docker.io/library/ubuntu:24.04@sha256:9a04f13b3f80ef056361e30868593b1cfd2279fe19e4081cb93a90bf56819d6a
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    ca-certificates clang cmake curl g++ ninja-build pkg-config python3 libsdl2-2.0-0 \
+    libasound2-dev libpulse-dev libpipewire-0.3-dev libudev-dev libdbus-1-dev \
+    libdecor-0-dev libegl-dev libwayland-dev wayland-protocols libx11-dev libxcursor-dev libxext-dev libxfixes-dev libxi-dev \
+    libxkbcommon-dev libxrandr-dev libxss-dev && \
+    rm -rf /var/lib/apt/lists/*
+# The same SDL release and checksum as port/rt64/Containerfile and port/front/build.sh.
+ARG SDL2_VERSION=2.32.10
+ARG SDL2_SHA256=5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165
+RUN curl -fsSL -o /tmp/sdl2.tar.gz \
+        "https://github.com/libsdl-org/SDL/releases/download/release-$SDL2_VERSION/SDL2-$SDL2_VERSION.tar.gz" && \
+    echo "$SDL2_SHA256  /tmp/sdl2.tar.gz" | sha256sum -c - && \
+    mkdir /tmp/sdl2 && tar -xzf /tmp/sdl2.tar.gz -C /tmp/sdl2 --strip-components=1 && \
+    cmake -S /tmp/sdl2 -B /tmp/sdl2/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/opt/sdl2 -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_STATIC_PIC=ON \
+        -DSDL_TEST=OFF -DSDL2_DISABLE_SDL2MAIN=ON -DSDL_HIDAPI=OFF \
+        -DSDL_ALSA=ON -DSDL_ALSA_SHARED=ON -DSDL_PULSEAUDIO=ON -DSDL_PULSEAUDIO_SHARED=ON \
+        -DSDL_PIPEWIRE=ON -DSDL_PIPEWIRE_SHARED=ON -DSDL_LIBUDEV=ON -DSDL_JACK=OFF -DSDL_SNDIO=OFF \
+        -DSDL_X11=ON -DSDL_X11_SHARED=ON -DSDL_WAYLAND=ON -DSDL_WAYLAND_SHARED=ON && \
+    cmake --build /tmp/sdl2/build && cmake --install /tmp/sdl2/build && \
+    install -Dm644 /tmp/sdl2/LICENSE.txt /opt/sdl2/share/licenses/SDL2/LICENSE.txt && \
+    grep -E 'define (SDL_AUDIO_DRIVER_(ALSA|PULSEAUDIO|PIPEWIRE)|SDL_VIDEO_DRIVER_(X11|WAYLAND)|HAVE_LIBUDEV_H) ' \
+        /opt/sdl2/include/SDL2/SDL_config.h > /opt/sdl2/drivers.txt && \
+    test "$(wc -l < /opt/sdl2/drivers.txt)" = 6 && \
+    cmake -S /tmp/sdl2 -B /tmp/sdl2/virtual -G Ninja -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/opt/sdl2-virtual -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_STATIC_PIC=ON \
+        -DSDL_TEST=OFF -DSDL2_DISABLE_SDL2MAIN=ON -DSDL_HIDAPI=ON -DSDL_VIRTUAL_JOYSTICK=ON -DSDL_VIDEO=OFF \
+        -DSDL_RENDER=OFF -DSDL_AUDIO=OFF && \
+    cmake --build /tmp/sdl2/virtual && cmake --install /tmp/sdl2/virtual && \
+    grep -q 'define SDL_JOYSTICK_VIRTUAL 1' /opt/sdl2-virtual/include/SDL2/SDL_config.h && \
+    rm -rf /tmp/sdl2 /tmp/sdl2.tar.gz

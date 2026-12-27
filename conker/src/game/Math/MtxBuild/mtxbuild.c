@@ -70,12 +70,22 @@ void math_mtxFRotScaleTrans(MtxF mtx, f32 rotX, f32 rotY, f32 rotZ, f32 scaleX, 
 void math_mtxGetTranslation(Vec3f *out, Mtx *mtx) {
     MtxS16 *fixed = (MtxS16 *)mtx;
 
+    /* port: a fixed Mtx is host-order u32 pairs, high half first, so the N64's s16 i is the host's i ^ 1 (x 1, y 0, z 3). */
+#ifdef NATIVE_PORT
+    out->x = fixed->intPart[3][1];
+    out->y = fixed->intPart[3][0];
+    out->z = fixed->intPart[3][3];
+    out->x += fixed->fracPart[3][1] * (1.0f / 65536.0f);
+    out->y += fixed->fracPart[3][0] * (1.0f / 65536.0f);
+    out->z += fixed->fracPart[3][3] * (1.0f / 65536.0f);
+#else
     out->x = fixed->intPart[3][0];
     out->y = fixed->intPart[3][1];
     out->z = fixed->intPart[3][2];
     out->x += fixed->fracPart[3][0] * (1.0f / 65536.0f);
     out->y += fixed->fracPart[3][1] * (1.0f / 65536.0f);
     out->z += fixed->fracPart[3][2] * (1.0f / 65536.0f);
+#endif
 }
 
 /*

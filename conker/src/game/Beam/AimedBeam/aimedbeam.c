@@ -149,7 +149,11 @@ AimedBeam *beam_spawnAimed(Actor *actor, u8 slot, u8 fxOwner, s32 fxList) {
     spawn.material = 0;
     spawn.fadeStart = 1;
     spawn.fadeRate = 0xFF;
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): AimedBeamState grows from 68 to 104 bytes with wider pointers */
+    beam = particle_newQuadParticle(&spawn, &gWhiteVtxColors, 0x1D, 0, 0, 0x1C, 0, 0, 0, sizeof(AimedBeamState), fxOwner, fxList);
+#else
     beam = particle_newQuadParticle(&spawn, &gWhiteVtxColors, 0x1D, 0, 0, 0x1C, 0, 0, 0, 0x44, fxOwner, fxList);
+#endif
     if (beam != NULL) {
         link = &beam->link;
         memcpy(link, &init, sizeof(init));
@@ -187,7 +191,11 @@ AimedBeam *beam_spawnAimed(Actor *actor, u8 slot, u8 fxOwner, s32 fxList) {
         sparkLink.beam = beam;
         part.type = 1;
         for (sparkLink.index = 0; sparkLink.index < 2; sparkLink.index++) {
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): SparkLink grows from 16 to 32 bytes with wider pointers */
+            link->sparks[sparkLink.index] = beam_newLightning(&part, sizeof(SparkLink), fxOwner, fxList);
+#else
             link->sparks[sparkLink.index] = beam_newLightning(&part, 0x10, fxOwner, fxList);
+#endif
             if (link->sparks[sparkLink.index] != NULL) {
                 memcpy(link->sparks[sparkLink.index]->link, &sparkLink, sizeof(sparkLink));
             }
@@ -473,7 +481,21 @@ void beam_updateEmitter(BeamEmitter *emitter) {
                 part.gravity = (math_randomFloat() * 740.0f + -1761.0f) * 0.001000000047f;
                 part.color.alpha = math_random() % 101U + 155;
 #if VERSION >= VERSION_US
+                /* port: spawn is an EffectTemplate18 (0x18 bytes), and effect_newEffectObj copies a whole EffectTemplate
+                   (0x1C), 4 past spawn. The N64 copies stale stack bytes into material. Only effect_drawEffectObj reads
+                   it, with template flag 0x20, and these trails have flags 5; copy a whole object with the rest 0
+                   (question 64) */
+#ifdef NATIVE_PORT
+                {
+                    EffectTemplate full;
+
+                    bcopy(&spawn, &full, sizeof(spawn));
+                    full.material = 0;
+                    trail_spawnFallingTrail(&full, 0, &part, 0, emitter->base.header.owner, emitter->base.header.kind);
+                }
+#else
                 trail_spawnFallingTrail(&spawn, 0, &part, 0, emitter->base.header.owner, emitter->base.header.kind);
+#endif
 #else
                 trail_spawnFallingTrail(&spawn, &part, 0, 0, emitter->base.header.owner, emitter->base.header.kind);
 #endif
@@ -571,7 +593,17 @@ Glow *beam_spawnGlow(Actor *actor, u8 slot, u8 r, u8 g, u8 b, AimedBeam *beam, u
     sprite.type = 10;
     sprite.handler = -1;
 
+    /* port: the link copy replaces the bytes after pad5C. No code reads pad5C (questions 64 and 77) */
+#ifdef NATIVE_PORT
+    {
+        GlowParams full = { { 0 } };
+
+        full.shape = sprite;
+        glow = flare_spawnGlow(&full, offsetof(GlowParams, anim) + sizeof(GlowLink), &spawn, 0x1E, 0, 0, 0, -1, fxOwner, fxList);
+    }
+#else
     glow = flare_spawnGlow(&sprite, offsetof(GlowParams, anim) + sizeof(GlowLink), &spawn, 0x1E, 0, 0, 0, -1, fxOwner, fxList);
+#endif
     if (glow != NULL) {
         memcpy(&glow->link, &link, sizeof(link));
     }
@@ -1120,7 +1152,11 @@ void beam_trailEmitterMessage(ActorTrailEmitter *emitter, s32 data, u8 type) {
 
     if (type == MSG_43) {
         msgActor = ((ActorMsg *)data)->ref.actor;
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 52): data is an s32, so read the message address from its four-byte word */
+        if ((msgActor == link->actor) || (link->actorId == ((ActorMsg *)(size_t)*(u32 *)msg)->ref.uniqueId)) {
+#else
         if ((msgActor == link->actor) || (link->actorId == (*msg)->ref.uniqueId)) {
+#endif
             effect_destroyObject(&emitter->base.header);
         }
     } else {

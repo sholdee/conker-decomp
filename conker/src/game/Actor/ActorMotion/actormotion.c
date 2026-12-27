@@ -90,14 +90,30 @@ void actor_clampToZoneSet(Actor *actor, s32 zoneSetId) {
     if ((zoneSetId != 0) && (gCylinderSets != NULL) && (actor->carried < 100)) {
         bestDist = 1000000000.0f;
         i = 0;
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the ID ends each eight-byte cylinder set */
+        while (zoneSetId != ((u16 *)((u8 (*)[8])gCylinderSets)[i])[3]) {
+#else
         while (zoneSetId != gCylinderSets[i].id) {
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): a zero address ends the list of eight-byte cylinder sets */
+            if (*(u32 *)((u8 (*)[8])gCylinderSets)[i] == 0) {
+#else
             if (gCylinderSets[i].cylinders == NULL) {
+#endif
                 return;
             }
             i++;
         }
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): the first word of each eight-byte set holds its cylinder address */
+        segs = (BoundCylinder *)(size_t)*(u32 *)((u8 (*)[8])gCylinderSets)[i];
+#else
         segs = gCylinderSets[i].cylinders;
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the count follows the four-byte cylinder address */
+        count = ((u16 (*)[4])gCylinderSets)[i][2];
+#else
         count = gCylinderSets[i].count;
+#endif
         for (i = 0; i < count; i++) {
             seg = &segs[i];
             if (outsideAll || (seg->r & 0x8000)) {
@@ -295,7 +311,11 @@ void actor_moveToHost(Actor *actor) {
     }
     animIdx = actor_findReaction(animKind, actor);
     animTable = gModelAnimTables[actor->character_type];
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): the reaction table address is two words before the animation table */
+    anims = (ActorReaction *)(size_t)((u32 *)animTable)[-2];
+#else
     anims = ANIM_HEADER(animTable)->reactions;
+#endif
     if ((movement_obj[hostIdx].type == ACTOR_TYPE_PLAYER) && (movement_obj[hostIdx].inwater != 0)) {
         actor->basemtx = 4;
         attached = 1; if (anims[animIdx].sub[1].anim != 0) { // matching: same line (as1 tie-break)
@@ -318,7 +338,12 @@ void actor_moveToHost(Actor *actor) {
         if (movement_obj[hostIdx].type != ACTOR_TYPE_FLYING_PLAYER) {
             hostBone = (MtxS16 *)movement_obj[hostIdx].ob_matrix_ptr + 9;
             if (actor->scriptTimer >= 7) {
+                /* port: a fixed Mtx is host-order u32 pairs, high half first, so the N64's s16 i is the host's i ^ 1 (x 1, y 0, z 3). */
+#ifdef NATIVE_PORT
+                actor->ypos = hostBone->intPart[3][0];
+#else
                 actor->ypos = hostBone->intPart[3][1];
+#endif
                 if (actor->scriptTimer < 14) {
                     heightOffset = ((u32)(s32)actor->scriptTimer / 14.0f) * heightOffset;
                 }
@@ -1460,7 +1485,11 @@ void actor_attachToHost(Actor *actor, s32 hostIdx) {
     actor_advanceReaction(dc_glbl_CharNum, actor);
     animTable = gModelAnimTables[actor->character_type];
     if (animTable != NULL) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): the reaction table address is two words before the animation table */
+        anims = (ActorReaction *)(size_t)((u32 *)animTable)[-2];
+#else
         anims = ANIM_HEADER(animTable)->reactions;
+#endif
         if ((anims != NULL) && (anims[actor->stunnedseq].sub[2].flags & 2)) {
             actor->langle = movement_obj[hostIdx].langle;
         }
@@ -2565,12 +2594,19 @@ s16 actor_getAttackAngle(Actor *attacker, Actor *victim) {
 
 /* The actor type's hit-reaction table (stored before its animation table), or the default one. */
 const HitReaction *actor_getHitReactions(Actor *actor) {
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7): load the hit table address from the file without reading the next slot */
+    const HitReaction *ret;
+
+    if ((actor->character_type != 0xFF) && (gModelAnimTables[actor->character_type] != NULL)) {
+        ret = (const HitReaction *)(size_t)((u32 *)gModelAnimTables[actor->character_type])[-3];
+#else
     const HitReaction **slot;
     const HitReaction *ret;
 
     if ((actor->character_type != 0xFF) && (gModelAnimTables[actor->character_type] != NULL)) {
         slot = &ANIM_HEADER(gModelAnimTables[actor->character_type])->hits; // matching: the address is formed before the load
         ret = *slot;
+#endif
     } else {
         ret = gDefaultHitReactions;
     }
@@ -2901,7 +2937,28 @@ s32 actor_testAttack(Actor *attacker, s32 selfSlot) {
 #endif
                 ) {
                 if (attacker->attachments != NULL) {
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 49): the first 12 bytes of an Attachment are its type, kind and links only with 4-byte pointers */
+                    if (attacker == &movement_obj[25]) {
+                        /* the dummy attacker: actor_runAttackAt stores the address of a point, losOrigin, as its attachments.
+                           actor_alloc can put a real actor here when slots 0 to 24 are in use, but the update loop
+                           (movement.c) stops at 24, and actor_runAttackAt clears the slot before it attacks from it. */
+                        pos = *(Vec3f *)attacker->attachments;
+                    } else {
+                        /* Build the three words as the N64 reads them. This changes the 32-bit result, too:
+                           pad2 is never cleared, and in a PC's byte order it was the top half of x, so x could have any value.
+                           On the N64 the type is the top byte, so x is about 2.8e-17. y and z are RAM addresses, 0x80000000
+                           to 0x807FFFFF, or NULL: as floats they are tiny or 0 in every build. */
+                        EffectHeader *header = &attacker->attachments->header;
+                        u32 words[3];
+
+                        words[0] = ((u32)header->type << 24) | (header->kind << 16) | (header->pad2[0] << 8) | header->pad2[1];
+                        words[1] = (u32)(size_t)header->prev;
+                        words[2] = (u32)(size_t)header->next;
+                        bcopy(words, &pos, sizeof(words));
+                    }
+#else
                     pos = *(Vec3f *)attacker->attachments; // the first attachment's first 12 bytes
+#endif
                 } else {
                     s16 halfHeightRaw;
 
@@ -3022,8 +3079,19 @@ s32 actor_runAttackAt(f32 x, f32 y, f32 z, s32 attackId, s32 sourceSlot, u16 ang
     dummy->doing_hit = (attackId & 0xFFFF) + 1;
     dummy->scale_xz = 0.5f;
     dummy->scale_y = 0.5f;
+    /* port: the function has no return. The N64 leaves actor_testAttack's result in v0 (jal at 0x1505d298), and
+       collision_castRayAtObjects uses it. Return it (question 81) */
+#ifdef NATIVE_PORT
+    {
+        s32 ret = actor_testAttack(dummy, 25);
+
+        dc_glbl_CharNum = savedIdx;
+        return ret;
+    }
+#else
     actor_testAttack(dummy, 25);
     dc_glbl_CharNum = savedIdx;
+#endif
 }
 
 /* Starts the knockback reaction gKnockbackReactions[entryIdx] on the actor. */
@@ -3433,7 +3501,11 @@ void actor_startAnimState(Actor *actor, u16 *animEntry, AnimInstance *state, s32
         if (actor != NULL) {
             actor->animseq.uh = anim;
             actor->animsp = speed;
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): the animation entry stores the event list address in one word */
+            actor->events = (struct TimedEvent *)(size_t)*(u32 *)(animEntry + 2);
+#else
             actor->events = *(struct TimedEvent **)(animEntry + 2);
+#endif
             actor->speccnt = 0;
             actor->unk103 = 0;
             actor->lastEventTime = 0.0f;
@@ -3628,12 +3700,20 @@ u32 actor_findReaction(s32 kind, Actor *actor) {
         return 0;
     }
 #endif
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the reaction size is the last word before the animation table */
+    count = ((u32 *)animTable)[-1];
+#else
     count = ANIM_HEADER(animTable)->reactionsSize;
+#endif
     if (count == 0) {
         return 0;
     }
     count = count / sizeof(ActorReaction);
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): the reaction table address is two words before the animation table */
+    table = (ActorReaction *)(size_t)((u32 *)animTable)[-2];
+#else
     table = ANIM_HEADER(animTable)->reactions;
+#endif
     if (table == NULL) {
         return 0;
     }
@@ -3671,7 +3751,11 @@ void actor_advanceReaction(s32 sourceIdx, Actor *actor) {
     }
     anim = actor->stunnedseq;
     ptr = gModelAnimTables[actor->character_type];
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): the reaction table address is two words before the animation table */
+    table = (ActorReaction *)(size_t)((u32 *)ptr)[-2];
+#else
     table = ANIM_HEADER(ptr)->reactions;
+#endif
     if (table == NULL) {
         return;
     }
@@ -5154,13 +5238,21 @@ void actor_updateTypeAnims(void) {
 
             // matching: eyeCode[k] / swapTexture[k] as fields change how IDO strength-reduces k
             for (k = 0; k < 2; k++) {
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 49): the offset of an Actor field, which moves at 64 bits as the struct holds pointers */
+                v = ((u8 *)&movement_obj[i])[(s32)(size_t)&((Actor *)0)->eyeCode + k]; // eyeCode[k]
+#else
                 v = ((u8 *)&movement_obj[i])[0x6C + k]; // eyeCode[k]
+#endif
                 if (v >= 10) {
                     v -= 10;
                 } else {
                     v = gEyeCodeFrames[v];
                 }
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 49): the offset of an Actor field, which moves at 64 bits as the struct holds pointers */
+                ((u8 *)&movement_obj[i])[(s32)(size_t)&((Actor *)0)->swapTexture + k] = v; // swapTexture[k]
+#else
                 ((u8 *)&movement_obj[i])[0x68 + k] = v; // swapTexture[k]
+#endif
             }
         } else if (id == MODEL_BUGA_THE_KNUT) {
             f32 scale;

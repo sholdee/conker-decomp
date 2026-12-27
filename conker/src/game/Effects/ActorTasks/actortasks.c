@@ -52,12 +52,20 @@ typedef struct {
 
 struct LoopSoundFx {
     /* 0x00 */ EffectHeader header;
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of BloodDrip, padded by its real offsets, so payload is BloodDrip.payload (0x48 at 32 bits) */
+    u8 pad10[(int)__builtin_offsetof(BloodDrip, payload) - (int)sizeof(EffectHeader)];
+#else
     /* 0x10 */ u8 pad10[0x48];
+#endif
     /* 0x58 */ LoopSoundFxPayload payload;
 };
 
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of the watcher payload, padded by the real size of the TrailSet in front (0x14 at 32 bits) */
+    u8 pad0[sizeof(TrailSet)];
+#else
     /* 0x00 */ u8 pad0[0x14];
+#endif
     /* 0x14 */ PulseFx *pulse;
     /* 0x18 */ FlickerSprite *flicker;
     /* 0x1C */ LoopSoundFx *sound;
@@ -291,12 +299,13 @@ void effect_watcherStartSurfaceTrails1(SurfaceTrailOwner *owner) {
     trail_startSurfaceTrails(owner);
 }
 
-void effect_watcherReleaseSurfaceTrails1(void) {
-    trail_releaseSurfaceTrails();
+/* The action table passes the watcher at the start of the surface trail owner. */
+void effect_watcherReleaseSurfaceTrails1(CharacterWatcher *watcher) {
+    trail_releaseSurfaceTrails((SurfaceTrailOwner *)watcher);
 }
 
-void effect_watcherReleaseSurfaceTrails2(void) {
-    trail_releaseSurfaceTrails();
+void effect_watcherReleaseSurfaceTrails2(CharacterWatcher *watcher) {
+    trail_releaseSurfaceTrails((SurfaceTrailOwner *)watcher);
 }
 
 /* Same as effect_watcherStartSurfaceTrails1. */
@@ -398,6 +407,18 @@ PulseFx *effect_spawnTaskPulse(Actor *actor, ActorTask *task) {
     payload.base = 0.200000003f;
     payload.amplitude = 0.3000000119f;
 
+    /* port: this routine never writes desc.sound, and blood_spawnStrip copies it into the strip.
+       blood_destroyStrip and blood_freeStrip call sound_stop when it is not 0. The N64's two bytes are
+       stale stack bytes, a STALE read (question 69, site 10) */
+#ifdef NATIVE_PORT
+    {
+        extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+        unsigned char stale[2]; /* the N64 bytes of desc.sound */
+
+        port_staleBytes(10, stale, sizeof(stale));
+        desc.sound = (u16)(stale[0] << 8 | stale[1]);
+    }
+#endif
     fx = blood_spawnStrip(&desc, sizeof(payload)); /* a BloodStrip with the payload after it */
     if (fx != NULL) {
         memcpy(&fx->payload, &payload, sizeof(payload));
@@ -683,7 +704,11 @@ void effect_keepTaskFlicker(ActorTask *task) {
         part.envMode = 6;
         fx->flicker = (FlickerSprite *)particle_spawnSurfaceQuadSpriteNoModel(&part, 7, 1, &task->watcher.hit.tri, pos.x, pos.y, pos.z,
                                                  size, size, math_random() & 0xFF,
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): the size of the SpriteFlicker data, which holds the owner pointer (0x20 at 32 bits) (by reading) */
+                                                 (math_random() & 1) + ((math_random() & 1) * 2), (s32)sizeof(SpriteFlicker), 0xFF, 1);
+#else
                                                  (math_random() & 1) + ((math_random() & 1) * 2), 0x20, 0xFF, 1);
+#endif
         if (fx->flicker != NULL) {
             memcpy(&fx->flicker->flicker, &payload, sizeof(payload));
         }
@@ -868,27 +893,27 @@ s32 effect_updateLoopSound(LoopSoundFx *fx) {
 }
 
 /* LoopSoundFx destructor (variant 1): stops the sound and detaches from the owner task. */
-void effect_destroyLoopSound(LoopSoundFx *fx) {
-    LoopSoundFxPayload *sound = &fx->payload;
+void effect_destroyLoopSound(EffectHeader *effect) {
+    LoopSoundFxPayload *sound = &((LoopSoundFx *)effect)->payload;
     ActorTaskFx *ownerFx = &sound->owner->fx;
 
-    if (fx->payload.soundHandle != 0) {
+    if (sound->soundHandle != 0) {
         sound_stop(sound->soundHandle);
     }
     ownerFx->sound = NULL;
-    blood_destroyDripDefault(&fx->header);
+    blood_destroyDripDefault(effect);
 }
 
 /* LoopSoundFx destructor (variant 2): stops the sound and detaches from the owner task. */
-void effect_freeLoopSound(LoopSoundFx *fx) {
-    LoopSoundFxPayload *sound = &fx->payload;
+void effect_freeLoopSound(EffectHeader *effect) {
+    LoopSoundFxPayload *sound = &((LoopSoundFx *)effect)->payload;
     ActorTaskFx *ownerFx = &sound->owner->fx;
 
-    if (fx->payload.soundHandle != 0) {
+    if (sound->soundHandle != 0) {
         sound_stop(sound->soundHandle);
     }
     ownerFx->sound = NULL;
-    blood_freeDripDefault(&fx->header);
+    blood_freeDripDefault(effect);
 }
 
 /* effect_tryAttachActorEffect(actor, 0, 4). */

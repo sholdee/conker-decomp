@@ -18,6 +18,18 @@
 
 /* A glow sprite (game/Flare/Glow/glow.c). */
 typedef struct GlowObj {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of DefParticleHead, padded by the real offsets of its fields */
+    /* 0x00 */ EffectHeader header;
+    /* 0x10 */ u8 pad10[(int)__builtin_offsetof(DefParticleHead, def.rgba[3]) - (int)sizeof(EffectHeader)];
+    /* 0x02B */ u8 unk2B;
+    /* 0x02C */ u8 pad2C[(int)__builtin_offsetof(DefParticleHead, def.pos) - (int)__builtin_offsetof(DefParticleHead, def.rgba[3]) - 1];
+    /* 0x034 */ f32 pos[3];
+    /* 0x040 */ f32 aim[3]; /* pos + 500 * facing direction */
+    /* 0x04C */ u8 pad4C[(int)__builtin_offsetof(DefParticleHead, def.flags) - (int)__builtin_offsetof(DefParticleHead, def.scale)];
+    /* 0x058 */ s32 flags;
+    /* 0x05C */ u8 alpha;
+    /* 0x05D */ u8 pad5D[(int)__builtin_offsetof(DefParticleHead, vtxTemplate) - (int)__builtin_offsetof(DefParticleHead, def.alpha) - 1];
+#else
     /* 0x00 */ EffectHeader header;
     /* 0x10 */ u8 pad10[0x1B];
     /* 0x02B */ u8 unk2B;
@@ -31,6 +43,7 @@ typedef struct GlowObj {
     /* 0x05D */ u8 pad5D[0x63];
 #else
     /* 0x05D */ u8 pad5D[0x53]; /* debug: the head's ModelLink is smaller */
+#endif
 #endif
     /* 0x0C0 */ Vtx vtxTemplate[4];
     /* 0x100 */ Vtx *vtxBuf[4]; /* per view, double-buffered (particle_getViewBuffer) */
@@ -56,7 +69,11 @@ void flare_freeGlowDefault(DefParticleHead *arg0);
 void flare_destroyGlow(GlowObj *obj);
 void flare_freeGlow(GlowObj *obj);
 void flare_sampleGlowDepths(void);
+#ifdef NATIVE_PORT /* port: phase 6, missing return value (question 81): the update returns a value, as its table gQuadParticleUpdate2Funcs expects */
+s32 flare_moveGlowAttachment(GlowObj *obj);
+#else
 void flare_moveGlowAttachment(GlowObj *obj);
+#endif
 s32 flare_glowFlicker(GlowObj *obj);
 s32 flare_glowPulse(GlowObj *obj);
 s32 flare_glowEnvelope(GlowObj *obj);

@@ -1,0 +1,12 @@
+; The exports of conker-gpu.dll, as gpu.exports gives them for the Linux library. Without a list, MinGW exports
+; every symbol of the static libraries.
+EXPORTS
+    conker_gpu_start
+    conker_gpu_group_log
+    conker_gpu_write
+    conker_gpu_task
+    conker_gpu_vi
+    conker_gpu_mouse
+    conker_gpu_stick
+    conker_gpu_end
+    conker_gpu_interface

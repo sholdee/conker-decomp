@@ -1,0 +1,131 @@
+# The census counts unique warning sites and failed files for each target and source set.
+# gcc and clang use 32 bits. gcc64 uses 64 bits and only compiles the files.
+# Each row gives `CC SET CLASS LIMIT`. An unlisted class has a limit of 0.
+# A row can end in `pending=N`. The count plus the pending amount must equal the limit.
+# If a count falls, lower its limit in the same change.
+# To raise a limit, add the same amount to the limit and the pending amount.
+# Merge that change first. Change only the limit files in it.
+# Change the flags separately. -O0 omits warnings that need flow analysis.
+# See "Checks" in port/docs/testing.md, port/tools/census.py and port/tools/warnlimit.py.
+# compiler gcc: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+# compiler clang: Ubuntu clang version 18.1.3 (1ubuntu1)
+# compiler gcc64: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+# flags gcc: gcc -m32 -O0 -Wall -DNATIVE_PORT=1 -std=gnu89 -fsigned-char -fno-strict-aliasing -nostdinc -malign-double -msse2 -mfpmath=sse -ffp-contract=off -fno-math-errno -fwrapv -fno-builtin-asinf -fno-builtin-bcopy -fno-builtin-bzero -fno-builtin-cosf -fno-builtin-expf -fno-builtin-ldiv -fno-builtin-lldiv -fno-builtin-logf -fno-builtin-memcpy -fno-builtin-powf -fno-builtin-sinf -fno-builtin-strchr -fno-builtin-strlen -fno-builtin-tanf -fdiagnostics-color=never -fno-diagnostics-show-caret -fdiagnostics-show-option -ftrack-macro-expansion=0 -I$REPO/port/include -include PR/ultratypes.h -D_LANGUAGE_C -D_FINALROM -DF3DEX_GBI_2 -D_MIPS_SZLONG=32 -DVERSION=VERSION_US -I. -Iinclude -Iinclude/2.0L -Iinclude/2.0L/PR -Iinclude/libc -Isrc/libultra/os -Isrc/libultra/audio -Isrc/libultra/io -Isrc -c FILE.c -o FILE.o
+# flags clang: clang -m32 -O0 -Wall -DNATIVE_PORT=1 -std=gnu89 -fsigned-char -fno-strict-aliasing -nostdinc -malign-double -msse2 -mfpmath=sse -ffp-contract=off -fno-math-errno -fwrapv -fno-builtin-asinf -fno-builtin-bcopy -fno-builtin-bzero -fno-builtin-cosf -fno-builtin-expf -fno-builtin-ldiv -fno-builtin-lldiv -fno-builtin-logf -fno-builtin-memcpy -fno-builtin-powf -fno-builtin-sinf -fno-builtin-strchr -fno-builtin-strlen -fno-builtin-tanf -ffp-exception-behavior=maytrap -Wno-error=incompatible-function-pointer-types -Wno-error=int-conversion -fno-color-diagnostics -fno-caret-diagnostics -fdiagnostics-show-option -ferror-limit=0 -I$REPO/port/include -include PR/ultratypes.h -D_LANGUAGE_C -D_FINALROM -DF3DEX_GBI_2 -D_MIPS_SZLONG=32 -DVERSION=VERSION_US -I. -Iinclude -Iinclude/2.0L -Iinclude/2.0L/PR -Iinclude/libc -Isrc/libultra/os -Isrc/libultra/audio -Isrc/libultra/io -Isrc -c FILE.c -o FILE.o
+# flags gcc64: gcc -m64 -DPORT_64BIT=1 -O0 -Wall -DNATIVE_PORT=1 -std=gnu89 -fsigned-char -fno-strict-aliasing -nostdinc -malign-double -msse2 -mfpmath=sse -ffp-contract=off -fno-math-errno -fwrapv -fno-builtin-asinf -fno-builtin-bcopy -fno-builtin-bzero -fno-builtin-cosf -fno-builtin-expf -fno-builtin-ldiv -fno-builtin-lldiv -fno-builtin-logf -fno-builtin-memcpy -fno-builtin-powf -fno-builtin-sinf -fno-builtin-strchr -fno-builtin-strlen -fno-builtin-tanf -fdiagnostics-color=never -fno-diagnostics-show-caret -fdiagnostics-show-option -ftrack-macro-expansion=0 -I$REPO/port/include -include PR/ultratypes.h -D_LANGUAGE_C -D_FINALROM -DF3DEX_GBI_2 -D_MIPS_SZLONG=32 -DVERSION=VERSION_US -I. -Iinclude -Iinclude/2.0L -Iinclude/2.0L/PR -Iinclude/libc -Isrc/libultra/os -Isrc/libultra/audio -Isrc/libultra/io -Isrc -c FILE.c -o FILE.o
+gcc game failed-files 3
+gcc game -Wunused-variable 561
+gcc game -Wincompatible-pointer-types 374
+gcc game -Wimplicit-function-declaration 122
+gcc game -Wunused-label 59
+gcc game -Wreturn-type 29
+gcc game -Wunused-but-set-variable 32
+gcc game -Waddress 14
+gcc game -Wmaybe-uninitialized 12
+gcc game -Wsequence-point 10
+gcc game -Wint-to-pointer-cast 8
+gcc game -Wuninitialized 8
+gcc game -Wint-conversion 8
+gcc game -Wpointer-sign 8
+gcc game -Wunused-const-variable= 8
+gcc game -Wcomment 7
+gcc game -Wmissing-braces 7
+gcc game -Wunknown-pragmas 7
+gcc game -Wparentheses 5
+gcc game -Wunused-value 4
+gcc game -Wunused-local-typedefs 3
+gcc game (no flag) 2
+gcc game -Wunused-function 2
+gcc game -Wvarargs 0
+gcc game -Wdiscarded-qualifiers 1
+gcc game -Wswitch-outside-range 1
+gcc libultra failed-files 1
+gcc libultra -Wimplicit-function-declaration 8
+gcc libultra -Wunused-variable 8
+gcc libultra -Wmissing-braces 4
+gcc libultra -Wpointer-to-int-cast 3
+gcc libultra -Wunknown-pragmas 1
+gcc libultra -Wunused-label 1
+clang game failed-files 3
+clang game -Wunused-variable 561
+clang game -Wdeprecated-non-prototype 471
+clang game -Wincompatible-function-pointer-types 361
+clang game -Wimplicit-function-declaration 302
+clang game -Wunused-label 59
+clang game -Wincompatible-pointer-types 13
+clang game -Wreturn-type 29
+clang game -Wunused-but-set-variable 30
+clang game -Wknr-promoted-parameter 21
+clang game -Wsometimes-uninitialized 10
+clang game -Wuninitialized 11
+clang game -Wtautological-constant-out-of-range-compare 9
+clang game -Wunsequenced 9
+clang game -Warray-bounds 1
+clang game -Wint-conversion 8
+clang game -Wpointer-bool-conversion 8
+clang game -Wunused-const-variable 8
+clang game -Wcomment 7
+clang game -Wint-to-void-pointer-cast 6
+clang game -Wunknown-pragmas 7
+clang game -Wpointer-sign 5
+clang game -Wparentheses 4
+clang game -Wunused-value 4
+clang game -Wself-assign 3
+clang game -Wtautological-overlap-compare 3
+clang game -Wtautological-pointer-compare 3
+clang game -Wunused-local-typedef 3
+clang game (no flag) 1
+clang game -Wint-to-pointer-cast 2
+clang game -Wparentheses-equality 2
+clang game -Wunused-function 2
+clang game -Wvarargs 0
+clang game -Wabsolute-value 1
+clang game -Wincompatible-library-redeclaration 1
+clang game -Wincompatible-pointer-types-discards-qualifiers 1
+clang game -Wlogical-not-parentheses 1
+clang game -Wswitch 1
+clang game -Wvisibility 1
+clang libultra failed-files 1
+clang libultra -Wimplicit-function-declaration 13
+clang libultra -Wmissing-braces 8
+clang libultra -Wunused-variable 8
+clang libultra -Wincompatible-library-redeclaration 5
+clang libultra -Wunknown-pragmas 1
+clang libultra -Wunused-but-set-variable 1
+clang libultra -Wunused-label 1
+gcc64 game failed-files 3
+gcc64 game -Wpointer-to-int-cast 973
+gcc64 game -Wunused-variable 561
+gcc64 game -Wincompatible-pointer-types 375
+gcc64 game -Wint-to-pointer-cast 272
+gcc64 game -Wimplicit-function-declaration 122
+gcc64 game -Wunused-label 59
+gcc64 game -Wunused-but-set-variable 32
+gcc64 game -Wreturn-type 29
+gcc64 game -Waddress 14
+gcc64 game -Wmaybe-uninitialized 12
+gcc64 game -Wsequence-point 10
+gcc64 game -Wuninitialized 8
+gcc64 game -Wint-conversion 8
+gcc64 game -Wpointer-sign 8
+gcc64 game -Wunused-const-variable= 8
+gcc64 game -Wcomment 7
+gcc64 game -Wmissing-braces 7
+gcc64 game -Wunknown-pragmas 7
+gcc64 game -Wparentheses 5
+gcc64 game -Wunused-value 4
+gcc64 game -Wunused-local-typedefs 3
+gcc64 game (no flag) 2
+gcc64 game -Wunused-function 2
+gcc64 game -Wbuiltin-declaration-mismatch 1
+gcc64 game -Wdiscarded-qualifiers 1
+gcc64 game -Wswitch-outside-range 1
+gcc64 libultra failed-files 1
+gcc64 libultra -Wint-to-pointer-cast 20
+gcc64 libultra -Wpointer-to-int-cast 23
+gcc64 libultra -Wimplicit-function-declaration 8
+gcc64 libultra -Wunused-variable 8
+gcc64 libultra -Wmissing-braces 4
+gcc64 libultra -Wbuiltin-declaration-mismatch 2
+gcc64 libultra -Wunknown-pragmas 1
+gcc64 libultra -Wunused-label 1

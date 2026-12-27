@@ -1,0 +1,8 @@
+# The game files that the port's game build leaves out, because the port's platform layer replaces them
+# (port/docs/building.md, "The game program"). One row PATH<TAB>REASON. PATH is under conker/; a path that ends in /
+# is a directory. port/tools/gamebuild.py reads this file. Every other C file of the game is built.
+src/libultra/os/	The SDK's threads, messages, events, timers, interrupts and CPU state. The platform layer has its own (port/src/platform/os.c, ADR 0007).
+src/libultra/io/	The SDK's PI, SI, VI, AI and RSP drivers. The platform layer has its own (port/src/platform/pi.c, port/src/platform/vi.c).
+src/init/Os/DevMgr/devmgr.c	Rare's copy of the SDK's PI manager thread. The platform layer does each PI read when the game asks for it, with no manager thread (port/src/platform/pi.c).
+src/game/Os/ViSetSpecial/visetspecial.c	The game's copy of the SDK's osViSetSpecialFeatures, which writes the VI manager's next context. The platform layer has its own (port/src/platform/vi.c).
+src/game/Os/PiReadIo/pireadio.c	The game's copy of the SDK's osPiReadIo, which reads a PI register. The platform layer has its own (port/src/platform/pi.c).

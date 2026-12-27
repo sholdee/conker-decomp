@@ -62,7 +62,11 @@ s32 n_alSynAllocVoice(N_ALVoice *voice, ALVoiceConfig *vc) {
             if (element->prev) element->prev->next = element->next;
 
             ln = &pvoice->busLink;
+#ifdef NATIVE_PORT /* port: phase 6, runtime layout (question 34). The source link starts at the native bus head. */
+            to = (ALLink *)&((AuxBus *)n_syn->auxBus)[vc->fxBus].sources;
+#else
             to = &((AuxBusElem *)n_syn->auxBus)[vc->fxBus].link;
+#endif
             ln->next = to->next;
             ln->prev = to;
             if (to->next) to->next->prev = ln;

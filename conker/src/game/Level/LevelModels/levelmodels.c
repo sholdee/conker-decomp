@@ -923,6 +923,18 @@ const u16 gTextureRomSizes[ASSET_COUNT] = {
 void level_rebaseVtxColorSet(s32 index, s32 base, s32 list) {
     s32 i;
 
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): rebase the group list and its two file slots with unsigned 32-bit addresses */
+    gVtxColorGroups[index] = (VtxColorGroup *)(size_t)(u32)list;
+    gVtxColorGroupCounts[index] = 0;
+    if (list == 0) {
+        return;
+    }
+    gVtxColorGroups[index] = (VtxColorGroup *)((u8 *)gVtxColorGroups[index] + (u32)base);
+    for (i = 0; ((u32 (*)[3])gVtxColorGroups[index])[i][0] != 0; i++) {
+        ((u32 (*)[3])gVtxColorGroups[index])[i][0] += (u32)base;
+        ((u32 (*)[3])gVtxColorGroups[index])[i][1] += (u32)base;
+    }
+#else
     gVtxColorGroups[index] = (VtxColorGroup *)list;
     gVtxColorGroupCounts[index] = 0;
     if (list == 0) {
@@ -933,6 +945,7 @@ void level_rebaseVtxColorSet(s32 index, s32 base, s32 list) {
         gVtxColorGroups[index][i].colors = (Color24 *)((u8 *)gVtxColorGroups[index][i].colors + base);
         gVtxColorGroups[index][i].vertexIndices = (u16 *)((u8 *)gVtxColorGroups[index][i].vertexIndices + base);
     }
+#endif
     gVtxColorGroupCounts[index] = i;
 }
 
@@ -961,36 +974,96 @@ void level_loadModels(s32 levelId) {
     }
     level_resetTextureTable();
     if (loaded) {
+#ifdef NATIVE_PORT /* port: phase 6, literal size: an array of pointers */
+        gVtxColorGroups = allocate_memory(count * (s32)sizeof(VtxColorGroup *), 1, 0, 0);
+#else
         gVtxColorGroups = allocate_memory(count * 4, 1, 0, 0);
+#endif
         gVtxColorGroupCounts = allocate_memory(count, 1, 0, 0);
         bzero(gVtxColorGroupCounts, count);
         bzero(gVtxColorGroups, count);
         gVtxColorSetCount = count;
         for (i = 0; i < count; i++) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the model address from a level table word */
+            model = (ModelAsset *)(size_t)((u32 (*)[2])models)[i][0];
+#else
             model = models[i].model;
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the loaded flag follows the model address in each two-word entry */
+            if (model != NULL && ((s32 (*)[2])models)[i][1]) {
+#else
             if (model != NULL && models[i].loaded) {
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the displayList offset occupies one word at 0x00 */
+                if (((u32 *)model)[0] != 0) {
+#else
                 if (model->displayList != NULL) {
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): relocate the offset within its four-byte slot */
+                    ((u32 *)model)[0] += (u32)(size_t)model;
+#else
                     model->displayList = (Gfx *)((u8 *)model->displayList + (s32)model);
+#endif
                 }
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the third model word holds the normals address */
+                if (((s32 *)model)[2] != 0) {
+#else
                 if (model->normals != 0) {
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the third model word holds the normals address */
+                    ((s32 *)model)[2] += (s32)model;
+#else
                     model->normals += (s32)model;
+#endif
                 }
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the materials offset occupies one word at 0x10 */
+                if (((u32 *)model)[4] != 0) {
+#else
                 if (model->materials != NULL) {
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): relocate the offset within its four-byte slot */
+                    ((u32 *)model)[4] += (u32)(size_t)model;
+#else
                     model->materials = (s32 *)((u8 *)model->materials + (s32)model);
+#endif
                 }
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the vertex color list offset is at 0x20 in the model file */
+                level_rebaseVtxColorSet(i, (s32)model, ((s32 *)model)[8]);
+#else
                 level_rebaseVtxColorSet(i, (s32)model, model->rangeList);
+#endif
                 if (i < 4) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the display list address from the model header */
+                    gLevelDisplayLists[i] = (Gfx *)(size_t)((u32 *)model)[0];
+#else
                     gLevelDisplayLists[i] = model->displayList;
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): model vertices start after the ten header words */
+                    gLevelVertices[i] = (Vtx *)((u8 *)model + 0x28);
+#else
                     gLevelVertices[i] = model->vertices;
+#endif
                     gLevelVertexCounts[i] = (u32)((s32)gLevelDisplayLists[i] - (s32)gLevelVertices[i]) / sizeof(Vtx); // the display list follows the vertices
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the third model word holds the normals address */
+                    gLevelNormals[i] = ((s32 *)model)[2];
+#else
                     gLevelNormals[i] = model->normals;
+#endif
                     if (i == 0) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the materials address from the model header */
+                        level_setMeshTriMaterials((s32 *)(size_t)((u32 *)model)[4]);
+#else
                         level_setMeshTriMaterials(model->materials);
+#endif
                     }
                     level_relocateDl((DlCommand *)gLevelDisplayLists[i], (s32)gLevelVertices[i] + 0xFF000000, (s32)model);
                     texture_resolveDl(gLevelDisplayLists[i], 0, 1, 63, NULL);
                 } else {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the display list address from the model header */
+                    level_relocateDl((DlCommand *)(size_t)((u32 *)model)[0], 0, (s32)model);
+#else
                     level_relocateDl((DlCommand *)model->displayList, 0, (s32)model);
+#endif
                 }
             }
         }

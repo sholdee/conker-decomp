@@ -10,6 +10,21 @@
 #include "version.h"
 
 /* Render setup and teardown of the sprite particles (object types 15 and 67 of gObjectTypes). */
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillFloorSprite writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+Gfx gFloorSpriteSetupDl[] = {
+    gsSPMatrix(0, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH),
+    gsSPClearGeometryMode(G_CULL_BOTH | G_FOG | G_LOD),
+    gsSPTexture(0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON),
+    gsDPPipeSync(),
+    gsSPEndDisplayList(),
+};
+void port_fillFloorSprite(void);
+void port_fillFloorSprite(void) {
+    gSPMatrix(&gFloorSpriteSetupDl[0], &gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+}
+#else
 Gfx gFloorSpriteSetupDl[] = {
     gsSPMatrix(&gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH),
     gsSPClearGeometryMode(G_CULL_BOTH | G_FOG | G_LOD),
@@ -17,6 +32,7 @@ Gfx gFloorSpriteSetupDl[] = {
     gsDPPipeSync(),
     gsSPEndDisplayList(),
 };
+#endif
 Gfx gFloorSpriteEndDl[] = {
     gsSPSetGeometryMode(G_CULL_BACK),
     gsDPPipeSync(),
@@ -208,10 +224,52 @@ Gfx *particle_drawFloorSprite(Gfx *gfx, FloorSprite *particle, s32 view) {
             gDPSetAlphaCompare(gfx++, G_AC_NONE);
             gSPClearGeometryMode(gfx++, G_FOG | G_LOD);
         }
+        /* port: when the cycle type is already current, this routine never writes othermodeH and othermodeL, and the
+           N64 passes the stale words at 132($sp) and 128($sp) to math_gfxSetOtherMode, a STALE read (question 69,
+           site 19). Strict replay takes the N64's words. Free play keeps the pair that
+           the switch above writes for this cycle, the N64's words at all 35,687 measured reads */
+#ifdef NATIVE_PORT
+        else {
+            extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+            unsigned char stale[8]; /* the N64 words at 132($sp) (othermodeH) and 128($sp) (othermodeL) */
+            u32 h = newCycle >= 3 ? G_CYC_2CYCLE : G_CYC_1CYCLE;
+            u32 l;
+            s32 i;
+
+            switch (newCycle) {
+            case 1:
+                l = G_RM_AA_ZB_XLU_DECAL | G_RM_AA_ZB_XLU_DECAL2;
+                break;
+            case 2:
+                l = G_RM_ZB_CLD_SURF | G_RM_ZB_CLD_SURF2;
+                break;
+            case 3:
+                l = G_RM_PASS | G_RM_AA_ZB_XLU_DECAL2;
+                break;
+            default:
+                l = G_RM_PASS | G_RM_ZB_CLD_SURF2;
+                break;
+            }
+            for (i = 0; i < 4; i++) {
+                stale[i] = (unsigned char)(h >> (24 - 8 * i));
+                stale[4 + i] = (unsigned char)(l >> (24 - 8 * i));
+            }
+            port_staleBytes(19, stale, sizeof(stale));
+            othermodeH = (s32)((u32)stale[0] << 24 | (u32)stale[1] << 16 | (u32)stale[2] << 8 | stale[3]);
+            othermodeL = (s32)((u32)stale[4] << 24 | (u32)stale[5] << 16 | (u32)stale[6] << 8 | stale[7]);
+        }
+#endif
         // sic: passes the high byte of the s32 needSync
+        /* port: needSync is a host-order s32, so its high byte is byte 3 on the host */
+#ifndef NATIVE_PORT
         gfx = math_gfxSetOtherMode(gfx, othermodeH | G_TP_PERSP | gSpriteTlutMode | G_TF_BILERP | G_TC_FILT | G_CK_NONE | G_CD_NOISE |
                                      G_AD_DISABLE,
                             othermodeL, (u8 *)&needSync);
+#else
+        gfx = math_gfxSetOtherMode(gfx, othermodeH | G_TP_PERSP | gSpriteTlutMode | G_TF_BILERP | G_TC_FILT | G_CK_NONE | G_CD_NOISE |
+                                     G_AD_DISABLE,
+                            othermodeL, (u8 *)&needSync + 3);
+#endif
         if (!(particle->flags & 8)) {
             if (anim->fmt == 0) {
                 if (particle->color) {
@@ -421,5 +479,17 @@ s32 particle_layQuadOnFloor(Vtx *vtx, f32 x, f32 y, f32 z, f32 angle, s32 dist, 
         return 0;
     }
 #endif
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): the mesh triangle holds four-byte vertex addresses; pass them as pointers */
+    if (sizeof(void *) == 8) {
+        Vec3s *verts[3];
+
+        verts[0] = (Vec3s *)(size_t)((MeshTri *)floor.tri)->verts[0];
+        verts[1] = (Vec3s *)(size_t)((MeshTri *)floor.tri)->verts[1];
+        verts[2] = (Vec3s *)(size_t)((MeshTri *)floor.tri)->verts[2];
+        return particle_layQuadOnTri(vtx, verts, x, floor.floorY, z, angle, size, width);
+    }
     return particle_layQuadOnTri(vtx, floor.tri, x, floor.floorY, z, angle, size, width);
+#else
+    return particle_layQuadOnTri(vtx, floor.tri, x, floor.floorY, z, angle, size, width);
+#endif
 }

@@ -19,6 +19,21 @@ typedef struct {
 
 /* The render setup and reset display lists of the sprite object type (the object type table
    D_8008B4D4 points to them). */
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillScreenSprite writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+Gfx gScreenSpriteSetupDl[] = {
+    gsDPPipeSync(),
+    gsDPSetAlphaCompare(G_AC_NONE),
+    gsSPMatrix(0, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH),
+    gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
+    gsSPEndDisplayList(),
+};
+void port_fillScreenSprite(void);
+void port_fillScreenSprite(void) {
+    gSPMatrix(&gScreenSpriteSetupDl[2], &gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+}
+#else
 Gfx gScreenSpriteSetupDl[] = {
     gsDPPipeSync(),
     gsDPSetAlphaCompare(G_AC_NONE),
@@ -26,6 +41,7 @@ Gfx gScreenSpriteSetupDl[] = {
     gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
     gsSPEndDisplayList(),
 };
+#endif
 Gfx gScreenSpriteTeardownDl[] = {
     gsDPPipeSync(),
     gsDPSetTexturePersp(G_TP_PERSP),
@@ -158,8 +174,28 @@ Gfx *sprite_drawScreenSprite(Gfx *gfx, ScreenSprite *sprite, s16 viewport) {
     yl = (y - halfHeight) * 4.0f;
     xh = (x + halfWidth) * 4.0f;
     yh = (y + halfHeight) * 4.0f;
+    /* port: texture 0xFF (no texture) reads gEffectTextures[255], past the 207 entries. On the N64 the width is the
+       fmt and siz bytes of gTextIconBATexture (2), and the height is the first half of the first id of
+       gTextIconBBTexture (an asset id below 0x10000, so 0). The mirror paths read them again: stop there, as no
+       recording reaches them (question 77) */
+#ifdef NATIVE_PORT
+    if (sprite->info.texture == 0xFF) {
+        if (sprite->info.flags & 6) {
+            extern void port_fatal(const char *fmt, ...);
+
+            port_fatal("check: sprite_drawScreenSprite: texture 0xFF with mirror flags 0x%X (question 77)",
+                       (unsigned)sprite->info.flags);
+        }
+        texWidthF = (gTextIconBATexture.fmt << 8) | gTextIconBATexture.siz;
+        texHeightF = 0.0f;
+    } else {
+        texWidthF = gEffectTextures[sprite->info.texture].width;
+        texHeightF = gEffectTextures[sprite->info.texture].height;
+    }
+#else
     texWidthF = gEffectTextures[sprite->info.texture].width;
     texHeightF = gEffectTextures[sprite->info.texture].height;
+#endif
     width = (xh - xl) + 1.0f;
     height = (yh - yl) + 1.0f;
     if (sprite->info.flags & 0x80) {
@@ -214,7 +250,11 @@ void *sprite_newScreenSprite(ScreenSpriteInfo *info, u8 flags, s32 *kinds, s32 k
         }
     }
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the size of a ScreenSprite, which holds pointers: it grows with the struct at 64 bits (0x70 bytes at 32 bits) */
+    sprite = effect_newObject((info->flags & 0x20) ? OBJ_TYPE_57 : OBJ_TYPE_5D, list, extraSize + sizeof(ScreenSprite), 1, owner, 1);
+#else
     sprite = effect_newObject((info->flags & 0x20) ? OBJ_TYPE_57 : OBJ_TYPE_5D, list, extraSize + 0x70, 1, owner, 1);
+#endif
 #else
     sprite = effect_newObject((info->flags & 0x20) ? OBJ_TYPE_57 : OBJ_TYPE_5D, list, extraSize + 0x70, 1, owner);
 #endif
@@ -283,6 +323,10 @@ lbl: // matching: unused label; it splits the block before i++
         i = 0; // matching: redundant reset fills the outer loop's delay slot
     }
     // matching: no `return 0`; i lives in v0, which is 0 once both tables are searched
+    /* port: the N64 leaves i in v0 (move v0,zero at 0x15155714). Return it (question 81) */
+#ifdef NATIVE_PORT
+    return i;
+#endif
 }
 
 void sprite_sendEventToScreenSprites(s32 event, u8 eventType) {

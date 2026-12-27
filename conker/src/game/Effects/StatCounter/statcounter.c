@@ -23,10 +23,26 @@ typedef struct {
 } StatPickupData;
 
 /* The model effect effect_spawnStatPickup spawns: updateFunc 1 (effect_updateStatPickup) and updateFunc2 2, which the
- * dispatch reads past gModelEffectUpdate2Funcs as gModelEffectUpdate2FuncsTail[0] (effect_buildStatPickupMatrix).
+ * dispatches to gModelEffectUpdate2Funcs[2] (effect_buildStatPickupMatrix).
  * A view of ModelEffect with its 0x18-byte extension: unk11B is the low byte of attach.lightMask (an lbu). */
 struct StatPickupEffect {
     /* 0x000 */ EffectHeader header;
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of ModelEffect, padded by its real offsets (by reading) */
+    u8 flags;
+    u8 pad11[(int)__builtin_offsetof(ModelEffect, params.unk38) - (int)__builtin_offsetof(ModelEffect, params.flags) - 1];
+    u8 unk48;
+    u8 pad49[(int)__builtin_offsetof(ModelEffect, params.pos) - (int)__builtin_offsetof(ModelEffect, params.unk38) - 1];
+    Vec3f pos;
+    ZoneNode *zone;
+    u8 pad64[(int)__builtin_offsetof(ModelEffect, mtx) - (int)__builtin_offsetof(ModelEffect, params.mask) - (int)sizeof(void *)];
+    MtxF mtx[2];
+    u8 padFC[(int)__builtin_offsetof(ModelEffect, attach) - (int)__builtin_offsetof(ModelEffect, mtx) - (int)sizeof(MtxF) * 2];
+    s32 unkFC;
+    u8 pad100[(int)__builtin_offsetof(ModelEffect, attach.lightMask) + 3 - (int)__builtin_offsetof(ModelEffect, attach) - 4];
+    u8 unk11B;
+    u8 pad11C[(int)__builtin_offsetof(ModelEffect, extra) - (int)__builtin_offsetof(ModelEffect, attach.lightMask) - 4];
+    StatPickupData params;
+#else
     /* 0x010 */ u8 flags;       /* EffectParams.flags */
     /* 0x011 */ u8 pad11[0x37];
     /* 0x048 */ u8 unk48;
@@ -46,6 +62,7 @@ struct StatPickupEffect {
     /* 0x11C */ u8 pad11C[4];
 #endif
     /* 0x120 */ StatPickupData params;
+#endif
 };
 
 
@@ -124,7 +141,13 @@ void *effect_spawnStatPickup(Vec3f *pos, f32 angle, u8 count, u8 altObjectType, 
         fx = effect_newModelEffect(&params, 0, 1.0f, 3, 0xFF, 0x18, 0xFF, 1);
         if (fx != NULL) {
             // copies the whole 0x18-byte extension (extraSize above); a 0x18-byte StatPickupData grows the frame
+            /* port: extra is 0x14 bytes. The N64 copies 4 more from the next slot of the frame, the start of params. */
+#ifdef NATIVE_PORT
+            memcpy(&fx->extra, &extra, sizeof(extra));
+            memcpy((u8 *)&fx->extra + sizeof(extra), &params, 0x18 - sizeof(extra));
+#else
             memcpy(&fx->extra, &extra, 0x18);
+#endif
         }
     } else {
         fx = func_151BEEE0(angle, pos, 3, 0xFF, variant, altObjectType, zone, 0xFF, 1);
@@ -132,16 +155,16 @@ void *effect_spawnStatPickup(Vec3f *pos, f32 angle, u8 count, u8 altObjectType, 
     return fx;
 }
 
-/* Rebuilds this frame's matrix: y rotation by `params.angle`, translation to `pos`, axes scaled by 0.923. */
-s32 effect_buildStatPickupMatrix(StatPickupEffect *fx) {
+/* Rebuilds this frame's matrix: y rotation by the pickup angle, translation to `pos`, axes scaled by 0.923. */
+s32 effect_buildStatPickupMatrix(ModelEffect *fx) {
     f32 scale;
 
-    math_mtxRotateRPYF(fx->mtx[gDrawBufferIndex], 0.0f, fx->params.angle, 0.0f);
+    math_mtxRotateRPYF(fx->mtx[gDrawBufferIndex], 0.0f, fx->extra.statPickupAngle, 0.0f);
 
     scale = 0.9230000377f;
-    fx->mtx[gDrawBufferIndex][3][0] = fx->pos.x;
-    fx->mtx[gDrawBufferIndex][3][1] = fx->pos.y;
-    fx->mtx[gDrawBufferIndex][3][2] = fx->pos.z;
+    fx->mtx[gDrawBufferIndex][3][0] = fx->params.pos.x;
+    fx->mtx[gDrawBufferIndex][3][1] = fx->params.pos.y;
+    fx->mtx[gDrawBufferIndex][3][2] = fx->params.pos.z;
 
     fx->mtx[gDrawBufferIndex][0][0] *= scale;
     fx->mtx[gDrawBufferIndex][0][1] *= scale;
@@ -219,7 +242,12 @@ s32 effect_updateStatPickup(StatPickupEffect *fx) {
                 }
             }
             obj++;
+        /* port: the host can place gActorFrameCount before the actor array. */
+#ifdef NATIVE_PORT
+        } while (obj != movement_obj + (sizeof(movement_obj) / sizeof(*movement_obj)));
+#else
         } while (obj != (Actor *)&gActorFrameCount); // matching: the end of movement_obj[26] by its own symbol; &movement_obj[26] changes the code
+#endif
     }
     return untouched;
 }

@@ -64,7 +64,12 @@ void audio_init(void) {
     bankAddress = (u32)rom_findPath(0, 2, 0x17, 1);
     waveBase = rom_findPath(0, 2, 0x17, 2);
     alBnkfNew(bankFile, waveBase, bankAddress);
+    /* port: read the address from the four-byte bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+    gSoundBank = (ALBank *)(size_t)bankFile->bankArray[0];
+#else
     gSoundBank = bankFile->bankArray[0];
+#endif
 
     // read the sequence table header for its count, then the whole table
     sequenceAddress = (u32)rom_findPath(0, 2, 0x17, 3);
@@ -88,12 +93,31 @@ void audio_init(void) {
     playerConfig.maxChannels = 16;
     playerConfig.heap = &gAudioHeap;
     audio_initOscStates(&playerConfig, 88);
+#ifdef NATIVE_PORT /* port: phase 6, heap (question 34). Only the wide player arrays outgrow the audio heap. */
+    if (sizeof(void *) == 8) {
+        /* PORT_64BIT links static storage below 4 GB. n_alCSPNew rounds each allocation to 16 bytes. */
+        static ALHeap playerHeap;
+        /* One byte in the 32-bit build, which never uses the pool (as gAudioGlobals in audiomgr.c). */
+        static u8 pool[sizeof(void *) == 8 ? NUM_SEQ_PLAYERS * (ALIGN16(16 * sizeof(ALChanState)) +
+                                                               ALIGN16(44 * sizeof(N_ALVoiceState)) +
+                                                               ALIGN16(104 * sizeof(N_ALEventListItem)))
+                                           : 1] __attribute__((aligned(16)));
+
+        alHeapInit(&playerHeap, pool, sizeof(pool));
+        playerConfig.heap = &playerHeap;
+    }
+#endif
     for (i = 0; i < NUM_SEQ_PLAYERS; i++) {
         gSeqPlayerSeqIds[i] = 0xFFFF;
         gSeqPlayerBuffers[i] = NULL;
         gSeqPlayers[i] = alHeapAlloc(&gAudioHeap, 1, sizeof(N_ALCSPlayer));
         n_alCSPNew(gSeqPlayers[i], &playerConfig);
+        /* port: read the address from the four-byte bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+        n_alCSPSetBank(gSeqPlayers[i], (ALBank *)(size_t)bankFile->bankArray[0]);
+#else
         n_alCSPSetBank(gSeqPlayers[i], bankFile->bankArray[0]);
+#endif
     }
 
     soundConfig.maxEvents = 64;
@@ -292,7 +316,12 @@ s32 audio_playSequence(u8 player, s32 sequence) {
             heap_free((void *)(s32)gSeqPlayerBuffers[player]);
             gSeqPlayerBuffers[player] = NULL;
         }
+        /* port: read the relocated ROM address from the sequence slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+        romAddress = (u8 *)(size_t)gSeqFile->seqArray[sequence].offset;
+#else
         romAddress = gSeqFile->seqArray[sequence].offset;
+#endif
 #if VERSION >= VERSION_US
         gSeqPlayerBuffers[player] = allocate_memory(gSeqLengths[sequence], 0xFF, 2, 2);
 #else

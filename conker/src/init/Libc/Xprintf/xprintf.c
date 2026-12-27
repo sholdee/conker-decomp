@@ -47,6 +47,75 @@ static u8 gPrintfZeroes[] = "00000000000000000000000000000000"; // zeroes
         }                                                       \
     }
 
+#ifdef NATIVE_PORT /* port: phase 6, library 64-bit portability (question 53): on x86-64 va_list is an array, so _Putfld needs the address of a local copy */
+static inline int printFields(u8 *(*pfn)(u8 *, u8 *, u32), u8 *arg, u8 *fmt, va_list *args);
+
+int _Printf(u8 *(*pfn)(u8 *, u8 *, u32), u8 *arg, u8 *fmt, va_list args) {
+    va_list copy;
+    int count;
+
+    if (__builtin_types_compatible_p(__typeof__(&args), va_list *)) {
+        return printFields(pfn, arg, fmt, (va_list *)&args);
+    }
+    __builtin_va_copy(copy, args);
+    count = printFields(pfn, arg, fmt, &copy);
+    va_end(copy);
+    return count;
+}
+
+/* matching: inline the loop to keep the original 32-bit stack frame. */
+static inline __attribute__((always_inline)) int printFields(u8 *(*pfn)(u8 *, u8 *, u32), u8 *arg, u8 *fmt, va_list *args) {
+    _Pft x;
+
+    x.nchar = 0;
+    while (1) {
+        u8 *s;
+        u8 c;
+        char *t;
+        static const char fchar[] = " +-#0"; // the flag characters
+        static const u32 fbit[] = { 1, 2, 4, 8, 16, 0 }; // their bits in _Pft.flags
+        u8 ac[32];
+
+        s = fmt;
+        while ((c = *s++) > 0) {
+            if (c == '%') {
+                s--;
+                break;
+            }
+        }
+        PUT(fmt, s - fmt);
+        if (c == 0) {
+            return x.nchar;
+        }
+        fmt = ++s;
+        for (x.flags = 0; (t = strchr(fchar, *s)) != NULL; s++) {
+            x.flags |= fbit[t - fchar];
+        }
+        if (*s == '*') {
+            x.width = va_arg(*args, int);
+            if (x.width < 0) {
+                x.width = -x.width;
+                x.flags |= 4;
+            }
+            s++;
+        } else {
+            ATOI(x.width, s);
+        }
+        if (*s != '.') {
+            x.prec = -1;
+        } else if (*++s == '*') {
+            x.prec = va_arg(*args, int);
+            ++s;
+        } else {
+            ATOI(x.prec, s);
+        }
+        x.qual = strchr("hlL", *s) ? *s++ : '\0';
+        if (x.qual == 'l' && *s == 'l') {
+            x.qual = 'L';
+            ++s;
+        }
+        _Putfld(&x, args, *s, ac);
+#else
 int _Printf(u8 *(*pfn)(u8 *, u8 *, u32), u8 *arg, u8 *fmt, va_list args) {
     _Pft x;
 
@@ -98,6 +167,7 @@ int _Printf(u8 *(*pfn)(u8 *, u8 *, u32), u8 *arg, u8 *fmt, va_list args) {
             ++s;
         }
         _Putfld(&x, &args, *s, ac);
+#endif
         x.width -= x.n0 + x.nz0 + x.n1 + x.nz1 + x.n2 + x.nz2;
         if (!(x.flags & 4)) {
             PAD(gPrintfSpaces, x.width);
@@ -137,7 +207,12 @@ void _Putfld(_Pft *px, va_list *pap, unsigned char code, unsigned char *ac) {
         case 'd':
         case 'i':
             if (px->qual == 'l') {
+                /* port: long is 64 bits on a 64-bit Linux or macOS host, and 32 bits on the N64 (phase 6, question 9) */
+#ifdef NATIVE_PORT
+                px->v.ll = va_arg(*pap, int);
+#else
                 px->v.ll = va_arg(*pap, long);
+#endif
             } else if (px->qual == 'L') {
                 px->v.ll = va_arg(*pap, long long);
             } else {
@@ -161,7 +236,12 @@ void _Putfld(_Pft *px, va_list *pap, unsigned char code, unsigned char *ac) {
         case 'u':
         case 'o':
             if (px->qual == 'l') {
+                /* port: long is 64 bits on a 64-bit Linux or macOS host, and 32 bits on the N64 (phase 6, question 9) */
+#ifdef NATIVE_PORT
+                px->v.ll = va_arg(*pap, int);
+#else
                 px->v.ll = va_arg(*pap, long);
+#endif
             } else if (px->qual == 'L') {
                 px->v.ll = va_arg(*pap, long long);
             } else {

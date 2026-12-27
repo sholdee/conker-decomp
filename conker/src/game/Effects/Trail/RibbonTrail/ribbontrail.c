@@ -516,7 +516,24 @@ EffectObj *trail_spawnRibbon(u8 linkParticle, void *args, s32 argsSize, u8 selec
     spawn.kind = 16;
     spawn.shapeKind = 2;
 #if VERSION >= VERSION_US
+    /* port: the effect copies a whole EffectTemplate (0x1C bytes), 4 past spawn. The N64 copies stale stack bytes
+       into material, which the draw reads only with template flag 0x20, and ribbons never have it; give 0
+       (question 42) */
+#ifdef NATIVE_PORT
+    {
+        EffectTemplate full;
+
+        bcopy(&spawn, &full, sizeof(spawn));
+        full.material = 0;
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): 0x10 is RibbonState rounded up to 16 bytes, and RibbonState grows from 12 to 24 bytes with its two pointers */
+        obj = effect_newEffectObj(&full, argsSize + (s32)((sizeof(RibbonState) + 0xF) & ~0xF), sizeof(RibbonEffectPoint), 0, 14, 14, 0, 0, 0, owner, list);
+#else
+        obj = effect_newEffectObj(&full, argsSize + 0x10, sizeof(RibbonEffectPoint), 0, 14, 14, 0, 0, 0, owner, list);
+#endif
+    }
+#else
     obj = effect_newEffectObj(&spawn, argsSize + 0x10, sizeof(RibbonEffectPoint), 0, 14, 14, 0, 0, 0, owner, list);
+#endif
 #else
     obj = effect_newEffectObj(&spawn, spawn.itemCount * 2 + 4, sizeof(RibbonEffectPoint), 0, 14, 14,
                               0, 0, 0, argsSize + 0x10, owner, list);
@@ -525,8 +542,13 @@ EffectObj *trail_spawnRibbon(u8 linkParticle, void *args, s32 argsSize, u8 selec
         state = obj->head.userData;
         memcpy(state, &init, sizeof(init));
         // matching: state->args = (u8 *)state + 0x10, stored and reloaded as an s32 (IDO allocates differently otherwise)
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 49): args is word 1 and the arguments start at 0x10 only at 32 bits; the arguments follow RibbonState rounded up to 16 bytes */
+        state->args = (u8 *)state + ((sizeof(RibbonState) + 0xF) & ~0xF);
+        memcpy(state->args, args, argsSize);
+#else
         ((s32 *)state)[1] = (s32)((s32 *)state + 4);
         memcpy((void *)((s32 *)state)[1], args, argsSize);
+#endif
         if (gRibbonSourceProcs[selector](obj, &obj->head.tmpl.pos) == 0) {
             effect_destroyObject(&obj->head.header);
             return NULL;
@@ -591,7 +613,11 @@ EffectObj *trail_spawnRibbon(u8 linkParticle, void *args, s32 argsSize, u8 selec
 
 /* Object a ribbon effect orbits (trail_getRibbonPointBehind). */
 typedef struct RotatedTarget {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of ModelParticle, padded by the real offset of sizeXZ (by reading) */
+    u8 pad0[(int)__builtin_offsetof(ModelParticle, sizeXZ)];
+#else
     /* 0x00 */ u8 pad0[0x18];
+#endif
     /* 0x18 */ f32 scaleXZ;
     /* 0x1C */ f32 scaleY;
     /* 0x20 */ Vec3f rot;

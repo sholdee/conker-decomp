@@ -19,7 +19,11 @@ void level_spawnObjBurst(Actor *obj, s32 owner, s32 list) {
     tmp.actor = obj;
     tmp.uniqueId = obj->unique_id;
 
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): ActorRef grows from 8 to 16 bytes with wider pointers */
+    effect = effect_newTimedEffect(0x12C, -1, 0x45, -1, 0, 0, sizeof(ActorRef), 0xFF, 1);
+#else
     effect = effect_newTimedEffect(0x12C, -1, 0x45, -1, 0, 0, 8, 0xFF, 1);
+#endif
     if (effect != NULL) {
         memcpy(effect + 1, &tmp, sizeof(tmp));
     }
@@ -33,7 +37,11 @@ void level_spawnBoltRingZone(TriggerZone *zone) {
     tmp.emitter = zone;
     tmp.spawnAccum = 0.0f;
     tmp.emitterState = zone->inactive;
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): BoltRingData grows from 12 to 16 bytes with wider pointers */
+    effect = effect_newTimedEffect(0x12C, -1, 0x46, -1, 0, 0x39, sizeof(BoltRingData), 0xFF, 1);
+#else
     effect = effect_newTimedEffect(0x12C, -1, 0x46, -1, 0, 0x39, 0xC, 0xFF, 1);
+#endif
     if (effect != NULL) {
         memcpy(effect + 1, &tmp, sizeof(tmp));
     }

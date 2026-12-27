@@ -20,8 +20,13 @@ static const Vec3f gJointImpactPoint = { 0.0f, -12.0f, 96.0f };
     ((actor) != NULL ? (((actor)->character_type == MODEL_RAPTOR || (actor)->character_type == MODEL_RAPTOR_RED) ? 4 : blood_getProfile(actor)) : 4)
 
 /* Spawns one randomized particle at (x, y, z) launched in direction (yaw, pitch). */
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 effect_spawnPitchYawSplash(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ,
+                  s16 pitch, s16 yaw, f32 radius, s32 argB, f32 argC, void *data, u8 owner) {
+#else
 s32 effect_spawnPitchYawSplash(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ,
                   s16 pitch, s16 yaw, f32 radius, s32 argB, s32 argC, void *data, u8 owner) {
+#endif
     Vec3f pos;
     Vec3f dir;
     f32 speed;

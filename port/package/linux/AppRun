@@ -1,0 +1,26 @@
+#!/bin/sh
+# The start of the AppImage (port/package/appimage.py). The AppImage runtime runs this file from the mounted or
+# unpacked image, with the player's options. It starts one native program, the launcher usr/lib/sloprano64/sloprano64
+# (port/launcher), which finds the ROM, keeps the log and starts the game. The launcher looks for the game programs,
+# the presenter and version.txt beside itself, so it is not in usr/bin.
+#
+# SLOPRANO64_FOLDER is the folder of the file that the player started. The launcher looks for a ROM there and writes its
+# crash report there. The runtime sets APPIMAGE (the .AppImage file) and APPDIR (the folder of this file). An unpacked
+# folder (--appimage-extract) has its AppRun started without the runtime: then the folder is that of this file. The
+# variables can also come from another AppImage that started this one, such as a file manager, so APPIMAGE counts only
+# if APPDIR names this folder.
+#
+# Without a D-Bus session bus, as in a plain X session, SDL and GTK start one for themselves (dbus-launch). It writes a
+# file into HOME, and it outlives the game and keeps the AppImage mounted. "disabled:" is an address that no library can
+# open, so they go on without a bus. The libraries find $XDG_RUNTIME_DIR/bus without the variable.
+set -eu
+here=$(dirname -- "$(readlink -f -- "$0")")
+SLOPRANO64_FOLDER=$here
+if [ -n "${APPIMAGE:-}" ] && [ -n "${APPDIR:-}" ] && [ "$(readlink -f -- "$APPDIR")" = "$here" ]; then
+    SLOPRANO64_FOLDER=$(dirname -- "$APPIMAGE")
+fi
+export SLOPRANO64_FOLDER
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ ! -S "${XDG_RUNTIME_DIR:-/nowhere}/bus" ]; then
+    export DBUS_SESSION_BUS_ADDRESS=disabled:
+fi
+exec "$here/usr/lib/sloprano64/sloprano64" "$@"

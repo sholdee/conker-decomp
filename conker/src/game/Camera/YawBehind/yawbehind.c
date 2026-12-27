@@ -40,7 +40,14 @@ void camera_easeYawBehind(Camera *camera, f32 yawOffset) {
     } else if (!camera->unk698) {
         angle = ((camera->CharPtr->theta + camera->CharPtr->mod_angle * (360.0f / 65536)) - 180.0f) - yawOffset;
         if (active && camera->CharContext != 28) {
+            /* port: tank.c stores the gun yaw by position in s16 half [0] of taskint[0], and the N64 reads it as
+               the top 16 bits of the word; on the host those bits are half [1], the gun pitch, so read half [0]
+               (ADR 0013) */
+#ifdef NATIVE_PORT
+            angle -= ((s16 *)&camera->CharPtr->taskint[0])[0] * 0.02f;
+#else
             angle -= (camera->CharPtr->taskint[0] >> 16) * 0.02f;
+#endif
         }
         if (camera->CharContext == 9 || camera->CharContext == 56 || camera->CharContext == 57 || camera->CharContext == 55 ||
             camera->CharContext == 59 || camera->CharContext == 18) {

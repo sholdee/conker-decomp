@@ -670,9 +670,15 @@ void func_1514D96C(Actor *obj) {
 void effect_attachSurfaceTrailWatcher(Actor *obj) {
     struct {
         TrailSet trails;
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 52): ActorTaskFx stores three pointers after the TrailSet */
+        void *unk14;
+        void *unk18;
+        void *unk1C;
+#else
         s32 unk14;
         s32 unk18;
         s32 unk1C;
+#endif
     } payload;
     CharacterWatcher *handle;
 
@@ -739,7 +745,11 @@ void effect_hidePart1AndAttachEmitterWatcher(Actor *obj) {
 
     obj->hiddenParts |= 2;
     {
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 52): WatcherEmitterChildren stores two pointers in this payload */
+        void *payload[2];
+#else
         s32 payload[2];
+#endif
 
         payload[0] = 0;
         payload[1] = 0;
@@ -1148,12 +1158,18 @@ void effect_releaseAttachedPointLight(void *handle) {
 /* Attachment message handlers (gAttachMessageFuncs entries). Each returns 1 if it handled `msg`. */
 
 struct ToggleTarget { /* the offsets are US's: the emitter is at 0x100 in debug */
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of the handle, padded by the real size of EffectHeader, after which every handle keeps its flags word (StripObj.active, DefParticleHead.active, ActorEmitterProcess.flags), and by the real size of DefParticleHead, after which a bone glow keeps its emitter */
+    /* 0x000 */ u8 pad0[(int)sizeof(EffectHeader)];
+    /* 0x010 */ s32 flags;
+    /* 0x014 */ u8 pad14[(int)sizeof(DefParticleHead) - (int)sizeof(EffectHeader) - (int)sizeof(s32)];
+#else
     /* 0x000 */ u8 pad0[0x10];
     /* 0x010 */ s32 flags;
 #if VERSION >= VERSION_US
     /* 0x014 */ u8 pad14[0xFC];
 #else
     /* 0x014 */ u8 pad14[0xEC]; /* the debug build's particle is 0x10 shorter before the emitter */
+#endif
 #endif
     /* 0x110 */ GlowShape emitter;    // for objects spawned by particle_spawnBoneGlow
 };
@@ -1293,7 +1309,11 @@ Attachment *effect_newAttachment(void *handle, s16 type, s32 extraSize) {
     Attachment *node;
 
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the size of an Attachment, which holds pointers: it grows with the struct at 64 bits (0x20 bytes at 32 bits) */
+    node = effect_newObject(OBJ_TYPE_24, 1, extraSize + sizeof(Attachment), 1, 0xFF, 1);
+#else
     node = effect_newObject(OBJ_TYPE_24, 1, extraSize + 0x20, 1, 0xFF, 1);
+#endif
 #else
     node = effect_newObject(OBJ_TYPE_24, 1, extraSize + 0x20, 1, 0xFF);
 #endif

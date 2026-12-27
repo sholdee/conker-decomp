@@ -16,7 +16,11 @@ void screen_spawnFade(s32 mode, Actor *owner, Actor *source) {
     FadeEffect *effect;
 
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the size of a FadeEffect, which holds pointers: it grows with the struct at 64 bits (0x20 bytes at 32 bits) */
+    effect = effect_newObject(OBJ_TYPE_64, 0, sizeof(FadeEffect), 0, 0xFF, 1);
+#else
     effect = effect_newObject(OBJ_TYPE_64, 0, 0x20, 0, 0xFF, 1);
+#endif
     if (effect != NULL) {
 #if VERSION == VERSION_EU
         effect->timer = 12; /* 5/6 of US, presumably for PAL's 50 Hz */

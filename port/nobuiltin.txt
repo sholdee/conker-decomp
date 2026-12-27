@@ -1,0 +1,19 @@
+# The C library functions that the game or its libultra defines itself, one name a line. The port's game
+# build compiles every game file with -fno-builtin-NAME for each name here, so the compiler calls the game's
+# own routine and does not fold it. port/tools/census.py reads this file, and fails when it does not match
+# the functions of BUILTIN_CANDIDATES that conker/src defines. sqrtf is left out on purpose: it stays a
+# builtin (port/docs/adr/0010-host-c-dialect.md).
+asinf
+bcopy
+bzero
+cosf
+expf
+ldiv
+lldiv
+logf
+memcpy
+powf
+sinf
+strchr
+strlen
+tanf

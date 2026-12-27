@@ -220,8 +220,13 @@ void particle_levelHookBarnArena(Camera *camera);
 /* game/Particle/YawStreak/yawstreak.c */
 s32 particle_selectObjGroundBurst(s32 kind, Actor *actor);
 void particle_spawnObjGroundBurst(Actor *obj, s32 arg1, s32 arg2);
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 particle_spawnYawStreak(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 yaw, s32 baseAngle, f32 radius,
+                  s32 arg11, f32 arg12, void *data, u8 owner);
+#else
 s32 particle_spawnYawStreak(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 yaw, s32 baseAngle, f32 radius,
                   s32 arg11, s32 arg12, void *data, u8 owner);
+#endif
 
 /* game/Particle/ShatterPieces/shatterpieces.c */
 /* Wall-collision query of game/Particle/ModelParticle/modelparticle.c (only its position is read here). */
@@ -234,12 +239,17 @@ typedef struct {
 /* A particle spawned by particle_spawnAxisQuadParticle: the 0x110-byte particle, its 0x18-byte quad axes, then the
  * caller's motion block. */
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of DefParticleHead, padded by its real size and field offsets (by reading) */
+    u8 pad0[(int)(sizeof(DefParticleHead) + sizeof(ParticleAxes))];
+    f32 motion[2];
+#else
 #if VERSION >= VERSION_US
     /* 0x000 */ u8 pad0[0x128];
 #else
     /* 0x000 */ u8 pad0[0x118]; /* debug: the head's ModelLink is smaller */
 #endif
     /* 0x128 */ f32 motion[2];
+#endif
 } AxisParticle;
 
 /* A live particle of game/Particle/QuadParticle/quadparticle.c whose motion block is a fall speed (particle_fallAndGrow); the update callbacks
@@ -389,10 +399,20 @@ void func_150C1F60(u8 owner);
 void func_150C2290(u8 owner);
 void func_150C2424(u8 owner);
 s32 particle_fadeMotionTrailByLife(MotionTrail *trail);
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 func_150C2558(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 angle, s32 baseAngle, f32 radius,
+                  s32 argB, f32 argC, void *data, u8 owner);
+#else
 s32 func_150C2558(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 angle, s32 baseAngle, f32 radius,
                   s32 argB, s32 argC, void *data, u8 owner);
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 func_150C2700(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 angle, s32 baseAngle, f32 radius,
+                  s32 argB, f32 argC, void *data, u8 owner);
+#else
 s32 func_150C2700(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 angle, s32 baseAngle, f32 radius,
                   s32 argB, s32 argC, void *data, u8 owner);
+#endif
 void particle_startSteamTrail(f32 *x, f32 *y, f32 *z, s16 delay, s32 owner, s32 list);
 void particle_emitSteamTrailSpray(f32 x, f32 y, f32 z, f32 dirX, f32 dirY, f32 dirZ, EffectHeader *emitter);
 
@@ -428,14 +448,14 @@ typedef struct WatcherEmitterOwner {
 } WatcherEmitterOwner;
 
 void particle_keepFlickerSprite(WatcherEmitterOwner *emitter);
-s8 particle_updateFlickerSprite(FlickerSprite *particle);
+s32 particle_updateFlickerSprite(FlickerSprite *particle);
 s32 particle_detachFlickerSprite(FlickerSprite *particle);
 void particle_keepWatcherEmitter(WatcherEmitterOwner *emitter);
 WatcherEmitter *particle_spawnWatcherEmitter(Actor *actor, WatcherEmitterOwner *emitter);
 void particle_spawnWatcherParticle(f32 x, f32 y, f32 z, f32 vx, f32 vy, f32 vz, WatcherEmitter *source);
 s32 particle_updateWatcherLink(WatcherEmitter *obj);
-void particle_destroyWatcherLink(WatcherEmitter *obj);
-void particle_freeWatcherLink(WatcherEmitter *obj);
+void particle_destroyWatcherLink(EffectHeader *effect);
+void particle_freeWatcherLink(EffectHeader *effect);
 FlickerSprite *particle_spawnFlickerSprite(WatcherEmitterOwner *emitter);
 
 /* game/Particle/SideDust/sidedust.c */
@@ -456,12 +476,17 @@ typedef struct {
     /* 0x034 */ u8 pad34[0x24];
     /* 0x058 */ s32 flags;
     /* 0x05C */ u8 alpha;
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of DefParticleHead, padded by its real size and field offsets (by reading) */
+    u8 pad5D[(int)(sizeof(DefParticleHead) + sizeof(ParticleAxes)) - (int)__builtin_offsetof(DefParticleHead, def.alpha) - 1];
+    DustGrowth growth;
+#else
 #if VERSION >= VERSION_US
     /* 0x05D */ u8 pad5D[0xCB];
 #else
     /* 0x05D */ u8 pad5D[0xBB]; /* debug: the head's ModelLink is smaller */
 #endif
     /* 0x128 */ DustGrowth growth;
+#endif
 } DustPuff;
 
 /* Particle handled by particle_startDustFadeOut. */
@@ -477,11 +502,21 @@ s32 particle_getDustSidePos(Vec3f *pos, Actor *actor, CollisionHit *ground, u8 s
 s32 particle_selectSideDust(s32 kind, Actor *actor);
 void particle_spawnSideDust(Actor *actor, s32 side, s32 arg2);
 s32 particle_fadeSideDustSprite(QuadSprite *sprite);
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 particle_spawnYawModelParticle(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 angle, s32 baseAngle, f32 radius,
+                  s32 arg11, f32 arg12, void *data, u8 owner);
+#else
 s32 particle_spawnYawModelParticle(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 angle, s32 baseAngle, f32 radius,
                   s32 arg11, s32 arg12, void *data, u8 owner);
+#endif
 s32 particle_updateDustPuff(DustPuff *dust);
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 particle_spawnYawSpark(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 angle, s32 baseAngle, f32 radius,
+                  s32 argB, f32 argC, void *data, u8 owner);
+#else
 s32 particle_spawnYawSpark(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 angle, s32 baseAngle, f32 radius,
                   s32 argB, s32 argC, void *data, u8 owner);
+#endif
 s32 particle_dampSparkXZ(SparkParticle *particle, Vec3f *prevPos);
 s32 particle_moveBallisticConstAccel(ModelParticle *particle);
 void particle_startDustFadeOut(FadeoutParticle *particle);
@@ -495,20 +530,34 @@ typedef struct {
 } GrowParticleExtra;
 
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of DefParticleHead, padded by its real field offsets (by reading) */
+    u8 pad0[(int)__builtin_offsetof(DefParticleHead, def.lifetime)];
+    s16 age;
+    u8 pad1E[(int)__builtin_offsetof(DefParticleHead, def.size) - (int)__builtin_offsetof(DefParticleHead, def.lifetime) - 2];
+    f32 size0;
+    f32 size1;
+    u8 pad34[(int)__builtin_offsetof(DefParticleHead, def.flags) - (int)__builtin_offsetof(DefParticleHead, def.size) - 8];
+#else
     /* 0x000 */ u8 pad0[0x1C];
     /* 0x01C */ s16 age;
     /* 0x01E */ u8 pad1E[0x2C - 0x1E];
     /* 0x02C */ f32 size0;
     /* 0x030 */ f32 size1;
     /* 0x034 */ u8 pad34[0x58 - 0x34];
+#endif
     /* 0x058 */ s32 flags;
     /* 0x05C */ u8 alpha;
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of DefParticleHead, padded by its real size and field offsets (by reading) */
+    u8 pad5D[(int)(sizeof(DefParticleHead) + sizeof(ParticleAxes)) - (int)__builtin_offsetof(DefParticleHead, def.alpha) - 1];
+    GrowParticleExtra extra;
+#else
 #if VERSION >= VERSION_US
     /* 0x05D */ u8 pad5D[0x128 - 0x5D];
 #else
     /* 0x05D */ u8 pad5D[0x118 - 0x5D]; /* debug: the head's ModelLink is smaller */
 #endif
     /* 0x128 */ GrowParticleExtra extra;
+#endif
 } GrowParticle;
 
 typedef struct {
@@ -517,7 +566,11 @@ typedef struct {
 } DecayParticle;
 
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of ModelParticle, padded by the real offset of rot (by reading) */
+    u8 pad0[(int)__builtin_offsetof(ModelParticle, rot)];
+#else
     /* 0x00 */ u8 pad0[0x20];
+#endif
     /* 0x20 */ f32 rotation[3];
     /* 0x2C */ u8 pad2C[0xC];
     /* 0x38 */ f32 position[3];
@@ -528,11 +581,21 @@ typedef struct {
 
 void particle_spawnBoneGroundBurst(Actor *owner, u8 index, s32 fxList, u8 fxOwner);
 s32 particle_fadeInGrow(GrowParticle *p);
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 particle_spawnYawDampedSprite(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 yaw, s32 baseAngle, f32 radius,
+                  s32 arg11, f32 arg12, void *data, u8 owner);
+#else
 s32 particle_spawnYawDampedSprite(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 yaw, s32 baseAngle, f32 radius,
                   s32 arg11, s32 arg12, void *data, u8 owner);
+#endif
 s32 particle_dampYawSpriteXZ(DecayParticle *p, Vec3f *prevPos);
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 particle_spawnYawTumbler(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 yaw, s32 baseAngle, f32 radius,
+                  s32 arg11, f32 arg12, void *data, u8 owner);
+#else
 s32 particle_spawnYawTumbler(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 yaw, s32 baseAngle, f32 radius,
                   s32 arg11, s32 arg12, void *data, u8 owner);
+#endif
 s32 particle_moveTumbler(TumbleParticle *p);
 
 /* game/Particle/DepthTint/depthtint.c */
@@ -557,16 +620,24 @@ typedef struct {
 
 /* Effect instance created by particle_newQuadParticleWhite from an ParticleDef. */
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of DefParticleHead, padded by its real field offsets (by reading) */
+    u8 pad0[(int)__builtin_offsetof(DefParticleHead, def.size)];
+#else
     /* 0x000 */ u8 pad0[0x2C];
+#endif
     /* 0x02C */ f32 halfWidth;
     /* 0x030 */ f32 halfHeight;
     /* 0x034 */ Vec3f pos;
     /* 0x040 */ Vec3f dir;   /* rotation angles for math_mtxRotateRPYF */
     /* 0x04C */ Vec3f sway;  /* offset added to pos while falling */
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of DefParticleHead, padded by its real size and field offsets (by reading) */
+    u8 pad58[(int)__builtin_offsetof(DefParticleHead, vtxTemplate) - (int)__builtin_offsetof(DefParticleHead, def.flags)];
+#else
 #if VERSION >= VERSION_US
     /* 0x058 */ u8 pad58[0x68];
 #else
     /* 0x058 */ u8 pad58[0x58]; /* debug: the head's ModelLink is smaller */
+#endif
 #endif
     /* 0x0C0 */ Vtx_t template[4];
     /* 0x100 */ Vtx_t *buffers[4]; /* each holds two copies of the 4-vertex quad */
@@ -594,10 +665,20 @@ void particle_setDriftBurstRate(s32 intensity);
 
 /* game/Particle/YawLaunch/yawlaunch.c */
 void particle_spawnGroundEffects(Actor *actor, u8 owner, s32 list);
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 particle_spawnYawColorSprite(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 yaw, s32 baseAngle, f32 radius,
+                  s32 arg11, f32 arg12, void *data, u8 owner);
+#else
 s32 particle_spawnYawColorSprite(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 yaw, s32 baseAngle, f32 radius,
                   s32 arg11, s32 arg12, void *data, u8 owner);
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 particle_spawnYawSpinModel(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 yaw, s32 baseAngle, f32 radius,
+                  s32 arg11, f32 arg12, void *data, u8 owner);
+#else
 s32 particle_spawnYawSpinModel(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 yaw, s32 baseAngle, f32 radius,
                   s32 arg11, s32 arg12, void *data, u8 owner);
+#endif
 
 /* game/Particle/SparkEmitter/sparkemitter.c */
 /* Object data (at +0x28) of a trigger that spawns spark emitters. */
@@ -744,7 +825,7 @@ typedef struct {
 
 void *particle_spawnImpactStreak(Vec3f *start, Vec3f *dir, f32 scale, f32 width, f32 height, u8 owner, s32 list, u8 checkHit, u8 alpha,
                     s16 life, s8 callback);
-s8 particle_moveImpactStreak(Streak *streak);
+s32 particle_moveImpactStreak(Streak *streak);
 void *particle_buildImpactStreakQuad(Streak *streak, s16 viewIdx);
 s32 particle_fadeImpactStreak(Streak *streak);
 s32 particle_spawnStreakImpact(Streak *streak);
@@ -982,7 +1063,7 @@ void particle_updateBoneBurstEmitter(BoneBurstEmitter *emitter);
 void particle_onBoneBurstEmitterEvent(BoneBurstEmitter *emitter, s32 event, u8 eventType);
 void particle_onBoneBurstParticleEvent(BoneBurstParticle *particle, s32 event, u8 eventType);
 s32 particle_updateBoneBurstParticle(BoneBurstParticle *particle);
-void particle_buildBoneBurstQuad(BoneBurstParticle *particle, s16 viewport);
+Vtx *particle_buildBoneBurstQuad(BoneBurstParticle *particle, s16 viewport);
 void particle_cullObjectByCameraZ(WorldObject *obj);
 void particle_updateHauntedHouseHiddenZone(s32 player);
 extern ZoneNode *gHauntedHouseHiddenZone; // zone at (0x1500, 0x700); particle_updateHauntedHouseHiddenZone sets its hiddenViews bit per view
@@ -1015,6 +1096,14 @@ typedef struct {
     /* 0x038 */ Vec3f pos;
     /* 0x044 */ Vec3f vel;
     /* 0x050 */ Vec3f spin;
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of ModelParticle, padded by the real offsets of its fields */
+    u8 pad5C[(int)__builtin_offsetof(ModelParticle, alpha) - (int)__builtin_offsetof(ModelParticle, gravity)];
+    u8 alpha;
+    u8 updateFn;
+    u8 pad72[(int)__builtin_offsetof(ModelParticle, sound) - (int)__builtin_offsetof(ModelParticle, update2Fn)];
+    u32 sound; /* sound id in the low half, playing handle in the high half */
+    u8 pad8C[(int)sizeof(ModelParticle) - (int)__builtin_offsetof(ModelParticle, sound) - 4];
+#else
     /* 0x05C */ u8 pad5C[0x14];
     /* 0x070 */ u8 alpha;
     /* 0x071 */ u8 updateFn;
@@ -1024,6 +1113,7 @@ typedef struct {
     /* 0x08C */ u8 pad8C[0xE4];
 #else
     /* 0x08C */ u8 pad8C[0xD4]; /* debug: the head's ModelLink is smaller */
+#endif
 #endif
     /* 0x170 */ SpiralState spiral;
 } SpiralParticle;
@@ -1104,7 +1194,7 @@ void particle_destroyBeamLine(BeamLine *line);
 void particle_freeBeamLine(BeamLine *line);
 void particle_destroyBeamEndFx(BeamEndFx *fx);
 void particle_freeBeamEndFx(BeamEndFx *fx);
-s8 particle_updateRayBeam(RayBeam *beam);
+s32 particle_updateRayBeam(RayBeam *beam);
 Vtx *particle_buildRayBeamQuad(RayBeam *beam, s16 viewport);
 Vtx *particle_buildCentredAxisQuad(BeamHitFx *particle, s16 viewport);
 s32 particle_flickerRayBeam(RayBeam *beam);
@@ -1375,14 +1465,14 @@ Vtx *particle_buildUprightQuadFwd(void *particle, s16 viewport);
 Vtx *particle_buildUprightQuadRev(void *particle, s16 viewport);
 Vtx *particle_buildRotatedRectQuadUnrolled(DefParticleHead *particle, s16 viewport);
 Vtx *particle_buildBendingQuad(DefParticleHead *particle, s16 viewport);
-void particle_buildAxisQuad(DefParticleHead *head, s16 viewport);
+Vtx *particle_buildAxisQuad(DefParticleHead *head, s16 viewport);
 Gfx *particle_setCombineMode(Gfx *gfx, u8 combiner, u8 *needSync);
 void particle_setQuadParticleFuncs(DefParticleHead *particle, u8 updateFn1, u8 updateFn2, u8 expireFn, u8 vertexFn);
 void particle_setQuadSpriteFuncs(QuadSprite *sprite, u8 updateFn, u8 expireFn);
 s32 particle_updateGrowMotion(DefParticleHead *particle);
 s32 particle_updateBallisticMotion(DefParticleHead *particle);
-void particle_buildBeamQuadFwd(DefParticleHead *particle, s16 viewport);
-void particle_buildBeamQuadRev(DefParticleHead *particle, s16 viewport);
+Vtx *particle_buildBeamQuadFwd(DefParticleHead *particle, s16 viewport);
+Vtx *particle_buildBeamQuadRev(DefParticleHead *particle, s16 viewport);
 Vtx *particle_buildBeamQuad(DefParticleHead *particle, u8 reversed, BeamScale *scale, s16 viewport);
 void particle_setQuadTexCoords(Vtx *vtx, u8 texture, u8 flip);
 void particle_setQuadColors(Vtx *vtx, const VtxColor *colors);
@@ -1461,10 +1551,10 @@ s32 particle_fadeTrailByLife(MotionTrail *trail);
 s32 particle_growQuadAtRate(Particle177B50 *p);
 s32 particle_capQuadAlphaByLife(Particle177B50 *p);
 s32 particle_updateJitter(JitterParticle *p, ParticleJitter *w);
-void particle_updateJitterParticle(JitterParticle *p);
+s32 particle_updateJitterParticle(JitterParticle *p);
 void particle_easeBendTarget(void *arg);
 void particle_resetBendTarget(JitterParticle *p);
-void particle_updateRelaunchedJitter(JitterParticle *p);
+s32 particle_updateRelaunchedJitter(JitterParticle *p);
 void particle_moveJitterBallistic(JitterParticle *p);
 s32 particle_updateJitterBallisticEased(JitterParticle *p);
 s32 particle_updateJitterBallistic(JitterParticle *p);
@@ -1765,7 +1855,11 @@ typedef struct {
     /* 0xC4 */ f32 scale;
     /* 0xC8 */ u8 padC8[4];
     /* 0xCC */ s32 timer;
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of ModelFxData, padded by the real size of its displayList pointer (effect.h, which includes this header) */
+    /* 0xD0 */ u8 padD0[(int)sizeof(Gfx *)];
+#else
     /* 0xD0 */ u8 padD0[4];
+#endif
     /* 0xD4 */ f32 baseScale;
     /* 0xD8 */ f32 friction;
     /* 0xDC */ f32 bounce;
@@ -1784,9 +1878,15 @@ typedef struct {
 /* Partial view of a type 5 billboard Particle (game/Effects/ObjectList/objectlist.c) as its falling-drop callback uses it. */
 typedef struct {
     /* 0x00 */ EffectHeader header;
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of BillboardParticle, padded by the real offsets of its template fields (anim is a pointer) */
+    u8 pad10[(int)__builtin_offsetof(BillboardParticle, tmpl.unk4) - (int)sizeof(EffectHeader)];
+    s32 floorY;      /* floor height last found under the drop */
+    u8 pad18[(int)__builtin_offsetof(BillboardParticle, tmpl.x) - (int)__builtin_offsetof(BillboardParticle, tmpl.unk8)];
+#else
     /* 0x10 */ u8 pad10[4];
     /* 0x14 */ s32 floorY;      /* floor height last found under the drop */
     /* 0x18 */ u8 pad18[8];
+#endif
     /* 0x20 */ s16 x;
     /* 0x22 */ s16 y;
     /* 0x24 */ s16 z;
@@ -1802,7 +1902,11 @@ typedef struct {
 /* Partial view of a type 3 SpriteFx (game/Effects/ObjectList/objectlist.c); size is SpriteFxTemplate.unk15. */
 typedef struct {
     /* 0x00 */ EffectHeader header;
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of SpriteFx, padded by the real size of its anim pointer (SpriteFxTemplate.anim, in effect.h, which includes this header) */
+    /* 0x10 */ u8 pad10[(int)sizeof(TextureDesc *)];
+#else
     /* 0x10 */ u8 pad10[4];
+#endif
     /* 0x14 */ s16 frame;       /* 8.8 fixed point */
     /* 0x16 */ u8 pad16[2];
     /* 0x18 */ s16 x;
@@ -1825,9 +1929,15 @@ extern u8 gStyleEmitterTimers[4]; /* per style object: intensity, raised to 0xFF
 /* A 0x34-byte sprite particle, spawned by particle_newStyleParticle and updated every frame by the
  * handler that gStyleUpdateFuncs holds for its kind. The bytes from 0x26 on depend on the kind. */
 typedef struct StyleParticle {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of EffectHeader, padded by the real offset of owner, so x stays on EffectHeader.state */
+    /* 0x00 */ u8 type;
+    /* 0x01 */ u8 list;
+    /* 0x02 */ u8 pad2[(int)__builtin_offsetof(EffectHeader, owner) - 2];
+#else
     /* 0x00 */ u8 type;  /* EffectHeader.type: 0x12, or 0x67 */
     /* 0x01 */ u8 list;  /* EffectHeader byte 1: the object list (effect_newObject) */
     /* 0x02 */ u8 pad2[0xA];
+#endif
     /* 0x0C */ u8 owner; /* EffectHeader.owner */
     /* 0x0D */ u8 padD;
     /* 0x0E */ s16 x;
@@ -2041,10 +2151,17 @@ s32 particle_layQuadOnFloor(Vtx *vtx, f32 x, f32 y, f32 z, f32 angle, s32 dist, 
 /* game/Particle/WakePuff/wakepuff.c */
 /* The parts of a spawned particle that particle_updateWakePuff uses (layout as Particle in game/Effects/ObjectList/objectlist.c). */
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of BillboardParticle, padded by the real offsets of its template fields (anim is a pointer) (by reading) */
+    u8 pad0[(int)__builtin_offsetof(BillboardParticle, tmpl.unk4)];
+    s32 growth;          /* copied from BillboardTemplate.unk4 */
+    s32 fadeRate;        /* copied from BillboardTemplate.unk8 */
+    u8 pad1C[(int)__builtin_offsetof(BillboardParticle, tmpl.width) - (int)__builtin_offsetof(BillboardParticle, tmpl.frame)];
+#else
     /* 0x00 */ u8 pad0[0x14];
     /* 0x14 */ s32 growth;          /* copied from BillboardTemplate.unk4 */
     /* 0x18 */ s32 fadeRate;        /* copied from BillboardTemplate.unk8 */
     /* 0x1C */ u8 pad1C[0x18];
+#endif
     /* 0x34 */ s16 width;
     /* 0x36 */ s16 height;
     /* 0x38 */ s16 life;
@@ -2135,9 +2252,15 @@ void particle_spawnModelBurstWithBillboard(f32 x, f32 y, f32 z, u8 owner, s32 li
 /* game/Particle/GrowingBillboard/growingbillboard.c */
 /* The parts of a spawned particle that particle_updateGrowingBillboard uses (layout as Particle in game/Effects/ObjectList/objectlist.c). */
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of BillboardParticle, padded by the real offsets of its template fields (anim is a pointer) */
+    u8 pad0[(int)__builtin_offsetof(BillboardParticle, tmpl.unk4)];
+    s32 sizeSteps;    /* copied from BillboardTemplate.unk4 */
+    u8 pad18[(int)__builtin_offsetof(BillboardParticle, tmpl.width) - (int)__builtin_offsetof(BillboardParticle, tmpl.unk8)];
+#else
     /* 0x00 */ u8 pad0[0x14];
     /* 0x14 */ s32 sizeSteps;    /* copied from BillboardTemplate.unk4 */
     /* 0x18 */ u8 pad18[0x1C];
+#endif
     /* 0x34 */ s16 width;
     /* 0x36 */ s16 height;
     /* 0x38 */ s16 life;
@@ -2260,8 +2383,13 @@ typedef struct {
 
 /* Particle created by effect_spawnBoneFollower from an EmitterParticleDesc. */
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of BoneFollower, padded by the real size of its header and actor pointer, so sprite lies on BoneFollower.attached */
+    u8 pad0[(int)sizeof(EffectHeader) + (int)sizeof(void *) + 0x18]; /* 0x18: actorUid .. pad2B, no pointers */
+    JitterParticle *sprite; /* made by particle_spawnJitterParticle */
+#else
     /* 0x00 */ u8 pad0[0x2C];
     /* 0x2C */ JitterParticle *sprite; /* made by particle_spawnJitterParticle */
+#endif
     /* 0x30 */ AnchorEmitter *parent;
     /* 0x34 */ Vec3f pos;
 } EmitterParticle;
@@ -2381,7 +2509,7 @@ void particle_updateDripEmitter(DripEmitter *emitter);
 s32 particle_wobbleDrip(DripParticle *drop);
 Vtx *particle_buildDripQuad(DripParticle *drop, s16 vp);
 void particle_releaseDrips(DripEmitter *emitter);
-s8 particle_fallDrip(DripParticle *drop);
+s32 particle_fallDrip(DripParticle *drop);
 s32 particle_fadeDrip(DripParticle *drop);
 void particle_retryDripEmitter(DripRetryTask *task);
 void particle_onDripEmitterMsg(DripEmitter *emitter, ActorRef *ref, u8 msg);
@@ -2443,9 +2571,14 @@ DustEmitter *particle_spawnDustEmitter(Actor *owner, const Vec3f *offset, u8 bon
 void particle_updateDustEmitter(DustEmitter *effect);
 DustParticle *particle_spawnDustParticle(Vec3f *position, Vec3f *velocity, f32 gravity, s16 lifetime, u8 alpha, u8 brightness,
                             f32 size, s32 unused, f32 floorY, CollisionTri *floor, u8 kind, u8 owner, s32 list);
+/* port: called through an s32 table, so it returns the whole word, as the IDO callers read it (as in question 67) */
+#ifndef NATIVE_PORT
 u8 particle_pulseDust(DustParticle *particle, Vec3f *prevPos);
-u8 particle_landDust(DustParticle *particle, Vec3f *prevPos);
-u8 particle_updateDustParticle(DustParticle *particle, Vec3f *prevPos);
+#else
+s32 particle_pulseDust(DustParticle *particle, Vec3f *prevPos);
+#endif
+s32 particle_landDust(DustParticle *particle, Vec3f *prevPos);
+s32 particle_updateDustParticle(DustParticle *particle, Vec3f *prevPos);
 DustEmitter *particle_startObjDustEmitter(Actor *obj, s16 duration, u8 owner, s32 list);
 void particle_onDustEmitterEvent(DustEmitter *effect, s32 event, u8 eventType);
 
@@ -2665,8 +2798,13 @@ s32 particle_selectSideSpray(s32 kind, Actor *actor);
 void particle_spawnSideSpray(Actor *actor, s32 side, s32 arg2);
 s32 particle_fadeSideSpraySprite(QuadSprite *sprite);
 s32 particle_updateSpray(SprayParticle *spray);
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 particle_spawnYawSpraySpark(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 yaw, s32 baseAngle, f32 radius,
+                  s32 arg11, f32 arg12, void *data, u8 owner);
+#else
 s32 particle_spawnYawSpraySpark(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 yaw, s32 baseAngle, f32 radius,
                   s32 arg11, s32 arg12, void *data, u8 owner);
+#endif
 s32 particle_dampSprayXZ(SparkParticle *spark, Vec3f *prevPos);
 
 /* game/Particle/OwnerSideEmitter/ownersideemitter.c */
@@ -2677,20 +2815,24 @@ void particle_onOwnerSideTaskMsg(FixedEmitter *task, ActorMsg *msg, u8 kind);
 /* game/Particle/SoundPulse/soundpulse.c */
 /* Object whose sound handle particle_stopPulseSound stops. */
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of ModelParticle, padded by its real offsets, so sound is ModelParticle.sound (by reading) */
+    u8 pad0[(int)__builtin_offsetof(ModelParticle, sound)];
+#else
     /* 0x00 */ u8 pad0[0x88];
+#endif
     /* 0x88 */ s32 sound;
 } SoundOwner;
 
 PulseParticle *particle_spawnSoundPulse(Vec3f *pos, Vec3f *vel, f32 size, Vec3f *rot, Vec3f *rotVel, f32 gravity, s16 lifetime,
                              u8 alpha, s32 unused, f32 elasticity, u8 fadeShift, u8 bounces, u8 owner, s32 list);
 void func_151B5E8C(void);
-void particle_updateSoundPulse(PulseParticle *particle);
+s32 particle_updateSoundPulse(PulseParticle *particle);
 void particle_stopPulseSound(SoundOwner *obj);
 
 /* game/Particle/Pulse/pulse.c */
 PulseParticle *particle_spawnPulse(Vec3f *pos, Vec3f *vel, f32 size, Vec3f *rot, Vec3f *rotVel, f32 gravity, s16 lifetime,
                              u8 alpha, s32 unused, f32 elasticity, u8 fadeShift, u8 bounces, u8 owner, s32 list);
-void particle_updatePulseWobble(PulseParticle *particle);
+s32 particle_updatePulseWobble(PulseParticle *particle);
 
 /* Sprite particle types of game/Particle/Steam/steam.c, here before their first use in a prototype. */
 /* Per-particle data of a particle_spawnSteamParticle particle (SteamParticle.data). */
@@ -2734,7 +2876,11 @@ typedef struct {
 /* game/Particle/Bob/bob.c */
 /* Head of a pooled physics particle (full layout in game/Particle/ModelParticle/modelparticle.c), with the bob in its vel/gravity slots. */
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of ModelParticle, padded by the real offset of rot (by reading) */
+    u8 pad0[(int)__builtin_offsetof(ModelParticle, rot)];
+#else
     /* 0x00 */ u8 pad0[0x20];
+#endif
     /* 0x20 */ Vec3f rot;
     /* 0x2C */ Vec3f scale;
     /* 0x38 */ Vec3f pos;
@@ -2758,12 +2904,18 @@ typedef struct {
 
 /* Model effect (Effect in game/Effects/ModelEffect/modeleffect.c; only the fields used here). */
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of ModelEffect, padded by its real offsets (by reading) */
+    u8 pad0[(int)__builtin_offsetof(ModelEffect, params.pos)];
+    Vec3f pos;
+    u8 pad60[(int)__builtin_offsetof(ModelEffect, extra) - (int)__builtin_offsetof(ModelEffect, params.pos) - (int)sizeof(Vec3f)];
+#else
     /* 0x000 */ u8 pad0[0x54];
     /* 0x054 */ Vec3f pos;      // params.pos
 #if VERSION >= VERSION_US
     /* 0x060 */ u8 pad60[0x120 - 0x60];
 #else
     /* 0x060 */ u8 pad60[0x110 - 0x60]; /* debug: the head's ModelLink is smaller */
+#endif
 #endif
     /* 0x120 */ EffectBob bob;   // extra
 } BobEffect;
@@ -2793,9 +2945,15 @@ s32 particle_bobQuad(BobQuad *particle);
 typedef struct {
     /* 0x00 */ u8 type;
     /* 0x01 */ u8 list;
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of EffectHeader, padded by the real offsets of owner and of the header end, so anim lands on BillboardTemplate.anim */
+    /* 0x02 */ u8 pad2[(int)__builtin_offsetof(EffectHeader, owner) - 2]; /* object link */
+    /* 0x0C */ u8 owner;
+    /* 0x0D */ u8 padD[(int)sizeof(EffectHeader) - (int)__builtin_offsetof(EffectHeader, owner) - 1];
+#else
     /* 0x02 */ u8 pad2[0xA];        /* object link */
     /* 0x0C */ u8 owner;
     /* 0x0D */ u8 padD[3];
+#endif
     /* 0x10 */ TextureDesc *anim;
     /* 0x14 */ s32 floorAndMinSize; /* low half floor height, high half minimum size */
     /* 0x18 */ s32 kind;
@@ -2871,6 +3029,13 @@ typedef struct {
 
 /* A debris particle as seen by its update callback. */
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of ModelParticle, padded by the real offsets of rot and rotVel and its real size (by reading) */
+    u8 pad0[(int)__builtin_offsetof(ModelParticle, rot)];
+    Vec3f rot;
+    u8 pad2C[(int)__builtin_offsetof(ModelParticle, rotVel) - (int)__builtin_offsetof(ModelParticle, rot) - (int)sizeof(Vec3f)];
+    Vec3f restRot;
+    u8 pad5C[(int)sizeof(ModelParticle) - (int)__builtin_offsetof(ModelParticle, rotVel) - (int)sizeof(Vec3f)];
+#else
     /* 0x000 */ u8 pad0[0x20];
     /* 0x020 */ Vec3f rot;
     /* 0x02C */ u8 pad2C[0x50 - 0x2C];
@@ -2879,6 +3044,7 @@ typedef struct {
     /* 0x05C */ u8 pad5C[0x170 - 0x5C];
 #else
     /* 0x05C */ u8 pad5C[0x160 - 0x5C]; /* debug: the head's ModelLink is smaller */
+#endif
 #endif
     /* 0x170 */ BobMotion wobble;
 } WobbleParticle;
@@ -3044,7 +3210,7 @@ u8 particle_pickKind11Texture(void);
 u8 particle_pickKind12Texture(void);
 s32 particle_updateSteamParticle(SteamParticle *particle, Vec3f *prevPos);
 s32 particle_wobbleSteamSize(SteamParticle *particle, Vec3f *prevPos);
-u8 particle_steamFloorHit(SteamParticle *particle, Vec3f *prevPos);
+s32 particle_steamFloorHit(SteamParticle *particle, Vec3f *prevPos);
 u8 particle_pickKind0SplatTexture(void);
 u8 particle_pickKind3SplatTexture(void);
 u8 particle_pickKind1SplatTexture(void);

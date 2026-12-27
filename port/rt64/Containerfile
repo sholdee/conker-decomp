@@ -1,0 +1,22 @@
+FROM docker.io/library/ubuntu:24.04
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    ca-certificates clang cmake curl g++ libdecor-0-dev libgtk-3-dev libvulkan-dev libwayland-dev \
+    libx11-dev libxcursor-dev libxext-dev libxfixes-dev libxi-dev libxkbcommon-dev libxrandr-dev \
+    libxss-dev ninja-build pkg-config wayland-protocols && \
+    rm -rf /var/lib/apt/lists/*
+# SDL2 comes from its own release at a pinned version and checksum. It is built
+# static, so the executable does not use the host's SDL. X11 and Wayland are loaded
+# at run time. conker-live starts only SDL's video, so HIDAPI is left out.
+ARG SDL2_VERSION=2.32.10
+ARG SDL2_SHA256=5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165
+RUN curl -fsSL -o /tmp/sdl2.tar.gz \
+        "https://github.com/libsdl-org/SDL/releases/download/release-$SDL2_VERSION/SDL2-$SDL2_VERSION.tar.gz" && \
+    echo "$SDL2_SHA256  /tmp/sdl2.tar.gz" | sha256sum -c - && \
+    mkdir /tmp/sdl2 && tar -xzf /tmp/sdl2.tar.gz -C /tmp/sdl2 --strip-components=1 && \
+    cmake -S /tmp/sdl2 -B /tmp/sdl2/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/opt/sdl2 -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_STATIC_PIC=ON \
+        -DSDL_TEST=OFF -DSDL2_DISABLE_SDL2MAIN=ON -DSDL_X11=ON -DSDL_WAYLAND=ON -DSDL_VULKAN=ON \
+        -DSDL_HIDAPI=OFF && \
+    cmake --build /tmp/sdl2/build && cmake --install /tmp/sdl2/build && \
+    install -Dm644 /tmp/sdl2/LICENSE.txt /opt/sdl2/share/licenses/SDL2/LICENSE.txt && \
+    rm -rf /tmp/sdl2 /tmp/sdl2.tar.gz

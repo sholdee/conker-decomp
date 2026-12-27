@@ -156,7 +156,11 @@ void *blood_spawnDrip(BloodDripDesc *desc, s32 extraSize, u8 fxOwner, s32 fxList
     u8 flags;
 
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the size of a BloodDrip, which holds pointers: it grows with the struct at 64 bits (0x58 bytes at 32 bits) */
+    drip = effect_newObject(OBJ_TYPE_28, fxList, extraSize + 0x58 + (sizeof(BloodDrip) - 0x5C), 1, fxOwner, 1);
+#else
     drip = effect_newObject(OBJ_TYPE_28, fxList, extraSize + 0x58, 1, fxOwner, 1);
+#endif
 #else
     drip = effect_newObject(OBJ_TYPE_28, fxList, extraSize + 0x58, 1, fxOwner);
 #endif
@@ -198,11 +202,11 @@ static void (*gBloodDripEmitters[])(f32, f32, f32, f32, f32, f32, EffectHeader *
 /* Drip callbacks (BloodDripDesc.callback): 0 kills the drip. */
 static s32 (*gBloodDripCallbacks[])() = { effect_updateLoopSound, particle_updateWatcherLink, effect_isWatcherEmitterAlive };
 /* Teardown handlers of a drip (BloodDripDesc.handlerSet). */
-static void (*gBloodDripDestroyHandlers[10])() = {
+static void (*gBloodDripDestroyHandlers[10])(EffectHeader *effect) = {
     blood_destroyDripDefault, effect_destroyLoopSound, particle_destroyWatcherLink, effect_destroyWatcherEmitter, blood_destroyDripDefault,
     blood_destroyDripDefault, blood_destroyDripDefault, blood_destroyDripDefault, blood_destroyDripDefault, blood_destroyDripDefault,
 };
-static void (*gBloodDripFreeHandlers[10])() = {
+static void (*gBloodDripFreeHandlers[10])(EffectHeader *effect) = {
     blood_freeDripDefault, effect_freeLoopSound, particle_freeWatcherLink, effect_freeWatcherEmitter, blood_freeDripDefault,
     blood_freeDripDefault, blood_freeDripDefault, blood_freeDripDefault, blood_freeDripDefault, blood_freeDripDefault,
 };
@@ -334,7 +338,7 @@ void blood_destroyDrip(BloodDrip *drip) {
     if (index >= 10) {
         index = 0;
     }
-    gBloodDripDestroyHandlers[index]();
+    gBloodDripDestroyHandlers[index](&drip->header);
 }
 
 /* Calls the gBloodDripFreeHandlers handler selected by drip->desc.handlerSet (0 when out of range). */
@@ -347,7 +351,7 @@ void blood_freeDrip(BloodDrip *drip) {
     if (index >= 10) {
         index = 0;
     }
-    gBloodDripFreeHandlers[index]();
+    gBloodDripFreeHandlers[index](&drip->header);
 }
 
 /* Message handler of the blood drips (gObjectTypes[40].handleEvent): frees the effect when its owner goes away, follows owner handle swaps. */
@@ -395,7 +399,11 @@ void *blood_spawnTrail(BloodTrailDesc *desc, s32 extraSize, u8 owner, s32 list) 
     BloodTrail *trail;
 
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the size of a BloodTrail, which holds pointers: it grows with the struct at 64 bits (0x40 bytes at 32 bits) */
+    trail = effect_newObject(OBJ_TYPE_2A, list, extraSize + sizeof(BloodTrail), 1, owner, 1);
+#else
     trail = effect_newObject(OBJ_TYPE_2A, list, extraSize + 0x40, 1, owner, 1);
+#endif
 #else
     trail = effect_newObject(OBJ_TYPE_2A, list, extraSize + 0x40, 1, owner);
 #endif
@@ -522,7 +530,12 @@ void *blood_spawnStrip(BloodStripDesc *desc, s32 extraSize) {
     BloodStrip *strip;
 
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the size of a BloodStrip, which holds pointers: it grows with the struct at 64 bits (0x80 bytes at 32 bits) */
+    /* the callers' views (PulseFx) put their data after 4 pad bytes, at pointer alignment */
+    strip = effect_newObject(OBJ_TYPE_29, 0, extraSize + 0x80 + (sizeof(BloodStrip) - 0x7C) + (sizeof(void *) - 4), 1, 0xFF, 1);
+#else
     strip = effect_newObject(OBJ_TYPE_29, 0, extraSize + 0x80, 1, 0xFF, 1);
+#endif
 #else
     strip = effect_newObject(OBJ_TYPE_29, 0, extraSize + 0x80, 1, 0xFF);
 #endif
@@ -1319,7 +1332,16 @@ void blood_spawnHitEffects(Actor *actor, u8 doDecalSpray, u8 doGroundDecals, u8 
                       scale, kind, gBloodBurstFloorHitFns[kind], actor, &hit, owner,
                       list);
     }
+    /* port: gBloodProfiles[kind] reads past the table's two entries (question 77), and Clang Release folds the read to
+       their two values, so Gregg (kinds 16 and 17) bled. The block symbol of port/src/data/bloodlayout.ld has no initializer
+       in C, so the port loads the byte that the N64 reads */
+#ifdef NATIVE_PORT
+    extern const BloodProfile port_gBloodProfileBlock[20];
+
+    if (port_gBloodProfileBlock[kind].bloodKind == 2) {
+#else
     if (gBloodProfiles[kind].bloodKind == 2) {
+#endif
         return;
     }
     if (doDecalSpray != 0) {
@@ -1618,7 +1640,14 @@ void blood_spawnDeathEffects(Actor *actor, u8 owner, s32 list) {
     blood_spawnProfileBurst(&position, gBloodModelLists[kind] + 2, gBloodBurstScales,
                   gBloodModelCounts[kind] - 2, scale, kind, gBloodBurstFloorHitFns[kind],
                   actor, &hit, owner, list);
+    /* port: past the table's two entries, as in blood_spawnHitEffects (question 77) */
+#ifdef NATIVE_PORT
+    extern const BloodProfile port_gBloodProfileBlock[20];
+
+    if (port_gBloodProfileBlock[kind].bloodKind != 2) {
+#else
     if (gBloodProfiles[kind].bloodKind != 2) {
+#endif
         blood_spawnSmallSplash(&position, owner, list);
         if (pool != 0) {
             blood_spawnGrowingParticle(((math_randomFloat() * 25.0f) + 75.0f) * 0.001000000047f,
@@ -1759,7 +1788,14 @@ s32 blood_getBloodPoint(Actor *actor, s32 kind, Vec3f *out) {
 void blood_startBleeding(Actor *actor, s32 kind, u8 arg2) {
     BloodStripDesc desc;
 
+    /* port: past the table's two entries, as in blood_spawnHitEffects (question 77) */
+#ifdef NATIVE_PORT
+    extern const BloodProfile port_gBloodProfileBlock[20];
+
+    if (port_gBloodProfileBlock[kind].bloodKind != 2) {
+#else
     if (gBloodProfiles[kind].bloodKind != 2) {
+#endif
         desc.ownerId = actor->unique_id;
         desc.owner = actor;
         if (arg2) {
@@ -1800,11 +1836,27 @@ void blood_startBleeding(Actor *actor, s32 kind, u8 arg2) {
         }
 #endif
         desc.sampleCallback = 5;
+        /* port: gBloodProfiles[kind] reads past the table's two entries into the next eight tables (question 77),
+           which port/bloodlayout.h places as on the N64. Clang Release still sees the two entries' initializer and
+           folds the read to "kind is 0 or 1", so kind 8 got callback 6 (hoverboard 103,520). The block symbol of
+           port/src/data/bloodlayout.ld has no initializer in C, so the port loads the byte that the N64 reads */
+#ifdef NATIVE_PORT
+        {
+            extern const BloodProfile port_gBloodProfileBlock[20];
+
+            if (port_gBloodProfileBlock[kind].bloodKind == 0) {
+                desc.emitCallback = 5;
+            } else {
+                desc.emitCallback = 6;
+            }
+        }
+#else
         if (gBloodProfiles[kind].bloodKind == 0) {
             desc.emitCallback = 5;
         } else {
             desc.emitCallback = 6;
         }
+#endif
         desc.rateCallback = -1;
         desc.mode = 0;
         desc.updateCallback = -1;
@@ -1831,7 +1883,18 @@ void blood_spawnBurst(Vec3f *position, s32 kind, void *hit, u8 owner, s32 list) 
     SplashSpraySpec burst;
     s32 type;
 
+    /* port: gBloodProfiles[kind] reads past the table's two entries (question 77). Clang Release folds the read to
+       entries 0 and 1, so a Tediz (kind 2) got spray kind 0 (measured). The block symbol of
+       port/src/data/bloodlayout.ld has no initializer in C, so the port loads the byte that the N64 reads */
+#ifdef NATIVE_PORT
+    {
+        extern const BloodProfile port_gBloodProfileBlock[20];
+
+        type = port_gBloodProfileBlock[kind].bloodKind;
+    }
+#else
     type = gBloodProfiles[kind].bloodKind;
+#endif
     if (type != 2) {
         burst.spray.pos = *position;
         burst.spray.scaleBase = 1.9799999f;
@@ -1879,6 +1942,19 @@ void blood_throwChunks(Actor *actor, Vec3f *position, s32 kind, void *hit, u8 ow
     spawn.scale.x = 1.0f;
     spawn.radius = 20.0f;
     spawn.elasticity = 0.5610000491f;
+    /* port: past the table's two entries, as in blood_spawnHitEffects (question 77). Else every chunk leaves red blood */
+#ifdef NATIVE_PORT
+    extern const BloodProfile port_gBloodProfileBlock[20];
+
+    if (port_gBloodProfileBlock[kind].bloodKind == 1) {
+        spawn.scale.y = 1.0f;
+    } else {
+        spawn.scale.y = 0.0f;
+    }
+    if (port_gBloodProfileBlock[kind].bloodKind == 2) {
+        spawn.scale.y = 2.0f;
+    }
+#else
     if (gBloodProfiles[kind].bloodKind == 1) {
         spawn.scale.y = 1.0f;
     } else {
@@ -1887,6 +1963,7 @@ void blood_throwChunks(Actor *actor, Vec3f *position, s32 kind, void *hit, u8 ow
     if (gBloodProfiles[kind].bloodKind == 2) {
         spawn.scale.y = 2.0f;
     }
+#endif
     spawn.scale.z = 1.0f;
 #if VERSION >= VERSION_US
     spawn.flags = 0x39E9;

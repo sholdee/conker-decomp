@@ -12,12 +12,27 @@
 #include "libc/string.h"
 
 /* The effect actor type's render setup and teardown display lists (object type table). */
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillEffectActor writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+Gfx gEffectActorRenderSetupDl[] = {
+    gsDPPipeSync(),
+    gsSPMatrix(0, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH),
+    gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
+    gsSPEndDisplayList(),
+};
+void port_fillEffectActor(void);
+void port_fillEffectActor(void) {
+    gSPMatrix(&gEffectActorRenderSetupDl[1], &gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+}
+#else
 Gfx gEffectActorRenderSetupDl[] = {
     gsDPPipeSync(),
     gsSPMatrix(&gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH),
     gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
     gsSPEndDisplayList(),
 };
+#endif
 Gfx gEffectActorRenderTeardownDl[] = {
     gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF),
     gsSPEndDisplayList(),

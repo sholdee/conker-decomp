@@ -312,7 +312,12 @@ void text_parseFormat(u8 *format, s32 *argumentWords) {
                 }
             } else if (ch == '#') {
                 newNode->icon = argumentWords[argumentIndex++];
+                /* port: an icon format is "#", 2 bytes. The skip passes its end, and the N64 reads IDO's zero padding. */
+#ifdef NATIVE_PORT
+                format += format[1] == 0 ? 1 : 2;
+#else
                 format += 2;
+#endif
             } else if (ch == '\n') {
                 format++;
                 finished = 1;
@@ -488,7 +493,11 @@ Gfx *text_drawQueue(Gfx *gfx) {
                     gDPPipeSync(gfx++);
                     gDPSetEnvColor(gfx++, node->red, node->green, node->blue,
                                    node->alpha);
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the icon address in HudSprite's four-byte texture ID */
+                    gHudSprite.texId = (HudTextureId)(size_t)gHudIcons[icon - 1].image;
+#else
                     gHudSprite.texId = gHudIcons[icon - 1].image;
+#endif
                     gfx = hud_drawSprite(gfx, &gHudSprite, node->x, node->y, gHudIcons[icon - 1].width,
                                         gHudIcons[icon - 1].height, scale, 0);
                     /* pulse the alpha: scale by (63 + 3 * a 0..63..0 triangle wave) / 256 */
@@ -505,7 +514,11 @@ Gfx *text_drawQueue(Gfx *gfx) {
                 gDPPipeSync(gfx++);
                 gDPSetEnvColor(gfx++, node->red, node->green, node->blue,
                                node->alpha);
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the icon address in HudSprite's four-byte texture ID */
+                gHudSprite.texId = (HudTextureId)(size_t)gHudIcons[icon].image;
+#else
                 gHudSprite.texId = gHudIcons[icon].image;
+#endif
                 if (icon == 25) {
 #if VERSION >= VERSION_US
                     frame = (D_80085CD0 >> 1) % 10;
@@ -519,7 +532,11 @@ Gfx *text_drawQueue(Gfx *gfx) {
                         pulse = 10 - pulse;
                     }
 #endif
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the icon address in HudSprite's four-byte texture ID */
+                    gHudSprite.texId = (HudTextureId)(size_t)(gHudIcons[icon].image + pulse);
+#else
                     gHudSprite.texId = gHudIcons[icon].image + pulse;
+#endif
                 }
                 gfx = hud_drawSprite(gfx, &gHudSprite, node->x, node->y, gHudIcons[icon].width,
                                     gHudIcons[icon].height, scale, 0);

@@ -181,7 +181,11 @@ void beam_spawnLinkedQuad(f32 *pos, f32 *angle, f32 *halfWidth, f32 *alpha, f32 
         spawn.rgba[3] = 200;
         spawn.renderModes = 0x401;
 
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): the linked quad stores five pointers */
+        effect = particle_newQuadParticleWhite(&spawn, 0, 0xA, 0, 8, 0, sizeof(effect->u.linked), fxOwner, fxList);
+#else
         effect = particle_newQuadParticleWhite(&spawn, 0, 0xA, 0, 8, 0, 0x14, fxOwner, fxList);
+#endif
         if (effect != NULL) {
             effect->u.linked.pos = pos;
             effect->u.linked.angle = angle;

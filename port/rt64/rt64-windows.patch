@@ -1,0 +1,380 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -10,8 +10,8 @@
+ 
+ option(RT64_PRIMITIVE_DEPTH_DELTA "Experimental Linux Vulkan primitive and raw triangle delta-Z stencil attachment" OFF)
+ if (RT64_PRIMITIVE_DEPTH_DELTA)
+-    if (NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+-        message(FATAL_ERROR "Stored delta-Z is implemented for Linux Vulkan")
++    if (NOT CMAKE_SYSTEM_NAME MATCHES "^(Linux|Windows)$")
++        message(FATAL_ERROR "Stored delta-Z is implemented for Linux and Windows Vulkan")
+     endif()
+     add_compile_definitions(RT64_PRIMITIVE_DEPTH_DELTA)
+ endif()
+@@ -44,15 +44,14 @@
+ endfunction()
+ 
+ if (WIN32)
+-    set (DXC "${PROJECT_SOURCE_DIR}/src/contrib/dxc/bin/x64/dxc.exe")
++    # The port cross-compiles the Vulkan renderer only. The Linux DXC builds its SPIR-V.
++    set (DXC "LD_LIBRARY_PATH=${PROJECT_SOURCE_DIR}/src/contrib/dxc/lib/x64" "${PROJECT_SOURCE_DIR}/src/contrib/dxc/bin/x64/dxc-linux")
+     add_compile_definitions(
+         NOMINMAX
++        _WIN32_WINNT=0x0A00
++        SDL_MAIN_HANDLED
+         __PRFCHWINTRIN_H
+     )
+-
+-    # Dependencies that must be next to the DLL.
+-    configure_file("${PROJECT_SOURCE_DIR}/src/contrib/dxc/bin/x64/dxcompiler.dll" "dxcompiler.dll" COPYONLY)
+-    configure_file("${PROJECT_SOURCE_DIR}/src/contrib/dxc/bin/x64/dxil.dll" "dxil.dll" COPYONLY)
+ elseif (APPLE)
+     if (CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64")
+         # find zlib and include in dyld path
+@@ -83,7 +82,15 @@
+     set(PLUME_APPLE_RETINA_ENABLED OFF)
+ endif()
+ 
+-add_subdirectory(src/contrib/plume)
++if (WIN32)
++    # Plume's own list always adds its D3D12 back end on Windows. The port uses only Vulkan.
++    set(PLUME_DIR "${PROJECT_SOURCE_DIR}/src/contrib/plume")
++    add_library(plume STATIC "${PLUME_DIR}/plume_vulkan.cpp")
++    target_include_directories(plume PUBLIC "${PLUME_DIR}" "${PLUME_DIR}/contrib/volk"
++        "${PLUME_DIR}/contrib/Vulkan-Headers/include" "${PLUME_DIR}/contrib/VulkanMemoryAllocator/include")
++else()
++    add_subdirectory(src/contrib/plume)
++endif()
+ 
+ if (CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+     # Use /W4 for clang-cl, as -Wall maps to MSVC's /Wall which in turn maps to clang's -Weverything
+@@ -176,10 +183,6 @@
+     cmake_path(GET OUTNAME STEM TARGET_NAME)
+     cmake_path(GET OUTNAME PARENT_PATH OUTPUT_DIR)
+     file(MAKE_DIRECTORY ${OUTPUT_DIR})
+-    # Compile DXIL shader binaries if building on Windows
+-    if (WIN32)
+-        build_shader_dxil_impl(${TARGETOBJ} ${FILENAME} ${TARGET_NAME} ${OUTNAME} ${OPTIONS} ${EXTRA_ARGS})
+-    endif()
+     # Compile Metal shader binaries if building on macOS
+     if (APPLE)
+         build_shader_msl_impl(${TARGETOBJ} ${FILENAME} ${TARGET_NAME} ${OUTNAME} ${OPTIONS} ${EXTRA_ARGS})
+@@ -432,11 +435,6 @@
+     "${PROJECT_SOURCE_DIR}/src/contrib/nativefiledialog-extended/src/include"
+ )
+ 
+-if (WIN32)
+-    # DXC only needs to be included during runtime for Windows.
+-    include_directories("${PROJECT_SOURCE_DIR}/src/contrib/dxc/inc")
+-endif()
+-
+ # The port's menu font takes the place of ImGui's built-in font: a table of that one equals bytes of the game.
+ include("${CONKER_LIVE_DIR}/../front/menu_font.cmake")
+ sloprano64_menu_font(menu_font "${PROJECT_SOURCE_DIR}/src/contrib/imgui")
+@@ -477,15 +475,9 @@
+ # Add any Windows-specific source files and libraries
+ if (WIN32)
+     target_sources(rt64 PRIVATE
+-        "${PROJECT_SOURCE_DIR}/src/contrib/imgui/backends/imgui_impl_dx12.cpp"
+         "${PROJECT_SOURCE_DIR}/src/contrib/imgui/backends/imgui_impl_win32.cpp"
+     )
+-    target_link_libraries(rt64
+-        delayimp.lib
+-        D3D12
+-        DXGI
+-        Shcore.lib
+-        ${PROJECT_SOURCE_DIR}/src/contrib/dxc/lib/x64/dxcompiler.lib)
++    target_link_libraries(rt64 shcore dwmapi)
+ endif()
+ 
+ target_link_directories(rt64 PRIVATE ${PROJECT_SOURCE_DIR}/src/contrib/dxc)
+@@ -504,12 +496,6 @@
+ 
+ preprocess_shader(rt64 "src/shaders/RenderParams.hlsli")
+ 
+-if (${WIN32})
+-    build_library_shader(rt64 "src/shaders/RasterPS.hlsl" "src/shaders/RasterPSLibrary.hlsl")
+-    build_library_shader(rt64 "src/shaders/RasterPS.hlsl" "src/shaders/RasterPSLibraryMS.hlsl" "-D MULTISAMPLING")
+-    build_library_shader(rt64 "src/shaders/RasterVS.hlsl" "src/shaders/RasterVSLibrary.hlsl")
+-endif()
+-
+ build_pixel_shader(  rt64 "src/shaders/RasterPS.hlsl" "src/shaders/RasterPSDynamic.hlsl" "-D DYNAMIC_RENDER_PARAMS")
+ build_pixel_shader(  rt64 "src/shaders/RasterPS.hlsl" "src/shaders/RasterPSDynamicMS.hlsl" "-D DYNAMIC_RENDER_PARAMS" "-D MULTISAMPLING")
+ build_pixel_shader_spec_constants(rt64 "src/shaders/RasterPS.hlsl" "src/shaders/RasterPSSpecConstant.hlsl" "-D SPEC_CONSTANT_RENDER_PARAMS")
+@@ -570,8 +556,6 @@
+ 
+ target_include_directories(rt64 PRIVATE ${CMAKE_BINARY_DIR}/src)
+ 
+-add_executable(conker-live "${CONKER_LIVE_DIR}/live.cpp")
+-target_link_libraries(conker-live PRIVATE rt64)
+ add_executable(conker-gbi-probe "${CONKER_LIVE_DIR}/conker/test/gbi_probe.cpp")
+ target_link_libraries(conker-gbi-probe PRIVATE rt64)
+ target_sources(conker-gbi-probe PRIVATE "${CONKER_LIVE_DIR}/../front/game_menu.cpp" "${CONKER_LIVE_DIR}/../front/panel.cpp"
+@@ -583,7 +567,10 @@
+     "${CONKER_LIVE_DIR}/../front/control.cpp")
+ target_link_libraries(conker-gpu PRIVATE rt64)
+ sloprano64_menu_font_test("${PROJECT_SOURCE_DIR}/src/contrib/imgui" ${menu_font})
+-target_link_options(conker-gpu PRIVATE "-Wl,--version-script=${CONKER_LIVE_DIR}/gpu.exports" -Wl,-z,defs)
++target_sources(conker-gpu PRIVATE "${CONKER_LIVE_DIR}/gpu.def")
++set_target_properties(conker-gpu PROPERTIES PREFIX "")
++include("${CONKER_LIVE_DIR}/interface.cmake")
++conker_gpu_interface(conker-gpu)
+ # The program icon of each window (front/window_icon.h). Windows takes it from the resource of conker-play.exe.
+ if (NOT WIN32)
+     include("${CONKER_LIVE_DIR}/../front/window_icon.cmake")
+diff --git a/src/common/rt64_tmem_hasher.h b/src/common/rt64_tmem_hasher.h
+--- a/src/common/rt64_tmem_hasher.h
++++ b/src/common/rt64_tmem_hasher.h
+@@ -23,7 +23,7 @@ static unsigned bitScanForward64(uint64_t val) {
+         __assume(0);
+     }
+ #endif
+-#elif defined(__GNUC__) && (__GNUC__ >= 4) && defined(__LP64__)
++#elif defined(__GNUC__) && (__GNUC__ >= 4) && (defined(__LP64__) || defined(_WIN64))
+     return (unsigned)__builtin_ctzll(val);
+ #elif defined(__ICCARM__)
+     return (unsigned)__builtin_ctzll(val);
+diff --git a/src/common/rt64_user_configuration.cpp b/src/common/rt64_user_configuration.cpp
+--- a/src/common/rt64_user_configuration.cpp
++++ b/src/common/rt64_user_configuration.cpp
+@@ -130,7 +130,7 @@ namespace RT64 {
+     }
+ 
+     bool UserConfiguration::isGraphicsAPISupported(GraphicsAPI graphicsAPI) {
+-#   if defined(_WIN32)
++#   if defined(RT64_D3D12)
+         if (graphicsAPI == GraphicsAPI::Metal) {
+ #   elif defined(__APPLE__)
+         if (graphicsAPI == GraphicsAPI::D3D12) {
+@@ -145,7 +145,7 @@ namespace RT64 {
+ 
+     UserConfiguration::GraphicsAPI UserConfiguration::resolveGraphicsAPI(GraphicsAPI graphicsAPI) {
+         if (graphicsAPI == UserConfiguration::GraphicsAPI::Automatic) {
+-#       if defined(_WIN64)
++#       if defined(RT64_D3D12)
+             // Change the default graphics API when running under Wine to avoid using the D3D12 translation layer when possible. Recreate the default user configuration right afterwards so this new value is assigned.
+             return Sommelier::detectWine() ? UserConfiguration::GraphicsAPI::Vulkan : UserConfiguration::GraphicsAPI::D3D12;
+ #       elif defined(__APPLE__)
+diff --git a/src/gui/rt64_inspector.cpp b/src/gui/rt64_inspector.cpp
+--- a/src/gui/rt64_inspector.cpp
++++ b/src/gui/rt64_inspector.cpp
+@@ -19,7 +19,6 @@
+ #include "imgui/backends/imgui_impl_vulkan.h"
+ 
+ #if defined(_WIN32)
+-#   include "imgui/backends/imgui_impl_dx12.h"
+ #   include "imgui/backends/imgui_impl_win32.h"
+ #   include "utf8conv/utf8conv.h"
+ #endif
+@@ -28,7 +27,7 @@
+ #   include "imgui/backends/imgui_impl_metal.h"
+ #endif
+ 
+-#if defined(_WIN32)
++#if defined(RT64_D3D12)
+ #   include "plume_d3d12.h"
+ #endif
+ 
+@@ -91,7 +90,7 @@ namespace RT64 {
+ 
+         switch (graphicsAPI) {
+         case UserConfiguration::GraphicsAPI::D3D12: {
+-#       ifdef _WIN32
++#       ifdef RT64_D3D12
+             D3D12Device *interfaceDevice = static_cast<D3D12Device *>(device);
+             RenderDescriptorRange descriptorRange(RenderDescriptorRangeType::TEXTURE, 0, 1);
+             descriptorSet = interfaceDevice->createDescriptorSet(RenderDescriptorSetDesc(&descriptorRange, 1));
+@@ -164,7 +163,7 @@ namespace RT64 {
+     Inspector::~Inspector() {
+         switch (graphicsAPI) {
+         case UserConfiguration::GraphicsAPI::D3D12: {
+-#       ifdef _WIN32
++#       ifdef RT64_D3D12
+             ImGui_ImplDX12_Shutdown();
+ #       else
+             assert(false && "Unsupported Graphics API.");
+@@ -224,7 +223,7 @@ namespace RT64 {
+ 
+         switch (graphicsAPI) {
+         case UserConfiguration::GraphicsAPI::D3D12: {
+-#       ifdef _WIN32
++#       ifdef RT64_D3D12
+             ImGui_ImplDX12_NewFrame();
+ #       else
+             assert(false && "Unsupported Graphics API.");
+@@ -264,7 +263,7 @@ namespace RT64 {
+         if (drawData != nullptr) {
+             switch (graphicsAPI) {
+             case UserConfiguration::GraphicsAPI::D3D12: {
+-#       ifdef _WIN32
++#       ifdef RT64_D3D12
+                 D3D12CommandList *interfaceCommandList = static_cast<D3D12CommandList *>(commandList);
+                 interfaceCommandList->checkDescriptorHeaps();
+                 ImGui_ImplDX12_RenderDrawData(drawData, interfaceCommandList->d3d);
+diff --git a/src/hle/rt64_application.cpp b/src/hle/rt64_application.cpp
+--- a/src/hle/rt64_application.cpp
++++ b/src/hle/rt64_application.cpp
+@@ -87,7 +87,7 @@ namespace RT64 {
+     }
+ 
+     Application::SetupResult Application::setup(uint32_t threadId) {
+-#   ifdef _WIN64
++#   ifdef RT64_D3D12
+         if (!DynamicLibraries::load()) {
+             fprintf(stderr, "Failed to load dynamic libraries. Make sure the dependencies are next to the Plugin's DLL.\n");
+             return SetupResult::Success;
+@@ -132,7 +132,7 @@ namespace RT64 {
+         // Resolve the graphics API option in case it's automatic.
+         chosenGraphicsAPI = UserConfiguration::resolveGraphicsAPI(userConfig.graphicsAPI);
+ 
+-#   ifdef _WIN64
++#   ifdef RT64_D3D12
+         // Windows can try falling back to the other API option in case of failure.
+         const uint32_t CreationAttempts = (userConfig.graphicsAPI == UserConfiguration::GraphicsAPI::Automatic) ? 2 : 1;
+ #   else
+@@ -140,7 +140,7 @@ namespace RT64 {
+ #   endif
+ 
+         for (uint32_t creationAttempt = 0; (creationAttempt < CreationAttempts) && (device == nullptr); creationAttempt++) {
+-#       ifdef _WIN64
++#       ifdef RT64_D3D12
+             if (creationAttempt == 1) {
+                 if (chosenGraphicsAPI == UserConfiguration::GraphicsAPI::D3D12) {
+                     fprintf(stderr, "Unable to initialize a D3D12 device. Falling back to Vulkan.\n");
+@@ -158,7 +158,7 @@ namespace RT64 {
+             // Create a render interface with the preferred backend.
+             switch (chosenGraphicsAPI) {
+             case UserConfiguration::GraphicsAPI::D3D12:
+-#       ifdef _WIN64
++#       ifdef RT64_D3D12
+                 renderInterface = CreateD3D12Interface();
+                 break;
+ #       else
+diff --git a/src/render/rt64_optimus.cpp b/src/render/rt64_optimus.cpp
+--- a/src/render/rt64_optimus.cpp
++++ b/src/render/rt64_optimus.cpp
+@@ -8,7 +8,7 @@
+ 
+ extern "C" {
+     // Exporting this flag indicates to the NVIDIA driver that it should prefer using the high performance device.
+-    _declspec(dllexport) DWORD NvOptimusEnablement = 0x00000001;
++    __declspec(dllexport) DWORD NvOptimusEnablement = 0x00000001;
+ }
+ 
+ #endif
+\ No newline at end of file
+diff --git a/src/render/rt64_raster_shader_cache.cpp b/src/render/rt64_raster_shader_cache.cpp
+--- a/src/render/rt64_raster_shader_cache.cpp
++++ b/src/render/rt64_raster_shader_cache.cpp
+@@ -79,7 +79,7 @@ namespace RT64 {
+         this->ubershaderThreadCount = ubershaderThreadCount;
+ 
+ #ifdef ENABLE_OPTIMIZED_SHADER_GENERATION
+-#   ifdef _WIN32
++#   ifdef RT64_D3D12
+         shaderCompiler = std::make_unique<ShaderCompiler>();
+ #   endif
+ 
+diff --git a/src/render/rt64_raster_shader.cpp b/src/render/rt64_raster_shader.cpp
+--- a/src/render/rt64_raster_shader.cpp
++++ b/src/render/rt64_raster_shader.cpp
+@@ -19,7 +19,7 @@
+ #include "shaders/PostBlendDitherNoiseAddPS.hlsl.spirv.h"
+ #include "shaders/PostBlendDitherNoiseSubPS.hlsl.spirv.h"
+ #include "shaders/PostBlendDitherNoiseSubNegativePS.hlsl.spirv.h"
+-#ifdef _WIN32
++#ifdef RT64_D3D12
+ #   include "shaders/RasterPSLibrary.hlsl.dxil.h"
+ #   include "shaders/RasterPSLibraryMS.hlsl.dxil.h"
+ #   include "shaders/RasterVSLibrary.hlsl.dxil.h"
+@@ -177,7 +177,7 @@ namespace RT64 {
+ #       endif
+         }
+         else {
+-#       if defined(_WIN32)
++#       if defined(RT64_D3D12)
+             RasterShaderText shaderText = generateShaderText(desc, useMSAA);
+ 
+             // Compile both shaders from text with the constants hard-coded in.
+@@ -395,7 +395,7 @@ namespace RT64 {
+ 
+     // RasterShaderUber
+ 
+-#if defined(_WIN32)
++#if defined(RT64_D3D12)
+     const uint64_t RasterShaderUber::RasterVSLibraryHash = XXH3_64bits(RasterVSLibraryBlobDXIL, sizeof(RasterVSLibraryBlobDXIL));
+     const uint64_t RasterShaderUber::RasterPSLibraryHash = XXH3_64bits(RasterPSLibraryBlobDXIL, sizeof(RasterPSLibraryBlobDXIL));
+ #else
+@@ -414,7 +414,7 @@ namespace RT64 {
+         uint32_t PSBlobSize = 0;
+         const bool useMSAA = (multisampling.sampleCount > 1);
+         switch (shaderFormat) {
+-#   ifdef _WIN32
++#   ifdef RT64_D3D12
+         case RenderShaderFormat::DXIL:
+             VSBlob = RasterVSDynamicBlobDXIL;
+             PSBlob = useMSAA ? RasterPSDynamicMSBlobDXIL : RasterPSDynamicBlobDXIL;
+@@ -495,7 +495,7 @@ namespace RT64 {
+         std::unique_ptr<RenderShader> postBlendSubPixelShader;
+         std::unique_ptr<RenderShader> postBlendSubNegativePixelShader;
+         switch (shaderFormat) {
+-#   ifdef _WIN32
++#   ifdef RT64_D3D12
+         case RenderShaderFormat::DXIL:
+             postBlendAddPixelShader = device->createShader(PostBlendDitherNoiseAddPSBlobDXIL, std::size(PostBlendDitherNoiseAddPSBlobDXIL), "PSMain", shaderFormat);
+             postBlendSubPixelShader = device->createShader(PostBlendDitherNoiseSubPSBlobDXIL, std::size(PostBlendDitherNoiseSubPSBlobDXIL), "PSMain", shaderFormat);
+diff --git a/src/render/rt64_shader_compiler.cpp b/src/render/rt64_shader_compiler.cpp
+--- a/src/render/rt64_shader_compiler.cpp
++++ b/src/render/rt64_shader_compiler.cpp
+@@ -3,7 +3,7 @@
+ // RT64
+ //
+ 
+-#if defined(_WIN32)
++#if defined(RT64_D3D12)
+ 
+ #include "rt64_shader_compiler.h"
+ 
+diff --git a/src/render/rt64_shader_compiler.h b/src/render/rt64_shader_compiler.h
+--- a/src/render/rt64_shader_compiler.h
++++ b/src/render/rt64_shader_compiler.h
+@@ -4,7 +4,7 @@
+ 
+ #pragma once
+ 
+-#if defined(_WIN32)
++#if defined(RT64_D3D12)
+ 
+ #include <Windows.h>
+ #include <dxcapi.h>
+diff --git a/src/render/rt64_shader_library.cpp b/src/render/rt64_shader_library.cpp
+--- a/src/render/rt64_shader_library.cpp
++++ b/src/render/rt64_shader_library.cpp
+@@ -53,7 +53,7 @@
+ #include "shaders/Im3DVS.hlsl.spirv.h"
+ #include "shaders/Im3DPS.hlsl.spirv.h"
+ 
+-#ifdef _WIN32
++#ifdef RT64_D3D12
+ #   include "shaders/FbChangesClearCS.hlsl.dxil.h"
+ #   include "shaders/FbChangesDrawColorPS.hlsl.dxil.h"
+ #   include "shaders/FbChangesDrawDepthPS.hlsl.dxil.h"
+@@ -153,7 +153,7 @@
+ #include "rt64_descriptor_sets.h"
+ #include "rt64_render_target.h"
+ 
+-#ifdef _WIN32
++#ifdef RT64_D3D12
+ #   define CREATE_SHADER_INPUTS(DXIL_BLOB, SPIRV_BLOB, MSL_BLOB, ENTRY_NAME, SHADER_FORMAT)\
+         (SHADER_FORMAT == RenderShaderFormat::DXIL) ? DXIL_BLOB : (SHADER_FORMAT == RenderShaderFormat::SPIRV) ? SPIRV_BLOB : nullptr,\
+         (SHADER_FORMAT == RenderShaderFormat::DXIL) ? sizeof(DXIL_BLOB) : (SHADER_FORMAT == RenderShaderFormat::SPIRV) ? sizeof(SPIRV_BLOB) : 0,\
+@@ -645,7 +645,7 @@ namespace RT64 {
+         uint32_t RtCopyDepthToColorPSMSBlobSize = 0;
+         uint32_t RtCopyColorToDepthPSBlobSize = 0;
+         uint32_t RtCopyColorToDepthPSMSBlobSize = 0;
+-#   ifdef _WIN32
++#   ifdef RT64_D3D12
+         if (shaderFormat == RenderShaderFormat::DXIL) {
+             RtCopyDepthToColorPSBlob = RtCopyDepthToColorPSBlobDXIL;
+             RtCopyDepthToColorPSBlobSize = std::size(RtCopyDepthToColorPSBlobDXIL);

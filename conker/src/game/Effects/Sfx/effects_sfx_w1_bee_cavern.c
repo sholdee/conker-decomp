@@ -24,7 +24,11 @@ void effect_newEmitterSpawner(Camera *owner, u8 fxOwner, s32 fxList) {
     spawn.owner = owner;
     spawn.timer = 0;
 
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): BeeCavernSpawner grows from 8 to 16 bytes with wider pointers */
+    obj = effect_newTimedEffect(300, -1, 0x4F, -1, 0, 60, sizeof(BeeCavernSpawner), fxOwner, fxList);
+#else
     obj = effect_newTimedEffect(300, -1, 0x4F, -1, 0, 60, 8, fxOwner, fxList);
+#endif
     if (obj != NULL) {
         memcpy(&obj->spawn, &spawn, sizeof(spawn));
     }
@@ -78,7 +82,11 @@ void effect_updateEmitterSpawner(BeeCavernSpawnerEffect *obj) {
         payload.kind = 0;
         payload.flags = 0;
         payload.ySpeed = (math_randomFloat() * 4.06400013f) + 2.513000011f;
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): the sprite copies the payload, which outgrows the emitter at 64 bits */
+        effect = sprite_newScreenSprite(&emitter, 10, 0, 0, sizeof(payload), obj->base.header.owner, 0);
+#else
         effect = sprite_newScreenSprite(&emitter, 10, 0, 0, sizeof(emitter), obj->base.header.owner, 0);
+#endif
         if (effect != NULL) {
             memcpy(&((BeeCavernSprite *)effect)->payload, &payload, sizeof(payload));
         }

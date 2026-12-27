@@ -74,7 +74,11 @@ typedef struct {
                                       * for a beam's sparks (game/Beam/AimedBeam/aimedbeam.c) */
     /* 0x64 */ BoltPoint *points;
     /* 0x68 */ f32 jitterTimer;
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): the field holds the four buffer pointers of particle_getViewBuffer */
+    /* 0x6C */ u8 vtxBuf[4 * sizeof(void *)];
+#else
     /* 0x6C */ u8 vtxBuf[0x10];
+#endif
     /* 0x7C */ s32 vtxBufSize;
     /* 0x80 */ BoltPoint pointData[1];
 } Bolt;
@@ -409,7 +413,11 @@ typedef struct {
 typedef struct {
     /* 0x000 */ DefParticleHead head;
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of a glow object, padded by the real offset of GlowParams.anim */
+    /* 0x110 */ u8 pad110[(int)__builtin_offsetof(GlowParams, anim)];
+#else
     /* 0x110 */ u8 pad110[0x60];
+#endif
 #else
     /* 0x100 */ u8 pad110[0x40]; /* debug: GlowShape is smaller */
 #endif
@@ -510,7 +518,11 @@ typedef struct BoltObj {
     /* 0x68 */ s16 rejitterTimer;
     /* 0x6A */ u8 pad6A[2];
     /* 0x6C */ SpriteParticle *flares[2]; /* sprites at the first and last control points (particle_newSpriteParticleWithFloor) */
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): the field holds the four buffer pointers of particle_getViewBuffer */
+    /* 0x74 */ u8 vtxBuf[4 * sizeof(void *)];
+#else
     /* 0x74 */ u8 vtxBuf[0x10];
+#endif
     /* 0x84 */ s32 vtxBufSize;
 } BoltObj; /* size 0x88 */
 

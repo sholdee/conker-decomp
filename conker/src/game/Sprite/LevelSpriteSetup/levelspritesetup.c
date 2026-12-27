@@ -15,7 +15,12 @@ static u16 gParticleSlotParity;               /* parity bits of sprite_placePart
 static s16 gParticleSlotScales[15][2];        /* base x/y scale of each slot */
 static u16 gParticleSlotTriCounts[15];           /* triangles placed per slot */
 static u8 D_800BE498[8];             /* not referenced */
+/* port: rom_loadInto reads 64 bytes into these 60; the N64's last 4 land in .bss padding, so a 16th entry takes them */
+#ifndef NATIVE_PORT
 static ParticleResource gParticleSlotResources[15]; /* this level's resource per slot */
+#else
+static ParticleResource gParticleSlotResources[16];
+#endif
 
 /* Particle patterns of sprite_placeParticlePattern: a pair count, then the x/z offset of each particle. */
 static const f32 gParticlePattern3[] = { 3.0f, 32.0f, 22.0f, -30.0f, 25.0f, 0.0f, -28.0f };
@@ -185,9 +190,21 @@ s32 sprite_scatterParticles(s16 count, u8 kind, s32 slot, s32 subtype, s32 index
             w0 = weights[0];
             w1 = weights[1];
             next = sprite_addLevelParticle(index, slot, subtype,
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the vertex at the address in the four-byte slot */
+                                 LERP(LERP_INT(((Vtx *)(size_t)tri->verts[0])->v.ob[0],
+                                               ((Vtx *)(size_t)tri->verts[1])->v.ob[0], w0),
+                                      ((Vtx *)(size_t)tri->verts[2])->v.ob[0], w1),
+                                 LERP(LERP_INT(((Vtx *)(size_t)tri->verts[0])->v.ob[1],
+                                               ((Vtx *)(size_t)tri->verts[1])->v.ob[1], w0),
+                                      ((Vtx *)(size_t)tri->verts[2])->v.ob[1], w1),
+                                 LERP(LERP_INT(((Vtx *)(size_t)tri->verts[0])->v.ob[2],
+                                               ((Vtx *)(size_t)tri->verts[1])->v.ob[2], w0),
+                                      ((Vtx *)(size_t)tri->verts[2])->v.ob[2], w1),
+#else
                                  LERP(LERP_INT(VTX(tri, 0, 0), VTX(tri, 1, 0), w0), VTX(tri, 2, 0), w1),
                                  LERP(LERP_INT(VTX(tri, 0, 1), VTX(tri, 1, 1), w0), VTX(tri, 2, 1), w1),
                                  LERP(LERP_INT(VTX(tri, 0, 2), VTX(tri, 1, 2), w0), VTX(tri, 2, 2), w1),
+#endif
                                  0x80, kind, index);
             i++;
             weights += 2;
@@ -216,11 +233,23 @@ s32 sprite_placeParticlePattern(s16 pattern, u8 kind, s32 slot, s32 subtype, s32
     centerZ = 0.0f;
 
     for (i = 0; i < 3; i++) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the vertex at the address in the four-byte slot */
+        triangle.pts[i].x = ((Vtx *)(size_t)tri->verts[i])->v.ob[0];
+#else
         triangle.pts[i].x = VTX(tri, i, 0);
+#endif
         centerX += triangle.pts[i].x / 3.0f;
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the vertex at the address in the four-byte slot */
+        triangle.pts[i].y = ((Vtx *)(size_t)tri->verts[i])->v.ob[1];
+#else
         triangle.pts[i].y = VTX(tri, i, 1);
+#endif
         centerY += triangle.pts[i].y / 3.0f;
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the vertex at the address in the four-byte slot */
+        triangle.pts[i].z = ((Vtx *)(size_t)tri->verts[i])->v.ob[2];
+#else
         triangle.pts[i].z = VTX(tri, i, 2);
+#endif
         centerZ += triangle.pts[i].z / 3.0f;
     }
 
@@ -250,9 +279,27 @@ s32 sprite_placeCentreParticle(s16 amount, u8 kind, s32 slot, s32 subtype, s32 i
 
     clamped = amount;
 
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the vertex at the address in the four-byte slot */
+    x = (((Vtx *)(size_t)tri->verts[0])->v.ob[0] +
+         ((Vtx *)(size_t)tri->verts[1])->v.ob[0] +
+         ((Vtx *)(size_t)tri->verts[2])->v.ob[0]) / 3;
+#else
     x = (VTX(tri, 0, 0) + VTX(tri, 1, 0) + VTX(tri, 2, 0)) / 3;
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the vertex at the address in the four-byte slot */
+    y = (((Vtx *)(size_t)tri->verts[0])->v.ob[1] +
+         ((Vtx *)(size_t)tri->verts[1])->v.ob[1] +
+         ((Vtx *)(size_t)tri->verts[2])->v.ob[1]) / 3;
+#else
     y = (VTX(tri, 0, 1) + VTX(tri, 1, 1) + VTX(tri, 2, 1)) / 3;
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the vertex at the address in the four-byte slot */
+    z = (((Vtx *)(size_t)tri->verts[0])->v.ob[2] +
+         ((Vtx *)(size_t)tri->verts[1])->v.ob[2] +
+         ((Vtx *)(size_t)tri->verts[2])->v.ob[2]) / 3;
+#else
     z = (VTX(tri, 0, 2) + VTX(tri, 1, 2) + VTX(tri, 2, 2)) / 3;
+#endif
 
     index = sprite_addLevelParticle(index, slot, subtype, x, y, z, 0x80, kind, index);
 
@@ -285,9 +332,27 @@ s32 sprite_scatterParticles87(s16 count, u8 kind, s32 slot, s32 subtype, s32 ind
             w0 = weights[0];
             w1 = weights[1];
             next = sprite_addLevelParticle(index, slot, subtype,
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the vertex at the address in the four-byte slot */
+                                 LERP(LERP_INT(((Vtx *)(size_t)tri->verts[0])->v.ob[0],
+                                               ((Vtx *)(size_t)tri->verts[1])->v.ob[0], w0),
+                                      ((Vtx *)(size_t)tri->verts[2])->v.ob[0], w1),
+#else
                                  LERP(LERP_INT(VTX(tri, 0, 0), VTX(tri, 1, 0), w0), VTX(tri, 2, 0), w1),
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the vertex at the address in the four-byte slot */
+                                 LERP(LERP_INT(((Vtx *)(size_t)tri->verts[0])->v.ob[1],
+                                               ((Vtx *)(size_t)tri->verts[1])->v.ob[1], w0),
+                                      ((Vtx *)(size_t)tri->verts[2])->v.ob[1], w1),
+#else
                                  LERP(LERP_INT(VTX(tri, 0, 1), VTX(tri, 1, 1), w0), VTX(tri, 2, 1), w1),
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the vertex at the address in the four-byte slot */
+                                 LERP(LERP_INT(((Vtx *)(size_t)tri->verts[0])->v.ob[2],
+                                               ((Vtx *)(size_t)tri->verts[1])->v.ob[2], w0),
+                                      ((Vtx *)(size_t)tri->verts[2])->v.ob[2], w1),
+#else
                                  LERP(LERP_INT(VTX(tri, 0, 2), VTX(tri, 1, 2), w0), VTX(tri, 2, 2), w1),
+#endif
                                  0, kind, index);
             i++;
             weights += 2;
@@ -295,6 +360,12 @@ s32 sprite_scatterParticles87(s16 count, u8 kind, s32 slot, s32 subtype, s32 ind
         } while (i != n);
     }
     gSpriteTypeFrameCounts[slot] = 87;
+    /* port: the function has no return. With a count, the N64 leaves the last sprite_addLevelParticle result in v0
+       (jal at 0x1500BA60), which is index. With no count it leaves the caller's v0, which is kind
+       (sprite_buildLevelParticles, move v0,t7 at 0x1500C028). Return them (question 81) */
+#ifdef NATIVE_PORT
+    return (count != 0) ? index : kind;
+#endif
 }
 /**
  * Like sprite_scatterParticles without scale jitter, then sets the slot's frame count to 8. It has no return
@@ -318,9 +389,27 @@ s32 sprite_scatterParticles8(s16 count, u8 kind, s32 slot, s32 subtype, s32 inde
             w0 = weights[0];
             w1 = weights[1];
             next = sprite_addLevelParticle(index, slot, subtype,
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the vertex at the address in the four-byte slot */
+                                 LERP(LERP_INT(((Vtx *)(size_t)tri->verts[0])->v.ob[0],
+                                               ((Vtx *)(size_t)tri->verts[1])->v.ob[0], w0),
+                                      ((Vtx *)(size_t)tri->verts[2])->v.ob[0], w1),
+#else
                                  LERP(LERP_INT(VTX(tri, 0, 0), VTX(tri, 1, 0), w0), VTX(tri, 2, 0), w1),
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the vertex at the address in the four-byte slot */
+                                 LERP(LERP_INT(((Vtx *)(size_t)tri->verts[0])->v.ob[1],
+                                               ((Vtx *)(size_t)tri->verts[1])->v.ob[1], w0),
+                                      ((Vtx *)(size_t)tri->verts[2])->v.ob[1], w1),
+#else
                                  LERP(LERP_INT(VTX(tri, 0, 1), VTX(tri, 1, 1), w0), VTX(tri, 2, 1), w1),
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the vertex at the address in the four-byte slot */
+                                 LERP(LERP_INT(((Vtx *)(size_t)tri->verts[0])->v.ob[2],
+                                               ((Vtx *)(size_t)tri->verts[1])->v.ob[2], w0),
+                                      ((Vtx *)(size_t)tri->verts[2])->v.ob[2], w1),
+#else
                                  LERP(LERP_INT(VTX(tri, 0, 2), VTX(tri, 1, 2), w0), VTX(tri, 2, 2), w1),
+#endif
                                  0, kind, index);
             i++;
             weights += 2;
@@ -328,6 +417,12 @@ s32 sprite_scatterParticles8(s16 count, u8 kind, s32 slot, s32 subtype, s32 inde
         } while (i != n);
     }
     gSpriteTypeFrameCounts[slot] = 8;
+    /* port: the function has no return. With a count, the N64 leaves the last sprite_addLevelParticle result in v0
+       (jal at 0x1500BC24), which is index. With no count it leaves the caller's v0, which is kind
+       (sprite_buildLevelParticles, move v0,t7 at 0x1500C028). Return them (question 81) */
+#ifdef NATIVE_PORT
+    return (count != 0) ? index : kind;
+#endif
 }
 /**
  * Like sprite_scatterParticles without scale jitter, then sets the slot's frame count to 33. It has no return
@@ -351,9 +446,27 @@ s32 sprite_scatterParticles33(s16 count, u8 kind, s32 slot, s32 subtype, s32 ind
             w0 = weights[0];
             w1 = weights[1];
             next = sprite_addLevelParticle(index, slot, subtype,
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the vertex at the address in the four-byte slot */
+                                 LERP(LERP_INT(((Vtx *)(size_t)tri->verts[0])->v.ob[0],
+                                               ((Vtx *)(size_t)tri->verts[1])->v.ob[0], w0),
+                                      ((Vtx *)(size_t)tri->verts[2])->v.ob[0], w1),
+#else
                                  LERP(LERP_INT(VTX(tri, 0, 0), VTX(tri, 1, 0), w0), VTX(tri, 2, 0), w1),
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the vertex at the address in the four-byte slot */
+                                 LERP(LERP_INT(((Vtx *)(size_t)tri->verts[0])->v.ob[1],
+                                               ((Vtx *)(size_t)tri->verts[1])->v.ob[1], w0),
+                                      ((Vtx *)(size_t)tri->verts[2])->v.ob[1], w1),
+#else
                                  LERP(LERP_INT(VTX(tri, 0, 1), VTX(tri, 1, 1), w0), VTX(tri, 2, 1), w1),
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the vertex at the address in the four-byte slot */
+                                 LERP(LERP_INT(((Vtx *)(size_t)tri->verts[0])->v.ob[2],
+                                               ((Vtx *)(size_t)tri->verts[1])->v.ob[2], w0),
+                                      ((Vtx *)(size_t)tri->verts[2])->v.ob[2], w1),
+#else
                                  LERP(LERP_INT(VTX(tri, 0, 2), VTX(tri, 1, 2), w0), VTX(tri, 2, 2), w1),
+#endif
                                  0, kind, index);
             i++;
             weights += 2;
@@ -361,6 +474,12 @@ s32 sprite_scatterParticles33(s16 count, u8 kind, s32 slot, s32 subtype, s32 ind
         } while (i != n);
     }
     gSpriteTypeFrameCounts[slot] = 33;
+    /* port: the function has no return. With a count, the N64 leaves the last sprite_addLevelParticle result in v0
+       (jal at 0x1500BDE8), which is index. With no count it leaves the caller's v0, which is kind
+       (sprite_buildLevelParticles, move v0,t7 at 0x1500C028). Return them (question 81) */
+#ifdef NATIVE_PORT
+    return (count != 0) ? index : kind;
+#endif
 }
 
 void sprite_resetSpriteBuffers(s32 unused) {

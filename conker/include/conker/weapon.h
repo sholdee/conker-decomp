@@ -142,7 +142,7 @@ extern const Vec3f gGunDirParticleTo;
 /* game/Weapon/BulletParticle/bulletparticle.c */
 BulletParticle *weapon_spawnBulletParticle(Bullet *bullet);
 s32 weapon_updateBulletParticle(BulletParticle *particle);
-void weapon_drawBulletParticle(BulletParticle *particle, s16 viewport);
+Vtx *weapon_drawBulletParticle(BulletParticle *particle, s16 viewport);
 BloodTrail *weapon_startBulletTrail(Bullet *bullet, u8 fxOwner, s32 fxList);
 void weapon_emitBulletTrailParticle(f32 x, f32 y, f32 z, f32 dx, f32 dy, f32 dz, EffectHeader *effect);
 SpriteParticle *weapon_spawnBulletSprite(Bullet *bullet);
@@ -222,7 +222,7 @@ WeaponProjectile *weapon_spawnProjectile(Vec3f *origin, Vec3f *direction, Vec3f 
                                u8 soundChance, u8 hitCallback, u8 expireHandler, s8 handlerIndex, s32 hitFlags,
                                f32 dt, u8 viewportMask, s8 filter, s32 extraSize, u8 fxOwner, s32 fxList);
 #endif
-s8 weapon_updateProjectile(WeaponProjectile *trail);
+s32 weapon_updateProjectile(WeaponProjectile *trail);
 Vtx *weapon_buildProjectileTail(WeaponProjectile *trail, s16 index);
 s32 weapon_isOtherLiveObject(Actor *obj, Actor *self);
 s32 weapon_isOtherLivePlayer(Actor *obj, Actor *self);

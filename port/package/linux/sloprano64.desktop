@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Sloprano 64
+Comment=Plays the US version of the game from your own ROM
+Exec=sloprano64
+Icon=sloprano64
+Terminal=false
+Categories=Game;

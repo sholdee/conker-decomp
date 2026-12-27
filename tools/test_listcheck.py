@@ -671,6 +671,19 @@ class Bodies(unittest.TestCase):
 class ListLines(unittest.TestCase):
     """A list line names an object by its path under src/: relative, with no empty or `..` part."""
 
+    def test_functions_in_reads_the_original_side_of_a_port_edit(self):
+        import unmatched
+        text = ("#ifdef NATIVE_PORT /* port: a reason */\nvoid f(int a) {\n    port();\n}\n#else\nvoid f(void) {\n}\n#endif\n"
+                "#ifndef NATIVE_PORT\nvoid g(void) {\n}\n#endif\n#ifdef NATIVE_PORT\nvoid port_only(void) {\n}\n#endif\n"
+                "#if VERSION == VERSION_US\n#ifdef NATIVE_PORT\nvoid h(int a) {\n}\n#else\nvoid h(void) {\n}\n#endif\n#endif\n"
+                "#ifdef OTHER\n#ifndef NATIVE_PORT\nvoid k(void) {\n}\n#endif\n#endif\n")
+        values = {"VERSION_ECTS": 0, "VERSION_US": 2}
+        for version, names in ((0, {"f": True, "g": True, "k": None}), (2, {"f": True, "g": True, "h": True, "k": None})):
+            found = unmatched.functions_in(text, version, values)
+            self.assertEqual({name: active for name, _st, _en, active, _brace in found}, names)
+            for name, st, en, _active, _brace in found:
+                self.assertEqual(text[st:en], f"void {name}(void) {{\n}}")
+
     def test_paths(self):
         import unmatched
         self.assertEqual(unmatched.parse("game/X/x:f\ngame/Y/y\n")[0], ["game/Y/y"])

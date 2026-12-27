@@ -266,8 +266,13 @@ void effect_flashViewLightBlue(u8 owner, s32 kind);
 void effect_spawnBreakUp(Actor *obj, u8 arg1, s32 arg2);
 void effect_spawnBreakUpPieces(Vec3f *center, f32 *height, f32 *radius, f32 *yScale, u8 arg4, s32 arg5);
 void effect_spawnBreakUpParticle(Vec3f *center, f32 *height, f32 *radius, u8 arg3, s32 arg4);
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose origin, radius and arg12 are f32 (all unused); on x86-64 the classes pick the registers */
+s32 effect_spawnBreakUpGroundParticle(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 angle, s32 baseAngle, f32 radius,
+                  s32 arg11, f32 arg12, s32 data, u8 owner);
+#else
 s32 effect_spawnBreakUpGroundParticle(s32 shape, s32 index, f32 x, f32 y, f32 z, s32 originX, s32 originY, s32 originZ, s16 angle, s32 baseAngle, s32 radius,
                   s32 arg11, s32 arg12, s32 data, u8 owner);
+#endif
 
 /* game/Effects/JointDecal/jointdecal.c */
 /* A QuadSprite run by effect_startDecalFade / effect_updateFadeQuadSprite, with its fade as extra data. */
@@ -279,13 +284,23 @@ typedef struct FadeQuadSprite {
 
 extern struct Queue *gGroundDecalQueue;
 void effect_spawnJointStepEffects(Actor *obj, u8 side, u8 owner);
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 effect_spawnJointSpark(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 yaw, s32 baseAngle, f32 radius,
+                  s32 argB, f32 argC, void *data, u8 owner);
+#else
 s32 effect_spawnJointSpark(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 yaw, s32 baseAngle, f32 radius,
                   s32 argB, s32 argC, void *data, u8 owner);
+#endif
 s32 effect_dampJointSparkXZ(SparkParticle *particle, Vec3f *prevPos);
 void effect_startDecalFade(FadeQuadSprite *sprite);
 s32 effect_updateFadeQuadSprite(FadeQuadSprite *sprite);
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 effect_spawnJointPiece(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 yaw, s32 baseAngle, f32 radius,
+                  s32 arg11, f32 arg12, void *data, u8 owner);
+#else
 s32 effect_spawnJointPiece(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 yaw, s32 baseAngle, f32 radius,
                   s32 arg11, s32 arg12, void *data, u8 owner);
+#endif
 
 /* game/Effects/ParticleBursts/particlebursts.c */
 s32 effect_spawnCheeseParticle(Actor *actor);
@@ -297,8 +312,13 @@ void func_150BD070(u8 owner, s32 list);
 
 /* game/Effects/SegmentTrail/segmenttrail.c */
 void effect_emitSquareEdgeSegmentTrails(Actor *actor, u8 owner, s32 list);
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 effect_spawnSegmentTrail(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 angle, s32 baseAngle, f32 radius,
+                  s32 arg11, f32 arg12, f32 *dir, u8 owner);
+#else
 s32 effect_spawnSegmentTrail(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 angle, s32 baseAngle, f32 radius,
                   s32 arg11, s32 arg12, f32 *dir, u8 owner);
+#endif
 s32 effect_fadeSegmentTrailByLife(MotionTrail *obj);
 extern const Vec3f D_8009FF40[4];
 extern const Vec3f D_8009FF70[4];
@@ -334,8 +354,13 @@ void effect_levelHookBrontoCavern(Camera *arg0);
 s32 effect_getStompFootPos(Vec3f *pos, Actor *actor, u8 side);
 s32 effect_selectStompEffect(s32 arg0, s32 arg1);
 void effect_spawnStompRing(Actor *actor, s32 side, s32 arg2);
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg10 (radius) is f32, so size is arg12 as on the N64 (argA unused); on x86-64 the classes pick the registers */
+s32 effect_emitStompPuff(s32 arg0, s32 arg1, f32 x, f32 y, f32 z, f32 fromX, f32 fromY, f32 fromZ, s32 arg8, s32 arg9,
+                  f32 argA, s32 argB, f32 size);
+#else
 s32 effect_emitStompPuff(s32 arg0, s32 arg1, f32 x, f32 y, f32 z, f32 fromX, f32 fromY, f32 fromZ, s32 arg8, s32 arg9,
                   s32 argA, s32 argB, f32 size);
+#endif
 
 /* game/Effects/PulseEffect/pulseeffect.c */
 typedef struct PulseEffect PulseEffect;
@@ -360,8 +385,8 @@ void effect_keepWatcherEmitter(Watcher *watcher);
 WatcherEmitter *effect_attachRisingEmitter(Actor *character, Watcher *watcher);
 void effect_spawnRisingParticle(f32 x, f32 y, f32 z, f32 dx, f32 dy, f32 dz, WatcherEmitter *emitter);
 s32 effect_isWatcherEmitterAlive(WatcherEmitter *emitter);
-void effect_destroyWatcherEmitter(WatcherEmitter *emitter);
-void effect_freeWatcherEmitter(WatcherEmitter *emitter);
+void effect_destroyWatcherEmitter(EffectHeader *effect);
+void effect_freeWatcherEmitter(EffectHeader *effect);
 FlickerSprite *effect_createFloorFlickerSprite(Watcher *watcher);
 extern const struct CeilingProbe gWatcherCeilingProbe;
 
@@ -385,7 +410,11 @@ typedef struct RadialEffect RadialEffect;
 typedef struct BurstParticle BurstParticle;
 /* Object spawned by particle_newModelParticle from a ParticleSpawn. */
 struct BurstParticle {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of ModelParticle, padded by the real offset of radius, where the ParticleSpawn copy starts (by reading) */
+    u8 pad0[(int)__builtin_offsetof(ModelParticle, radius)];
+#else
     u8 pad0[0x10];
+#endif
     ParticleSpawn p; /* 0x10 */
 };
 RadialEffect *effect_newRingEffect(RadialEffectDef *def, s32 extraSize, u8 owner, s32 list);
@@ -403,11 +432,21 @@ typedef struct ParticleObject ParticleObject;
 void effect_spawnImpactRing(Actor *actor);
 void effect_emitGroundCircle(Vec3f *pos);
 s32 effect_capQuadSpriteAlphaByLife(QuadSprite *sprite);
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 effect_spawnDampedParticle(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 heading, s32 baseAngle,
+                  f32 radius, s32 arg11, f32 arg12, void *data, u8 owner);
+#else
 s32 effect_spawnDampedParticle(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 heading, s32 baseAngle,
                   f32 radius, s32 arg11, s32 arg12, void *data, u8 owner);
+#endif
 s32 effect_dampParticleVelocityXZ(ParticleObject *obj, Vec3f *prevPos);
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 effect_spawnTumblingBurst(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 heading, s32 baseAngle,
+                  f32 radius, s32 arg11, f32 arg12, f32 *data, u8 owner);
+#else
 s32 effect_spawnTumblingBurst(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 heading, s32 baseAngle,
                   f32 radius, s32 arg11, s32 arg12, f32 *data, u8 owner);
+#endif
 s32 effect_moveTumblingBurst(BurstParticle *particle);
 
 /* game/Effects/RotatingZone/rotatingzone.c */
@@ -724,9 +763,9 @@ void effect_spawnProjectile(Vec3f *pos, Vec3f *aim, Vec3f *altOrigin, Vec3f *tar
                    f32 defaultRemaining, Actor *owner, u8 castRay, u8 endFlash, u8 collide, u8 hitModels, s32 arg14, s8 filter,
                    u8 fxOwner, s32 fxList);
 #endif
-s8 effect_updateProjectile(ProjectileParticle *obj);
+s32 effect_updateProjectile(ProjectileParticle *obj);
 s32 effect_updateTrailPuff(TrailPuff *obj);
-void effect_buildTrailPuffQuad(TrailPuff *obj, s16 viewport);
+Vtx *effect_buildTrailPuffQuad(TrailPuff *obj, s16 viewport);
 void effect_spawnPuffFlash(Vec3f *pos, u8 owner, s32 list);
 void effect_spawnPuffFollower(f32 *target, s16 lifetime, u8 owner, s32 list);
 s32 effect_updatePuffFollower(ProjectileParticle *obj);
@@ -1002,8 +1041,13 @@ void effect_spawnFootprintAndSplash(s32 actor, s32 side, s32 strength, u8 alt);
 void effect_spawnFootprintAtFoot(s32 actor, s32 side, s32 strength);
 void effect_spawnFootSplash(s32 actor, s32 side, s32 strength);
 void effect_spawnFootCircleBurst(s32 actor, s32 side, s32 strength);
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose origin, radius and arg12 are f32 (all unused); on x86-64 the classes pick the registers */
+s32 effect_spawnSmallYawColorSprite(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 yaw, s32 baseYaw, f32 radius,
+                  s32 arg11, f32 arg12, s32 data, u8 owner);
+#else
 s32 effect_spawnSmallYawColorSprite(s32 shape, s32 index, f32 x, f32 y, f32 z, s32 originX, s32 originY, s32 originZ, s16 yaw, s32 baseYaw, s32 radius,
                   s32 arg11, s32 arg12, s32 data, u8 owner);
+#endif
 void effect_spawnKind0FootprintAndSplash(s32 actor, s32 side, s32 strength);
 void effect_spawnKind6FootprintAndSplash(s32 actor, s32 side, s32 strength);
 void effect_spawnKind11FootprintAndSplash(s32 actor, s32 side, s32 strength);
@@ -1176,7 +1220,6 @@ extern Gfx gModelEffectRenderSetupDl[]; /* render setup (object type table gObje
 extern Gfx gModelEffectRenderTeardownDl[]; /* render teardown (object type table gObjectTypes) */
 extern s32 (*gModelEffectUpdateFuncs[])();
 extern s32 (*gModelEffectUpdate2Funcs[])(ModelEffect *);
-extern s32 (*gModelEffectUpdate2FuncsTail[])();
 ModelEffect *effect_newModelEffect(EffectParams *params, s32 anim, f32 speed, s32 attachArg, s32 arg4, s32 extraSize, u8 owner,
                            s32 list);
 void effect_freeModelEffectLights(ModelEffect *fx);
@@ -1247,7 +1290,7 @@ s32 effect_getWatcherMoveState(Actor *chr, Vec3f *lastPosition, u8 prevState);
 s32 effect_getWatcherSurfaceState(Actor *chr, u8 mode);
 s32 effect_pickWatcherMode(Actor *chr, u8 *mode);
 u8 effect_matchWatcherState(Actor *chr, s16 state0, s16 state1, s16 state2, s16 moveState, s16 surfaceState);
-u8 effect_updateRiseParticleToCeiling(EffectMotionParticle *particle, Vec3f *prevPos);
+s32 effect_updateRiseParticleToCeiling(EffectMotionParticle *particle, Vec3f *prevPos);
 s32 effect_updateRiseParticle(EffectMotionParticle *particle, Vec3f *prevPos);
 EffectMotionParticle *effect_spawnRiseParticle(Vec3f *pos, Vec3f *velocity, s32 owner, s32 list);
 void effect_emitRiseParticle(f32 x, f32 y, f32 z, f32 dx, f32 dy, f32 dz, EffectHeader *obj);
@@ -1256,7 +1299,12 @@ s32 effect_updateOscillateParticle(EffectMotionParticle *particle, Vec3f *prevPo
 EffectMotionParticle *effect_spawnDriftMotionParticle(Vec3f *pos, Vec3f *velocity, f32 gravity, f32 damping, CollisionHit *ground, f32 size,
                                     s16 lifetime, u8 alpha, u8 lands, u8 owner, s32 list);
 s32 effect_updateDriftParticle(EffectMotionParticle *particle, Vec3f *prevPos);
+/* port: called through an s32 table, so it returns the whole word, as the IDO callers read it (as in question 67) */
+#ifndef NATIVE_PORT
 u8 effect_updateLandingDriftParticle(EffectMotionParticle *particle, Vec3f *prevPos);
+#else
+s32 effect_updateLandingDriftParticle(EffectMotionParticle *particle, Vec3f *prevPos);
+#endif
 s32 effect_getWatcherFloorHit(Actor *chr, CollisionHit **out);
 void effect_spawnRiseZoneEmitter(SpawnerSource *volatile src, s32 kind); // matching: volatile as in the definition
 void effect_spawnRiseEmitter(Spawner *spawner, Vec3f *pos, f32 ceiling, s32 noGround);
@@ -1588,8 +1636,8 @@ void effect_watcherLeaveShallowWater(ActorTask *task);
 void effect_watcherLeaveDeepWater(ActorTask *task);
 void effect_watcherNoAction(s32 task);
 void effect_watcherStartSurfaceTrails1(struct SurfaceTrailOwner *owner);
-void effect_watcherReleaseSurfaceTrails1(void);
-void effect_watcherReleaseSurfaceTrails2(void);
+void effect_watcherReleaseSurfaceTrails1(CharacterWatcher *watcher);
+void effect_watcherReleaseSurfaceTrails2(CharacterWatcher *watcher);
 void effect_watcherStartSurfaceTrails2(struct SurfaceTrailOwner *owner);
 void effect_attachFallingDriftIfSolid(Actor *actor, CollisionHit *hit);
 void effect_emitFallingDriftParticle(f32 x, f32 y, f32 z, f32 dx, f32 scale, f32 dz, BloodDrip *task);
@@ -1610,8 +1658,8 @@ void effect_watcherSubmerge(ActorTask *task);
 LoopSoundFx *effect_spawnTaskLoopSound(Actor *actor, ActorTask *task);
 void effect_emitDriftRiseParticle(f32 x, f32 y, f32 z, f32 dx, f32 dy, f32 dz, LoopSoundFx *obj);
 s32 effect_updateLoopSound(LoopSoundFx *fx);
-void effect_destroyLoopSound(LoopSoundFx *fx);
-void effect_freeLoopSound(LoopSoundFx *fx);
+void effect_destroyLoopSound(EffectHeader *effect);
+void effect_freeLoopSound(EffectHeader *effect);
 void effect_watcherStartFootSplashes(ActorTask *task);
 void effect_startPlayerDripEmitter(ActorTask *task);
 void effect_emptyWadeStepHook(Actor *actor, s32 step);
@@ -1660,8 +1708,13 @@ struct FxSpawnPayload {
 };
 typedef struct FxEmitter FxEmitter;
 void effect_spawnImpact(Vec3f *pos, CollisionHit *hit, s32 type, u8 owner, s32 list);
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): the prototype of a callback called through EmitterCallback; argC takes the f32 class of EmitterCallback's arg12 (impactsets.c) */
+s32 effect_spawnImpactSprayParticle(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 yaw, s32 baseAngle, f32 radius,
+                  s32 type, f32 argC, FxSpawnPayload *payload, u8 owner);
+#else
 s32 effect_spawnImpactSprayParticle(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s32 yaw, s32 baseAngle, f32 radius,
                   s32 type, s32 argC, FxSpawnPayload *payload, u8 owner);
+#endif
 s32 effect_fadeImpactTrailByLife(FxEmitter *emitter);
 s32 effect_spawnImpactTrailBurst(FxEmitter *emitter, f32 x, f32 y, f32 z, f32 height, CollisionTri *surface);
 
@@ -1671,8 +1724,13 @@ void effect_watcherEnterWater(CharacterWatcher *task);
 /* game/Effects/LandingBurst/landingburst.c */
 typedef struct JointEmitterTask JointEmitterTask;
 typedef struct JointEmitterParticle JointEmitterParticle;
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 effect_spawnPitchYawSplash(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 pitch, s16 yaw, f32 radius,
+                  s32 argB, f32 argC, void *data, u8 owner);
+#else
 s32 effect_spawnPitchYawSplash(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 pitch, s16 yaw, f32 radius,
                   s32 argB, s32 argC, void *data, u8 owner);
+#endif
 #if VERSION >= VERSION_US
 void effect_spawnJointImpact(Actor *actor, Actor *other);
 #else
@@ -1730,7 +1788,7 @@ void effect_spawnBloodStrips(Actor *actor, s32 owner, s32 list);
 s32 effect_resetBloodStripAge(AgedBloodStrip *strip);
 void effect_emitBloodStripParticle(Vec3f *pointA, Vec3f *pointB, Vec3f *velA, Vec3f *velB, f32 time, BloodStrip *strip);
 f32 effect_getBloodStripRate(AgedBloodStrip *strip);
-void effect_updateBloodStripParticle(SpriteParticle *particle, Vec3f *prevPos);
+s32 effect_updateBloodStripParticle(SpriteParticle *particle, Vec3f *prevPos);
 void effect_sendBurstOwnerGone(Actor *actor);
 void effect_spawnBoneBurst(Actor *actor, u8 owner, s32 list);
 void effect_updateBoneBurst(BurstEffect *effect);
@@ -1782,7 +1840,7 @@ typedef struct {
 
 typedef struct StatPickupEffect StatPickupEffect;
 void *effect_spawnStatPickup(Vec3f *pos, f32 angle, u8 count, u8 altObjectType, u8 variant, u8 owner, s32 list);
-s32 effect_buildStatPickupMatrix(StatPickupEffect *fx);
+s32 effect_buildStatPickupMatrix(ModelEffect *fx);
 Gfx *effect_preDrawModelEffectNone(Gfx *gfx, ModelEffect *fx, s32 view, u8 *needSync, u8 *proceed);
 s32 effect_updateStatPickup(StatPickupEffect *fx);
 s32 effect_isPlayerActor(Actor *obj);

@@ -1,0 +1,113 @@
+# Triangle modes for test_raster_corpus. Columns: opcode, packet words, target bits,
+# othermode high and low, combiner high and low, sources, output hash, changed pixels, result.
+# Sources: attract (recorded from the US attract replay), barn1069 (Barn graphics
+# task 1,069), code (an explicit value of a mode check of raster.c), ctest (a raster test),
+# stop (a mode that the old code drew and the refactor stops by name), segments (a stop of the
+# strict replay survey of the campaign segments), cog (a
+# stop of the Cog Land strict replay), windy (a stop of the
+# Windy strict replay). Regenerate the last two columns only
+# for a change that is meant to change the output:
+#     test_raster_corpus port/tests/raster_corpus.tsv --write > new.tsv
+cc	24	8	082c3f	00000000	ffe9ff	ffd21f0f	attract,code	b90711c50a529ef8	6866	drawn
+cd	28	16	082c3f	00552078	457e8a	55fdf8fc	attract,barn1069,code	12c0107096d6fa93	5925	drawn
+cd	28	16	082c3f	00552230	457e8a	55fdf8fc	code	75088a5e225b2d94	5119	drawn
+cd	28	16	082c3f	00552278	457e8a	55fdf8fc	barn1069,code,ctest	f72800f89f2d982f	7340	drawn
+cd	28	16	08ac3f	00504a50	457e8a	55fdf8fc	cog	622fd4143829c6ee	4681	drawn
+ce	40	8	182c3f	07c24000	26a080	151492ff	attract,code	ed409b9ea2919c08	1814	mixed
+ce	40	8	182c3f	07c24000	ff9880	f514feff	attract,code	16329fee180197ff	6003	drawn
+ce	40	16	18ac3f	0f0a4000	127e05	fffff3f8	code	be3601896398b745	6782	drawn
+cf	44	16	082c0f	00504b50	123224	ff67ffff	attract,code	ccbe062fe44f5004	4417	drawn
+cf	44	16	082c0f	00504b50	ff99ff	ff327f3f	attract,code	c30085a76f7d00ab	3724	drawn
+cf	44	16	082c0f	00504b50	ffb3ff	ff667f3f	attract,code	0e22acb0e1156334	4789	drawn
+cf	44	16	082c0f	0f0a4004	ffffff	fffcf279	code	52b5c73534e2935f	6890	drawn
+cf	44	16	082c3f	005049d8	121824	5531feff	attract,code	c3e7d5a1cc2184e0	4435	drawn
+cf	44	16	082c3f	005049d8	121824	ff33ffff	barn1069	6ec3d12d80bc7e47	4598	drawn
+cf	44	16	082c3f	005049d8	ffe9ff	ffd21f0f	attract,code	a7a308419c599fd5	5965	drawn
+cf	44	16	082c3f	00504a50	121824	5531feff	segments	9028e2f9c5647211	5020	drawn
+cf	44	16	082c3f	00504a50	121824	ff33ffff	cog	1f76513f7416e8e0	4159	drawn
+cf	44	16	082c3f	00504b50	121824	ff33ffff	code	333b07b7f0996b39	3591	drawn
+cf	44	16	082c3f	00504dd8	121824	5531feff	code	1e0024ac40396667	590	drawn
+cf	44	16	082c3f	00504dd8	ff97ff	ff2dfeff	barn1069	0e55b1391d1b4723	796	drawn
+cf	44	16	082c3f	00504e50	121824	5531feff	barn1069,code	2b0fbf8696573e5b	617	drawn
+cf	44	16	082c3f	00552078	121824	5531feff	attract,code	a834f292ec990a2c	5138	drawn
+cf	44	16	082c3f	00552078	121824	ff33ffff	attract,code	ce27050447611001	5929	drawn
+cf	44	16	082c3f	00552230	121824	5531feff	code	ade6f015312ae1f8	5212	drawn
+cf	44	16	082c3f	00552230	121824	ff33ffff	code	7a64a0f7aa4ec0a1	4956	drawn
+cf	44	16	082caf	00404dd8	121a24	ff37ffff	windy,cog	e397ba84bed1d7f3	862	drawn
+cf	44	16	082caf	00504350	129a25	ff37ffff	segments	d24ba5eb40e7753c	4044	drawn
+cf	44	16	082caf	00504350	ff9bff	ff34fe7f	windy	94670e04e0dce0bd	3385	drawn
+cf	44	16	082caf	00504350	ff9bff	ff36ff7f	windy	29920f49737abe07	4015	drawn
+cf	44	16	082caf	00504350	ff99ff	ff30fe7f	cog	8729411014bd0947	3130	drawn
+cf	44	16	082caf	00504350	ff99ff	ff31feff	attract,code	4d662ef07ab3ecaa	2833	drawn
+cf	44	16	082caf	005049d8	129825	ff33ffff	cog	0c71026dc9a969bb	4944	drawn
+cf	44	16	082caf	005049d8	129a25	ff35feff	attract,code	93ac386711150533	4784	drawn
+cf	44	16	082caf	005049d8	129a25	ff35f6fb	cog	615140f42425234a	5781	drawn
+cf	44	16	082caf	005049d8	129a25	ff37ffff	attract,code	4590d15591d555af	5779	drawn
+cf	44	16	082caf	005049d8	ff99ff	ff30fe7f	cog	cc3e05e1b7e620ee	6033	drawn
+cf	44	16	082caf	005049d8	ff99ff	ff31feff	windy	f40972bd25833f9c	4385	drawn
+cf	44	16	082caf	005049d8	ffffff	fffcf279	cog	9fc208660e0bf113	4839	drawn
+cf	44	16	082caf	00504a50	121a24	5537ffff	segments	9143c3fd4b6aaa96	5182	drawn
+cf	44	16	082caf	00504b50	121824	ff33ffff	attract,code,ctest	79a5e3aadae18c98	4413	drawn
+cf	44	16	08ac0f	0f0a4004	ffffff	fffcf279	barn1069,code,ctest	d1b9a5175eded960	7074	drawn
+cf	44	16	08ac0f	00552078	121824	ff33ffff	cog	d019a13f02b9779e	5845	drawn
+cf	44	16	08ac3f	005049d8	121824	5531feff	attract,code	541bec99792ee81b	3829	drawn
+cf	44	16	08ac3f	00504a50	121824	5531feff	barn1069,code	fa780daa3193b9d2	5564	drawn
+cf	44	16	08ac3f	00504a50	121824	ff33ffff	code	f16a861ed5bdf174	4118	drawn
+cf	44	16	08ac3f	00504dd8	121824	5531feff	attract,code	ffb363c19a9c4b99	513	drawn
+cf	44	16	08ac3f	00504e50	121824	5531feff	attract,barn1069,code	5958034ca687e3b5	721	drawn
+cf	44	16	08ac3f	00504e50	121824	ff33ffff	cog	caddb8ea4f7548d6	679	drawn
+cf	44	16	08ac3f	00552078	121824	5531feff	attract,barn1069,code	609a91aa2a5a0664	6299	drawn
+cf	44	16	08ac3f	00552078	121824	ff33ffff	barn1069,code	6eb6f2b96368a20b	5455	drawn
+cf	44	16	08ac3f	00552230	121824	5531feff	attract,barn1069,code	2b846b246e970796	5772	drawn
+cf	44	16	08ac3f	00552230	121824	ff33ffff	attract,barn1069,code	4db643cdeec7a157	5478	drawn
+cf	44	16	08ac3f	00552e10	121824	5531feff	barn1069,code	2e9fb03e8e54c46c	959	drawn
+cf	44	16	08ac3f	00553078	127e24	55fdf2f9	attract,code	450338b541cf60e6	2778	drawn
+cf	44	16	08ac3f	0f0a3238	127e24	55fdf2f9	barn1069,code,ctest	11283335ad242e66	2672	drawn
+cf	44	16	08ac3f	0f0a3238	127e24	fffff3f9	code,ctest	90712b9455c53355	2754	drawn
+cf	44	16	08acaf	005049d8	121624	ff2fffff	cog	fd554a4e85547cd3	4837	drawn
+cf	44	16	182c3f	04d049d8	ff9880	f514feff	attract,code	8f159de23fd15b5f	3952	drawn
+cf	44	16	182c3f	04d04dd8	ff9880	f514feff	attract,code	f09fe06c76b0da4e	530	drawn
+cf	44	16	182c3f	04d12078	ff9880	f514feff	code	e6f48e6ed905c28d	6071	drawn
+cf	44	16	182c3f	04d12078	fffe80	f514f8ff	windy	27a2c4edc3dd91f6	5946	drawn
+cf	44	16	182c3f	04d12078	fffe8f	f517f8ff	attract,barn1069	f9a55a6eea7d6fa9	6376	drawn
+cf	44	16	182c3f	04d12278	ff9880	f514feff	code	da82b9d157f7af7c	5497	drawn
+cf	44	16	182c3f	04d13078	ff9880	f514feff	code	9eafda6929fef1a9	1260	drawn
+cf	44	16	182c3f	0c184a50	1219ff	ff17fe3f	segments	36e71add8f20cd35	3490	drawn
+cf	44	16	182c3f	0c184b50	127e04	f513f4ff	code	558cd40529cd6ac8	2748	drawn
+cf	44	16	18ac3f	04d049d8	ff9880	f514feff	code	1f4b070c46c15af1	3040	drawn
+cf	44	16	18ac3f	04d049d8	fffe8f	f517f8ff	attract,barn1069	3f3ebe6d0c9225ac	6092	drawn
+cf	44	16	18ac3f	04d04dd8	ff9880	f514feff	attract,barn1069,code	e47759496b6c3054	639	drawn
+cf	44	16	18ac3f	04d12078	ff9880	f514feff	attract,barn1069,code	c83c4b9a44f95cbb	6492	drawn
+cf	44	16	18ac3f	04d12078	fffe8f	f517f8ff	attract,barn1069	8c47509a2acac0c4	5943	drawn
+cf	44	16	18ac3f	04d12278	ff9880	f514feff	attract,barn1069,code	43ca8ae35c3e88f5	5537	drawn
+cf	44	16	18ac3f	04d13078	ff9880	f514feff	attract,barn1069,code	034747cb2964c3bc	1390	drawn
+cf	44	16	18ac3f	0c1849d8	1219ff	5f15fe3f	barn1069	c24782e1cb9e2f1d	4411	drawn
+cf	44	16	18ac3f	0c192078	1219ff	5f15fe3f	barn1069	6c3b8db2f86048d0	5113	drawn
+cf	44	16	18acaf	0c193078	127fff	ff17f23f	segments	40c9c8ea386a9586	2238	drawn
+cf	44	16	192c3f	04d12078	26a080	151492ff	attract,code	1a837dd9bf22462b	5130	drawn
+cf	44	16	192c3f	04d049d8	26a080	151492ff	cog	e2c6bd8f5874e777	4687	drawn
+cf	44	16	192c3f	04d13078	26a080	151492ff	attract,code	69a71ba25922d0ea	1673	drawn
+cf	44	16	192c3f	0c1849d8	121824	ff33ffff	barn1069	8ff035dc959f8abb	3857	drawn
+cf	44	16	19ac3f	04d12078	26a080	151492ff	attract,barn1069,code	1743d28d7b239775	5831	drawn
+cf	44	16	19ac3f	04d12078	fffe8f	f517f8ff	attract,barn1069	7aee007fc1f95628	6485	drawn
+cf	44	16	19ac3f	04d13078	26a080	151492ff	attract,barn1069,code	324246f6596da967	1840	drawn
+cf	44	16	19ac3f	0c1849d8	26a004	151092ff	attract,code	c078b7ed0a9d077f	3765	drawn
+cf	44	16	19ac3f	0c184a50	26a004	151092ff	barn1069	775fc017406f02bd	3738	drawn
+cf	44	16	19ac3f	0c184a50	26a004	1f1093ff	windy	1bcd602e815c6012	4078	drawn
+cf	44	16	19ac3f	04d049d8	26a080	151492ff	windy	8ed4c7df4d5fe246	4309	drawn
+cf	44	16	19ac3f	0c184dd8	26a004	151092ff	barn1069	bebf8be419d3cf33	624	drawn
+cf	44	16	19ac3f	0c184e50	26a004	151092ff	barn1069,code	91d1d26bda387c86	583	drawn
+cf	44	16	19ac3f	0c192078	26a004	151092ff	barn1069,code,ctest	31cbde1fd4ec98c6	6498	drawn
+cf	44	16	19ac3f	0c192230	26a004	151092ff	barn1069,code	2832466fc1117ed1	4396	drawn
+cf	44	16	19ac3f	0c192230	26a004	1f1093ff	barn1069	13e6b52f12bd055a	4812	drawn
+cf	44	16	19ac3f	0c192e10	26a004	151092ff	segments	cac2a8521532f6f1	753	drawn
+cf	44	16	19ac3f	0f0a3238	26a004	15fc92f8	barn1069,code	c8132fc3cbad89c6	2809	drawn
+cf	44	16	19ac3f	0f0a3238	26a004	1ffc93f8	barn1069	2b457cdcdb0976f7	2483	drawn
+cf	44	16	19acaf	0c1849d8	26a004	1f1493ff	attract,code	916d3d76c112baf8	5617	drawn
+cf	44	16	19acaf	0c193078	26a004	1f1493ff	attract,code	cada384f558922e3	1963	drawn
+cf	44	16	1dac3f	0c184dd8	26a004	151092ff	segments	9fff154da5296b3a	654	drawn
+cf	44	16	1dac3f	0c184e50	26a004	151092ff	segments	3e0027fa2b7e2aab	555	drawn
+cf	44	16	1dac3f	0c192078	26a004	151092ff	segments	365e91998b834012	6280	drawn
+cf	44	16	1dac3f	0c192230	26a004	151092ff	code,ctest	53d6be41c54c0991	4921	drawn
+cf	44	16	182c3f	0f0a4000	fffe8f	f517f8ff	stop	13b9d49b2da657f6	0	triangle K5 othermode
+cf	44	8	082c3f	00552078	121824	ff33ffff	stop	58979949928f9f68	0	8-bit target with depth

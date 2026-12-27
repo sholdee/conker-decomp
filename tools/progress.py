@@ -340,7 +340,12 @@ PAD_FIELD = re.compile(r"^pad")
 
 
 def strip_c(text):
-    """The text with comments, strings and character constants blanked, and continued lines joined."""
+    """The text with comments, strings and character constants blanked, and continued lines joined. A port edit (port/)
+    is read as its original side, so the figures of the decompilation do not count the code of the port."""
+    import sys
+    sys.path.insert(0, str(REPO / "port" / "tools"))
+    import porteditcheck
+    text = porteditcheck.original_text(text)
     text = re.sub(r"(\\|\?\?/)\r?\n", "", text)
     text = re.sub(r"^[ \t]*#.*$", "", text, flags=re.M)  # preprocessor lines
     out, i, n = [], 0, len(text)

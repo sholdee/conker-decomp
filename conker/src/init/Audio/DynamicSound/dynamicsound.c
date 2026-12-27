@@ -145,10 +145,19 @@ s32 sound_fadeOutCallback(SoundRecord *record, s32 *active, u32 *volume, s32 *pa
 // countdown in the low half of callback_param1 runs out.
 s32 sound_delayedPlayCallback(SoundRecord *record, s32 *active, u32 *volume, s32 *pan, s32 *cents,
                   s32 *mix, u16 *sound) {
+/* port: delay is a host-order word; half[1] on the N64 is its low half */
+#ifndef NATIVE_PORT
     s16 remaining = record->callback_param1.half[1];
+#else
+    s16 remaining = (u16)record->callback_param1.delay;
+#endif
 
     if (*sound != 0) {
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 52): store the sound ID in the full callback slot and keep its value in the low word */
+        record->callback_param2.ids = (u16 *)(size_t)(u32)*sound;
+#else
         record->callback_param2.val = *sound;
+#endif
         record->sample = 0;
         *sound = 0;
     }
@@ -388,7 +397,13 @@ void sound_initLevel(s32 mode) {
 
 // Is the voice behind this handle still playing? A bare slot number (< 16) matches any
 // handle in that slot.
+/* port: the oracle's sound_isPlaying (port/src/replay/oracle.c) wraps this body, so it sees the calls in this file too */
+#ifdef NATIVE_PORT
+s32 port_soundIsPlayingBody(u16 handle);
+s32 port_soundIsPlayingBody(u16 handle) {
+#else
 s32 sound_isPlaying(u16 handle) {
+#endif
     SoundSlot *slot;
 
     slot = &gVoiceSlots[handle & 0xF];
@@ -402,7 +417,13 @@ s32 sound_isPlaying(u16 handle) {
     return 0;
 }
 
+/* port: the oracle's sound_isLooping (port/src/replay/oracle.c) wraps this body, so it sees the calls in this file too */
+#ifdef NATIVE_PORT
+s32 port_soundIsLoopingBody(u16 handle);
+s32 port_soundIsLoopingBody(u16 handle) {
+#else
 s32 sound_isLooping(u16 handle) {
+#endif
     u32 mask;
     SoundSlot *slot;
     SndState *voice;
@@ -596,7 +617,11 @@ u16 sound_addDynamicSound(u16 sound, s16 x, s16 y, s16 z, s32 volume, u16 farDis
     dynamicSounds[index].max_volume = volume;
     dynamicSounds[index].callback_ptr = callback;
     dynamicSounds[index].callback_param1.ptr = owner;
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 52): callbacks can read the key as a pointer, so let R1 restore the window base */
+    dynamicSounds[index].callback_param2.ids = (u16 *)(size_t)(u32)key;
+#else
     dynamicSounds[index].callback_param2.val = key;
+#endif
     dynamicSounds[index].pitch = alCents2Ratio(cents);
     dynamicSounds[index].current_volume = 0;
     dynamicSounds[index].distance_current = 0;
@@ -727,7 +752,11 @@ void sound_replaceCallback(SoundRecordCallback callback, void *owner, s32 key,
             (key == dynamicSounds[i].callback_param2.val)) {
             dynamicSounds[i].callback_ptr = newCallback;
             dynamicSounds[i].callback_param1.ptr = newOwner;
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 52): the new callback can read the key as a pointer, so let R1 restore the window base */
+            dynamicSounds[i].callback_param2.ids = (u16 *)(size_t)(u32)newKey;
+#else
             dynamicSounds[i].callback_param2.val = newKey;
+#endif
         }
     }
 }
@@ -781,6 +810,11 @@ s32 sound_playActorSound2(u16 sound, Actor *obj, u32 volume, s16 nearDistance, u
     }
     obj->soundHandle2 = handle;
     // no return statement here: the original falls off the end
+    /* port: the N64 leaves handle in v0, the result of sound_startVoice (jal at 0x100101D8) or of
+       sound_addDynamicSound (jal at 0x10010320), and pulseeffect.c keeps it. Return it (question 81) */
+#ifdef NATIVE_PORT
+    return handle;
+#endif
 }
 
 s32 sound_playActorSound1(u16 sound, void *owner, u32 volume, s16 nearDistance, u16 farDistance) {
@@ -1021,7 +1055,13 @@ void sound_stopActorSounds(Actor *obj) {
 
 // Starts `sound` on a free voice slot (reusing `handle`'s slot if it is still ours) and
 // returns the new handle, or 0. Handles are slot + 16 * n, so the low nibble is the slot.
+/* port: the oracle's sound_startVoice (port/src/replay/oracle.c) wraps this body, so it sees the calls in this file too */
+#ifdef NATIVE_PORT
+u16 port_soundStartVoiceBody(u16 handle, s32 sound, u16 volume, u8 pan, s16 cents, u8 mix, u8 bus);
+u16 port_soundStartVoiceBody(u16 handle, s32 sound, u16 volume, u8 pan, s16 cents, u8 mix, u8 bus) {
+#else
 u16 sound_startVoice(u16 handle, s32 sound, u16 volume, u8 pan, s16 cents, u8 mix, u8 bus) {
+#endif
     u16 newHandle;
     u16 next;
     u32 slot;
@@ -1144,7 +1184,13 @@ s32 sound_playOnActor(u16 handle, s32 sound, u16 volume, s16 cents, u8 mix, Acto
 }
 
 // Stops the voice behind `handle` now.
+/* port: the oracle's sound_stop (port/src/replay/oracle.c) wraps this body, so it sees the calls in this file too */
+#ifdef NATIVE_PORT
+void port_soundStopBody(u16 handle);
+void port_soundStopBody(u16 handle) {
+#else
 void sound_stop(u16 handle) {
+#endif
     SoundSlot *slot = &gVoiceSlots[handle & 0xF];
 
     if ((slot->voice != NULL) && (slot->handle == handle)) {

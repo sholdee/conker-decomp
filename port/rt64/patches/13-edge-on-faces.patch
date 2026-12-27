@@ -1,0 +1,122 @@
+diff --git a/src/gbi/rt64_gbi_conker.h b/src/gbi/rt64_gbi_conker.h
+--- a/src/gbi/rt64_gbi_conker.h
++++ b/src/gbi/rt64_gbi_conker.h
+@@ -10,4 +10,8 @@ namespace RT64::GBI_CONKER {
+     // Conker's Rare builds 0, 1, 4 and 5 of F3DEX2: stock F3DEX2 with the vertex rules of
+     // port/rt64/conker/rt64_conker_ucode.h, tri4, and the state that G_LOAD_UCODE resets.
+     void setup(GBI *gbi);
++
++    // The end of a picture's faces: the edge-on faces of the current workload are decided from all
++    // faces so far. Runs at the end of each display list and at the full sync, before RT64 uploads the faces.
++    void endFaces(State &state);
+ }
+diff --git a/src/gbi/rt64_gbi_conker.cpp b/src/gbi/rt64_gbi_conker.cpp
+--- a/src/gbi/rt64_gbi_conker.cpp
++++ b/src/gbi/rt64_gbi_conker.cpp
+@@ -222,6 +222,12 @@ namespace RT64::GBI_CONKER {
+         }
+     }
+ 
++    void endFaces(State &state) {
++        if (state.ext.workloadQueue == nullptr) return;
++        auto &queue = *state.ext.workloadQueue;
++        endPicture(queue.workloads[queue.writeCursor].drawData);
++    }
++
+     void setup(GBI *gbi) {
+         GBI_F3DEX2::setup(gbi);
+         // Each sample walk sets up its own GBI, also on worker threads. The stock reset is the
+diff --git a/src/hle/rt64_interpreter.cpp b/src/hle/rt64_interpreter.cpp
+--- a/src/hle/rt64_interpreter.cpp
++++ b/src/hle/rt64_interpreter.cpp
+@@ -3,6 +3,7 @@
+ //
+ 
+ #include "rt64_interpreter.h"
++#include "gbi/rt64_gbi_conker.h"
+ 
+ #include <cassert>
+ 
+@@ -200,6 +201,8 @@ namespace RT64 {
+             }
+         }
+ 
++        // Conker: the faces of the picture so far are final for a scratch walk and the probe, which end here.
++        GBI_CONKER::endFaces(*state);
+         state->dlCpuProfiler.end();
+     }
+ };
+diff --git a/src/hle/rt64_state.cpp b/src/hle/rt64_state.cpp
+--- a/src/hle/rt64_state.cpp
++++ b/src/hle/rt64_state.cpp
+@@ -5,6 +5,7 @@
+ #include "rt64_state.h"
+ 
+ #include "conker/rt64_conker_stall.h"
++#include "gbi/rt64_gbi_conker.h"
+ #include "wide_present.h"
+ 
+ #include <cassert>
+@@ -896,6 +897,8 @@ namespace RT64 {
+     }
+ 
+     void State::fullSync() {
++        // Conker: decide the edge-on faces before the faces are uploaded below.
++        GBI_CONKER::endFaces(*this);
+         flush();
+         submitFramebufferPair(FramebufferPair::FlushReason::ProcessDisplayListsEnd);
+ 
+diff --git a/src/gbi/rt64_gbi_conker.h b/src/gbi/rt64_gbi_conker.h
+--- a/src/gbi/rt64_gbi_conker.h
++++ b/src/gbi/rt64_gbi_conker.h
+@@ -14,4 +14,8 @@ namespace RT64::GBI_CONKER {
+     // The end of a picture's faces: the edge-on faces of the current workload are decided from all
+     // faces so far. Runs at the end of each display list and at the full sync, before RT64 uploads the faces.
+     void endFaces(State &state);
++
++    // Empties this thread's books of faces: after the decision at the full sync, and after a sample walk that fails,
++    // so that no later picture in the same slot finds them.
++    void clearFaces();
+ }
+diff --git a/src/gbi/rt64_gbi_conker.cpp b/src/gbi/rt64_gbi_conker.cpp
+--- a/src/gbi/rt64_gbi_conker.cpp
++++ b/src/gbi/rt64_gbi_conker.cpp
+@@ -228,6 +228,10 @@ namespace RT64::GBI_CONKER {
+         endPicture(queue.workloads[queue.writeCursor].drawData);
+     }
+ 
++    void clearFaces() {
++        clearPicture();
++    }
++
+     void setup(GBI *gbi) {
+         GBI_F3DEX2::setup(gbi);
+         // Each sample walk sets up its own GBI, also on worker threads. The stock reset is the
+diff --git a/src/hle/rt64_state.cpp b/src/hle/rt64_state.cpp
+--- a/src/hle/rt64_state.cpp
++++ b/src/hle/rt64_state.cpp
+@@ -897,8 +897,9 @@ namespace RT64 {
+     }
+ 
+     void State::fullSync() {
+-        // Conker: decide the edge-on faces before the faces are uploaded below.
++        // Conker: decide the edge-on faces before the faces are uploaded below, then empty the books.
+         GBI_CONKER::endFaces(*this);
++        GBI_CONKER::clearFaces();
+         flush();
+         submitFramebufferPair(FramebufferPair::FlushReason::ProcessDisplayListsEnd);
+ 
+diff --git a/src/hle/rt64_workload.h b/src/hle/rt64_workload.h
+--- a/src/hle/rt64_workload.h
++++ b/src/hle/rt64_workload.h
+@@ -81,6 +81,10 @@ namespace RT64 {
+         std::vector<uint32_t> worldTransformSegmentedAddresses;
+         std::vector<uint32_t> worldTransformPhysicalAddresses;
+         std::vector<uint32_t> worldTransformVertexIndices;
++        // Conker, for the edge-on faces: the serial number of their picture, and the face count of its last
++        // decision. Both move with the faces when a sample walk's workload is swapped into a live slot.
++        uint64_t conkerPicture = 0;
++        uint64_t conkerDecided = 0;
+ 
+         uint32_t vertexCount() const {
+             return uint32_t(worldIndices.size());

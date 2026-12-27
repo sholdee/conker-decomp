@@ -14,7 +14,11 @@ void particle_attachOwnerEmitter(Actor *owner, u8 fxOwner, s32 fxList) {
     data.objectId = owner->unique_id;
     data.spawnAccum = 0.0f;
 
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): FixedEmitterData grows from 12 to 16 bytes with wider pointers */
+    effect = effect_newTimedEffect((math_random() % 9U) + 15, -1, 0x52, -1, 1, 0x3F, sizeof(FixedEmitterData), fxOwner, fxList);
+#else
     effect = effect_newTimedEffect((math_random() % 9U) + 15, -1, 0x52, -1, 1, 0x3F, 0xC, fxOwner, fxList);
+#endif
     if (effect != NULL) {
         memcpy(&effect->data, &data, sizeof(data));
     }

@@ -165,6 +165,15 @@ enum MessageId {
 #define PARTICLE_MAX_SIZE          0x200000
 #define PARTICLE_MIN_SIZE          0x400000
 
+/* A random S flip and a random T flip. C does not fix which operand of | is evaluated first. At each use of this
+ * macro IDO draws the T flip first; in other expressions of the same form it draws the S flip first. */
+/* port: GCC and Clang draw the S flip first; a statement draws the T flip first, as IDO does here (ADR 0019) */
+#ifndef NATIVE_PORT
+#define PARTICLE_RANDOM_FLIPS() (((math_random() & 1) ? PARTICLE_FLIP_S : 0) | ((math_random() & 1) ? PARTICLE_FLIP_T : 0))
+#else
+#define PARTICLE_RANDOM_FLIPS() ({ s32 flipT_ = (math_random() & 1) ? PARTICLE_FLIP_T : 0; ((math_random() & 1) ? PARTICLE_FLIP_S : 0) | flipT_; })
+#endif
+
 /* A particle's width and height. */
 typedef struct ParticleSize {
     /* 0x0 */ f32 width;
@@ -1544,6 +1553,7 @@ typedef struct EffectMotion {
 
 typedef union EffectExtra {
     f32 raw[0xE];
+    f32 statPickupAngle;
     EffectMotion motion;
 } EffectExtra; /* size 0x38 */
 
@@ -1553,7 +1563,11 @@ typedef struct ModelEffect {
     /* 0x00 */ EffectHeader header;
     /* 0x010 */ EffectParams params;
     /* 0x068 */ AnimInstance *model; /* created by anim_createInstance */
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot: the model file stores display lists in a table of 32-bit words */
+    /* 0x06C */ u32 *displayLists;
+#else
     /* 0x06C */ Gfx **displayLists;
+#endif
     /* 0x070 */ u8 displayListCount;
     /* 0x071 */ u8 pad71[3];
     /* 0x074 */ u8 *segment1; /* the model's vertex data */
@@ -2584,6 +2598,8 @@ typedef union Sprite2DData {
     struct {
         s32 elapsed;
     } slide;                      /* sprite_updateSlideBlink */
+/* port: sprite_spawnConverging writes the points as host-order words (x << 16 | y), so y is the first half on the host */
+#ifndef NATIVE_PORT
     struct {
         s16 endX;
         s16 endY;
@@ -2591,6 +2607,15 @@ typedef union Sprite2DData {
         s16 startX;
         s16 startY;
     } move;                       /* sprite_updateLinearMove: from start to end as the timer runs down */
+#else
+    struct {
+        s16 endY;
+        s16 endX;
+        s32 duration;
+        s16 startY;
+        s16 startX;
+    } move;
+#endif
     struct {
         s32 fadeInHold;           /* fade-in frames << 16 | hold frames */
         s32 fadeOutTotal;         /* fade-out frames << 16 | total frames */
@@ -2879,7 +2904,11 @@ typedef struct ActorEmitterParticle {
 
 /* Where an actor emitter process reads its scale. */
 typedef struct EmitterScaleSource {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of the EvTimer from cutscene_startTimer (EffectHeader, s32 flags, s32 unk14, then unk18), padded by their real sizes. EvTimer is declared later, in conker/cutscene.h */
+    u8 pad0[(int)sizeof(EffectHeader) + 2 * (int)sizeof(s32)];
+#else
     /* 0x00 */ u8 pad0[0x18];
+#endif
     /* 0x18 */ f32 *unk18; // emitter scale in percent
 } EmitterScaleSource;
 
@@ -2971,7 +3000,11 @@ typedef struct WatcherEmitterLink {
 
 typedef struct WatcherEmitter {
     /* 0x00 */ EffectHeader header;
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of BloodDrip, padded by its real offsets, so link is BloodDrip.payload (0x48 at 32 bits) */
+    u8 pad10[(int)__builtin_offsetof(BloodDrip, payload) - (int)sizeof(EffectHeader)];
+#else
     /* 0x10 */ u8 pad10[0x48];    /* the blood-drip body (game/Effects/Blood/blood.c) */
+#endif
     /* 0x58 */ WatcherEmitterLink link;
 } WatcherEmitter; /* size 0x64 */
 
@@ -3020,7 +3053,11 @@ typedef struct DynModel {
 } DynModel;
 
 /* The user data after a DynModel's vertex buffers. matching: s32 arithmetic (a u8 * sum schedules differently) */
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the user data follows the buffers, at the real offset of DynModel.buffers (0xF8 at 32 bits) */
+#define DYNMODEL_USERDATA(model) ((void *)((s32)(model) + (model)->buffersSize + (s32)(size_t)&((DynModel *)0)->buffers))
+#else
 #define DYNMODEL_USERDATA(model) ((void *)((s32)(model) + (model)->buffersSize + 0xF8))
+#endif
 
 /* One point of a trail_createMotionTrail trail (game/Effects/Trail/MotionTrail/motiontrail.c); the points form the object's ring buffer. */
 typedef struct MotionTrailPoint {
@@ -3296,7 +3333,11 @@ typedef struct {
 
 /* Sound handle from sound_addDynamicSound; `state` is the user pointer passed to it. */
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of SoundRecord, padded by the real offset of callback_param1 (by reading) */
+    u8 pad0[(int)__builtin_offsetof(SoundRecord, callback_param1)];
+#else
     u8 pad0[0x18];
+#endif
     SightBeamState *state;
 } SightSoundHandle;
 
@@ -3310,7 +3351,11 @@ typedef struct {
 typedef struct SightExtension {
     EffectHeader header;
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of the glow from flare_spawnGlow (DefParticleHead, then GlowParams), padded by the real offset of GlowParams.anim, where sight_spawnExtension puts the owner */
+    u8 pad10[(int)sizeof(DefParticleHead) + (int)__builtin_offsetof(GlowParams, anim) - (int)sizeof(EffectHeader)];
+#else
     u8 pad10[0x160];
+#endif
 #else
     u8 pad10[0x130]; /* debug: the glow's head and GlowShape are smaller (owner at +0x140) */
 #endif

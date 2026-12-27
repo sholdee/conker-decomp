@@ -246,8 +246,31 @@ void particle_spawnAreaSprites(TriggerZone *region, f32 density) {
             part.vel.z = RANDOM_U16() * inv65535 * 0.01300000027f + 0.005000000354f;
             collision_selectMap(0);
             part.viewMask = collision_findZoneLeaf(part.pos.x, part.pos.z);
+            /* port: part is 0x68 bytes, and the particle copies a whole ParticleDesc (0x70). The N64 copies 8 stack
+               bytes into minSize, unk6A and maxSize, which the particle code reads only with PARTICLE_MIN_SIZE and
+               PARTICLE_MAX_SIZE, and these flags have neither; give 0 (question 64) */
+#ifdef NATIVE_PORT
+            {
+                ParticleDesc full;
+
+                bcopy(&part, &full, sizeof(part));
+                bzero((u8 *)&full + sizeof(part), sizeof(full) - sizeof(part));
+                obj = particle_newSpriteParticleWithFloor(&full, 2, 0, 28, 255, 1);
+            }
+#else
             obj = particle_newSpriteParticleWithFloor(&part, 2, 0, 28, 255, 1);
+#endif
             if (obj != NULL) {
+                /* port: this routine never writes extra.kind, extra.flags and extra.pad1A, and the memcpy copies them
+                   into the particle, where particle_wobbleSteamSize reads bit 0 of flags. The N64 reads the stale
+                   byte at 165($sp), a STALE read (question 69, site 17; question 64) */
+#ifdef NATIVE_PORT
+                {
+                    extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+
+                    port_staleBytes(17, &extra.flags, 1);
+                }
+#endif
                 memcpy(obj + 1, &extra, sizeof(extra));
             }
             count -= 1.0f;
@@ -320,7 +343,20 @@ void particle_spawnAreaQuads(TriggerZone *region, f32 density) {
             part.alpha = RANDOM() % 156 + 100;
             collision_selectMap(0);
             part.zone = collision_findZoneLeaf(part.pos.x, part.pos.z);
+            /* port: the particle copies a whole ParticleDef (0x58 bytes), 12 past part. The N64 copies stale stack
+               bytes into viewportMask, material, fadeStart and fadeRate, which the particle code reads only with
+               flags 8, 0x4000000, 0x8000000 and 0x10000000, and these flags have none; give 0 (question 77) */
+#ifdef NATIVE_PORT
+            {
+                ParticleDef full;
+
+                bcopy(&part, &full, sizeof(part));
+                bzero((u8 *)&full + sizeof(part), sizeof(full) - sizeof(part));
+                obj = particle_newQuadParticle(&full, &gWhiteVtxColors, 0x23, 0, 0, 0x1E, 0, 3, 0xFF, 0x1C, 0xFF, 1);
+            }
+#else
             obj = particle_newQuadParticle(&part, &gWhiteVtxColors, 0x23, 0, 0, 0x1E, 0, 3, 0xFF, 0x1C, 0xFF, 1);
+#endif
             if (obj != NULL) {
                 memcpy(obj + 1, &extra, sizeof(extra));
             }
@@ -564,8 +600,31 @@ void particle_spawnAreaLargeSprites(TriggerZone *region, f32 density) {
             part.vel.z = RANDOM_U16() * inv65535 * 0.01000000071f + 0.002000000095f;
             collision_selectMap(0);
             part.viewMask = collision_findZoneLeaf(part.pos.x, part.pos.z);
+            /* port: part is 0x68 bytes, and the particle copies a whole ParticleDesc (0x70). The N64 copies 8 stack
+               bytes into minSize, unk6A and maxSize, which the particle code reads only with PARTICLE_MIN_SIZE and
+               PARTICLE_MAX_SIZE, and these flags have neither; give 0 (question 64) */
+#ifdef NATIVE_PORT
+            {
+                ParticleDesc full;
+
+                bcopy(&part, &full, sizeof(part));
+                bzero((u8 *)&full + sizeof(part), sizeof(full) - sizeof(part));
+                obj = particle_newSpriteParticleWithFloor(&full, 2, 0, 28, 255, 1);
+            }
+#else
             obj = particle_newSpriteParticleWithFloor(&part, 2, 0, 28, 255, 1);
+#endif
             if (obj != NULL) {
+                /* port: this routine never writes extra.kind, extra.flags and extra.pad1A, and the memcpy copies them
+                   into the particle, where particle_wobbleSteamSize reads bit 0 of flags. The N64 reads the stale
+                   byte at 157($sp), a STALE read (question 69, site 17; question 64) */
+#ifdef NATIVE_PORT
+                {
+                    extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+
+                    port_staleBytes(17, &extra.flags, 1);
+                }
+#endif
                 memcpy(obj + 1, &extra, sizeof(extra));
             }
             count -= 1.0f;

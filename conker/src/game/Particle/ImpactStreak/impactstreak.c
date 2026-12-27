@@ -72,7 +72,7 @@ void *particle_spawnImpactStreak(Vec3f *start, Vec3f *dir, f32 scale, f32 width,
 static s32 (*gStreakImpactFuncs[])(Streak *) = { particle_spawnStreakImpact };
 
 /* Moves the streak along its direction; runs its impact callback once it crosses the surface it was aimed at. */
-s8 particle_moveImpactStreak(Streak *streak) {
+s32 particle_moveImpactStreak(Streak *streak) {
     s8 ret = 1;
 
     {

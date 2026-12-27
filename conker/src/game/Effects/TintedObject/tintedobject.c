@@ -17,7 +17,11 @@ s32 actor_seatRider(Actor *mount, f32 height, s32 baseMtx, s32 attachFlags, s32 
 
 /* Object that receives message 0x36; the three bytes at 0x28 are set to pure red or green, so they look like an RGB tint. */
 struct TintedObject {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of DefParticleHead (a glow), padded by the real offset of def.rgba; def.flags is 0x30 bytes after it at both widths */
+    u8 base[(int)__builtin_offsetof(DefParticleHead, def.rgba)];
+#else
     /* 0x00 */ TimedEffect base;
+#endif
     /* 0x28 */ u8 r;
     /* 0x29 */ u8 g;
     /* 0x2A */ u8 b;

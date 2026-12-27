@@ -162,7 +162,27 @@ BoneBeamParticle *effect_spawnBoneBeamParticle(Actor *target, u8 bone, const Vec
 
 /* Particle type handler: hands the beam's target pointer and id to effect_handleOwnerActorEvent. */
 void effect_boneBeamMessage(BoneBeamParticle *particle, s32 arg1, u8 arg2) {
+    /* port: weapon_spawnMuzzleFlashes (attachedgun.c) also makes type 5 particles with flag 0x400000, but a flash
+       has no BoneBeamData: its object ends where beam starts, so the N64 reads heap header bytes there. The target
+       word is a heap link, which never equals an actor, and the id byte is the first byte of a heap link, 0x80.
+       A measurement read these bytes at every flash event of a long recording (12 events, other
+       than 0 and 0x2D): the byte was 0x80 at all 12, and the word a heap link. In the recordings no MSG_00 or
+       MSG_2D reached a flash, so the bytes never decided anything there. A flash gets the N64's values: a target
+       that equals no actor (NULL; MSG_00 and MSG_2D always name live actors) and the id 0x80. So a flash goes away
+       on MSG_00 only for an actor id of 0x80, and MSG_2D changes nothing (question 77). A real bone beam has
+       update 0x29 (effect_spawnBoneBeamParticle), and a flash has update 0 */
+#ifdef NATIVE_PORT
+    if (particle->head.updateFn1 != 0x29) {
+        Actor *target = NULL;
+        u8 targetId = 0x80;
+
+        effect_handleOwnerActorEvent(arg1, arg2, &target, &targetId, particle);
+    } else {
+        effect_handleOwnerActorEvent(arg1, arg2, &particle->beam.target, &particle->beam.targetId, particle);
+    }
+#else
     effect_handleOwnerActorEvent(arg1, arg2, &particle->beam.target, &particle->beam.targetId, particle);
+#endif
 }
 
 /* Beam update: moves the beam's end points with its target's bone or model node.

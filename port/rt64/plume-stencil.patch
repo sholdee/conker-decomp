@@ -1,0 +1,198 @@
+--- a/plume_render_interface_types.h
++++ b/plume_render_interface_types.h
+@@ -1029,3 +1029,6 @@
+ 
++    enum class RenderDepthStencilAspect { Depth, Stencil, Both };
++
+     struct RenderTextureViewDesc {
++        RenderDepthStencilAspect depthStencilAspect = RenderDepthStencilAspect::Depth;
+         RenderFormat format = RenderFormat::UNKNOWN;
+--- a/plume_vulkan.cpp
++++ b/plume_vulkan.cpp
+@@ -11,2 +11,3 @@
+ #include "plume_vulkan.h"
++#include <stdexcept>
+ 
+@@ -30,2 +31,18 @@
+ namespace plume {
++    // The calls after a lost device cannot work. RT64 makes no new device.
++    static void throwIfLost(VkResult res, const char *call) {
++        if (res == VK_ERROR_DEVICE_LOST) {
++            throw std::runtime_error(std::string("the graphics device was lost (") + call + ")");
++        }
++    }
++
++    // A failed allocation leaves an empty object, and RT64 does not look for one.
++    static void throwIfFatal(VkResult res, const char *call) {
++        throwIfLost(res, call);
++        if ((res == VK_ERROR_OUT_OF_DEVICE_MEMORY) || (res == VK_ERROR_OUT_OF_HOST_MEMORY)) {
++            const std::string owner = (res == VK_ERROR_OUT_OF_DEVICE_MEMORY) ? "graphics card" : "computer";
++            throw std::runtime_error("the " + owner + " has no free memory (" + call + ")");
++        }
++    }
++
+     // Backend constants.
+@@ -72,2 +89,5 @@
+         VK_KHR_SWAPCHAIN_EXTENSION_NAME,
++#ifdef RT64_PRIMITIVE_DEPTH_DELTA
++        VK_EXT_SHADER_STENCIL_EXPORT_EXTENSION_NAME,
++#endif
+     };
+@@ -893,2 +913,3 @@
+             fprintf(stderr, "vmaCreateBuffer failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vmaCreateBuffer");
+             return;
+@@ -908,2 +929,3 @@
+             fprintf(stderr, "vmaMapMemory failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vmaMapMemory");
+             return nullptr;
+@@ -953,2 +975,3 @@
+             fprintf(stderr, "vkCreateBufferView failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkCreateBufferView");
+             return;
+@@ -1013,2 +1036,3 @@
+             fprintf(stderr, "vmaCreateImage failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vmaCreateImage");
+             return;
+@@ -1053,2 +1077,3 @@
+             fprintf(stderr, "vkCreateImageView failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkCreateImageView");
+             return;
+@@ -1081,2 +1106,3 @@
+         this->texture = texture;
++        this->device = texture->device;
+         this->desc = desc;
+@@ -1096,2 +1122,10 @@
+         viewInfo.subresourceRange.aspectMask = toViewAspectFlags(texture->desc.flags);
++        if (RenderFormatIsStencil(desc.format)) {
++            if (desc.depthStencilAspect == RenderDepthStencilAspect::Stencil) {
++                viewInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_STENCIL_BIT;
++            }
++            else if (desc.depthStencilAspect == RenderDepthStencilAspect::Both) {
++                viewInfo.subresourceRange.aspectMask |= VK_IMAGE_ASPECT_STENCIL_BIT;
++            }
++        }
+         viewInfo.subresourceRange.baseMipLevel = desc.mipSlice;
+@@ -1104,2 +1138,3 @@
+             fprintf(stderr, "vkCreateImageView failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkCreateImageView");
+             return;
+@@ -1110,3 +1145,3 @@
+         if (vk != VK_NULL_HANDLE) {
+-            vkDestroyImageView(texture->device->vk, vk, nullptr);
++            vkDestroyImageView(device->vk, vk, nullptr);
+         }
+@@ -1213,2 +1248,3 @@
+             fprintf(stderr, "vkCreateDescriptorSetLayout failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkCreateDescriptorSetLayout");
+             return;
+@@ -1268,2 +1304,3 @@
+             fprintf(stderr, "vkCreatePipelineLayout failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkCreatePipelineLayout");
+             return;
+@@ -1302,2 +1339,3 @@
+             fprintf(stderr, "vkCreateShaderModule failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkCreateShaderModule");
+             return;
+@@ -1344,2 +1382,3 @@
+             fprintf(stderr, "vkCreateSampler failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkCreateSampler");
+             return;
+@@ -1395,2 +1434,3 @@
+             fprintf(stderr, "vkCreateComputePipelines failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkCreateComputePipelines");
+             return;
+@@ -1654,2 +1694,3 @@
+             fprintf(stderr, "vkCreateGraphicsPipelines failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkCreateGraphicsPipelines");
+             return;
+@@ -1738,2 +1779,3 @@
+             fprintf(stderr, "vkCreateRenderPass failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkCreateRenderPass");
+             return VK_NULL_HANDLE;
+@@ -1934,2 +1976,3 @@
+             fprintf(stderr, "vkAllocateDescriptorSets failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkAllocateDescriptorSets");
+             return;
+@@ -2069,2 +2112,3 @@
+             fprintf(stderr, "vkCreateDescriptorPool failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkCreateDescriptorPool");
+             return VK_NULL_HANDLE;
+@@ -2296,2 +2340,3 @@
+ #endif
++            throwIfLost(res, "vkQueuePresentKHR");
+             return false;
+@@ -2351,2 +2396,3 @@
+             fprintf(stderr, "vkCreateSwapchainKHR failed with error code 0x%X.\n", res);
++            throwIfLost(res, "vkCreateSwapchainKHR");
+             return false;
+@@ -2379,2 +2425,3 @@
+             fprintf(stderr, "vkGetSwapchainImagesKHR failed with error code 0x%X.\n", res);
++            throwIfLost(res, "vkGetSwapchainImagesKHR");
+             return false;
+@@ -2490,2 +2537,3 @@
+         if ((res != VK_SUCCESS) && (res != VK_SUBOPTIMAL_KHR)) {
++            throwIfLost(res, "vkAcquireNextImageKHR");
+             return false;
+@@ -2582,2 +2630,3 @@
+                 // create a separate view configured for both depth and stencil.
++                depthAttachmentViewDesc.depthStencilAspect = RenderDepthStencilAspect::Both;
+                 depthAttachmentView = std::make_unique<VulkanTextureView>(depthAttachment, depthAttachmentViewDesc);
+@@ -2630,2 +2679,3 @@
+             fprintf(stderr, "vkCreateRenderPass failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkCreateRenderPass");
+             return;
+@@ -2645,2 +2695,3 @@
+             fprintf(stderr, "vkCreateFramebuffer failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkCreateFramebuffer");
+             return;
+@@ -2695,2 +2746,3 @@
+             fprintf(stderr, "vkCreateQueryPool failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkCreateQueryPool");
+             return;
+@@ -2768,2 +2820,3 @@
+             fprintf(stderr, "vkCreateCommandPool failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkCreateCommandPool");
+             return;
+@@ -2780,2 +2833,3 @@
+             fprintf(stderr, "vkAllocateCommandBuffers failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkAllocateCommandBuffers");
+             return;
+@@ -2804,2 +2858,3 @@
+             fprintf(stderr, "vkBeginCommandBuffer failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkBeginCommandBuffer");
+             return;
+@@ -2814,2 +2869,3 @@
+             fprintf(stderr, "vkEndCommandBuffer failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkEndCommandBuffer");
+             return;
+@@ -3512,2 +3568,3 @@
+             fprintf(stderr, "vkCreateFence failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkCreateFence");
+             return;
+@@ -3535,2 +3592,3 @@
+             fprintf(stderr, "vkCreateSemaphore failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkCreateSemaphore");
+             return;
+@@ -3629,2 +3687,3 @@
+             fprintf(stderr, "vkQueueSubmit failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkQueueSubmit");
+             return;
+@@ -3640,2 +3699,3 @@
+             fprintf(stderr, "vkWaitForFences failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vkWaitForFences");
+             return;
+@@ -3673,2 +3733,3 @@
+             fprintf(stderr, "vmaFindMemoryTypeIndex failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vmaFindMemoryTypeIndex");
+             return;
+@@ -3685,2 +3746,3 @@
+             fprintf(stderr, "vmaCreatePool failed with error code 0x%X.\n", res);
++            throwIfFatal(res, "vmaCreatePool");
+             return;
+--- a/plume_vulkan.h
++++ b/plume_vulkan.h
+@@ -103,2 +103,3 @@
+         VkImageView vk = VK_NULL_HANDLE;
++        VulkanDevice *device = nullptr;
+         const VulkanTexture *texture = nullptr;

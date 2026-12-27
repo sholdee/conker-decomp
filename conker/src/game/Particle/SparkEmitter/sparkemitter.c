@@ -109,7 +109,19 @@ void particle_updateSparkEmitter(SparkEffect *obj) {
                 motion.phaseSpeedX = (math_randomFloat() * 80.0f + 50.0f) * 0.001f;
                 motion.phaseSpeedY = (math_randomFloat() * 80.0f + 50.0f) * 0.001f;
                 spawn.alpha = motion.fadeScale * motion.life;
+                /* port: spawn is 0x54 bytes. The N64 copies 4 more into fadeStart and fadeRate, which only
+                   particle_updateQuadParticle reads, with particle flag 0x8000000 or 0x10000000. A spark has neither,
+                   so no code reads the 4 bytes (question 64) */
+#ifdef NATIVE_PORT
+                {
+                    ParticleDef full = { 0 };
+
+                    bcopy(&spawn, &full, sizeof(spawn));
+                    spark = particle_newQuadParticle(&full, &gWhiteVtxColors, 0, 0x26, 0, 0x1F, 0, 0, 0, 0x30, obj->base.header.owner, obj->base.header.kind);
+                }
+#else
                 spark = particle_newQuadParticle(&spawn, &gWhiteVtxColors, 0, 0x26, 0, 0x1F, 0, 0, 0, 0x30, obj->base.header.owner, obj->base.header.kind);
+#endif
                 if (spark != NULL) {
                     memcpy(&((RingSparkParticle *)spark)->motion, &motion, sizeof(motion));
                 }

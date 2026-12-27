@@ -48,11 +48,25 @@ Gfx gFadeBurstRenderSetupDl[] = {
 };
 
 /* Its render teardown display list. */
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillFadeBurst writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+Gfx gFadeBurstRenderTeardownDl[] = {
+    gsSPMatrix(0, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH),
+    gsDPPipeSync(),
+    gsSPEndDisplayList(),
+};
+void port_fillFadeBurst(void);
+void port_fillFadeBurst(void) {
+    gSPMatrix(&gFadeBurstRenderTeardownDl[0], &gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+}
+#else
 Gfx gFadeBurstRenderTeardownDl[] = {
     gsSPMatrix(&gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH),
     gsDPPipeSync(),
     gsSPEndDisplayList(),
 };
+#endif
 
 /* One burst piece: a thin pyramid along the x axis, its tip faded. */
 static Vtx gFadeBurstPieceVtx[] = {

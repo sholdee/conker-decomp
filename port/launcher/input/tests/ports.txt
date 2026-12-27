@@ -1,0 +1,66 @@
+# Four controllers through SDL's virtual game controllers (sdl_pad_test.cpp, native only: Python play reads one
+# controller). The lines of virtual.txt, and:
+#
+#   pad K                     the virtual controller of the K-th attach line (0 first) takes the next button, axis
+#                             and detach lines
+#   ports start               PadPorts: port 1 opens the first connected controller, the others take ports 2 to 4
+#   ports read                port 1's sample (or its word after "free"), then each other port's pad or -
+#   ports mask                the ports with a controller
+attach
+attach
+attach
+attach
+expect attached
+ports start
+expect report Controller 4 attached: Virtual Controller
+ports mask
+expect mask 15
+pad 0
+button 0 1
+pad 1
+button 1 1
+pad 2
+axis 0 32767
+pad 3
+button 6 1
+ports read
+expect ports 8000,0,0 4000,0,0 0000,80,0 1000,0,0
+free present
+ports read
+expect ports 80000000 4000,0,0 0000,80,0 1000,0,0
+# Port 2 goes: it stays empty, and the others keep their ports.
+pad 1
+detach
+ports read
+expect ports 80000000 - 0000,80,0 1000,0,0
+ports mask
+expect mask 13
+# A controller attaches: the empty port 2 takes it (all virtual controllers share one GUID).
+attach
+ports read
+expect ports 80000000 0000,0,0 0000,80,0 1000,0,0
+ports mask
+expect mask 15
+# A fifth controller waits for a free port, and takes port 4 when its controller goes.
+attach
+ports read
+expect ports 80000000 0000,0,0 0000,80,0 1000,0,0
+pad 3
+detach
+ports read
+expect ports 80000000 0000,0,0 0000,80,0 0000,0,0
+ports mask
+expect mask 15
+# Port 1 goes: the game reads no controller in port 1, and ports 2 to 4 keep theirs.
+pad 0
+detach
+ports read
+expect ports ffffffff 0000,0,0 0000,80,0 0000,0,0
+ports mask
+expect mask 14
+# A controller attaches: port 1 takes it at its next read.
+attach
+ports read
+expect ports 00000000 0000,0,0 0000,80,0 0000,0,0
+ports mask
+expect mask 15

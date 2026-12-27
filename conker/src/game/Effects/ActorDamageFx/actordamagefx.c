@@ -194,8 +194,13 @@ void effect_spawnFootCircleBurst(s32 actor, s32 side, s32 strength) {
 }
 
 /* Spawn one particle_newOwnedSpriteParticle particle at (x, y, z), flying off at a random pitch along `yaw`. */
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose origin, radius and arg12 are f32 (all unused); on x86-64 the classes pick the registers */
+s32 effect_spawnSmallYawColorSprite(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 yaw,
+                  s32 baseYaw, f32 radius, s32 arg11, f32 arg12, s32 data, u8 owner) {
+#else
 s32 effect_spawnSmallYawColorSprite(s32 shape, s32 index, f32 x, f32 y, f32 z, s32 originX, s32 originY, s32 originZ, s16 yaw,
                   s32 baseYaw, s32 radius, s32 arg11, s32 arg12, s32 data, u8 owner) {
+#endif
     ParticleDesc desc;
     SpriteParticle *particle;
     f32 drag;

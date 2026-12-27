@@ -261,12 +261,27 @@ s32 effect_createFallingStream(u8 kind) {
     spawn.kind = 5;
     state.sound = 440;
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): 0x120 is sizeof(StreamState) + 4, and StreamState holds two TextureDesc pointers */
+    actor = effect_newEffectObj(&spawn, (s32)sizeof(StreamState) + 4, sizeof(StreamPoint), 4, 4, 4, 0, 0, 0, 0xFF, 1);
+#else
     actor = effect_newEffectObj(&spawn, 0x120, sizeof(StreamPoint), 4, 4, 4, 0, 0, 0, 0xFF, 1);
+#endif
 #else
     actor = effect_newEffectObj(&spawn, spawn.itemCount * 4 + 4, sizeof(StreamPoint), 4, 4, 4, 0, 0, 0, sizeof(StreamState),
                                 0xFF, 1);
 #endif
     if (actor != NULL) {
+        /* port: this routine never writes state.soundTimer, and effect_updateFallingStream plays the stream's first
+           sound when it runs out. The N64's byte is a stale stack byte, a STALE read (question 69, site 11) */
+#ifdef NATIVE_PORT
+        {
+            extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+            unsigned char stale[1]; /* the N64 byte of state.soundTimer */
+
+            port_staleBytes(11, stale, sizeof(stale));
+            state.soundTimer = stale[0];
+        }
+#endif
         memcpy(actor->head.userData, &state, sizeof(StreamState));
     }
     return (s32)actor;

@@ -33,7 +33,12 @@ union ActorMsg;
 #define G_MV_NORMALS 14
 
 /* The opcode byte of a display list command. */
+/* port: a command is two host-order words, so its opcode is the top byte of the first word, not byte 0 */
+#ifndef NATIVE_PORT
 #define GFX_OPCODE(cmd) (*(s8 *)&(cmd))
+#else
+#define GFX_OPCODE(cmd) ((s8)(((Gfx *)&(cmd))->words.w0 >> 24))
+#endif
 
 /* Three-float vector: positions, directions, velocities, scales. */
 typedef struct Vec3f {
@@ -94,7 +99,11 @@ struct SndState {
     /* 0x04 */ struct SndState *prev;
     /* 0x08 */ u8 pad8[0x4];
     /* 0x0C */ ALSound *snd;
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): match the link, four pointers and four shorts of N_ALVoice so flags follows the full voice record */
+    u8 voice[sizeof(ALLink) + 4 * sizeof(void *) + 4 * sizeof(s16)];
+#else
     /* 0x10 */ u8 voice[0x20];       /* N_ALVoice */
+#endif
     /* 0x30 */ f32 ratio;            /* key-map cents ratio */
     /* 0x34 */ f32 pitch;            /* pitch requested by the client */
     /* 0x38 */ struct SndState **owner;
@@ -939,7 +948,11 @@ typedef struct TextBoxConfig {
 /* Object type OBJ_TYPE_TEXTBOX, 0x74 bytes. */
 typedef struct {
     /* 0x00 */ u8 type;
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of EffectHeader, padded by the real offset of flags, so source stays on EffectHeader.flags and config lands after the header */
+    /* 0x01 */ u8 pad1[(int)__builtin_offsetof(EffectHeader, flags) - 1];
+#else
     /* 0x01 */ u8 pad1[0xC];
+#endif
     /* 0x0D */ u8 source;           /* 0: D_800DD254 text, 1: D_800DD258 text, 2: caller string */
     /* 0x0E */ u8 visible;
     /* 0x0F */ u8 unkF;
@@ -1088,7 +1101,11 @@ typedef struct ModelAttachment {
     /* 0x1E */ u16 parentSet;         // nonzero: follows a matrix of another attachment set
     /* 0x20 */ u16 parentMtx;
     /* 0x22 */ s16 rotZ;
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7): the model file stores one word per display list */
+    /* 0x24 */ u32 *dlists;
+#else
     /* 0x24 */ Gfx **dlists;
+#endif
     /* 0x28 */ void *vtx[2];          // segment 1 data, one per frame buffer
     /* 0x30 */ s32 normals;           // the model's vertex normals (AttachModelHeader.normals)
     /* 0x34 */ Mtx *mtx;              // two matrices, one per frame buffer
@@ -1824,6 +1841,8 @@ struct WorldObject {
     /* 0x3C */ union {
         void *data;                  // per-kind data, e.g. a TurretConfig
         s32 word;
+/* port: the word is a host-order value, so on a little-endian host its high half is the second one */
+#ifndef NATIVE_PORT
         struct {
             s16 hi;
             s16 lo;
@@ -1832,6 +1851,16 @@ struct WorldObject {
             u16 hi;
             u16 lo;
         } uhalf;
+#else
+        struct {
+            s16 lo;
+            s16 hi;
+        } half;
+        struct {
+            u16 lo;
+            u16 hi;
+        } uhalf;
+#endif
         u8 bytes[4];
     } moveData;                      // the placement's parameter word
     /* 0x40 */ s32 floorHitAttrib;   // collision material, used when materials is NULL
@@ -1878,7 +1907,12 @@ struct WorldObject {
         } f;                         // float view (not named by the debugger)
         struct {
             /* 0x7C */ s32 unk7C;
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view slot (question 51): the floor triangle occupies the middle word of WorldObject.touch */
+            /* Keep the pointer flag in the 32-bit type table. */
+            /* 0x80 */ __typeof__(__builtin_choose_expr(sizeof(void *) == 4, (void *)0, (u32)0)) tri;
+#else
             /* 0x80 */ void *tri;    // floor probe results, see level_prepareObjects
+#endif
             /* 0x84 */ f32 y;
         } floor;
     } touch;                         // per-behaviour scratch state
@@ -2729,7 +2763,11 @@ typedef struct WaterStage {
 
 /* One loaded particle model, shared by every live particle that uses it (gParticleModelUseCounts counts them). */
 typedef struct ParticleNode {
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot: the resource is a table of 32-bit words that starts with a display list address */
+    /* 0x0 */ u32 *resource;
+#else
     /* 0x0 */ Gfx **resource; // the model resource; its first word points to the display list
+#endif
     /* 0x4 */ struct ParticleNode *next;
     /* 0x8 */ struct ParticleNode *prev;
     /* 0xC */ u16 model;
@@ -2791,7 +2829,11 @@ typedef struct StreamVoice {
     /* 0x26 */ u8   pad26[0x2];
     /* 0x28 */ s32  em_delta;
     /* 0x2C */ s32  em_segEnd;
+#ifdef NATIVE_PORT /* port: phase 6, runtime layout (question 34): align the LowPass block so the pole filter gets an 8-byte aligned coefficient vector */
+    /* 0x30 */ s16  fc __attribute__((aligned(8)));
+#else
     /* 0x30 */ s16  fc;             // the low-pass filter (passed to audio_updateLowPassCoefs as a LowPass)
+#endif
     /* 0x32 */ s16  fgain;          // the filter runs while it is > 0
     /* 0x34 */ u8   pad34[0x4];
     /* 0x38 */ s16  fccoef[16];     // the coefficient vector (its physical address goes in an acmd)
@@ -2851,10 +2893,9 @@ typedef struct ParticleAxes {
 
 /* Swarm script commands (game/Script/SwarmCmd/swarmcmd.c). The spawn command (script_spawnSwarm) for swarm_createSwarm. */
 typedef struct SwarmSpawnCmd {
-    /* 0x00 */ u8  pad0[0x7];
-    /* 0x07 */ u8  memberCount;
-    /* 0x08 */ u8  pad8[0x3];
-    /* 0x0B */ u8  tag;
+    /* 0x00 */ s32 id;
+    /* 0x04 */ u32 memberCount; /* low byte */
+    /* 0x08 */ u32 tag;         /* low byte */
     /* 0x0C */ s32 x;
     /* 0x10 */ s32 y;
     /* 0x14 */ s32 z;
@@ -2866,13 +2907,7 @@ typedef struct SwarmSpawnCmd {
 typedef struct SwarmTargetCmd {
     /* 0x00 */ u8  pad0[0x8];
     /* 0x08 */ s32 target;          /* op 0: object id (bit 13 masked off); op 1: x */
-    /* 0x0C */ union {
-        struct {
-            s16 unk0;
-            s16 yOffset;
-        } follow;                   /* op 0 */
-        s32 y;                      /* op 1 */
-    } argC;
+    /* 0x0C */ s32 argC;            /* op 0: signed low-half y offset; op 1: y */
     /* 0x10 */ s32 z;               /* op 1 */
     /* 0x14 */ s32 yOffset;         /* op 1 */
 } SwarmTargetCmd;
@@ -3186,8 +3221,14 @@ typedef struct IdRecord {
     /* 0x12 */ u16 PurgeOffset;
     /* 0x14 */ u16 DoneOffset;
     /* 0x16 */ u16 unk16;
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7): the task links must fit before the script at 0x20 */
+    /* Keep pointer fields in the 32-bit type table. */
+    __typeof__(__builtin_choose_expr(sizeof(void *) == 4, (struct IdRecord *)0, (u32)0))
+        NextTaskPtr, PrevTaskPtr; /* 0x18, 0x1C */
+#else
     /* 0x18 */ struct IdRecord *NextTaskPtr;
     /* 0x1C */ struct IdRecord *PrevTaskPtr;
+#endif
 } IdRecord; // size 0x20
 
 typedef struct IdRecordList {
@@ -3229,11 +3270,21 @@ typedef struct AllocatorBlock {
     /* 0x8 */ u32 taggedSize;
 } AllocatorBlock;
 
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 51): keep both free links in the first eight payload bytes, before the US anim_advance store to frame[0] */
+typedef __typeof__(__builtin_choose_expr(sizeof(void *) == 8, (u32)0, (struct AllocatorFreeBlock *)0)) AllocatorFreeLink;
+
+typedef struct AllocatorFreeBlock {
+    /* 0x00 */ AllocatorBlock header;
+    AllocatorFreeLink nextFree;
+    AllocatorFreeLink prevFree;
+} AllocatorFreeBlock;
+#else
 typedef struct AllocatorFreeBlock {
     /* 0x00 */ AllocatorBlock header;
     /* 0x0C */ struct AllocatorFreeBlock *nextFree;
     /* 0x10 */ struct AllocatorFreeBlock *prevFree;
 } AllocatorFreeBlock;
+#endif
 
 /* A group of linked level entries, gLinkGroups[0..gLinkGroupCount) (loaded by player_loadLinkGroups in game/Player/LinkGroups/linkgroups).
  * Each member is (kind << 12 | index); kind 2 is an object, indexing db_Object_array. */
@@ -3387,7 +3438,12 @@ typedef struct BoneTrail {
  * the triangle's three vertices. Collision code reads the same words as offsets from a vertex base,
  * which is 0 for the static world mesh. */
 typedef struct MeshTri {
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot: the mesh stores vertex addresses and offsets in a table of 32-bit words */
+    /* Keep pointer fields in the 32-bit type table. */
+    /* 0x0 */ __typeof__(__builtin_choose_expr(sizeof(void *) == 4, (Vtx *)0, (u32)0)) verts[3];
+#else
     /* 0x0 */ Vtx *verts[3];
+#endif
 } MeshTri;
 
 /* A ground-probe candidate hit (collision_gatherGroundTris / collision_gatherPropGroundTris fill the gGroundCandidates array with these). */
@@ -3554,8 +3610,15 @@ typedef struct ModeSettings {
  * addresses of link-time symbols here (AssetSym_0891 compiles to a lui/addiu pair with relocations, not to a constant),
  * while the texture code reads TextureDesc.addr as an integer (s32 id tables, compares with 0x10000000). One
  * type would need casts on one side, so both declarations stay. */
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view slot (question 51): HudSprite.texId shares the four-byte slot of TextureDesc.addr */
+/* Keep the pointer flag in the 32-bit type table. */
+typedef __typeof__(__builtin_choose_expr(sizeof(void *) == 4, (void *)0, (u32)0)) HudTextureId;
+typedef struct {
+    /* 0x00 */ HudTextureId texId;
+#else
 typedef struct {
     /* 0x00 */ void *texId;
+#endif
     /* 0x04 */ u16 pad4;
     /* 0x06 */ u16 width;
     /* 0x08 */ u16 height;

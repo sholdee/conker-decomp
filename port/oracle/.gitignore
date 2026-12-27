@@ -1,0 +1,2 @@
+# trace.ld is source: the link script of the trace code (the root .gitignore ignores *.ld)
+!trace.ld

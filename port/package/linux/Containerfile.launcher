@@ -1,0 +1,40 @@
+# The image in which port/package/linux/launcher.sh builds the native launcher for the AppImage: the release image
+# (port/package/release/Containerfile, Ubuntu 22.04, glibc 2.35) with a second static SDL. The SDL of the release image
+# has no ALSA, PulseAudio, PipeWire and udev, because only the launcher plays sound and reads controllers. The release
+# image itself stays as it is, so the game programs and their RT64 build key do not change. launcher.sh passes BASE,
+# the tag of the release image, and tags this image with a hash of both Containerfiles
+# and the SDL patch. The build folder is port/package/release.
+#
+# The launcher's development build uses port/launcher/sdl/Containerfile (Ubuntu 24.04). Its program needs glibc 2.38,
+# so no package can ship it on Linux. The SDL release and its options here are those of that file
+# (port/tests/test_appimage.py compares them). HIDAPI is off.
+ARG BASE
+FROM ${BASE}
+# From the same dated Ubuntu snapshot as the release image, pinned by version. SDL needs their headers only, and loads
+# each library at run time if the system has it.
+RUN PKGS="libasound2-dev=1.2.6.1-1ubuntu1.4 libpulse-dev=1:15.99.1+dfsg1-1ubuntu2.2 \
+      libpipewire-0.3-dev=0.3.48-1ubuntu3.2 libspa-0.2-dev=0.3.48-1ubuntu3.2 libudev-dev=249.11-0ubuntu3.23 \
+      libdbus-1-dev=1.12.20-2ubuntu4.3 libegl-dev=1.4.0-1" \
+ && { n=0; until apt-get update; do n=$((n+1)); [ $n -lt 8 ] || exit 1; sleep 60; done; } \
+ && apt-get install -y --no-install-recommends $PKGS \
+ && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb
+# The patch of the release image: it takes out a key table that equals bytes of the ROM by chance.
+COPY sdl2-no-xvnc.patch /tmp/sdl2-no-xvnc.patch
+ARG SDL2_VERSION=2.32.10
+ARG SDL2_SHA256=5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165
+RUN curl -fsSL --retry 3 -o /tmp/sdl2.tar.gz \
+        "https://github.com/libsdl-org/SDL/releases/download/release-$SDL2_VERSION/SDL2-$SDL2_VERSION.tar.gz" && \
+    echo "$SDL2_SHA256  /tmp/sdl2.tar.gz" | sha256sum -c - && \
+    mkdir /tmp/sdl2 && tar -xzf /tmp/sdl2.tar.gz -C /tmp/sdl2 --strip-components=1 && \
+    (cd /tmp/sdl2 && git apply /tmp/sdl2-no-xvnc.patch) && \
+    CC=clang cmake -S /tmp/sdl2 -B /tmp/sdl2/build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/opt/sdl2-launcher -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_STATIC_PIC=ON \
+        -DSDL_TEST=OFF -DSDL2_DISABLE_SDL2MAIN=ON -DSDL_HIDAPI=OFF \
+        -DSDL_ALSA=ON -DSDL_ALSA_SHARED=ON -DSDL_PULSEAUDIO=ON -DSDL_PULSEAUDIO_SHARED=ON \
+        -DSDL_PIPEWIRE=ON -DSDL_PIPEWIRE_SHARED=ON -DSDL_LIBUDEV=ON -DSDL_JACK=OFF -DSDL_SNDIO=OFF \
+        -DSDL_X11=ON -DSDL_X11_SHARED=ON -DSDL_WAYLAND=ON -DSDL_WAYLAND_SHARED=ON && \
+    cmake --build /tmp/sdl2/build --parallel 6 && cmake --install /tmp/sdl2/build && \
+    grep -E 'define (SDL_AUDIO_DRIVER_(ALSA|PULSEAUDIO|PIPEWIRE)|SDL_VIDEO_DRIVER_(X11|WAYLAND)|HAVE_LIBUDEV_H) ' \
+        /opt/sdl2-launcher/include/SDL2/SDL_config.h > /opt/sdl2-launcher/drivers.txt && \
+    test "$(wc -l < /opt/sdl2-launcher/drivers.txt)" = 6 && \
+    rm -rf /tmp/sdl2 /tmp/sdl2.tar.gz /tmp/sdl2-no-xvnc.patch

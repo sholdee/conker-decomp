@@ -787,6 +787,21 @@ void camera_collide(Camera *camera) {
         } else {
             D_800CBDD4 = 0;
         }
+        /* port: this routine never writes the probe's character_type, drawtype, inwater and noshove, and the wall
+           code reads them (drawtype 5 zeroes the mid height, noshove bit 0x200 skips map set 3). The N64 reads the
+           stale bytes at 120, 121, 289 and 364($sp), a STALE read (question 69, site 6) */
+#ifdef NATIVE_PORT
+        {
+            extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+            unsigned char stale[7]; /* the N64 bytes at probe + 0x04, + 0x05, + 0xAD and + 0xF8 (4 bytes) */
+
+            port_staleBytes(6, stale, sizeof(stale));
+            probe.character_type = stale[0];
+            probe.drawtype = stale[1];
+            probe.inwater = stale[2];
+            probe.noshove = (s32)((u32)stale[3] << 24 | (u32)stale[4] << 16 | (u32)stale[5] << 8 | stale[6]);
+        }
+#endif
         hit = collision_resolveActorWalls(camera->prevEye.x, camera->prevEye.y, camera->prevEye.z, &probe, 0, 0);
         D_800CBDD4 = savedDD4;
         gWallProbeIsCamera = 0;

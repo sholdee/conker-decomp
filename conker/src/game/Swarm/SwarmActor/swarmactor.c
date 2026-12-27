@@ -42,7 +42,11 @@ void swarm_spawnAwayFromPlayer(s32 count, s32 group, s32 x, s32 y, s32 z, s32 pl
     angle = math_vec3Heading(&diff);
     for (i = 0; i < count; i++) {
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the size of a SwarmActor, which holds pointers: it grows with the struct at 64 bits (0xF8 bytes at 32 bits) */
+        actor = effect_newObject(OBJ_TYPE_0A, 0, sizeof(SwarmActor), 1, 0xFF, 1);
+#else
         actor = effect_newObject(OBJ_TYPE_0A, 0, 0xF8, 1, 0xFF, 1);
+#endif
 #else
         actor = effect_newObject(OBJ_TYPE_0A, 0, 0xF8, 1, 0xFF);
 #endif
@@ -120,11 +124,26 @@ void swarm_spawnScattered(s32 count, s32 group, s32 x, s32 y, s32 z, s32 spread,
     if (airborne == 0) collision_selectMap(0);
     for (i = 0; i < count; i++) {
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the size of a SwarmActor, which holds pointers: it grows with the struct at 64 bits (0xF8 bytes at 32 bits) */
+        actor = effect_newObject(OBJ_TYPE_13, 0, sizeof(SwarmActor), 1, 0xFF, 1);
+#else
         actor = effect_newObject(OBJ_TYPE_13, 0, 0xF8, 1, 0xFF, 1);
+#endif
 #else
         actor = effect_newObject(OBJ_TYPE_13, 0, 0xF8, 1, 0xFF);
 #endif
         if (actor == NULL) return;
+        /* port: this routine never writes the sound field of the uncleared heap block, and swarm_updateFlight reads
+           it. The N64's two bytes are a STALE read (question 73, site 8) */
+#ifdef NATIVE_PORT
+        {
+            extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+            unsigned char stale[2]; /* the N64 bytes of actor->sound */
+
+            port_staleBytes(8, stale, sizeof(stale));
+            actor->sound = (u16)(stale[0] << 8 | stale[1]);
+        }
+#endif
         radius = spread >> 1;
         height = spawnY;
         actorX = (math_random() % spread) + spawnX - radius;
@@ -215,7 +234,11 @@ void swarm_spawnRing(s32 count, s32 group, s32 x, s32 y, s32 z, s32 maxRadius,
             variant = 0;
         }
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the size of a SwarmActor, which holds pointers: it grows with the struct at 64 bits (0xF8 bytes at 32 bits) */
+        actor = effect_newObject(baseType + variant, 0, sizeof(SwarmActor), 1, 0xFF, 1);
+#else
         actor = effect_newObject(baseType + variant, 0, 0xF8, 1, 0xFF, 1);
+#endif
 #else
         actor = effect_newObject(baseType + variant, 0, 0xF8, 1, 0xFF);
 #endif
@@ -291,6 +314,17 @@ void swarm_spawnRing(s32 count, s32 group, s32 x, s32 y, s32 z, s32 maxRadius,
             if (baseType == 10) {
                 actor->sound = sound_startVoiceAt(0, 0xA2, 0x7D00, 0, 0, 0, actorX, actorY, actorZ, 1000, 4000);
             }
+            /* port: the first actor of another type keeps the sound field of its uncleared heap block, and
+               swarm_updateFlight reads it. The N64's two bytes are a STALE read (question 73, site 8) */
+#ifdef NATIVE_PORT
+            else {
+                extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+                unsigned char stale[2]; /* the N64 bytes of actor->sound */
+
+                port_staleBytes(8, stale, sizeof(stale));
+                actor->sound = (u16)(stale[0] << 8 | stale[1]);
+            }
+#endif
         } else {
             actor->sound = 0;
         }

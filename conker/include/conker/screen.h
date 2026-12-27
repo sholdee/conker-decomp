@@ -221,7 +221,7 @@ Gfx *screen_drawFlash(Gfx *gfx, FlashEffect *effect, s16 view);
 /* returns the struct ScreenTint, followed by extraSize bytes of the caller's data */
 void *screen_spawnTintEffect(s32 type, s32 timer, s32 red, s32 green, s32 blue, s32 viewport, u8 unk19, s32 extraSize);
 void screen_updateTintEffect(struct ScreenTint *effect);
-void screen_drawTintByType(void *arg0, struct ScreenTint *effect, s16 arg2);
+Gfx *screen_drawTintByType(void *arg0, struct ScreenTint *effect, s16 arg2);
 Gfx *screen_drawTintEffect(Gfx *gfx, struct ScreenTint *effect, s32 arg2);
 void screen_tintMessage(struct ScreenTint *effect, void *arg1, u8 arg2);
 void screen_sendTintMessage(s32 arg0, u8 arg1);

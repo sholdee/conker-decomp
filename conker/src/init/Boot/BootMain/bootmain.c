@@ -17,7 +17,12 @@ u32 gPageFaultStackTop[6];                    // [0]: the stack pointer that ini
 #if VERSION == VERSION_DEBUG
 static u8 gChunk0OffsetsBuf[0x860];          // size from debug's .bss layout: gPageDmaBufferStorage starts 0x860 after it (the ROM builds byte-identical)
 #else
+/* port: the 0x800-byte read at ALIGN16 of this buffer fits only if it is 16-aligned, as on the N64; Clang aligns it to 4 */
+#ifndef NATIVE_PORT
 static u8 gChunk0OffsetsBuf[0x800];          // chunk0 offset table (16-byte aligned through gChunk0Offsets)
+#else
+static u8 gChunk0OffsetsBuf[0x800] __attribute__((aligned(16)));
+#endif
 #endif
 static u8 gPageDmaBufferStorage[0xDB8];          // buffer for init/Boot/Paging/pagefault.s (16-byte aligned through gPageDmaBuffer)
 u8 gPageInflateWork[0x1410];                // init/Boot/Paging/pagefault.s: work area of the decompressor
@@ -38,9 +43,22 @@ u64 gMainThreadStackTop[0x400 / sizeof(u64)];  // the top of the main thread sta
 #include "macros.h"
 
 /* ROM range of the compressed game code (game/Prop/PropMover/propmover.c reads it). */
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillBootMain writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+RomFile gRomFiles[2] = {
+    { 0, 0 },
+};
+void port_fillBootMain(void);
+void port_fillBootMain(void) {
+    gRomFiles[0].start = (s32)&game_us_rzip_ROM_START;
+    gRomFiles[0].end = (s32)&debugger_us_ROM_START;
+}
+#else
 RomFile gRomFiles[2] = {
     { (s32)&game_us_rzip_ROM_START, (s32)&debugger_us_ROM_START },
 };
+#endif
 #if VERSION != VERSION_DEBUG /* debug has no pre-NMI thread (init/Sched/SchedInit/schedinit.c), which reads them */
 u8 gPageFaultsDisabled = 0;
 u8 gPadInitDone = 0;
@@ -57,7 +75,10 @@ s8 D_eu_8002AE24 = FALSE; // set by sched_finishGfxTask after each swap; sched_p
 
 /** Boot entry: clear BSS, set up the CPU/FPU and start the idle thread (boot_idleThread). */
 void boot_entry(void) {
+    /* port: the host's loader clears the .bss; on the host it is not one range up to gPageSlots */
+#ifndef NATIVE_PORT
     bzero(&gIdleThreadStack, (s32)gPageSlots - (s32)&gIdleThreadStack); // clear BSS
+#endif
 #if VERSION == VERSION_DEBUG
     func_100038E0(); // init/Boot/HardwareCheck/hardwarecheck.c
 #endif
@@ -151,6 +172,9 @@ void boot_mainThread(void *arg) {
 #endif
 
     romBase = (s32)&game_us_rzip_ROM_START;
+    /* port: the host links the game segment's .data, so the ROM's copy is not unpacked over it; only the objects
+       that the host does not link are taken from it. The heap block is still allocated, read and freed. */
+#ifndef NATIVE_PORT
     rom_read(romBase, gLevelAssetLists, 16, 1);
     compressedRomAddr = (s32)gLevelAssetLists[0] + romBase; // the segment header, not yet a list pointer
     size = (u32)&debugger_us_ROM_START - compressedRomAddr;
@@ -158,6 +182,21 @@ void boot_mainThread(void *arg) {
     rom_read(compressedRomAddr, compressed, size, 1);
     boot_decompress(compressed, gLevelAssetLists, gDecompressWork);
     heap_free(compressed);
+#else
+    {
+        static u8 header[16] __attribute__((aligned(16)));
+        rom_read(romBase, header, 16, 1);
+        compressedRomAddr = (s32)((u32)header[0] << 24 | (u32)header[1] << 16 | (u32)header[2] << 8 | header[3]) + romBase;
+        size = (u32)&debugger_us_ROM_START - compressedRomAddr;
+        compressed = allocate_memory(size, 1, 2, 0);
+        rom_read(compressedRomAddr, compressed, size, 1);
+        {
+            extern unsigned port_loadGameData(void *compressed); /* port/src/data/romdata.c */
+            port_loadGameData(compressed); /* the ROM data objects of this segment, at their N64 addresses */
+        }
+        heap_free(compressed);
+    }
+#endif
 
     gPageDmaBuffer = (u8 *)ALIGN16(&gPageDmaBufferStorage);
     blockCount = ((u32)&D_151FA130 - (u32)&music_init + 0xFFF) >> 12;

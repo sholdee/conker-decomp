@@ -94,6 +94,14 @@ typedef struct XZRange {
     s16 maxz;
 } XZRange;
 
+// Read a byte of a display-list command by its offset in the two N64 words.
+/* port: display-list words are in host order. Select the N64 byte within its word. */
+#ifndef NATIVE_PORT
+#define DL_BYTE(cmd, n) (((u8 *)(cmd))[(n)])
+#else
+#define DL_BYTE(cmd, n) ((u8)(((const u32 *)(cmd))[(n) >> 2] >> (24 - 8 * ((n) & 3))))
+#endif
+
 /**
  * Appends every triangle drawn by display list `dl` to the triangle table gCurMapTris
  * and records its bounding box: x/z in gCurMapTriXZBounds, y in gCurMapTriYBounds.
@@ -109,7 +117,13 @@ void collision_addDlTris(Gfx *dl) {
     s32 k;
     u32 addr;
     s32 m;
+    /* port: a G_VTX of 32 vertices writes verts[31], and triangles read it. On the N64 it is frame padding
+       (question 82) */
+#ifndef NATIVE_PORT
     Vtx *verts[31];
+#else
+    Vtx *verts[32];
+#endif
     s16 numVerts;
     s16 first;
     s16 tris[4][3];
@@ -163,7 +177,7 @@ void collision_addDlTris(Gfx *dl) {
             }
         } else if (opcode == G_TRI1) {
             for (k = 0; k < 3; k++) {
-                tris[0][k] = ((u8 *)gfx)[k + 1] >> 1;
+                tris[0][k] = DL_BYTE(gfx, k + 1) >> 1;
             }
             numTris = 1;
         }
@@ -192,7 +206,11 @@ void collision_addDlTris(Gfx *dl) {
                 }
             }
             for (j = 0; j < 3; j++) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): store the vertex address in a four-byte slot */
+                gCurMapTris[count].verts[j] = (__typeof__(gCurMapTris[count].verts[j]))(size_t)verts[tris[t][j]];
+#else
                 gCurMapTris[count].verts[j] = verts[tris[t][j]];
+#endif
             }
             gCurMapTriXZBounds[count].minx = min[0];
             gCurMapTriXZBounds[count].maxx = max[0];
@@ -471,9 +489,21 @@ void collision_writeLeafTris(s32 minX, s32 maxX, s32 minZ, s32 maxZ, u16 *triLis
 
         for (j = 0; j < 3; j++) {
             if ((u32)tri->verts[j] > 0x80000000) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the vertex at the address in the four-byte slot */
+                pos.pts[j].x = ((Vtx *)(size_t)tri->verts[j])->v.ob[0] - (minX + maxX) / 2;
+#else
                 pos.pts[j].x = tri->verts[j]->v.ob[0] - (minX + maxX) / 2;
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the vertex at the address in the four-byte slot */
+                pos.pts[j].y = ((Vtx *)(size_t)tri->verts[j])->v.ob[1];
+#else
                 pos.pts[j].y = tri->verts[j]->v.ob[1];
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the vertex at the address in the four-byte slot */
+                pos.pts[j].z = ((Vtx *)(size_t)tri->verts[j])->v.ob[2] - (minZ + maxZ) / 2;
+#else
                 pos.pts[j].z = tri->verts[j]->v.ob[2] - (minZ + maxZ) / 2;
+#endif
             } else {
                 pos.pts[j].x = 0.0f;
                 pos.pts[j].y = 0.0f;
@@ -536,9 +566,21 @@ int collision_collectBoxTris(s32 minX, s32 maxX, s32 minZ, s32 maxZ, s32 *minY, 
 
         for (j = 0; j < 3; j++) {
             if ((u32)tri->verts[j] > 0x80000000) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the vertex at the address in the four-byte slot */
+                pos.pts[j].x = ((Vtx *)(size_t)tri->verts[j])->v.ob[0] - ((minX + maxX) >> 1);
+#else
                 pos.pts[j].x = tri->verts[j]->v.ob[0] - ((minX + maxX) >> 1);
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the vertex at the address in the four-byte slot */
+                pos.pts[j].y = ((Vtx *)(size_t)tri->verts[j])->v.ob[1];
+#else
                 pos.pts[j].y = tri->verts[j]->v.ob[1];
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the vertex at the address in the four-byte slot */
+                pos.pts[j].z = ((Vtx *)(size_t)tri->verts[j])->v.ob[2] - ((minZ + maxZ) >> 1);
+#else
                 pos.pts[j].z = tri->verts[j]->v.ob[2] - ((minZ + maxZ) >> 1);
+#endif
             } else {
                 pos.pts[j].x = 0.0f;
                 pos.pts[j].y = 0.0f;
@@ -762,10 +804,14 @@ s32 collision_buildVertexRuns(s32 map) {
     numLists = 1;
     count = 0;
     for (i = 0; i < numLists; i++) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the display list address from a model table word */
+        list = (s8 *)(size_t)gModelDlParts[map][i]; // the display list read as bytes
+#else
         list = (s8 *)gModelDlParts[map][i]; // the display list read as bytes
+#endif
         j = 0;
-        while (list[j << 3] != (s8)G_ENDDL) {
-            if (list[j << 3] == G_VTX) {
+        while (GFX_OPCODE(list[j << 3]) != (s8)G_ENDDL) {
+            if (GFX_OPCODE(list[j << 3]) == G_VTX) {
                 count++;
             }
             j++;
@@ -785,10 +831,14 @@ s32 collision_buildVertexRuns(s32 map) {
     numTris = 0;
     base = (s32)gModelData[map];
     for (i = 0; i < numLists; i++) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the display list address from a model table word */
+        dl = (s8 *)(size_t)gModelDlParts[map][i];
+#else
         dl = (s8 *)gModelDlParts[map][i];
+#endif
         j = 0;
-        while (*CMD != (s8)G_ENDDL) {
-            opcode = *(u8 *)CMD;
+        while (GFX_OPCODE(*CMD) != (s8)G_ENDDL) {
+            opcode = DL_BYTE(CMD, 0);
             k = 0;
             if (opcode == G_VTX) {
                 s32 first;
@@ -815,14 +865,14 @@ s32 collision_buildVertexRuns(s32 map) {
                 mtxIndex >>= 6;
             } else if (opcode == G_TRI1) {
                 for (k = 0; k < 3; k++) {
-                    vaddr = *(u8 *)(CMD + k + 1); // matching: vertex index byte reuses vaddr
+                    vaddr = DL_BYTE(CMD, k + 1); // matching: vertex index byte reuses vaddr
                     (*TRIS)[numTris].v[k] = verts[vaddr >> 1];
                 }
                 numTris++;
             } else if (opcode == G_TRI2) {
                 for (m = 0; m < 2; m++) {
                     for (k = 0; k < 3; k++) {
-                        vaddr = *(u8 *)(CMD + m * 4 + k + 1);
+                        vaddr = DL_BYTE(CMD + m * 4, k + 1);
                         (*TRIS)[numTris].v[k] = verts[vaddr >> 1];
                     }
                     numTris++;
@@ -881,6 +931,7 @@ s32 collision_buildVertexRuns(s32 map) {
     }
     return 0;
 }
+#undef DL_BYTE
 #undef RUNS
 #undef TRIS
 #undef W1

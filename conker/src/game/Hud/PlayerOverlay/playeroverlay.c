@@ -253,6 +253,11 @@ void hud_updateBubbles(void) {
     s32 duration;
     s32 air;
 
+    /* port: question 63: no code writes spawn when air > 90 and duration != 0; the N64 reads 68(sp), which held
+     * 0x800BE9D0 at all 20,455 such reads of the Cog Land recording. The port gives that value */
+#ifdef NATIVE_PORT
+    spawn = (s32)0x800BE9D0;
+#endif
     air = gHudBubbleCooldown;
     if (air != 0) {
         air -= gFrameTicks;
@@ -527,6 +532,12 @@ typedef struct TexSprite {
     u8 animTimer;
     u8 flags; /* SPRITE_FLIP_* */
     u8 padE[2];
+    /* port: question 43: sprite_loadDescFrame writes SpriteParams.tex at +0x10, past this object. On the N64 that
+     * word is 180(sp) of hud_drawBubbles, the top word of its frame, which no variable uses. sprite_drawScreen reads
+     * it back in the same call, and no load reads it after the return */
+#ifdef NATIVE_PORT
+    Texture *tex;
+#endif
 } TexSprite;
 
 #define SPRITE_FLIP_X 1
@@ -612,7 +623,11 @@ void hud_updateWaterSurface(void) {
     f32 lo;
     f32 hi;
     s32 fadeRaw;
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7): the model file stores one word per display list */
+    u32 *dlists;
+#else
     Gfx **dlists;
+#endif
     u8 numDLists;
     WaterVtx *vtxStart;
     s32 normals;
@@ -674,7 +689,11 @@ void hud_updateWaterSurface(void) {
     }
     if (gHudWaterStage.dl == 0) {
         attach_loadModel(ATTACH_MODEL_0B9, &dlists, &numDLists, &vtxStart, &normals, &bones, &numParts);
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the display list address from an attachment table word */
+        gHudWaterStage.dl = (Gfx *)(size_t)*dlists;
+#else
         gHudWaterStage.dl = *dlists;
+#endif
         gHudWaterStage.count = ((u32)dlists - (u32)vtxStart) >> 4;
         gHudWaterStage.vtx[0] = vtxStart;
         gHudWaterStage.vtx[1] = allocate_memory(gHudWaterStage.count * sizeof(WaterVtx), 1, 2, 0);

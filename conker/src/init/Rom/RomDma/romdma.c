@@ -155,9 +155,15 @@ void rom_copyUncached(u32 romAddr, void *dest, u32 size) {
             do {
                 data.word = IO_READ(readAddr + offset);
                 offset += 4;
+#ifdef NATIVE_PORT /* port: the halves in ROM order; on a little-endian host >> 16 gives the second half */
+                *(u16 *)(writeAddr + 2) = data.half[0];
+                writeAddr += 4;
+                *(u16 *)writeAddr = data.half[1];
+#else
                 *(u16 *)(writeAddr + 2) = data.word >> 16;
                 writeAddr += 4;
                 *(u16 *)writeAddr = data.word & 0xFFFF; // matching: mask makes IDO reload data.word
+#endif
             } while (offset < count);
         }
         if (size & 2) {

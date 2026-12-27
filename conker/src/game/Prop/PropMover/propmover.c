@@ -245,9 +245,15 @@ void prop_animateVertices(WorldObject *obj) {
     frameCount = gPropVertexAnims[anim].frameCount;
     size = gRomFiles[file].end - gRomFiles[file].start;
     speed = obj->moveData.word >> 16;
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the frame buffer in one word and pass its address to rom_read */
+    if (WORK(obj)->anim.frames == 0) {
+        WORK(obj)->anim.frames = (__typeof__(WORK(obj)->anim.frames))(size_t)allocate_memory(size, 1, 2, 0);
+        rom_read(gRomFiles[file].start, (u8 *)(size_t)WORK(obj)->anim.frames, size, 1);
+#else
     if (WORK(obj)->anim.frames == NULL) {
         WORK(obj)->anim.frames = allocate_memory(size, 1, 2, 0);
         rom_read(gRomFiles[file].start, WORK(obj)->anim.frames, size, 1);
+#endif
     }
     t = frameCount * (pos * (1.0f / 65535));
     frame = t;
@@ -258,9 +264,17 @@ void prop_animateVertices(WorldObject *obj) {
     }
     frameSize = (size / frameCount) & ~1;
     vertexCount = frameSize / 6;
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): recover the frame buffer before adding the current frame's byte offset */
+    cur = (s16(*)[3])((u8 *)(size_t)WORK(obj)->anim.frames + frame * frameSize);
+#else
     cur = (s16(*)[3])(WORK(obj)->anim.frames + frame * frameSize);
+#endif
     if (frame + 1 != (u32)frameCount) { // matching: the unsigned compare changes register allocation
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): recover the frame buffer before adding the next frame's byte offset */
+        next = (s16(*)[3])((u8 *)(size_t)WORK(obj)->anim.frames + (frame + 1) * frameSize);
+#else
         next = (s16(*)[3])(WORK(obj)->anim.frames + (frame + 1) * frameSize);
+#endif
     } else {
         next = cur;
     }

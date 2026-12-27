@@ -219,7 +219,8 @@ s32 effect_isWatcherEmitterAlive(WatcherEmitter *emitter) {
 }
 
 /* WatcherEmitter teardown (gBloodDripDestroyHandlers[3]): detaches the emitter from its watcher. */
-void effect_destroyWatcherEmitter(WatcherEmitter *emitter) {
+void effect_destroyWatcherEmitter(EffectHeader *effect) {
+    WatcherEmitter *emitter = (WatcherEmitter *)effect;
     WatcherEffects *effects = &((Watcher *)emitter->link.owner)->effects;
 
     effects->emitter = NULL;
@@ -227,7 +228,8 @@ void effect_destroyWatcherEmitter(WatcherEmitter *emitter) {
 }
 
 /* WatcherEmitter teardown (gBloodDripFreeHandlers[3]): detaches the emitter from its watcher. */
-void effect_freeWatcherEmitter(WatcherEmitter *emitter) {
+void effect_freeWatcherEmitter(EffectHeader *effect) {
+    WatcherEmitter *emitter = (WatcherEmitter *)effect;
     WatcherEffects *effects = &((Watcher *)emitter->link.owner)->effects;
 
     effects->emitter = NULL;
@@ -301,7 +303,11 @@ FlickerSprite *effect_createFloorFlickerSprite(Watcher *watcher) {
             // matching: IDO needs the redundant `& 0xFF` on the u8 argument (the bytes change without it)
             sprite = (FlickerSprite *)particle_spawnSurfaceQuadSpriteNoModel(&def, 9, 3, &watcher->watcher.hit.tri,
                                                     probe.x, probe.y, probe.z, size, size, rand0 & 0xFF,
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): the size of the SpriteFlicker data, which holds the owner pointer (0x20 at 32 bits) (by reading) */
+                                                    (rand2 & 1) * 2 + (rand1 & 1), (s32)sizeof(SpriteFlicker), watcher->watcher.header.owner,
+#else
                                                     (rand2 & 1) * 2 + (rand1 & 1), 0x20, watcher->watcher.header.owner,
+#endif
                                                     watcher->watcher.header.kind);
             if (sprite != NULL) {
                 memcpy(&sprite->flicker, &flicker, sizeof(SpriteFlicker));

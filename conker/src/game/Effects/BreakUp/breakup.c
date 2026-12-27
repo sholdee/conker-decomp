@@ -309,8 +309,13 @@ void effect_spawnBreakUpParticle(Vec3f *center, f32 *height, f32 *radius, u8 arg
 }
 
 /* Spawns one particle at (x, y, z) moving along `angle`; its extra data is the drag of update func 10. */
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose origin, radius and arg12 are f32 (all unused); on x86-64 the classes pick the registers */
+s32 effect_spawnBreakUpGroundParticle(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX, f32 originY, f32 originZ, s16 angle, s32 baseAngle,
+                  f32 radius, s32 arg11, f32 arg12, s32 data, u8 owner) {
+#else
 s32 effect_spawnBreakUpGroundParticle(s32 shape, s32 index, f32 x, f32 y, f32 z, s32 originX, s32 originY, s32 originZ, s16 angle, s32 baseAngle,
                   s32 radius, s32 arg11, s32 arg12, s32 data, u8 owner) {
+#endif
     f32 drag;
     FloatDataParticle *particle;
     ParticleDesc spawn;

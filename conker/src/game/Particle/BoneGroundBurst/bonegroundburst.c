@@ -189,9 +189,15 @@ s32 particle_fadeInGrow(GrowParticle *p) {
 }
 
 /* Spawns a particle at (x, y, z) flung along yaw with a random pitch; it shrinks by 0.901 per tick (particle_dampYawSpriteXZ). */
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 particle_spawnYawDampedSprite(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX,
+                  f32 originY, f32 originZ, s16 yaw, s32 baseAngle, f32 radius, s32 arg11,
+                  f32 arg12, void *data, u8 owner) {
+#else
 s32 particle_spawnYawDampedSprite(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX,
                   f32 originY, f32 originZ, s16 yaw, s32 baseAngle, f32 radius, s32 arg11,
                   s32 arg12, void *data, u8 owner) {
+#endif
     DecayParticle *particle;
     ParticleDesc spawn;
     f32 size;
@@ -271,9 +277,15 @@ s32 particle_dampYawSpriteXZ(DecayParticle *p, Vec3f *prevPos) {
 }
 
 /* Spawns a tumbling particle at (x, y, z), flung along yaw with a random upward pitch and spin. */
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 particle_spawnYawTumbler(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX,
+                  f32 originY, f32 originZ, s16 yaw, s32 baseAngle, f32 radius, s32 arg11,
+                  f32 arg12, void *data, u8 owner) {
+#else
 s32 particle_spawnYawTumbler(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX,
                   f32 originY, f32 originZ, s16 yaw, s32 baseAngle, f32 radius, s32 arg11,
                   s32 arg12, void *data, u8 owner) {
+#endif
     s32 pad; // matching: unused stack slot
     ParticleSpawn spawn;
     f32 speed;

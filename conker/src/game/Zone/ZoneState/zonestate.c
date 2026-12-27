@@ -282,10 +282,19 @@ void zone_updateActor(Actor *actor) {
         if (bits == 0) {
             base += 64;
             i = base;
+            /* port: after mask[2] the N64 loads the 8 bytes past mask, and the test then ends the loop: the bit
+               sets hold 192 zones. Test first, as the loop below does (question 77) */
+#ifdef NATIVE_PORT
+            if (i >= gZoneCount) {
+                continue;
+            }
+            bits = *++word;
+#else
             bits = *++word;
             if (i >= gZoneCount) {
                 continue;
             }
+#endif
         }
         if (bits & 1) {
             box = &gZoneBounds[i];
@@ -667,6 +676,8 @@ typedef struct {
     /* 0x06 */ s16 xSize;
     /* 0x08 */ u8  pad8[0xF];
     /* 0x17 */ u8  subTypeData;
+    /* port: data1 and data2 are host-order words, so their byte and halfword fields change offsets. */
+#ifndef NATIVE_PORT
     /* 0x18 */ s16 data1Hi;
     /* 0x1A */ u8  data1Byte2;
     /* 0x1B */ u8  data1Byte3;
@@ -674,6 +685,15 @@ typedef struct {
     /* 0x1D */ u8  data2Byte1;
     /* 0x1E */ u8  data2Byte2;
     /* 0x1F */ u8  data2Byte3;
+#else
+    u8  data1Byte3;
+    u8  data1Byte2;
+    s16 data1Hi;
+    u8  data2Byte3;
+    u8  data2Byte2;
+    u8  data2Byte1;
+    u8  data2Byte0;
+#endif
     /* 0x20 */ u32 data3;
 } TriggerZoneBytes;
 

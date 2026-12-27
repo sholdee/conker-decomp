@@ -61,6 +61,34 @@ void model_placeActorQuadAnchor(s32 index, MtxF pinMtx, MtxF followMtx) {
     actor = &movement_obj[index];
     state = actor->animseq.uh;
     frame = actor->anim->frame[0];
+    /* port: after model_allocActorQuadVtx with more than one view, the N64's gActorQuadAnchor holds the halves of
+       the heap pointers that it stored past gActorQuadVtx[0] (actorquadalloc.c): view 1's store covers x and y,
+       and view 2's covers z. The first call after that takes the 6 bytes, a STALE read (question 71,
+       site 20). Replay takes all 6 from the recording. Free play starts from the anchor's own
+       bytes and replaces only those that a store covered with OSTALE_FREE_QUAD_ANCHOR (port_staleBytes). The snap
+       branch then overwrites them and the ease branch reads them */
+#ifdef NATIVE_PORT
+    {
+        extern unsigned char port_actorQuadAnchorUnset;
+
+        if (port_actorQuadAnchorUnset) {
+            extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+            unsigned char stale[6]; /* the N64 bytes of gActorQuadAnchor[index]: x, y, z */
+            unsigned k;
+
+            anchor = gActorQuadAnchor[index]; /* QUAD_ANCHOR's address, without its cast through s32 */
+            for (k = 0; k < 3; k++) {
+                stale[2 * k] = (unsigned char)((u16)anchor[k] >> 8);
+                stale[2 * k + 1] = (unsigned char)anchor[k];
+            }
+            port_staleBytes(20, stale, sizeof(stale));
+            port_actorQuadAnchorUnset = 0;
+            anchor[0] = (s16)(stale[0] << 8 | stale[1]);
+            anchor[1] = (s16)(stale[2] << 8 | stale[3]);
+            anchor[2] = (s16)(stale[4] << 8 | stale[5]);
+        }
+    }
+#endif
     if (state == 0x3E || state == 0x41 || (state == 0x138 && frame >= 36.0f) ||
         ((state == 0x3D || state == 0xD9) && frame > 21.0f)) {
         math_transformPoint(pinMtx, -7.0f, -17.0f, -7.0f, &x, &y, &z);

@@ -21,12 +21,27 @@
  * `vtx++` node before the head strip's third vertex gets bits from beam_newBolt that keep `vtx` in a register
  * through that vertex, as in the debug ROM. With all six definitions at the top, debug reloads `vtx` there.
  * US and EU build their bytes with both layouts. */
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillBoltChain writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+Gfx gBoltRenderSetupDl[] = {
+    gsDPPipeSync(),
+    gsSPMatrix(0, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH),
+    gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
+    gsSPEndDisplayList(),
+};
+void port_fillBoltChain(void);
+void port_fillBoltChain(void) {
+    gSPMatrix(&gBoltRenderSetupDl[1], &gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+}
+#else
 Gfx gBoltRenderSetupDl[] = {
     gsDPPipeSync(),
     gsSPMatrix(&gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH),
     gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
     gsSPEndDisplayList(),
 };
+#endif
 Gfx gBoltRenderTeardownDl[] = {
     gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF),
     gsSPEndDisplayList(),
@@ -463,11 +478,20 @@ BoltChainObj *beam_newBoltChain(Vec3f *start, Vec3f *end, s32 depth, BoltChainCo
     chain.config = *config;
     chain.kind = kind;
 
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): 0x48 is the distance from BoltChainObj.chain to BoltChainObj.points, which grows to 0x54 at 64 bits as BoltChain holds pointers */
+    obj = effect_newTimedEffect(0, -1, 0x3E, -1, 0, 0x30,
+                                (chain.count * sizeof(Vec3f) + ((int)__builtin_offsetof(BoltChainObj, points) - (int)__builtin_offsetof(BoltChainObj, chain))), fxOwner, fxList);
+    if (obj != NULL) {
+        data = &obj->chain;
+        memcpy(data, &chain, sizeof(BoltChain));
+        data->points = (Vec3f *)((u8 *)data + ((int)__builtin_offsetof(BoltChainObj, points) - (int)__builtin_offsetof(BoltChainObj, chain)));
+#else
     obj = effect_newTimedEffect(0, -1, 0x3E, -1, 0, 0x30, (chain.count * sizeof(Vec3f) + 0x48), fxOwner, fxList);
     if (obj != NULL) {
         data = &obj->chain;
         memcpy(data, &chain, sizeof(BoltChain));
         data->points = (Vec3f *)((u8 *)data + 0x48); // matching: = obj->points, but computed from data
+#endif
         data->points[0] = *start;
         data->points[chain.count - 1] = *end;
         beam_placeChainPoints(obj, 0, chain.count - 1, spread);

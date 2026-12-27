@@ -64,12 +64,22 @@
  */
 
 /* A display list command, viewed as its opcode, the G_MOVEMEM index byte and the address word. */
+/* port: the port keeps a command as two host-order words (as Gfx code reads it), so its bytes are reversed */
+#ifndef NATIVE_PORT
 typedef struct {
     /* 0x0 */ s8 opcode;
     /* 0x1 */ u8 pad1[2];
     /* 0x3 */ u8 index;
     /* 0x4 */ u32 addr;
 } DlCommand;
+#else
+typedef struct {
+    u8 index;
+    u8 pad1[2];
+    s8 opcode;
+    u32 addr;
+} DlCommand;
+#endif
 
 /* game/Level/LevelObjects/levelobjects.c */
 typedef void (*ObjectFunc)();
@@ -343,7 +353,12 @@ s32 level_spawnBulletZone(TriggerZone *obj);
 s32 level_spawnMissileZone(TriggerZone *obj);
 s32 level_spawnDiscoBallZone(TriggerZone *obj);
 s32 level_spawnLaserTubeZone(TriggerZone *obj);
+/* port: level_addDustRegionZone passes on the zone that light_newRegionNode takes (question 66, zonespawn.c) */
+#ifdef NATIVE_PORT
+s32 level_addDustRegionZone(TriggerZone *zone);
+#else
 s32 level_addDustRegionZone(void);
+#endif
 s32 level_spawnZoneEffect(TriggerZone *obj);
 s32 level_spawnBoltRainZone(TriggerZone *obj);
 s32 level_spawnBoltZone(TriggerZone *obj);

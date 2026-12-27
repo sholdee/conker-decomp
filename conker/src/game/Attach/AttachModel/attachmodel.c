@@ -35,8 +35,13 @@ Gfx *attach_loadModelDl(s32 model) {
             return NULL;
         }
         // the table pointer is passed as one display list here
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): the first attachment word holds the display list address */
+        texture_resolveDl((Gfx *)(size_t)*(u32 *)ret, 0, 1, 0x3E, &gAttachModelTexIds[model]);
+        effect_relocateDisplayList((Gfx *)(size_t)*(u32 *)ret, (s32)ret);
+#else
         texture_resolveDl((Gfx *)ret->dlists, 0, 1, 0x3E, &gAttachModelTexIds[model]);
         effect_relocateDisplayList((Gfx *)ret->dlists, (s32)ret);
+#endif
         gAttachModelHeaders[model] = ret;
     } else {
         ret = gAttachModelHeaders[model];
@@ -44,7 +49,11 @@ Gfx *attach_loadModelDl(s32 model) {
     if (gAttachModelRefCounts[model] != 0xFF) {
         gAttachModelRefCounts[model]++;
     }
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): the first attachment word holds the display list address */
+    return (Gfx *)(size_t)*(u32 *)ret; // the table is used as one display list
+#else
     return (Gfx *)ret->dlists; // the table is used as one display list
+#endif
 }
 
 void attach_releaseModel(s32 model) {

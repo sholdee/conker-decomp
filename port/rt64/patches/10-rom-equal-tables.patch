@@ -1,0 +1,283 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -73,14 +73,9 @@
+     endif()
+ endif()
+ 
+-set(ZSTD_LEGACY_SUPPORT OFF)
+-set(ZSTD_BUILD_STATIC ON)
+-set(ZSTD_BUILD_SHARED OFF)
+-
+ add_subdirectory(src/tools/file_to_c)
+ add_subdirectory(src/contrib/re-spirv)
+ add_subdirectory(src/contrib/nativefiledialog-extended)
+-add_subdirectory(src/contrib/zstd/build/cmake)
+ 
+ if (CMAKE_SYSTEM_NAME MATCHES "Linux" AND RT64_SDL_WINDOW_VULKAN)
+     set(PLUME_SDL_VULKAN_ENABLED TRUE)
+@@ -322,7 +317,6 @@
+     "${PROJECT_SOURCE_DIR}/src/common/rt64_elapsed_timer.cpp"
+     "${PROJECT_SOURCE_DIR}/src/common/rt64_emulator_configuration.cpp"
+     "${PROJECT_SOURCE_DIR}/src/common/rt64_enhancement_configuration.cpp"
+-    "${PROJECT_SOURCE_DIR}/src/common/rt64_filesystem_zip.cpp"
+     "${PROJECT_SOURCE_DIR}/src/common/rt64_load_types.cpp"
+     "${PROJECT_SOURCE_DIR}/src/common/rt64_mapped_file.cpp"
+     "${PROJECT_SOURCE_DIR}/src/common/rt64_math.cpp"
+@@ -425,7 +419,6 @@
+     "${PROJECT_SOURCE_DIR}/src/contrib/implot/implot.cpp"
+     "${PROJECT_SOURCE_DIR}/src/contrib/implot/implot_demo.cpp"
+     "${PROJECT_SOURCE_DIR}/src/contrib/implot/implot_items.cpp"
+-    "${PROJECT_SOURCE_DIR}/src/contrib/miniz/miniz.c"
+ )
+ 
+ include_directories(
+@@ -444,6 +437,11 @@
+     include_directories("${PROJECT_SOURCE_DIR}/src/contrib/dxc/inc")
+ endif()
+ 
++# The port's menu font takes the place of ImGui's built-in font: a table of that one equals bytes of the game.
++include("${CONKER_LIVE_DIR}/../front/menu_font.cmake")
++sloprano64_menu_font(menu_font "${PROJECT_SOURCE_DIR}/src/contrib/imgui")
++list(APPEND SOURCES ${menu_font})
++
+ if (${RT64_STATIC})
+     add_library(rt64 STATIC ${SOURCES})
+ else()
+@@ -452,16 +450,15 @@
+ 
+ set_target_properties(rt64 PROPERTIES OUTPUT_NAME "rt64")
+ set_target_properties(rt64 PROPERTIES PREFIX "")
++target_compile_definitions(rt64 PUBLIC IMGUI_DISABLE_DEFAULT_FONT)
+ 
+ # Add common libraries.
+ target_link_libraries(rt64 re-spirv)
+ target_link_libraries(rt64 nfd)
+-target_link_libraries(rt64 libzstd_static)
+ target_link_libraries(rt64 plume)
+ 
+ # Add tools.
+ add_subdirectory(src/tools/texture_hasher)
+-add_subdirectory(src/tools/texture_packer)
+ 
+ # Add any Apple-specific source files and libraries
+ if (APPLE)
+@@ -489,8 +486,6 @@
+         DXGI
+         Shcore.lib
+         ${PROJECT_SOURCE_DIR}/src/contrib/dxc/lib/x64/dxcompiler.lib)
+-
+-    target_include_directories(rt64 PRIVATE ${zstd_SOURCE_DIR}/lib)
+ endif()
+ 
+ target_link_directories(rt64 PRIVATE ${PROJECT_SOURCE_DIR}/src/contrib/dxc)
+@@ -587,6 +582,7 @@
+     "${CONKER_LIVE_DIR}/../front/options.cpp"
+     "${CONKER_LIVE_DIR}/../front/control.cpp")
+ target_link_libraries(conker-gpu PRIVATE rt64)
++sloprano64_menu_font_test("${PROJECT_SOURCE_DIR}/src/contrib/imgui" ${menu_font})
+ target_link_options(conker-gpu PRIVATE "-Wl,--version-script=${CONKER_LIVE_DIR}/gpu.exports" -Wl,-z,defs)
+ # The program icon of each window (front/window_icon.h). Windows takes it from the resource of conker-play.exe.
+ if (NOT WIN32)
+diff --git a/src/render/rt64_texture_cache.cpp b/src/render/rt64_texture_cache.cpp
+--- a/src/render/rt64_texture_cache.cpp
++++ b/src/render/rt64_texture_cache.cpp
+@@ -12,7 +12,6 @@
+ #include "gbi/rt64_f3d.h"
+ 
+ #include "common/rt64_filesystem_directory.h"
+-#include "common/rt64_filesystem_zip.h"
+ #include "common/rt64_load_types.h"
+ #include "common/rt64_thread.h"
+ #include "common/rt64_tmem_hasher.h"
+@@ -1460,6 +1459,15 @@
+     }
+     
+     bool TextureCache::loadReplacementDirectories(const std::vector<ReplacementDirectory> &replacementDirectories) {
++        // The port leaves miniz and zstd out: their tables equal bytes of the game. Refuse a pack
++        // that is one file before the present replacements are cleared.
++        for (const ReplacementDirectory &replacementDirectory : replacementDirectories) {
++            if (std::filesystem::is_regular_file(replacementDirectory.dirOrZipPath)) {
++                fprintf(stderr, "This build cannot read a texture pack that is one file. Unpack it and load the folder.\n");
++                return false;
++            }
++        }
++
+         clearReplacementDirectories();
+ 
+         std::unique_lock lock(textureMapMutex);
+@@ -1470,19 +1478,7 @@
+         std::vector<uint32_t> fileSystemHashVersions;
+         std::vector<std::unordered_set<std::string>> fileSystemStreamSets;
+         for (const ReplacementDirectory &replacementDirectory : replacementDirectories) {
+-            if (std::filesystem::is_regular_file(replacementDirectory.dirOrZipPath)) {
+-                std::unique_ptr<FileSystem> fileSystem = FileSystemZip::create(replacementDirectory.dirOrZipPath, replacementDirectory.zipBasePath);
+-                if (fileSystem == nullptr) {
+-                    fprintf(stderr, "Failed to load file system as a pack for replacements.\n");
+-                    return false;
+-                }
+-
+-                fileSystems.emplace_back(std::move(fileSystem));
+-                fileSystemResolvedPaths.emplace_back();
+-                fileSystemHashVersions.emplace_back();
+-                fileSystemStreamSets.emplace_back();
+-            }
+-            else if (std::filesystem::is_directory(replacementDirectory.dirOrZipPath)) {
++            if (std::filesystem::is_directory(replacementDirectory.dirOrZipPath)) {
+                 std::unique_ptr<FileSystem> fileSystem = FileSystemDirectory::create(replacementDirectory.dirOrZipPath);
+                 if (fileSystem == nullptr) {
+                     fprintf(stderr, "Failed to load file system as a directory for replacements.\n");
+diff --git a/src/hle/rt64_rdp_tmem.cpp b/src/hle/rt64_rdp_tmem.cpp
+--- a/src/hle/rt64_rdp_tmem.cpp
++++ b/src/hle/rt64_rdp_tmem.cpp
+@@ -7,9 +7,6 @@
+ #include <cassert>
+ #include <cinttypes>
+ 
+-#define STB_IMAGE_WRITE_IMPLEMENTATION
+-
+-#include "stb/stb_image_write.h"
+ #include "xxHash/xxh3.h"
+ 
+ #include "common/rt64_tmem_decoder.h"
+@@ -18,10 +15,6 @@
+ #include "rt64_state.h"
+ 
+ namespace RT64 {
+-    static void stbi_write_func_ofstream(void *context, void *data, int size) {
+-        ((std::ofstream *)(context))->write((const char *)(data), size);
+-    }
+-
+     // TextureManager
+ 
+     // With renderToRAM off, fullSync evicts old textures before the workload
+@@ -127,15 +120,11 @@
+             dumpTmemStream.close();
+         }
+ 
+-        // Dump as a PNG if it was specified.
+-        if (savePNG) {
+-            std::filesystem::path dumpPngPath = state->dumpingTexturesDirectory / (std::string(baseName) + ".png");
+-            std::ofstream dumpPngStream(dumpPngPath, std::ios::binary);
+-            if (dumpPngStream.is_open()) {
+-                TMEMDecoder::decodeToRGBA32(reinterpret_cast<const uint8_t *>(state->rdp->TMEM), loadTile, width, height, tlut, dumpRGBAPixels);
+-                stbi_write_png_to_func(&stbi_write_func_ofstream, &dumpPngStream, width, height, 4, dumpRGBAPixels.data(), width * sizeof(uint32_t));
+-                dumpPngStream.close();
+-            }
++        // The port leaves stb_image_write out: a table of it equals bytes of the game.
++        static bool saidNoPNG = false;
++        if (savePNG && !saidNoPNG) {
++            saidNoPNG = true;
++            fprintf(stderr, "This build writes no PNG files of textures, only the other files of a dump.\n");
+         }
+ 
+         // Dump the RDRAM last loaded into the TMEM address pointed to by the tile. Required for generating hashes used by Rice.
+diff --git a/src/hle/rt64_rdp_tmem.h b/src/hle/rt64_rdp_tmem.h
+--- a/src/hle/rt64_rdp_tmem.h
++++ b/src/hle/rt64_rdp_tmem.h
+@@ -15,7 +15,6 @@
+     struct TextureManager {
+         std::set<uint64_t> hashSet;
+         std::set<uint64_t> dumpedSet;
+-        std::vector<uint32_t> dumpRGBAPixels;
+ 
+         void uploadEmpty(State *state, TextureCache *textureCache, uint64_t creationFrame, uint16_t width, uint16_t height, uint64_t replacementHash);
+         uint64_t uploadTMEM(State *state, const LoadTile &loadTile, TextureCache *textureCache, uint64_t creationFrame, uint16_t byteOffset, uint16_t byteCount, uint16_t width, uint16_t height, uint32_t tlut);
+diff --git a/src/gui/rt64_debugger_inspector.cpp b/src/gui/rt64_debugger_inspector.cpp
+--- a/src/gui/rt64_debugger_inspector.cpp
++++ b/src/gui/rt64_debugger_inspector.cpp
+@@ -8,7 +8,6 @@
+ #include <cinttypes>
+ 
+ #include "imgui/imgui.h"
+-#include "stb/stb_image_write.h"
+ #include "xxHash/xxh3.h"
+ 
+ #include "common/rt64_common.h"
+@@ -45,10 +44,6 @@
+         return lhs.drawCallIndex < rhs.drawCallIndex;
+     }
+ 
+-    static void stbi_write_func_ofstream(void *context, void *data, int size) {
+-        ((std::ofstream *)(context))->write((const char *)(data), size);
+-    }
+-
+     DebuggerInspector::DebuggerInspector() {
+         openCallIndices = { 0, 0, 0 };
+         highightCallIndices = { 0, 0, 0 };
+@@ -1246,31 +1241,6 @@
+ 
+                                         uint32_t textureIndex = 0;
+                                         const Texture *texture = nullptr;
+-                                        if (ImGui::Button("Dump PNG")) {
+-                                            FileDialog::getSaveFilename({ FileFilter("PNG Files", "png") }, [=](const std::filesystem::path &path) {
+-                                                std::lock_guard lock(dialogResults->mutex);
+-                                                dialogResults->dumpPNGPath = path;
+-                                                dialogResults->dumpPNGLoadTile = callTile.loadTile;
+-                                                dialogResults->dumpPNGTlut = callDesc.otherMode.textLUT();
+-                                                dialogResults->dumpTextureHash = callTile.tmemHashOrID;
+-                                            });
+-                                        }
+-
+-                                        if (!dialogResults->dumpPNGPath.empty() && (dialogResults->dumpTextureHash == callTile.tmemHashOrID)) {
+-                                            textureCache.useTexture(callTile.tmemHashOrID, workload.submissionFrame, textureIndex);
+-                                            texture = textureCache.getTexture(textureIndex);
+-                                            if (texture != nullptr) {
+-                                                std::ofstream o(dialogResults->dumpPNGPath, std::ios_base::out | std::ios_base::binary);
+-                                                if (o.is_open()) {
+-                                                    std::vector<uint32_t> rgbaPixels;
+-                                                    TMEMDecoder::decodeToRGBA32(texture->bytesTMEM.data(), dialogResults->dumpPNGLoadTile, texture->width, texture->height, dialogResults->dumpPNGTlut, rgbaPixels);
+-                                                    stbi_write_png_to_func(&stbi_write_func_ofstream, &o, texture->width, texture->height, 4, rgbaPixels.data(), texture->width * sizeof(uint32_t));
+-                                                }
+-                                            }
+-                                        }
+-
+-                                        ImGui::SameLine();
+-
+                                         if (ImGui::Button("Dump TMEM")) {
+                                             FileDialog::getSaveFilename({ FileFilter("BIN Files", "bin") }, [=](const std::filesystem::path &path) {
+                                                 std::lock_guard lock(dialogResults->mutex);
+@@ -1292,10 +1262,6 @@
+                                             dialogResults->dumpTMEMPath.clear();
+                                         }
+ 
+-                                        if (callTile.rawTMEM) {
+-                                            ImGui::Text("Tile parameters are misconfigured. A replacement texture can't be dumped accurately to PNG.");
+-                                        }
+-
+                                         ImGui::Unindent();
+                                         ImGui::TreePop();
+                                     }
+diff --git a/src/gui/rt64_debugger_inspector.h b/src/gui/rt64_debugger_inspector.h
+--- a/src/gui/rt64_debugger_inspector.h
++++ b/src/gui/rt64_debugger_inspector.h
+@@ -24,10 +24,7 @@
+             std::recursive_mutex mutex;
+             std::filesystem::path replaceTextureFilename;
+             uint64_t replaceTextureHash;
+-            std::filesystem::path dumpPNGPath;
+             std::filesystem::path dumpTMEMPath;
+-            LoadTile dumpPNGLoadTile;
+-            uint32_t dumpPNGTlut;
+             uint64_t dumpTextureHash;
+         };
+ 
+diff --git a/src/gui/rt64_inspector.cpp b/src/gui/rt64_inspector.cpp
+--- a/src/gui/rt64_inspector.cpp
++++ b/src/gui/rt64_inspector.cpp
+@@ -11,6 +11,7 @@
+ #include "im3d/im3d_math.h"
+ #include "imgui/imgui.h"
+ #include "implot/implot.h"
++#include "../front/menu_font.h"
+ 
+ // Volk must be included before the ImGui Vulkan backend.
+ #include "plume_vulkan.h"
+@@ -76,6 +77,7 @@
+         IMGUI_CHECKVERSION();
+ 
+         ImGui::CreateContext();
++        addMenuFont();
+         ImPlot::CreateContext();
+         ImGui::StyleColorsDark();
+ 

@@ -85,12 +85,27 @@ static Vtx *(*gQuadParticleVertexFuncs[])(DefParticleHead *, s16) = {
 };
 
 /* Render setup and reset display lists of the particles; their entry in the object type table points to them. */
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillQuadParticle writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+Gfx gQuadParticleSetupDl[] = {
+    gsDPPipeSync(),
+    gsSPMatrix(0, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW),
+    gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
+    gsSPEndDisplayList(),
+};
+void port_fillQuadParticle(void);
+void port_fillQuadParticle(void) {
+    gSPMatrix(&gQuadParticleSetupDl[1], &gIdentityMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+}
+#else
 Gfx gQuadParticleSetupDl[] = {
     gsDPPipeSync(),
     gsSPMatrix(&gIdentityMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW),
     gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
     gsSPEndDisplayList(),
 };
+#endif
 Gfx gQuadParticleEndDl[] = {
     gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF),
     gsSPEndDisplayList(),
@@ -1538,10 +1553,10 @@ Vtx *particle_buildBendingQuad(DefParticleHead *particle, s16 viewport) {
 }
 
 /* Quad spanned by the two axes in motion.axes (vertex function 12). */
-void particle_buildAxisQuad(DefParticleHead *head, s16 viewport) {
+Vtx *particle_buildAxisQuad(DefParticleHead *head, s16 viewport) {
     DefParticleHead *particle = head;
 
-    particle_buildQuadFromAxes(particle, &PARTICLE_MOTION(particle)->axes.u, &PARTICLE_MOTION(particle)->axes.v, viewport);
+    return particle_buildQuadFromAxes(particle, &PARTICLE_MOTION(particle)->axes.u, &PARTICLE_MOTION(particle)->axes.v, viewport);
 }
 
 /*
@@ -1722,20 +1737,20 @@ s32 particle_updateBallisticMotion(DefParticleHead *particle) {
     return 1;
 }
 
-void particle_buildBeamQuadFwd(DefParticleHead *particle, s16 viewport) {
+Vtx *particle_buildBeamQuadFwd(DefParticleHead *particle, s16 viewport) {
     BeamScale scale;
 
     scale.width = 1.0f;
     scale.length = 1.0f;
-    particle_buildBeamQuad(particle, FALSE, &scale, viewport);
+    return particle_buildBeamQuad(particle, FALSE, &scale, viewport);
 }
 
-void particle_buildBeamQuadRev(DefParticleHead *particle, s16 viewport) {
+Vtx *particle_buildBeamQuadRev(DefParticleHead *particle, s16 viewport) {
     BeamScale scale;
 
     scale.width = 1.0f;
     scale.length = 1.0f;
-    particle_buildBeamQuad(particle, TRUE, &scale, viewport);
+    return particle_buildBeamQuad(particle, TRUE, &scale, viewport);
 }
 
 /*

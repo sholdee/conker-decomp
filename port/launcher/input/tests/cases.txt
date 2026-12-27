@@ -1,0 +1,182 @@
+# The controller cases of the native-against-Python test: pad_reference.py prints Python's answers, pad_trace.cpp the
+# native ones, and the two outputs must be equal byte for byte. One case per line, # starts a comment.
+#
+#   map PRESSED A0 A1 A2 A3 A4 A5   map_pad and live_word. PRESSED: hex bit set of SDL buttons 0 to 14. Axes in SDL
+#                                   order: left X, left Y, right X, right Y, left trigger, right trigger.
+#   sweep AXIS                      every value -32768 to 32767 of one axis: the SHA-256 of the words
+#   grid A B                        all pairs of edge values on two axes, all buttons pressed: the SHA-256 of the words
+#   buttons                         all 32,768 sets of the 15 buttons: the SHA-256 of the words
+#   plug NAME GUID / plugjoy ...    a device that SDL maps as a game controller, or a plain joystick, at the end
+#   unplug INDEX                    remove a device; later indexes move down, its handles read as detached
+#   set INDEX PRESSED A0..A5        the state of a device
+#   failopen INDEX                  the next open of that device fails
+#   controllers, open INDEX (-1 for None), sample, close     Xbox
+#   free absent|present, word       ReconnectingPad (word also prints the report lines)
+#   resume, up DEVICE BUTTON, axis DEVICE AXIS VALUE, freeword WORD      the held-button mask of the menu
+#                                   (MenuControl._resume, _release and free_word; the open pad is device 0)
+#   invert WORD                     the camera inversion of free play: C left and C right change places
+#   freeinvert WORD                 free_word, then the inversion, as free play sends a word with the setting on
+
+# The map: neutral, each mapped button, the unmapped ones (X, Y, Back, Guide, the stick presses).
+map 0 0 0 0 0 0 0
+map 1 0 0 0 0 0 0
+map 2 0 0 0 0 0 0
+map 4 0 0 0 0 0 0
+map 8 0 0 0 0 0 0
+map 10 0 0 0 0 0 0
+map 20 0 0 0 0 0 0
+map 40 0 0 0 0 0 0
+map 80 0 0 0 0 0 0
+map 100 0 0 0 0 0 0
+map 200 0 0 0 0 0 0
+map 400 0 0 0 0 0 0
+map 800 0 0 0 0 0 0
+map 1000 0 0 0 0 0 0
+map 2000 0 0 0 0 0 0
+map 4000 0 0 0 0 0 0
+map 7fff 0 0 0 0 0 0
+# Dead zone and scale edges of the left stick, both peaks (32767 and -32768).
+map 0 4096 -4096 0 0 0 0
+map 0 4097 -4097 0 0 0 0
+map 0 4442 -4443 0 0 0 0
+map 0 32767 -32768 0 0 0 0
+map 0 -32768 32767 0 0 0 0
+map 0 -32767 32766 0 0 0 0
+map 0 16384 -16384 0 0 0 0
+# C buttons from the right stick and Z from the left trigger: above 16384 only. The right trigger does nothing.
+map 0 0 0 16384 16384 16384 32767
+map 0 0 0 16385 16385 16385 32767
+map 0 0 0 -16384 -16384 0 0
+map 0 0 0 -16385 -16385 0 0
+map 0 0 0 -32768 -32768 32767 0
+map 0 0 0 32767 32767 0 32767
+map 7fff 32767 32767 32767 32767 32767 32767
+map 7fff -32768 -32768 -32768 -32768 0 0
+
+sweep 0
+sweep 1
+sweep 2
+sweep 3
+sweep 4
+sweep 5
+grid 0 1
+grid 2 3
+grid 0 4
+grid 3 4
+buttons
+
+# Xbox: no controller, a plain joystick only, then two controllers.
+controllers
+open -1
+free absent
+word
+plugjoy Stick_Only 03000000aaaa0000bbbb000000000000
+controllers
+open -1
+open -2
+open 0
+plug Pad_One 030000005e0400008e02000014010000
+# Only -1 (None) selects the only controller. Python refuses -2 as an index that is not in the list.
+open -2
+plug Pad_Two 030000005e040000ea02000001000000
+controllers
+open -1
+open 7
+failopen 1
+open 1
+set 1 1201 20000 -20000 20000 -20000 20000 0
+open 1
+sample
+set 1 0 -32768 32767 0 0 0 0
+sample
+close
+sample
+
+# Free play: the controller detaches, nothing attaches, a plain joystick does not count, then the same pad returns
+# at another index. The GUID wins over the lower index. PRESSED is the SDL bit set: 1 A, 2 B, 40 Start.
+open 1
+free present
+set 1 1 20000 0 0 0 0 0
+word
+unplug 2
+unplug 1
+word
+word
+plugjoy Other_Stick 03000000cccc0000dddd000000000000
+word
+plug Pad_Three 03000000111100002222000000000000
+plug Pad_One 030000005e0400008e02000014010000
+set 2 4 0 0 0 0 0 0
+set 3 2 -20000 -20000 0 0 0 0
+word
+word
+# It detaches again. Its GUID is gone, so the lowest index comes back.
+unplug 3
+word
+set 2 40 0 32767 0 0 0 0
+word
+# A failed open answers ABSENT_WORD without a report and tries again on the next read.
+unplug 2
+plug Pad_Four 03000000333300004444000000000000
+failopen 2
+word
+word
+word
+unplug 2
+unplug 1
+unplug 0
+word
+plug Late_Pad 03000000555500006666000000000000
+set 0 4000 0 0 0 0 0 0
+word
+word
+
+# The menu's held buttons (device 0 is the open pad): A, Z and C left are held at the close. The game sees each only
+# after its release. Words are buttons << 16.
+set 0 1 0 0 -30000 0 30000 0
+resume
+freeword a0020000
+freeword 80000000
+up 1 0
+up 0 2
+up 0 0
+freeword 80000000
+resume
+axis 0 4 16385
+axis 0 4 16384
+axis 1 2 0
+axis 0 2 -16385
+axis 0 3 30000
+axis 0 5 0
+axis 0 2 -16384
+freeword 20020000
+resume
+freeword ffffffff
+freeword 80000000
+set 0 0 0 0 0 0 0 0
+resume
+set 0 4000 0 0 30000 30000 0 0
+resume
+freeword ffffffff
+freeword 40000000
+
+# Camera inversion: C left (0002) and C right (0001) change places, every other bit stays, and the word
+# of an absent controller stays as it is.
+invert 00000000
+invert 00010000
+invert 00020000
+invert 00030000
+invert ff3f7f80
+invert bf3e0150
+invert 80015050
+invert ffffffff
+# The inversion comes after the menu's held buttons, which stay in the fixed map. The right stick held to the right
+# at the close (C right) stays hidden until its release, then reaches the game as C left.
+set 0 0 0 0 30000 0 0 0
+resume
+freeinvert 00010000
+axis 0 2 20000
+freeinvert 00010000
+axis 0 2 0
+freeinvert 00010000
+freeinvert 00020000

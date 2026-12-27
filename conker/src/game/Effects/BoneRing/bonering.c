@@ -116,8 +116,13 @@ void effect_spawnStompRing(Actor *actor, s32 side, s32 arg2) {
  * Spawns a growing billboard particle of size `size` at (x, y, z), moving horizontally away from
  * (fromX, fromZ), with random colours from palette 0.
  */
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg10 (radius) is f32, so size is arg12 as on the N64 (argA unused); on x86-64 the classes pick the registers */
+s32 effect_emitStompPuff(s32 arg0, s32 arg1, f32 x, f32 y, f32 z, f32 fromX, f32 fromY, f32 fromZ,
+                  s32 arg8, s32 arg9, f32 argA, s32 argB, f32 size) {
+#else
 s32 effect_emitStompPuff(s32 arg0, s32 arg1, f32 x, f32 y, f32 z, f32 fromX, f32 fromY, f32 fromZ,
                   s32 arg8, s32 arg9, s32 argA, s32 argB, f32 size) {
+#endif
     BillboardSpawn effect;
 
     effect.pos.x = x;

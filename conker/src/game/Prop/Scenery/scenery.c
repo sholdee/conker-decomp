@@ -225,7 +225,11 @@ void prop_moveToHeightAndBob(WorldObject *obj) {
 typedef struct {
     /* 0x7C */ s32 unk7C;
     /* 0x80 */ s32 unk80;
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view slot (question 51): the scroll pointer fits in the last word of WorldObject.touch */
+    /* 0x84 */ u32 texScroll;
+#else
     /* 0x84 */ void *texScroll; // from flamethrower_addObjectTexScroll
+#endif
 } ScrollWork;
 
 #define SCROLL_WORK(obj) ((ScrollWork *)&(obj)->touch)
@@ -245,8 +249,13 @@ void func_150BF760(WorldObject *obj) {
     if (gCutsceneStates[0] != 1) {
 #endif
         prop_swingAndFadeColours(obj);
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the scroll pointer in one word of touch */
+        if (SCROLL_WORK(&obj[1])->texScroll == 0) {
+            SCROLL_WORK(&obj[1])->texScroll = (u32)(size_t)flamethrower_addObjectTexScroll(obj, D_800902B8, 1, -1, 0, 0, -8);
+#else
         if (SCROLL_WORK(&obj[1])->texScroll == NULL) {
             SCROLL_WORK(&obj[1])->texScroll = flamethrower_addObjectTexScroll(obj, D_800902B8, 1, -1, 0, 0, -8);
+#endif
         }
         actor = collision_findObjectById(0x14);
         mode = obj->task_flag & TASK_FLAG_STATE;

@@ -67,9 +67,15 @@ Gfx *model_drawActorQuad(Gfx *gfx, s32 index, s32 view);
 /* game/Model/ModelLoad/modelload.c */
 extern s32 *gModelVtxIndices[187];           // per model: first vertex of each part
 extern u16 gModelVtxIndexCounts[187];            // per model: part count (indexed by VtxMorphGroup.kind)
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7): the model file stores one word per display list */
+extern u32 *gModelDlParts[187];          // per model: display-list parts
+extern u16 gModelDlPartCounts[187];            // per model: display-list part count
+extern u32 *gModelShadowDlParts[187];          // per model: the shadow display lists (ModelHeader shadowDlists)
+#else
 extern Gfx **gModelDlParts[187];          // per model: display-list parts
 extern u16 gModelDlPartCounts[187];            // per model: display-list part count
 extern Gfx **gModelShadowDlParts[187];          // per model: the shadow display lists (ModelHeader shadowDlists)
+#endif
 extern void *gModelBones[187];          // per model: bone table (16-byte entries)
 extern u16 gModelBoneCounts[187];            // per model: bone count
 extern ObjTexture *gModelTextures[187];    // per model: texture table

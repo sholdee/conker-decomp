@@ -24,7 +24,11 @@ BoundCylinderSet *gCylinderSets; // per-level actor-confining cylinder sets (col
 
 /* Header stored 8 bytes before a model's gModelDefs entry. */
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7): the file stores the record address and size in eight bytes */
+    /* 0x0 */ u32 records;
+#else
     /* 0x0 */ ExpressionRecord *records;
+#endif
     /* 0x4 */ u32 size; // in bytes
 } ExpressionTableHeader;
 
@@ -243,7 +247,14 @@ ExpressionRecord *face_getExpressionRecord(Actor *actor, s32 index) {
     header = (ExpressionTableHeader *)gModelDefs[collision_getModelId(actor)];
     if (header != NULL) {
         header--;
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): copy the four-byte address into the low word of the pointer to keep the 32-bit load */
+        records = NULL;
+        __builtin_memcpy(&records, &header->records, sizeof(u32));
+        /* R1 restores the window base when the address becomes a pointer. */
+        records = (ExpressionRecord *)(size_t)(u32)(size_t)records;
+#else
         records = header->records;
+#endif
         if (records != NULL) {
             return &records[index];
         }

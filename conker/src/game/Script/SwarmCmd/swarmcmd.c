@@ -23,7 +23,7 @@ s32 script_alwaysTrue13(s32 arg0) {
 
 /* Script handler: spawns a swarm described by the command. */
 s32 script_spawnSwarm(s32 arg0, SwarmSpawnCmd *cmd) {
-    swarm_createSwarm(cmd->memberCount, NULL, cmd->tag, cmd->x, cmd->y, cmd->z, cmd->unk18, 0x7FFF, 0xFF, cmd->playSfx,
+    swarm_createSwarm((u8)cmd->memberCount, NULL, (u8)cmd->tag, cmd->x, cmd->y, cmd->z, cmd->unk18, 0x7FFF, 0xFF, cmd->playSfx,
                   0);
     return 1;
 }
@@ -40,11 +40,11 @@ s32 script_swarmCommand(s32 tag, s32 opcode, SwarmTargetCmd *cmd) {
     switch (opcode) {
     case SWARM_CMD_FOLLOW_OBJECT: {
         s32 mask = ~0x2000; // matching: the inline constant schedules differently
-        swarm_setTarget(tag & 0xFF, &movement_obj[collision_findSlotBySpawnIndex(cmd->target & mask)].xpos, cmd->argC.follow.yOffset);
+        swarm_setTarget(tag & 0xFF, &movement_obj[collision_findSlotBySpawnIndex(cmd->target & mask)].xpos, (s16)cmd->argC);
         return 1;
     }
     case SWARM_CMD_HEAD_FOR_POINT:
-        swarm_setTargetPoint(tag & 0xFF, cmd->target, cmd->argC.y, cmd->z, cmd->yOffset);
+        swarm_setTargetPoint(tag & 0xFF, cmd->target, cmd->argC, cmd->z, cmd->yOffset);
         return 1;
     }
     return 0;

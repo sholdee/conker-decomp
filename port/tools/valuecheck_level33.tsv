@@ -1,0 +1,37 @@
+# Level 33 (the front end), loaded after the STATE record of logic frame 421 (port/tools/valuecheck.py). Run it with
+# the N64 RAM of a rendered frame after the load (421 or later) and the port's memory at its stop in that load.
+# name	type	address (both sides)	count
+# Bank 0x14: the first task of the working set: its header, then its code as u16 (the interpreter reads it so).
+task list	fields:count:u16,pad:u16,head:heap,tail:heap	gTaskWorkingSet	1
+first task: header (bank 0x14)	fields:TaskID:u16,LoadSection:u16,TaskSize:u16,BSSSize:u16,DataOffset:u16,BssOffset:u16,unkC:u16,InitOffset:u16,RunOffset:u16,PurgeOffset:u16,DoneOffset:u16,unk16:u16	*(gTaskWorkingSet+4)	1
+first task: code (bank 0x14), 0x20 to the end of its file (DataOffset 0)	fields:h:u16	*(gTaskWorkingSet+4)+32	24
+# The inputs of level_buildCollisionTris: level display list 0 up to its G_VTX of 32 vertices, those
+# vertices, the level model table, and the count of world objects.
+level display list 0	fields:w0:u32,w1:heap	*(gLevelDisplayLists+0)	24
+level display list 0: the 32 vertices of G_VTX 15	Vtx_t	*(*(gLevelDisplayLists+0)+124)	32
+world object count	fields:n:s32	gWorldObjectCount	1
+level models (gLevelModels, bank 0x04 path table)	fields:model:heap,loaded:s32	*gLevelModels	4
+# The world objects that level_spawnObjects makes from the ObjectSpawn records of bank 0x0B and bank 0x0C index 2, every
+# field of WorldObject. moveProc and onContact are code addresses, which differ by design, so they are bytes. The
+# reference's dump is taken after the next logic frame, so the fields that the object updates write can differ.
+world objects (banks 0x0B and 0x0C index 2), every field	fields:t:f32,u:f32,v:f32,model:heap,x:s16,y:s16,z:s16,numVertices:u16,yOffset:f32,dl:heap,vtx0:heap,vtx1:heap,src:heap,xs:f32,ys:f32,zs:f32,moveProc:u8*4,moveData:u32,floor:s32,materials:heap,pad48:u8*4,hasShadow:u8,shadowSize:u8,attach:u8,status:u8,cullXZ:u16,cullY:u16,modelId:u16,numTris:u16,firstTri:u16,moveX:s16,moveY:s16,moveZ:s16,spinX:f32,spinY:f32,spinZ:f32,effectFlags:u16,inactive:u8,viewFlags:u8,state:u8,objectNum:u8,uniqueId:u8,taskFlag:u8,soundId:u16,pad76:u8*2,onContact:u8*4,touchA:u32,touchB:u32,touchC:u32,fadeDistance:u16,alpha:u8,dstFade:u8*4,pad8F:u8,drawDistance:u16,contactNonPlayers:u8,pad93:u8,shadow:heap,unk98:s32,normals:heap	*db_Object_array	4
+# The object model of world object 3 (bank 0x03, model 0x3E): its ModelAsset header, its 134 vertices and its display
+# list of 91 commands. Objects 0 to 2 use level models 4 to 6 (bank 0x04). Its other parts are 0.
+object model (bank 0x03): header	fields:dl:ptr,unk4:s32,normals:s32,normalsSize:s32,materials:s32,unk14:s32,unk18:s32,unk1C:s32,range:s32,unk24:s32	*(*db_Object_array+492)	1
+object model (bank 0x03): vertices	Vtx_t	*(*db_Object_array+492)+40	134
+object model (bank 0x03): display list	fields:w0:u32,w1:heap	*(*db_Object_array+508)	91
+# Bank 0x06: the cutscene that a task of level 33 starts in the load (cutscene_start, scene 0). Its table after
+# rom_relocateTable (61 entries), its SeqFileHeader (15 tracks, 15 channel lists, 15 event lists, no text), and its
+# parts, each run from the entry of its first list: 24 path keys (entry 1), 15 track infos (entry 16), 227 channel
+# keys (entry 31) and 209 events (entry 46).
+cutscene table (bank 0x06)	fields:data:heap,size:u32	*gCutsceneFiles	61
+cutscene header	fields:numTracks:u16,numChannelLists:u16,numEventLists:u16,numTexts:u16	*(*gCutsceneFiles)	1
+cutscene path keys	SeqPathKey	*(*gCutsceneFiles+8)	24
+cutscene track infos	SeqTrackInfo	*(*gCutsceneFiles+128)	15
+cutscene channel keys	fields:value:f32,interp:u8,channel:u8,time:s16	*(*gCutsceneFiles+248)	227
+cutscene events	fields:type:s8,delta:u8,value:s16,unk4:s8,unk5:s8,unk6:s16	*(*gCutsceneFiles+368)	209
+# The header of the sequence that sequence player 0 plays (level 33's music, sequence 54; bank 0x17 file 3): its 16
+# track offsets and the division (ALCMidiHdr), which the converter turns as words. gSeqPlayerBuffers is a static of
+# seqplayer.c, and the reference build has no symbol for it, so the reference side gives its US address (0x8003CA48,
+# from audio_playSequence). The buffer is in the heap, at another place on each side.
+sequence header of player 0 (bank 0x17 file 3)	fields:trackOffset:u32*16,division:u32	*0x8003CA48	1	*gSeqPlayerBuffers

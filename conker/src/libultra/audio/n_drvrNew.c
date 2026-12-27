@@ -107,7 +107,11 @@ void audio_updateLowPassCoefs(LowPass *arg0, f32 arg1) {
 /* Conker's n_audio reverb layout differs from synthInternals.h: each delay stage keeps two
  * resampler / low-pass states, and the effect keeps two delay lines. */
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, runtime layout (question 34). The reverb resampler starts with an ALFilter. */
+    ALFilter filter;
+#else
     u8 pad0[0x14];
+#endif
     RESAMPLE_STATE *state;     /* 0x14 */
     RESAMPLE_STATE *state2;    /* 0x18 */
     u8 pad1C[0x8];

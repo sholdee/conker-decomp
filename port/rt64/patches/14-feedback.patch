@@ -1,0 +1,169 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -554,6 +554,7 @@ build_pixel_shader(  rt64 "src/shaders/RtCopyDepthToColorPS.hlsl" "src/shaders/R
+ build_pixel_shader(  rt64 "src/shaders/RtCopyDepthToColorPS.hlsl" "src/shaders/RtCopyDepthToColor4XPS.hlsl" "-D SAMPLES_4X")
+ build_pixel_shader(  rt64 "src/shaders/RtCopyDepthToColorPS.hlsl" "src/shaders/RtCopyDepthToColor8XPS.hlsl" "-D SAMPLES_8X")
+ build_pixel_shader(  rt64 "src/shaders/ConkerGreyPS.hlsl")
++build_pixel_shader(  rt64 "src/shaders/ConkerEchoPS.hlsl") # Conker echo
+ build_pixel_shader(  rt64 "src/shaders/TextureCopyPS.hlsl")
+ build_compute_shader(rt64 "src/shaders/TextureDecodeCS.hlsl")
+ build_pixel_shader(  rt64 "src/shaders/TextureResolvePS.hlsl" "src/shaders/TextureResolveSamples2XPS.hlsl" "-D SAMPLES_2X")
+diff --git a/src/hle/rt64_present_queue.cpp b/src/hle/rt64_present_queue.cpp
+--- a/src/hle/rt64_present_queue.cpp
++++ b/src/hle/rt64_present_queue.cpp
+@@ -585,6 +585,8 @@ namespace RT64 {
+                         fprintf(stderr, "Conker resize task=%u\n", tick.task);
+                     }
+                     skipPresent |= !conkerRun.accept(tick, resized, Conker::Clock::now());
++                    // Conker echo: a refused picture was not drawn. The screen keeps the picture before it.
++                    skipPresent |= ext.sharedResources->conkerEcho.refused;
+                 }
+                 else if (tick.task) {
+                     skipPresent = ext.swapChain->isEmpty() || (tick.skip && !needsResize && present.fbOperations.empty());
+diff --git a/src/hle/rt64_shared_queue_resources.h b/src/hle/rt64_shared_queue_resources.h
+--- a/src/hle/rt64_shared_queue_resources.h
++++ b/src/hle/rt64_shared_queue_resources.h
+@@ -11,6 +11,7 @@
+ #include "common/rt64_enhancement_configuration.h"
+ #include "render/rt64_render_target_manager.h"
+ #include "conker/rt64_conker_start.h"
++#include "conker/rt64_conker_echo.h" // Conker echo
+ 
+ #include "rt64_framebuffer_manager.h"
+ 
+@@ -50,6 +51,7 @@ namespace RT64 {
+         FramebufferManager conkerFramebuffers;
+         RenderTargetManager conkerTargets;
+         Conker::StartPicture conkerStart;
++        Conker::EchoPictures conkerEcho; // Conker echo: the last two screen copies.
+         std::mutex managerMutex;
+ 
+         // Workload to present state.
+diff --git a/src/hle/rt64_workload_queue.cpp b/src/hle/rt64_workload_queue.cpp
+--- a/src/hle/rt64_workload_queue.cpp
++++ b/src/hle/rt64_workload_queue.cpp
+@@ -324,6 +324,10 @@ namespace RT64 {
+             targetManager.setUsesHDR(shared.renderTargetManager.usesHDR);
+         }
+         shared.conkerStart.begin(scratch, workloads[curFrame.workloads.front()].conkerPaced);
++        // Conker echo: an in-between picture without a source for the frame echo is not drawn.
++        if (!shared.conkerEcho.begin(ext.workloadGraphicsWorker, workloads[curFrame.workloads.front()], scratch, workloadConfig.resolutionScale,
++            workloadConfig.aspectRatioScale, shared.framebufferManager, shared.renderTargetManager, shared.conkerFramebuffers, shared.conkerTargets,
++            {*renderFramebufferManager, dummyDepthTarget.get()})) return;
+         const bool usingMSAA = (targetManager.multisampling.sampleCount > 1);
+ 
+         rendererCPUProfiler.start();
+@@ -734,6 +738,9 @@ namespace RT64 {
+             framebufferRenderer->endFramebuffers(ext.workloadGraphicsWorker, &workload.drawBuffers, &workload.outputBuffers, workloadConfig.raytracingEnabled);
+             framebufferRenderer->recordSetup(ext.workloadGraphicsWorker, bufferUploaders, processRSP ? rspProcessor.get() : nullptr, processWorldVertices ? vertexProcessor.get() : nullptr, &workload.outputBuffers, workloadConfig.raytracingEnabled);
+             
++            // Conker echo: save the copy before this picture changes it, or give an in-between picture its own.
++            shared.conkerEcho.record(ext.workloadGraphicsWorker, ext.shaderLibrary);
++
+             // Record all framebuffer pairs.
+             uint32_t framebufferIndex = 0;
+             for (uint32_t f = 0; f < fbPairCount; f++) {
+diff --git a/src/render/rt64_shader_library.cpp b/src/render/rt64_shader_library.cpp
+--- a/src/render/rt64_shader_library.cpp
++++ b/src/render/rt64_shader_library.cpp
+@@ -8,6 +8,7 @@
+ #include "shared/rt64_render_target_copy.h"
+ #include "shared/rt64_rsp_vertex_test_z.h"
+ 
++#include "conker/rt64_conker_echo_set.h" // Conker echo
+ #include "shaders/FbChangesClearCS.hlsl.spirv.h"
+ #include "shaders/FbChangesDrawColorPS.hlsl.spirv.h"
+ #include "shaders/FbChangesDrawDepthPS.hlsl.spirv.h"
+@@ -40,6 +41,7 @@
+ #include "shaders/RtCopyDepthToColor4XPS.hlsl.spirv.h"
+ #include "shaders/RtCopyDepthToColor8XPS.hlsl.spirv.h"
+ #include "shaders/ConkerGreyPS.hlsl.spirv.h"
++#include "shaders/ConkerEchoPS.hlsl.spirv.h" // Conker echo
+ #include "shaders/TextureCopyPS.hlsl.spirv.h"
+ #include "shaders/TextureDecodeCS.hlsl.spirv.h"
+ #include "shaders/TextureResolveSamples2XPS.hlsl.spirv.h"
+@@ -84,6 +86,7 @@
+ #   include "shaders/RtCopyColorToDepth8XPS.hlsl.dxil.h"
+ #   include "shaders/RtCopyDepthToColorPS.hlsl.dxil.h"
+ #   include "shaders/ConkerGreyPS.hlsl.dxil.h"
++#   include "shaders/ConkerEchoPS.hlsl.dxil.h" // Conker echo
+ #   include "shaders/RtCopyDepthToColor2XPS.hlsl.dxil.h"
+ #   include "shaders/RtCopyDepthToColor4XPS.hlsl.dxil.h"
+ #   include "shaders/RtCopyDepthToColor8XPS.hlsl.dxil.h"
+@@ -130,6 +133,7 @@
+ #   include "shaders/RtCopyColorToDepth8XPS.hlsl.metal.h"
+ #   include "shaders/RtCopyDepthToColorPS.hlsl.metal.h"
+ #   include "shaders/ConkerGreyPS.hlsl.metal.h"
++#   include "shaders/ConkerEchoPS.hlsl.metal.h" // Conker echo
+ #   include "shaders/RtCopyDepthToColor2XPS.hlsl.metal.h"
+ #   include "shaders/RtCopyDepthToColor4XPS.hlsl.metal.h"
+ #   include "shaders/RtCopyDepthToColor8XPS.hlsl.metal.h"
+@@ -880,6 +884,26 @@ namespace RT64 {
+             conkerGrey.pipeline = device->createGraphicsPipeline(pipelineDesc);
+         }
+ 
++        // Conker echo: the mix of the last two screen copies (ConkerEchoPS.hlsl, rt64_conker_echo.h). One sample.
++        {
++            Conker::EchoMixSet descriptorSet;
++            layoutBuilder.begin();
++            layoutBuilder.addPushConstant(0, 0, sizeof(Conker::EchoMixCB), RenderShaderStageFlag::PIXEL);
++            layoutBuilder.addDescriptorSet(descriptorSet);
++            layoutBuilder.end();
++            conkerEcho.pipelineLayout = layoutBuilder.create(device);
++
++            std::unique_ptr<RenderShader> echoShader = device->createShader(CREATE_SHADER_INPUTS(ConkerEchoPSBlobDXIL, ConkerEchoPSBlobSPIRV, ConkerEchoPSBlobMSL, "PSMain", shaderFormat));
++            RenderGraphicsPipelineDesc pipelineDesc;
++            pipelineDesc.pipelineLayout = conkerEcho.pipelineLayout.get();
++            pipelineDesc.renderTargetBlend[0] = RenderBlendDesc::Copy();
++            pipelineDesc.renderTargetFormat[0] = RenderTarget::colorBufferFormat(usesHDR);
++            pipelineDesc.renderTargetCount = 1;
++            pipelineDesc.vertexShader = fullScreenVertexShader.get();
++            pipelineDesc.pixelShader = echoShader.get();
++            conkerEcho.pipeline = device->createGraphicsPipeline(pipelineDesc);
++        }
++
+         // Post process.
+         {
+             PostProcessDescriptorSet descriptorSet(samplerLibrary);
+diff --git a/src/render/rt64_shader_library.h b/src/render/rt64_shader_library.h
+--- a/src/render/rt64_shader_library.h
++++ b/src/render/rt64_shader_library.h
+@@ -52,6 +52,7 @@ namespace RT64 {
+         ShaderRecord rtCopyColorToDepthMS;
+         ShaderRecord rtCopyDepthToColorMS;
+         ShaderRecord conkerGrey;
++        ShaderRecord conkerEcho; // Conker echo: the mix of the last two screen copies.
+         ShaderRecord textureDecode;
+         ShaderRecord textureCopy;
+         ShaderRecord textureCopyMS; // Conker: textureCopy into a multisampled target (rt64_conker_rescale.h).
+diff --git a/src/shaders/ConkerEchoPS.hlsl b/src/shaders/ConkerEchoPS.hlsl
+new file mode 100644
+--- /dev/null
++++ b/src/shaders/ConkerEchoPS.hlsl
+@@ -0,0 +1,25 @@
++//
++// RT64: local changes for Conker. MIT license: see port/rt64/LICENSE.rt64.
++//
++
++// Conker echo: the screen copy of an in-between picture (rt64_conker_echo.h). It is a mix of the copies that the last two
++// game pictures read. The copies can be smaller than the target, by the supersampling factor.
++struct EchoMixCB {
++    float2 olderScale;
++    float2 newerScale;
++    float weight;
++};
++
++[[vk::push_constant]] ConstantBuffer<EchoMixCB> gConstants : register(b0);
++Texture2D<float4> gOlder : register(t1);
++Texture2D<float4> gNewer : register(t2);
++
++float4 LoadCopy(Texture2D<float4> copy, float2 pos) {
++    uint2 size;
++    copy.GetDimensions(size.x, size.y);
++    return copy.Load(uint3(min(uint2(pos), size - 1), 0));
++}
++
++float4 PSMain(in float4 pos : SV_Position, in float2 uv : TEXCOORD0) : SV_TARGET {
++    return lerp(LoadCopy(gOlder, pos.xy * gConstants.olderScale), LoadCopy(gNewer, pos.xy * gConstants.newerScale), gConstants.weight);
++}

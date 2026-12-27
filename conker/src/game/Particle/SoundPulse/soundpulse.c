@@ -78,7 +78,10 @@ PulseParticle *particle_spawnSoundPulse(Vec3f *pos, Vec3f *vel, f32 size, Vec3f 
 #else
         if (sum != 0x80D2D760) {
 #endif
+            /* port: a code-sum check (ADR 0008): the host's code is not the N64's */
+#ifndef NATIVE_PORT
             gCurrentSaveSlot = -1;
+#endif
         }
     }
 #endif
@@ -122,7 +125,7 @@ void func_151B5E8C(void) {
 
 /* Update of the pulsing particle: advances the phase, playing a sound and restarting each time it passes
  * 29.9; for the first 4 pi the size wobbles by 5% of the base size. */
-void particle_updateSoundPulse(PulseParticle *particle) {
+s32 particle_updateSoundPulse(PulseParticle *particle) {
     f32 size;
     Pulse *pulse;
 
@@ -143,7 +146,7 @@ void particle_updateSoundPulse(PulseParticle *particle) {
         particle->head.sizeY = size;
         particle->head.sizeXZ = size;
     }
-    particle_moveBallisticFloor(&particle->head);
+    return particle_moveBallisticFloor(&particle->head);
 }
 
 /* Stops the object's sound, if one is playing. */

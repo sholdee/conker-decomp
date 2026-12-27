@@ -43,6 +43,13 @@ struct ProjectileParticle {
     /* 0x02C */ u8 pad2C[0xC];
     /* 0x038 */ Vec3f pos;
     /* 0x044 */ Vec3f vel;
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of ModelParticle, padded by the real offsets of its fields (by reading) */
+    u8 pad50[(int)__builtin_offsetof(ModelParticle, owner) - (int)__builtin_offsetof(ModelParticle, rotVel)];
+    Actor *owner;
+    u8 pad80[(int)__builtin_offsetof(ModelParticle, sound) - (int)__builtin_offsetof(ModelParticle, ownerId)];
+    s32 sound;
+    u8 pad8C[(int)sizeof(ModelParticle) - (int)__builtin_offsetof(ModelParticle, sound) - 4];
+#else
     /* 0x050 */ u8 pad50[0x2C];
     /* 0x07C */ Actor *owner;
     /* 0x080 */ u8 pad80[8];
@@ -51,6 +58,7 @@ struct ProjectileParticle {
     /* 0x08C */ u8 pad8C[0xE4];
 #else
     /* 0x08C */ u8 pad8C[0xD4]; /* debug: the head's ModelLink is smaller */
+#endif
 #endif
     /* 0x170 */ union {
         ProjectileState projectile;
@@ -172,7 +180,11 @@ void effect_spawnProjectile(Vec3f *pos, Vec3f *aim, Vec3f *altOrigin, Vec3f *tar
 #else
     spawn.sound = 0;
 #endif
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): the state union follows the model particle and holds pointers */
+    obj = particle_newModelParticleWithFloor(&spawn, 0, 0, 0, sizeof(obj->state), fxOwner, fxList);
+#else
     obj = particle_newModelParticleWithFloor(&spawn, 0, 0, 0, 0xB4, fxOwner, fxList);
+#endif
     if (obj != NULL) {
         memcpy(&obj->state.projectile, &state, sizeof(state));
     }
@@ -199,7 +211,7 @@ struct TrailPuff {
  * Per-frame update of a projectile: ray-tests and moves it, runs out its lifetime, and leaves a
  * trail of puffs every 70 units travelled. Returns 0 once it hit something or expired.
  */
-s8 effect_updateProjectile(ProjectileParticle *obj) {
+s32 effect_updateProjectile(ProjectileParticle *obj) {
     ProjectileState *state;
     Actor *owner;
     s8 alive;
@@ -292,7 +304,26 @@ s8 effect_updateProjectile(ProjectileParticle *obj) {
                 puffState.timeLeft = 27.0f - state->trailAge;
                 spawn.pos = state->trailPos;
                 spawn.alpha = puffState.timeLeft * 6.481481552f;
+                /* port: spawn is 0x54 bytes, and the particle copies a whole ParticleDef (0x58), 4 past spawn. The
+                   N64 copies stale stack bytes into fadeStart and fadeRate (measured: 3,866
+                   hits in one recording; the bytes vary between hits). The particle code reads them only with flag
+                   0x8000000 or 0x10000000; the flags are 0xCC0008 at every hit. Give 0, as
+                   weapon_spawnMuzzleFlashes does, and as for the other stale bytes
+                   of question 77. The fields are set by name after the copy: at 64
+                   bits sizeof(spawn) is 0x58, the offset of fadeStart */
+#ifdef NATIVE_PORT
+                {
+                    ParticleDef full;
+
+                    bcopy(&spawn, &full, sizeof(spawn));
+                    full.fadeStart = 0;
+                    full.fadeRate = 0;
+                    puff = particle_newQuadParticle(&full, colors, 0x24, 0, 0, 0x21, 0, 0, 0, 0x2C, obj->header.owner,
+                                                    obj->header.kind);
+                }
+#else
                 puff = particle_newQuadParticle(&spawn, colors, 0x24, 0, 0, 0x21, 0, 0, 0, 0x2C, obj->header.owner, obj->header.kind);
+#endif
                 if (puff != NULL) {
                     memcpy(&puff->state, &puffState, sizeof(puffState));
                 }
@@ -327,8 +358,8 @@ s32 effect_updateTrailPuff(TrailPuff *obj) {
 }
 
 /* Quad spanned by the puff's two axes (vertex function). */
-void effect_buildTrailPuffQuad(TrailPuff *obj, s16 viewport) {
-    particle_buildQuadFromAxes(&obj->head, &obj->state.axisU, &obj->state.axisV, viewport);
+Vtx *effect_buildTrailPuffQuad(TrailPuff *obj, s16 viewport) {
+    return particle_buildQuadFromAxes(&obj->head, &obj->state.axisU, &obj->state.axisV, viewport);
 }
 
 /* Impact effect at `pos`. */
@@ -473,7 +504,25 @@ s32 effect_updatePuffFollower(ProjectileParticle *obj) {
                     puffState.timeLeft = 27.0f - follow->trailAge;
                     spawn.pos = follow->trailPos;
                     spawn.alpha = puffState.timeLeft * 6.481481552f;
+                    /* port: the same copy as in effect_updateProjectile. spawn is 0x54 bytes, and the particle
+                       copies a whole ParticleDef (0x58), 4 past spawn (8 at 64 bits). On the N64 those are stale
+                       stack bytes (280..283 of the US frame; this function never stores there), copied into
+                       fadeStart and fadeRate. The particle code reads them only with flag 0x8000000 or
+                       0x10000000, and the flags are 0xCC0008 here. Give 0 by name after the copy, as there
+                       (question 77) */
+#ifdef NATIVE_PORT
+                    {
+                        ParticleDef full;
+
+                        bcopy(&spawn, &full, sizeof(spawn));
+                        full.fadeStart = 0;
+                        full.fadeRate = 0;
+                        puff = particle_newQuadParticle(&full, colors, 0x24, 0, 0, 0x21, 0, 0, 0, 0x2C,
+                                                        obj->header.owner, obj->header.kind);
+                    }
+#else
                     puff = particle_newQuadParticle(&spawn, colors, 0x24, 0, 0, 0x21, 0, 0, 0, 0x2C, obj->header.owner, obj->header.kind);
+#endif
                     if (puff != NULL) {
                         memcpy(&puff->state, &puffState, sizeof(puffState));
                     }

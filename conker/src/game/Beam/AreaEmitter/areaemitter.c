@@ -206,12 +206,23 @@ void beam_spawnZoneEmitter(TriggerZone *obj, s32 kind) {
     def.type = 1;
     def.update = -1;
     def.spawn = 0;
+    /* port: the id byte is in N64 frame padding, 4 bytes below idSlot, and no native object holds it. Keep it in
+       idSlot itself (question 82) */
+#ifdef NATIVE_PORT
+    ((u8 *)&idSlot)[0] = kind;
+
+    emitter = beam_newAreaEmitter(&def, -1, 1, 0xFF, 0);
+    if (emitter != NULL) {
+        memcpy(emitter->data, (u8 *)&idSlot, 1);
+    }
+#else
     ((u8 *)&idSlot)[-4] = kind;
 
     emitter = beam_newAreaEmitter(&def, -1, 1, 0xFF, 0);
     if (emitter != NULL) {
         memcpy(emitter->data, (u8 *)&idSlot - 4, 1);
     }
+#endif
 }
 
 typedef struct {

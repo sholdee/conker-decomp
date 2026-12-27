@@ -121,7 +121,23 @@ void level_setupLab(void) {
         sway.speedZ = rnd * 0.1100000069f + 0.05000000075f;
         block.sway.speedZ = sway.speedZ;
 
+        /* port: part is 0x78 bytes, and the particle copies a whole ParticleSpawn (0x7C), 4 past part. The N64
+           copies the stale top word of this frame into the model's sound (measured: the 6
+           calls of one recording, all 0x1500E53C, a stale code address). Only update 5, 19 and 22, update2 7
+           and destroy 2 read sound, and these models have update 0x10, update2 0, destroy 0 and variant 0 at every
+           hit (flags 0xD00). Give 0, as particle_updateFallingDebrisSpawner does, and as for the other
+           stale bytes of question 77 */
+#ifdef NATIVE_PORT
+        {
+            ParticleSpawn full;
+
+            bcopy(&part, &full, sizeof(part));
+            full.sound = 0;
+            result = particle_newModelParticle(&full, 3, 0xFF, 0x18, 0xFF, 1);
+        }
+#else
         result = particle_newModelParticle(&part, 3, 0xFF, 0x18, 0xFF, 1);
+#endif
         if (result != NULL) {
             memcpy(result + 1, &sway, sizeof(sway));
         }

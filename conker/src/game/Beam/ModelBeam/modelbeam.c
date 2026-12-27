@@ -73,6 +73,12 @@ void beam_showFadeSprite(s32 fadeIn, s32 hold, s32 fadeOut, s32 style) {
     desc.combiner = 0x11;
     desc.alpha = 0;
     desc.frame = 0;
+    /* port: this routine never writes desc.cycleType, and sprite_drawSprite2D draws in two cycles when it is 2. The
+       N64's stale byte at 92($sp) is 0 (one cycle) at all 20 measured reads, so the port gives 0, as for
+       site 7 of question 69 */
+#ifdef NATIVE_PORT
+    desc.cycleType = 0;
+#endif
     sprite_newSprite2DDefault(&desc);
 }
 
@@ -191,7 +197,11 @@ s32 beam_hookSlideTexture(ModelAttachment *att, Actor *actor) {
         return 0;
     }
 
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the display list address from an attachment table word */
+    gfx = (Gfx *)(size_t)*att->dlists;
+#else
     gfx = *att->dlists;
+#endif
     count = 1;
     notStarted = FALSE;
     switch (att->hookState) {

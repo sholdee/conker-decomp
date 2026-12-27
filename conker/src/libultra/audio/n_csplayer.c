@@ -170,7 +170,12 @@ ALMicroTime __n_CSPVoiceHandler(void *node)
                                 * seqp->chanState[chan].pitchBend);
                 if (seqp->chanState[chan].lowPassGain) {
                     audio_setVoiceLowPassCutoff(&vs->voice,
+                        /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                        440.0f * audio_semitonesToRatio(seqp->chanState[chan].lowPassKey + (vs->key - ((ALKeyMap *)(size_t)vs->sound->keyMap)->keyBase) - 0x40)
+#else
                         440.0f * audio_semitonesToRatio(seqp->chanState[chan].lowPassKey + (vs->key - vs->sound->keyMap->keyBase) - 0x40)
+#endif
                         * seqp->chanState[chan].pitchBend * vs->vibrato);
                 }
                 evt.type = 24;
@@ -276,10 +281,19 @@ ALMicroTime __n_CSPVoiceHandler(void *node)
                         }
 #endif
                         if (seqp->chanState[chan].instrument) {
+                            /* port: both bank callbacks take the address in the instrument slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                            void *record = (void *)(size_t)seqp->bank->instArray[seqp->chanState[chan].instNum];
+#if VERSION == VERSION_DEBUG
+                            seqp->drvr->bankDecRef(record);
+#endif
+                            seqp->drvr->bankRelease(record);
+#else
 #if VERSION == VERSION_DEBUG
                             seqp->drvr->bankDecRef(seqp->bank->instArray[seqp->chanState[chan].instNum]);
 #endif
                             seqp->drvr->bankRelease(seqp->bank->instArray[seqp->chanState[chan].instNum]);
+#endif
                             seqp->chanState[chan].instrument = 0;
                         }
                     }
@@ -454,7 +468,12 @@ static void __n_CSPHandleMIDIMsg(N_ALCSPlayer *seqp, N_ALEvent *event)
                 config.fxBus    = cs->fxBus;
                 config.unityPitch = 0;
 #if VERSION == VERSION_DEBUG
+                /* port: read the address from the four-byte bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                config.unk8 = (void *)(size_t)seqp->bank->instArray[cs->instNum];
+#else
                 config.unk8 = seqp->bank->instArray[cs->instNum];
+#endif
                 audio_releaseInstrument(seqp->drvr, config.unk8, -1);
 #else
                 config.unk8 = 0;
@@ -478,8 +497,14 @@ static void __n_CSPHandleMIDIMsg(N_ALCSPlayer *seqp, N_ALEvent *event)
                 else
                     vs->phase = AL_PHASE_NOTEON;
 
+                /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                cents = (key - ((ALKeyMap *)(size_t)sound->keyMap)->keyBase) * 100
+                    + ((ALKeyMap *)(size_t)sound->keyMap)->detune;
+#else
                 cents = (key - sound->keyMap->keyBase) * 100
                     + sound->keyMap->detune;
+#endif
                 if (cs->useEnv)
                     cents += cs->detune;
 
@@ -488,9 +513,19 @@ static void __n_CSPHandleMIDIMsg(N_ALCSPlayer *seqp, N_ALEvent *event)
                     vs->envGain = cs->attackVolume;
                     vs->envEndTime = seqp->curTime + cs->attackTime;
                 } else {
+                    /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                    vs->envGain = ((ALEnvelope *)(size_t)sound->envelope)->attackVolume;
+#else
                     vs->envGain = sound->envelope->attackVolume;
+#endif
                     vs->envEndTime = seqp->curTime +
+                        /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                        ((ALEnvelope *)(size_t)sound->envelope)->attackTime;
+#else
                         sound->envelope->attackTime;
+#endif
                 }
 
                 /*
@@ -576,10 +611,20 @@ static void __n_CSPHandleMIDIMsg(N_ALCSPlayer *seqp, N_ALEvent *event)
                 if (cs->useEnv) {
                     deltaTime = cs->attackTime;
                 } else {
+                    /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                    deltaTime = ((ALEnvelope *)(size_t)sound->envelope)->attackTime;
+#else
                     deltaTime = sound->envelope->attackTime;
+#endif
                 }
 
+                /* port: read the address from the four-byte bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                n_alSynStartVoiceParams(voice, (ALWaveTable *)(size_t)sound->wavetable,
+#else
                 n_alSynStartVoiceParams(voice, sound->wavetable,
+#endif
                                         pitch, vol, pan, fxmix, unk7A, unk70, cs->unk16, deltaTime);
 
                 evt.type = AL_SEQP_ENV_EVT;
@@ -588,8 +633,14 @@ static void __n_CSPHandleMIDIMsg(N_ALCSPlayer *seqp, N_ALEvent *event)
                     evt.msg.vol.vol = cs->decayVolume;
                     evt.msg.vol.delta = cs->decayTime;
                 } else {
+                    /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                    evt.msg.vol.vol = ((ALEnvelope *)(size_t)sound->envelope)->decayVolume;
+                    evt.msg.vol.delta = ((ALEnvelope *)(size_t)sound->envelope)->decayTime;
+#else
                     evt.msg.vol.vol = sound->envelope->decayVolume;
                     evt.msg.vol.delta = sound->envelope->decayTime;
+#endif
                 }
                 n_alEvtqPostEvent(&seqp->evtq, &evt, deltaTime, 0);
 
@@ -628,7 +679,12 @@ static void __n_CSPHandleMIDIMsg(N_ALCSPlayer *seqp, N_ALEvent *event)
                     __n_seqpReleaseVoice((N_ALSeqPlayer*)seqp, &vs->voice, cs->releaseTime);
                 } else {
                     __n_seqpReleaseVoice((N_ALSeqPlayer*)seqp, &vs->voice,
+                                         /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                                         ((ALEnvelope *)(size_t)vs->sound->envelope)->releaseTime);
+#else
                                          vs->sound->envelope->releaseTime);
+#endif
                 }
             }
             if ((cs->noteMesg & 2) && seqp->msgQueue) {
@@ -722,7 +778,12 @@ static void __n_CSPHandleMIDIMsg(N_ALCSPlayer *seqp, N_ALEvent *event)
                                         vs->pitch * bendRatio * vs->vibrato);
                         if (seqp->chanState[chan].lowPassGain) {
                             audio_setVoiceLowPassCutoff(&vs->voice,
+                                /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                                440.0f * audio_semitonesToRatio(seqp->chanState[chan].lowPassKey + (vs->key - ((ALKeyMap *)(size_t)vs->sound->keyMap)->keyBase) - 0x40)
+#else
                                 440.0f * audio_semitonesToRatio(seqp->chanState[chan].lowPassKey + (vs->key - vs->sound->keyMap->keyBase) - 0x40)
+#endif
                                 * bendRatio * vs->vibrato);
                         }
                     }

@@ -248,7 +248,11 @@ Gfx *gfx_drawObjectList(Gfx *gfx, s32 translucent, s16 view) {
     gfx = func_151733D8(gfx, 0);
     gSPClearGeometryMode(gfx++, G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_LOD | 0x400000);
     gSPSetGeometryMode(gfx++, G_LIGHTING);
+#ifdef NATIVE_PORT /* port: phase 6, byte-view rewrite (question 54): gViewDrawListPtrs and gViewGfxLights hold pointers, so step the byte offset by the host pointer size */
+    viewOffset = view * (s32)sizeof(void *);
+#else
     viewOffset = view * 4; // matching: indexing both tables by view computes view * 4 twice
+#endif
     list = (DrawEntry ***)((u8 *)gViewDrawListPtrs + viewOffset);
     gfx = light_reemitLights(gfx, *(PointLightGfx **)((u8 *)gViewGfxLights + viewOffset), gViewGfxLightMax, gViewGfxLightCount,
                         &gViewAmbients[view][gDrawBufferIndex]);
@@ -410,7 +414,11 @@ void gfx_runObjectUpdates(s32 arg0) {
                             obj->moveX = moveX;
                             obj->moveY = moveY;
                             obj->moveZ = moveZ;
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the leader's floor triangle in one word of touch */
+                            obj->touch.floor.tri = (__typeof__(obj->touch.floor.tri))(size_t)leaderFloorTri;
+#else
                             obj->touch.floor.tri = leaderFloorTri;
+#endif
                         }
                         obj->moveProc(obj);
                     }
@@ -418,7 +426,11 @@ void gfx_runObjectUpdates(s32 arg0) {
                         moveX = obj->moveX;
                         moveY = obj->moveY;
                         moveZ = obj->moveZ;
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): recover the leader's floor triangle pointer from one word of touch */
+                        leaderFloorTri = (void *)(size_t)obj->touch.floor.tri;
+#else
                         leaderFloorTri = obj->touch.floor.tri;
+#endif
                     }
                 }
             }

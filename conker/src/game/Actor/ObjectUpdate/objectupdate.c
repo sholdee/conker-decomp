@@ -47,6 +47,22 @@ static Mtx gObjectIdentityMtx; // the modelview matrix of the object being drawn
 #include "conker/view.h"
 #include "conker/zone.h"
 
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillObjectUpdate writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+Gfx gObjectPassBeginDL[] = {
+    gsDPPipeSync(),
+    gsSPMatrix(0, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW),
+    gsSPSetGeometryMode(G_SHADE | G_LIGHTING | G_SHADING_SMOOTH | 0x400000),
+    gsSPClearGeometryMode(G_FOG | G_LOD),
+    gsDPSetConvert(0, 0, 0, 0, 0, 255),
+    gsSPEndDisplayList(),
+};
+void port_fillObjectUpdate(void);
+void port_fillObjectUpdate(void) {
+    gSPMatrix(&gObjectPassBeginDL[1], OS_K0_TO_PHYSICAL(&gIdentityMtx), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+}
+#else
 Gfx gObjectPassBeginDL[] = {
     gsDPPipeSync(),
     gsSPMatrix(OS_K0_TO_PHYSICAL(&gIdentityMtx), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW),
@@ -55,6 +71,7 @@ Gfx gObjectPassBeginDL[] = {
     gsDPSetConvert(0, 0, 0, 0, 0, 255),
     gsSPEndDisplayList(),
 };
+#endif
 Gfx gObjectPassEndDL[] = {
     gsDPPipeSync(),
     gsSPClearGeometryMode(G_FOG | G_LIGHTING | G_TEXTURE_GEN | G_LOD | 0x400000),
@@ -511,6 +528,16 @@ void actor_selectLod(s32 index, s16 player, s32 mode) {
             lod = 0;
         }
     }
+    /* port: the option "best model" gives Conker level 0 at every distance, in single player only. The
+       game's own level goes to the port, which keeps its aim point, cull rule and resting bones, but level 4 has the bones
+       of level 0. Off by default (port/src/platform/bestmodel.c) */
+#ifdef NATIVE_PORT
+    if (special == MODEL_CONKER && gIsMultiplayer == 0) {
+        extern s32 port_bestModel(Actor *actor, s32 lod);
+
+        lod = port_bestModel(actor, lod);
+    }
+#endif
     if (lod == -1) {
         return;
     }
@@ -1664,7 +1691,11 @@ void actor_movePointWithPlatform(Actor *platform, f32 *x, f32 *y, f32 *z, s32 tr
     f32 t;
 
     id = platform->character_type;
+#ifdef NATIVE_PORT /* port: id 0xFF (no model) reads past the table; on the N64 that is gModelSavedTexCoords[67], always NULL (question 77) */
+    if (id == 0xFF || gModelTris[id] == NULL) {
+#else
     if (gModelTris[id] == NULL) {
+#endif
         return;
     }
     for (i = 0; i < 3; i++) {

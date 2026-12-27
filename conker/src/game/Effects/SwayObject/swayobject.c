@@ -56,6 +56,17 @@ void effect_spawnLegImpactBurst(Actor *owner, s32 slot, s32 arg2) {
 }
 
 struct SwayObject {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of ModelParticle, padded by the real offsets of its fields; the sway is at MODEL_PARTICLE_DATA */
+    u8 pad0[(int)__builtin_offsetof(ModelParticle, rot)];
+    f32 rotX;
+    f32 unk24;
+    f32 rotZ;
+    u8 pad2C[(int)__builtin_offsetof(ModelParticle, pos) - (int)__builtin_offsetof(ModelParticle, rot) - 12];
+    f32 x;
+    f32 y;
+    f32 z;
+    u8 pad44[(int)sizeof(ModelParticle) - (int)__builtin_offsetof(ModelParticle, pos) - 12];
+#else
     u8 pad0[0x20];
     f32 rotX;
     f32 unk24;
@@ -68,6 +79,7 @@ struct SwayObject {
     u8 pad44[0x12C];
 #else
     u8 pad44[0x11C]; /* debug: the sway at 0x160 (effect_updateSway), as ModelParticle is 0x10 shorter */
+#endif
 #endif
     Sway sway;
 };

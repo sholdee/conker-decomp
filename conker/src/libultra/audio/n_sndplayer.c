@@ -237,9 +237,19 @@ void _n_handleEvent(SndEvent *event) {
                             break;
                         }
 #endif
+                        /* port: read the address from the four-byte bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                        keyMap = (ALKeyMap *)(size_t)snd->keyMap;
+#else
                         keyMap = snd->keyMap;
+#endif
                         state->snd = snd;
+                        /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                        looping = (((ALEnvelope *)(size_t)snd->envelope)->decayTime == -1);
+#else
                         looping = (snd->envelope->decayTime == -1);
+#endif
                         state->priority = looping + 0x40;
                         state->flags = (keyMap->keyMax & 0xF0) | 1;
                         if (state->flags & 0x20) {
@@ -258,11 +268,21 @@ void _n_handleEvent(SndEvent *event) {
                     if ((state->state != 5) && (state->state != 4)) {
                         return;
                     }
+                    /* port: read the address from the four-byte bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                    keyMap = (ALKeyMap *)(size_t)snd->keyMap;
+#else
                     keyMap = snd->keyMap;
+#endif
                     vc.fxBus = state->fxBus;
                     vc.priority = state->priority;
                     vc.unityPitch = 0;
+                    /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                    vc.unk8 = (void *)(size_t)((ALInstrument *)(size_t)state->bank->instArray[0])->soundArray[state->soundIndex];
+#else
                     vc.unk8 = state->bank->instArray[0]->soundArray[state->soundIndex];
+#endif
                     noRoom = (gSndVoiceCount >= gSndPlayer->maxSounds);
                     if ((noRoom == 0) || (state->flags & 0x10)) {
                         voice = n_alSynAllocVoice(&state->voice, &vc);
@@ -302,9 +322,19 @@ void _n_handleEvent(SndEvent *event) {
                         return;
                     }
                     state->flags |= 4;
+                    /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                    state->envVolume = ((ALEnvelope *)(size_t)snd->envelope)->attackVolume;
+#else
                     state->envVolume = snd->envelope->attackVolume;
+#endif
                     state->fxBus = vc.fxBus;
+                    /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                    delta = ((ALEnvelope *)(size_t)snd->envelope)->attackTime / state->pitch / state->ratio;
+#else
                     delta = snd->envelope->attackTime / state->pitch / state->ratio;
+#endif
                     state->segEnd = gSndPlayer->curTime + delta;
                     if (SND_VOL <= 0) {
                         vol = 0;
@@ -316,21 +346,37 @@ void _n_handleEvent(SndEvent *event) {
                     fxmix = (state->fxMix & 0x7F) + ((keyMap->keyMax & 0xF) << 3);
                     fxmix = (MAX(0, fxmix) > 0x7F) ? 0x7F : MAX(0, fxmix);
                     fxmix |= state->fxMix & 0x80;
+                    /* port: read the address from the four-byte bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                    audio_releaseInstrument(gSndPlayer->drvr, (ALInstrument *)(size_t)state->bank->instArray[0], state->soundIndex);
+                    n_alSynStartVoiceParams(&state->voice, (ALWaveTable *)(size_t)snd->wavetable,
+#else
                     audio_releaseInstrument(gSndPlayer->drvr, state->bank->instArray[0], state->soundIndex);
                     n_alSynStartVoiceParams(&state->voice, snd->wavetable,
+#endif
                                             state->pitch * state->ratio, vol, pan, fxmix, 0,
                                             0.0f, 0, delta);
                     state->state = 1;
                     gSndVoiceCount++;
                     if ((state->flags & 2) == 0) {
                         if (delta == 0) {
+                            /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                            state->envVolume = ((ALEnvelope *)(size_t)snd->envelope)->decayVolume;
+#else
                             state->envVolume = snd->envelope->decayVolume;
+#endif
                             if (SND_VOL <= 0) {
                                 vol = 0;
                             } else {
                                 vol = SND_VOL - 1;
                             }
+                            /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                            delta = ((ALEnvelope *)(size_t)snd->envelope)->decayTime / state->ratio /
+#else
                             delta = snd->envelope->decayTime / state->ratio /
+#endif
                                           state->pitch;
                             state->segEnd = gSndPlayer->curTime + delta;
                             n_alSynSetVol(&state->voice, vol, delta);
@@ -343,7 +389,12 @@ void _n_handleEvent(SndEvent *event) {
                         } else {
                             evt.type = 0x40;
                             evt.state = state;
+                            /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                            delta = ((ALEnvelope *)(size_t)snd->envelope)->attackTime / state->pitch /
+#else
                             delta = snd->envelope->attackTime / state->pitch /
+#endif
                                           state->ratio;
                             n_alEvtqPostEvent(&gSndPlayer->evtq, (N_ALEvent *)&evt, delta, 2);
                         }
@@ -366,7 +417,12 @@ void _n_handleEvent(SndEvent *event) {
                                         "-2 sound has been freed too early - %d\n\n\n\n\n",
                                         state->state);
                                 }
+                                /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                                delta = ((ALEnvelope *)(size_t)snd->envelope)->releaseTime / state->ratio /
+#else
                                 delta = snd->envelope->releaseTime / state->ratio /
+#endif
                                               state->pitch;
                                 n_alSynSetVol(&state->voice, 0, delta);
                                 if (delta != 0) {
@@ -412,7 +468,12 @@ void _n_handleEvent(SndEvent *event) {
                     break;
 
                 case 0x100:
+                    /* port: read the address from the four-byte bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                    keyMap = (ALKeyMap *)(size_t)snd->keyMap;
+#else
                     keyMap = snd->keyMap;
+#endif
                     state->fxMix = event->arg.i;
                     if (state->state == 1) {
                         fxmix = (state->fxMix & 0x7F) + ((keyMap->keyMax & 0xF) << 3);
@@ -433,7 +494,12 @@ void _n_handleEvent(SndEvent *event) {
                     break;
 
                 case 8:
+                    /* port: read the address from the four-byte bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                    keyMap = (ALKeyMap *)(size_t)snd->keyMap;
+#else
                     keyMap = snd->keyMap;
+#endif
                     state->volume = event->arg.i;
                     if (state->state == 1) {
                         if (SND_VOL <= 0) {
@@ -449,9 +515,19 @@ void _n_handleEvent(SndEvent *event) {
                     break;
 
                 case 0x800:
+                    /* port: read the address from the four-byte bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                    keyMap = (ALKeyMap *)(size_t)snd->keyMap;
+#else
                     keyMap = snd->keyMap;
+#endif
                     if (state->state == 1) {
+                        /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                        delta = ((ALEnvelope *)(size_t)snd->envelope)->releaseTime / state->ratio /
+#else
                         delta = snd->envelope->releaseTime / state->ratio /
+#endif
                                       state->pitch;
                         if (SND_VOL <= 0) {
                             vol = 0;
@@ -464,14 +540,29 @@ void _n_handleEvent(SndEvent *event) {
 
                 case 0x40:
                     if ((state->flags & 2) == 0) {
+                        /* port: read the address from the four-byte bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                        keyMap = (ALKeyMap *)(size_t)snd->keyMap;
+#else
                         keyMap = snd->keyMap;
+#endif
+                        /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                        state->envVolume = ((ALEnvelope *)(size_t)snd->envelope)->decayVolume;
+#else
                         state->envVolume = snd->envelope->decayVolume;
+#endif
                         if (SND_VOL <= 0) {
                             vol = 0;
                         } else {
                             vol = SND_VOL - 1;
                         }
+                        /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                        delta = ((ALEnvelope *)(size_t)snd->envelope)->decayTime / state->ratio /
+#else
                         delta = snd->envelope->decayTime / state->ratio /
+#endif
                                       state->pitch;
                         state->segEnd = gSndPlayer->curTime + delta;
                         n_alSynSetVol(&state->voice, vol, delta);
@@ -530,7 +621,12 @@ void audio_postSoundPitch(SndState *state) {
     SndEvent event;
     f32 res;
 
+    /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+    res = alCents2Ratio(((ALKeyMap *)(size_t)state->snd->keyMap)->detune) * state->pitch;
+#else
     res = alCents2Ratio(state->snd->keyMap->detune) * state->pitch;
+#endif
 
     event.type = 16;
     event.state = state;
@@ -561,6 +657,14 @@ void _removeEvents(ALEventQueue *evtq, SndState *state, u16 typeMask) {
         nextItem = (N_ALEventListItem *)nextNode;
         evt = (SndEvent *)&thisItem->evt;
         if ((evt->state == state) && (evt->type & typeMask)) {
+            /* port: event 32 is the only sound tick. Its removal can hang the handler. */
+#ifdef NATIVE_PORT
+            if (evt->type == 32) {
+                extern void port_fatal(const char *fmt, ...);
+
+                port_fatal("check: sound player: tick event 32 was removed. Please report it");
+            }
+#endif
             if (nextItem) {
                 nextItem->delta += thisItem->delta;
             }
@@ -599,6 +703,15 @@ SndState *audio_allocSoundState(ALBank *bank, s16 arg1) {
     u32 mask;
     SndState *sp1C;
 
+    /* port: the oracle runs the audio replay to the N64's dispatch count before the masked section of the
+       allocation (question 85) */
+#ifdef NATIVE_PORT
+    {
+        extern void port_beforeSoundAlloc(s16 sound);
+
+        port_beforeSoundAlloc(arg1);
+    }
+#endif
     mask = osSetIntMask(1);
     sp24 = gSndStateFree;
     if (sp24 != 0) {
@@ -766,6 +879,15 @@ void audio_stopSoundsWithFlags(u8 arg0) {
     N_ALEvent event;
     SndState *ptr;
 
+    /* port: the oracle runs the audio replay to the N64's dispatch count before the masked loop of posts (question
+       85) */
+#ifdef NATIVE_PORT
+    {
+        extern void port_beforeSoundLoop(unsigned number, unsigned value);
+
+        port_beforeSoundLoop(1, arg0);
+    }
+#endif
     mask = osSetIntMask(1);
     ptr = gSndStateHead;
     while (ptr) {
@@ -812,6 +934,15 @@ void audio_setSoundGroupVolume(u8 group, u16 volume) {
     s32 count;
     N_ALEvent event;
 
+    /* port: the oracle runs the audio replay to the N64's dispatch count before the masked store and loop of posts
+       (question 85) */
+#ifdef NATIVE_PORT
+    {
+        extern void port_beforeSoundLoop(unsigned number, unsigned value);
+
+        port_beforeSoundLoop(2, (unsigned)group << 16 | volume);
+    }
+#endif
 #if VERSION >= VERSION_US
     mask = osSetIntMask(1);
 #endif
@@ -820,7 +951,12 @@ void audio_setSoundGroupVolume(u8 group, u16 volume) {
     for (count = 0; ptr != 0; count++, ptr = ptr->next) {
         // The low 5 bits of the sound's
         // key map's keyMin select the sound's group, which indexes gSoundGroupVolumes.
+        /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+        if ((ptr->snd != NULL) && ((((ALKeyMap *)(size_t)ptr->snd->keyMap)->keyMin & 0x1F) == group)) {
+#else
         if ((ptr->snd != NULL) && ((ptr->snd->keyMap->keyMin & 0x1F) == group)) {
+#endif
             event.type = 0x800;
             event.msg.unknown1.unk0 = ptr;
             n_alEvtqPostEvent(&gSndPlayer->evtq, &event, 0, 2);

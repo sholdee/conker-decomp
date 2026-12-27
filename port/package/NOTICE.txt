@@ -1,0 +1,59 @@
+Licenses of the parts of this package
+=====================================
+
+This package is a private test version. It is not published.
+Each line names a part, its license and the license text in this folder.
+
+Our own code
+- Sloprano 64, all files that are not named below: MIT. Sloprano64.txt. The game programs are built from a
+  decompilation. The MIT license does not cover the game itself, and it does not cover material of other projects.
+  Sloprano64-third-party.md lists that material.
+
+In sloprano64.exe, conker.exe, conker-play.exe, conker-gpu.dll and presenter.exe
+- mingw-w64 runtime: ZPL 2.1, BSD and similar permissive licenses, and public domain parts. mingw-w64.txt,
+  mingw-w64-runtime.txt
+- LLVM's runtime libraries (compiler-rt, and in the C++ programs libc++, libc++abi and libunwind), from llvm-mingw
+  20240619: Apache 2.0 with LLVM exceptions, and older parts under NCSA or MIT. llvm.txt, llvm-runtimes.txt
+
+In conker.exe, conker-play.exe and conker-gpu.dll
+- The formula of the RSP's divide table, the same as in the RSP of ares, github.com/ares-emulator/ares: ISC. ares.txt
+
+In sloprano64.exe, conker-gpu.dll and presenter.exe
+- SDL 2.32.10 (in the Linux programs without its key table for Xvnc): zlib License. SDL2.txt
+- yuv2rgb by Adrien Descamps, inside SDL: BSD 3-clause. SDL2-yuv2rgb.txt
+
+In sloprano64.exe
+- Character tables made from the Unicode Character Database 15.0.0 (through the unicodedata module of Python 3.12.3):
+  Unicode License. Unicode.txt (Unicode, Inc., 1991-2022) is the file unicode-license.txt of
+  github.com/unicode-org/cldr at tag release-42, the license text of the time of Unicode 15.0.
+
+In conker-gpu.dll and presenter.exe
+- The font ProggyClean.ttf by Tristan Grimmer, from Dear ImGui, without its table of glyph names: MIT. ProggyClean.txt
+  is the LICENSE file of github.com/bluescan/proggyfonts at commit 139ec08a3809. Dear ImGui names the same copyright
+  and license.
+
+In presenter.exe
+- Dear ImGui 1.91.9b, commit f5befd2d29e6: MIT. Dear-ImGui.txt
+
+In conker-gpu.dll
+- RT64 d9817c68ffd7, with changes of this project: MIT. RT64.txt
+- plume d890ac899e50, with changes of this project: MIT. plume.txt
+- volk be3dbd49bf77: MIT. volk.txt
+- Vulkan Memory Allocator 29b35ea42326: MIT. VulkanMemoryAllocator.txt
+- re-spirv 5d6b756ee627: MIT. re-spirv.txt
+- Dear ImGui ed73ef4e84c9: MIT. rt64-imgui.txt
+- ImPlot 09e2ba71766e: MIT. implot.txt
+- Im3d d03941725fd0: MIT. im3d.txt
+- Native File Dialog Extended 17b6e8ce219c: zlib License. nativefiledialog-extended.txt
+- hlsl++ 6f5274c66132: MIT. hlslpp.txt
+- ddspp 21ca0c4319df: MIT. ddspp.txt
+- stb ae721c50eaf7: MIT or public domain. stb.txt
+- xxHash 1864a50c9b5c: BSD 2-clause. xxHash.txt
+- JSON for Modern C++ 3.12.0, src/contrib/json/json.hpp of RT64 d9817c68ffd7: MIT. json.txt holds the top comment of
+  that file and the MIT text.
+- utf8conv by Giovanni Dicanio: MIT. utf8conv.txt
+- The function decomposeMatrix of RT64 (src/common/rt64_math.cpp) and its two helpers are adapted from GLM, the file
+  glm/gtx/matrix_decompose.inl of github.com/g-truc/glm: MIT. GLM.txt
+- Vulkan-Headers 2fa203425eb4 of Khronos: Apache 2.0 or MIT. Used under MIT. Vulkan-Headers.txt,
+  Vulkan-Headers-MIT.txt
+The SPIR-V headers of Khronos give declarations only.

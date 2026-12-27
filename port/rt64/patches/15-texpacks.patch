@@ -1,0 +1,726 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -334,6 +334,8 @@
+     "${CONKER_LIVE_DIR}/conker/rt64_conker_ucode.cpp"
+     "${CONKER_LIVE_DIR}/../src/play/widescreen_math.c"
+     "${CONKER_LIVE_DIR}/conker/rt64_conker_sample.cpp"
++    "${CONKER_LIVE_DIR}/conker/rt64_conker_pack.cpp"
++    "${CONKER_LIVE_DIR}/conker/rt64_conker_letters.cpp"
+     "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_f3dex2.cpp"
+     "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_f3dgolden.cpp"
+     "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_f3dpd.cpp"
+diff --git a/src/render/rt64_texture_cache.h b/src/render/rt64_texture_cache.h
+--- a/src/render/rt64_texture_cache.h
++++ b/src/render/rt64_texture_cache.h
+@@ -7,7 +7,9 @@
+ #include <atomic>
+ #include <condition_variable>
+ #include <filesystem>
++#include <map>
+ #include <mutex>
++#include <set>
+ #include <stack>
+ #include <thread>
+ #include <unordered_map>
+@@ -64,6 +66,9 @@
+         }
+     };
+ 
++    // Conker: a picture of a pack: the file system and the path in it. Two packs can have the same path.
++    using ConkerPicture = std::pair<uint32_t, std::string>;
++
+     struct ReplacementMap {
+         struct MapEntry {
+             uint32_t fileSystemIndex = 0;
+@@ -87,6 +92,8 @@
+         std::vector<std::unordered_set<std::string>> fileSystemStreamSets;
+         std::vector<std::unordered_multimap<std::string, ReplacementResolvedPath>> fileSystemStreamResolvedPaths;
+         std::vector<ReplacementDirectory> replacementDirectories;
++        std::set<ConkerPicture> conkerBroken; // Pictures that did not load. The upload thread uses it.
++        std::vector<std::pair<ReplacementResolvedPath, uint64_t>> conkerRefused; // Pictures that had no room, and their bytes. The oldest is first.
+         uint64_t usedTexturePoolSize = 0;
+         uint64_t cachedTexturePoolSize = 0;
+         uint64_t maxTexturePoolSize = 0;
+@@ -104,6 +111,7 @@
+         uint64_t hashFromRelativePath(uint32_t fileSystemIndex, const std::string &relativePath) const;
+         void incrementReference(Texture *texture);
+         void decrementReference(Texture *texture);
++        void conkerRefuse(const ReplacementResolvedPath &resolvedPath, uint64_t memorySize);
+     };
+ 
+     struct TextureMapAddition {
+@@ -173,6 +181,7 @@
+             uint32_t fileSystemIndex = 0;
+             std::string relativePath;
+             bool fromPreload = false;
++            uint64_t conkerNeeded = 0; // Without a texture: the bytes that had no room, or 0 for a broken picture.
+ 
+             StreamResult() {
+                 // Default constructor.
+@@ -229,9 +238,27 @@
+         std::mutex uploadResourcePoolMutex;
+         uint32_t lockCounter;
+         bool developerMode;
++        std::vector<std::unique_ptr<FileSystem>> conkerPacks; // The checked packs that the next load takes instead of the directories, in their order.
++        bool conkerUploading = false; // The upload thread works on a batch. uploadQueueMutex guards it.
++        uint64_t conkerPending = 0; // Bytes that streamed textures reserve until the pool counts them as used. textureMapMutex guards it.
++        std::map<ConkerPicture, uint64_t> conkerGranted; // The part of it for refused pictures that try again.
++        uint64_t conkerSetLimit = 0; // The limit of setReplacementPoolMaxSize. After a full card, maxTexturePoolSize is lower for a time.
++        std::chrono::steady_clock::time_point conkerPauseEnd, conkerStepEnd; // No picture is made before the first. The limit rises at the second.
++        static inline std::chrono::milliseconds conkerPauseTime{1000}, conkerStepTime{30000};
++        std::map<ConkerPicture, std::pair<std::chrono::steady_clock::time_point, uint32_t>> conkerWaits; // Pictures without main memory: the next try, and the tries.
++        bool conkerFullNoted = false;
+ 
+         TextureCache(RenderWorker *directWorker, RenderWorker *copyWorker, uint32_t threadCount, const ShaderLibrary *shaderLibrary);
+         ~TextureCache();
++        uint64_t conkerRoom() const;
++        bool conkerReady(std::chrono::milliseconds longest);
++        bool conkerFits(const ConkerPicture &picture, uint64_t memorySize, bool reserve);
++        void conkerCardFull(uint64_t memorySize);
++        void conkerComputerFull(const ConkerPicture &picture);
++        bool conkerWaiting(const ConkerPicture &picture) const;
++        bool conkerLater(const ConkerPicture &picture);
++        void conkerRelease(const ConkerPicture &picture);
++        void conkerRetry(std::vector<ReplacementResolvedPath> &resolvedPaths);
+         void uploadThreadLoop();
+         void queueGPUUploadTMEM(uint64_t hash, uint64_t creationFrame, const uint8_t *bytes, int bytesCount, int width, int height, uint32_t tlut, const LoadTile &loadTile, bool decodeTMEM);
+         void waitForGPUUploads();
+diff --git a/src/render/rt64_texture_cache.cpp b/src/render/rt64_texture_cache.cpp
+--- a/src/render/rt64_texture_cache.cpp
++++ b/src/render/rt64_texture_cache.cpp
+@@ -4,6 +4,13 @@
+ 
+ #define STB_IMAGE_IMPLEMENTATION
+ 
++// Conker: stb_image tells a damaged picture and a computer without free memory in the same way. This tells them apart.
++#include <cstdlib>
++namespace RT64::Conker { void *pictureAlloc(void *old, size_t size); }
++#define STBI_MALLOC(size) RT64::Conker::pictureAlloc(nullptr, size)
++#define STBI_REALLOC(old, size) RT64::Conker::pictureAlloc(old, size)
++#define STBI_FREE(old) free(old)
++
+ #include "ddspp/ddspp.h"
+ #include "stb/stb_image.h"
+ #include "xxHash/xxh3.h"
+@@ -15,6 +22,7 @@
+ #include "common/rt64_load_types.h"
+ #include "common/rt64_thread.h"
+ #include "common/rt64_tmem_hasher.h"
++#include "conker/rt64_conker_pack.h"
+ #include "hle/rt64_workload_queue.h"
+ 
+ #include "rt64_texture_cache.h"
+@@ -58,6 +66,8 @@
+         replacementDirectories.clear();
+         resolvedHashVersions.clear();
+         fileSystemStreamResolvedPaths.clear();
++        conkerBroken.clear();
++        conkerRefused.clear();
+ 
+         usedTexturePoolSize = 0;
+         cachedTexturePoolSize = 0;
+@@ -183,6 +193,18 @@
+         }
+     }
+ 
++    // Conker: a texture that waits already keeps its place.
++    void ReplacementMap::conkerRefuse(const ReplacementResolvedPath &resolvedPath, uint64_t memorySize) {
++        for (auto &refused : conkerRefused) {
++            if (refused.first.textureHash == resolvedPath.textureHash) {
++                refused = { resolvedPath, memorySize };
++                return;
++            }
++        }
++
++        conkerRefused.emplace_back(resolvedPath, memorySize);
++    }
++
+     // TextureMap
+ 
+     TextureMap::TextureMap() {
+@@ -430,24 +452,77 @@
+             
+             if (!streamDesc.relativePath.empty()) {
+                 ElapsedTimer elapsedTimer;
+-                bool fileLoaded = textureCache->textureMap.replacementMap.fileSystems[streamDesc.fileSystemIndex]->load(streamDesc.relativePath, replacementBytes);
++                // Conker: RT64 removes only textures that nothing uses, so a pack could take more of the card than its
++                // limit. A texture without room is not made, and the original stays. The bytes are reserved before the
++                // texture is made, because there are several of these threads. The size on the card is known only after
++                // the first read of a picture. mainMemory limits what all these threads hold in the main memory.
++                FileSystem &fileSystem = *textureCache->textureMap.replacementMap.fileSystems[streamDesc.fileSystemIndex];
++                const ConkerPicture picture(streamDesc.fileSystemIndex, streamDesc.relativePath);
++                Conker::PictureMemory mainMemory;
++                uint64_t needed = std::max(Conker::knownPictureMemory(fileSystem, streamDesc.relativePath), uint64_t(1));
++                bool room = textureCache->conkerFits(picture, needed, false);
++                const bool fileLoaded = room && Conker::loadPicture(fileSystem, streamDesc.relativePath, replacementBytes, mainMemory);
+                 textureCache->addStreamLoadTime(elapsedTimer.elapsedMicroseconds());
+ 
++                Texture *streamed = nullptr;
+                 if (fileLoaded) {
++                    needed = Conker::pictureMemory(replacementBytes);
++                    room = textureCache->conkerFits(picture, needed, true);
++                }
++
++                if (fileLoaded && room) {
+                     worker->commandList->begin();
+-                    Texture *texture = TextureCache::loadTextureFromBytes(worker->device, worker->commandList.get(), replacementBytes, uploadResource);
++                    Texture *texture = nullptr;
++                    bool cardFull = false;
++                    try {
++                        texture = TextureCache::loadTextureFromBytes(worker->device, worker->commandList.get(), replacementBytes, uploadResource);
++                    }
++                    catch (const std::exception &error) {
++                        // The game goes on with the original texture.
++                        cardFull = Conker::cardFull(error);
++                        mainMemory.failed = !cardFull && Conker::computerFull(error);
++                        if (!cardFull && !mainMemory.failed) {
++                            throw;
++                        }
++                    }
+                     worker->commandList->end();
+ 
+                     // Only execute the command list and wait if the texture was loaded successfully.
+                     if (texture != nullptr) {
+                         worker->execute();
+                         worker->wait();
+-                        textureCache->uploadQueueMutex.lock();
+-                        textureCache->streamResultQueue.emplace_back(texture, streamDesc.fileSystemIndex, streamDesc.relativePath, streamDesc.fromPreload);
+-                        textureCache->uploadQueueMutex.unlock();
+-                        textureCache->uploadQueueChanged.notify_all();
++                        streamed = texture;
++                    }
++
++                    std::unique_lock lock(textureCache->textureMapMutex);
++                    textureCache->conkerPending -= needed;
++                    if (texture != nullptr) {
++                        textureCache->conkerPending += texture->memorySize;
++                        textureCache->conkerWaits.erase(picture);
++                    }
++
++                    if (cardFull) {
++                        textureCache->conkerCardFull(needed);
++                        room = false;
+                     }
+                 }
++
++                if ((streamed == nullptr) && mainMemory.failed) {
++                    std::unique_lock lock(textureCache->textureMapMutex);
++                    textureCache->conkerComputerFull(picture);
++                    room = false;
++                }
++
++                // Conker: the upload thread also learns of a texture that did not load.
++                textureCache->uploadQueueMutex.lock();
++                textureCache->streamResultQueue.emplace_back(streamed, streamDesc.fileSystemIndex, streamDesc.relativePath, streamDesc.fromPreload);
++                textureCache->streamResultQueue.back().conkerNeeded = room ? 0 : needed;
++                textureCache->uploadQueueMutex.unlock();
++                textureCache->uploadQueueChanged.notify_all();
++
++                // Conker: RT64 keeps both buffers for the next picture. They must be gone before mainMemory ends.
++                std::vector<uint8_t>().swap(replacementBytes);
++                uploadResource.reset();
+             }
+         }
+     }
+@@ -489,6 +564,11 @@
+     }
+ 
+     TextureCache::~TextureCache() {
++        // Conker: as in clearReplacementDirectories.
++        for (const auto &fileSystem : textureMap.replacementMap.fileSystems) {
++            Conker::stopPictures(*fileSystem);
++        }
++
+         waitForAllStreamThreads(true);
+         streamThreads.clear();
+ 
+@@ -930,7 +1010,8 @@
+ 
+     Texture *TextureCache::loadTextureFromBytes(RenderDevice *device, RenderCommandList *commandList, const std::vector<uint8_t> &fileBytes, std::unique_ptr<RenderBuffer> &dstUploadResource, RenderPool *resourcePool, std::mutex *uploadResourcePoolMutex) {
+         const uint32_t PNG_MAGIC = 0x474E5089;
+-        Texture *replacementTexture = new Texture();
++        std::unique_ptr<Texture> conkerTexture = std::make_unique<Texture>(); // Conker: a failed allocation frees it.
++        Texture *replacementTexture = conkerTexture.get();
+         uint32_t magicNumber = *reinterpret_cast<const uint32_t *>(fileBytes.data());
+         bool loadedTexture = false;
+         switch (magicNumber) {
+@@ -943,8 +1024,8 @@
+             if (data != nullptr) {
+                 uint32_t rowPitch = uint32_t(width) * 4;
+                 size_t byteCount = uint32_t(height) * rowPitch;
++                const std::unique_ptr<stbi_uc, void (*)(void *)> conkerData(data, stbi_image_free);
+                 TextureCache::setRGBA32(replacementTexture, device, commandList, data, byteCount, uint32_t(width), uint32_t(height), rowPitch, dstUploadResource, resourcePool);
+-                stbi_image_free(data);
+                 loadedTexture = true;
+             }
+ 
+@@ -956,10 +1037,9 @@
+         }
+ 
+         if (loadedTexture) {
+-            return replacementTexture;
++            return conkerTexture.release();
+         }
+         else {
+-            delete replacementTexture;
+             return nullptr;
+         }
+     }
+@@ -990,10 +1070,13 @@
+             // Check the top of the queue or wait if it's empty.
+             {
+                 std::unique_lock queueLock(uploadQueueMutex);
++                conkerUploading = false;
++                uploadQueueFinished.notify_all();
+                 uploadQueueChanged.wait(queueLock, [this]() {
+                     return !uploadThreadRunning || !uploadQueue.empty() || !resolvedPathQueue.empty() || !streamResultQueue.empty();
+                 });
+ 
++                conkerUploading = true;
+                 if (!uploadQueue.empty()) {
+                     queueCopy = uploadQueue;
+                 }
+@@ -1009,6 +1092,34 @@
+                 }
+             }
+             
++            // Conker: a texture that did not load. Without room, it comes when there is room. A broken one stays original.
++            for (auto it = streamResultQueueCopy.begin(); it != streamResultQueueCopy.end();) {
++                if (it->texture != nullptr) {
++                    it++;
++                    continue;
++                }
++
++                ReplacementMap &failedMap = textureMap.replacementMap;
++                auto &failedPaths = failedMap.fileSystemStreamResolvedPaths[it->fileSystemIndex];
++                std::unique_lock lock(textureMapMutex);
++                conkerRelease({ it->fileSystemIndex, it->relativePath });
++                if (it->conkerNeeded > 0) {
++                    const auto range = failedPaths.equal_range(it->relativePath);
++                    for (auto pathIt = range.first; pathIt != range.second; pathIt++) {
++                        failedMap.conkerRefuse(pathIt->second, it->conkerNeeded);
++                    }
++
++                    failedMap.fileSystemStreamSets[it->fileSystemIndex].erase(it->relativePath);
++                    failedMap.evict(textureMap.evictedTextures); // The limit can be lower now.
++                }
++                else {
++                    failedMap.conkerBroken.emplace(it->fileSystemIndex, it->relativePath);
++                }
++
++                failedPaths.erase(it->relativePath);
++                it = streamResultQueueCopy.erase(it);
++            }
++
+             if (!streamResultQueueCopy.empty()) {
+                 {
+                     // Add the textures to the replacement pool as a loaded texture.
+@@ -1018,6 +1129,7 @@
+ 
+                         // Increment texture pool memory used permanently if the texture was preloaded.
+                         if (result.fromPreload) {
++                            conkerPending -= result.texture->memorySize;
+                             textureMap.replacementMap.usedTexturePoolSize += result.texture->memorySize;
+                             textureMap.replacementMap.cachedTexturePoolSize += result.texture->memorySize;
+                         }
+@@ -1115,10 +1227,23 @@
+                 }
+ 
+                 replacementMapAdditions.clear();
+-                for (const ReplacementResolvedPath &resolvedPath : resolvedPathQueueCopy) {
++                for (ReplacementResolvedPath &resolvedPath : resolvedPathQueueCopy) {
++                    if (textureMap.replacementMap.conkerBroken.count({ resolvedPath.fileSystemIndex, resolvedPath.relativePath })) {
++                        std::unique_lock lock(textureMapMutex);
++                        conkerRelease({ resolvedPath.fileSystemIndex, resolvedPath.relativePath });
++                        continue;
++                    }
++
+                     Texture *replacementTexture = textureMap.replacementMap.getFromRelativePath(resolvedPath.fileSystemIndex, resolvedPath.relativePath);
+                     Texture *lowMipCacheTexture = nullptr;
+ 
++                    // Conker: a picture has one owner. The stream set holds it from the moment a loader takes it until it leaves the pool
++                    // or has to wait for memory. "Stall" follows this too: if a thread has the picture, or it waits, it comes as a stream.
++                    auto &streamSet = textureMap.replacementMap.fileSystemStreamSets[resolvedPath.fileSystemIndex];
++                    if ((replacementTexture == nullptr) && ((streamSet.count(resolvedPath.relativePath) > 0) || conkerLater({ resolvedPath.fileSystemIndex, resolvedPath.relativePath }))) {
++                        resolvedPath.resolvedOperation = ReplacementOperation::Stream;
++                    }
++
+                     // Look for the low mip cache version if it exists if we can't use the real replacement yet.
+                     if ((replacementTexture == nullptr) && (resolvedPath.resolvedOperation == ReplacementOperation::Stream)) {
+                         auto lowMipCacheIt = textureMap.replacementMap.lowMipCacheTextures.find(resolvedPath.relativePath);
+@@ -1139,9 +1264,9 @@
+                         if (resolvedPath.resolvedOperation == ReplacementOperation::Stream) {
+ #                           if !ONLY_USE_LOW_MIP_CACHE
+                             // Make sure the replacement map hasn't queued or loaded the relative path already.
+-                            auto &streamSet = textureMap.replacementMap.fileSystemStreamSets[resolvedPath.fileSystemIndex];
+                             if (streamSet.find(resolvedPath.relativePath) == streamSet.end()) {
+                                 streamSet.insert(resolvedPath.relativePath);
++                                Conker::startPicture(*textureMap.replacementMap.fileSystems[resolvedPath.fileSystemIndex], resolvedPath.relativePath);
+ 
+                                 // Push to the streaming queue.
+                                 streamDescStackMutex.lock();
+@@ -1158,13 +1283,49 @@
+                             replacementTexture = lowMipCacheTexture;
+                         }
+                         // Load the texture directly on this thread (operation was defined as Stall).
+-                        else if (textureMap.replacementMap.fileSystems[resolvedPath.fileSystemIndex]->load(resolvedPath.relativePath, replacementBytes)) {
+-                            replacementUploadResources.emplace_back();
+-                            replacementTexture = TextureCache::loadTextureFromBytes(copyWorker->device, copyWorker->commandList.get(), replacementBytes, replacementUploadResources.back());
+-                            textureMapMutex.lock();
+-                            textureMap.replacementMap.addLoadedTexture(replacementTexture, resolvedPath.fileSystemIndex, resolvedPath.relativePath, true);
+-                            textureMapMutex.unlock();
+-                            afterDecodeBarriers.emplace_back(replacementTexture->texture.get(), RenderTextureLayout::SHADER_READ);
++                        else {
++                            // Conker: only the new letters come here ("stall"). Without memory, a letter stays original until there is room.
++                            Conker::PictureMemory mainMemory;
++                            FileSystem &fileSystem = *textureMap.replacementMap.fileSystems[resolvedPath.fileSystemIndex];
++                            // The bytes that it takes on the card, as in the streaming threads: known after the first read.
++                            uint64_t needed = std::max(Conker::knownPictureMemory(fileSystem, resolvedPath.relativePath), uint64_t(1));
++                            bool cardFull = false;
++                            if (Conker::loadPictureNow(fileSystem, resolvedPath.relativePath, replacementBytes, mainMemory)) {
++                                needed = Conker::pictureMemory(replacementBytes);
++                                replacementUploadResources.emplace_back();
++                                try {
++                                    replacementTexture = TextureCache::loadTextureFromBytes(copyWorker->device, copyWorker->commandList.get(), replacementBytes, replacementUploadResources.back());
++                                }
++                                catch (const std::exception &error) {
++                                    cardFull = Conker::cardFull(error);
++                                    mainMemory.failed = !cardFull && Conker::computerFull(error);
++                                    if (!cardFull && !mainMemory.failed) {
++                                        throw;
++                                    }
++                                }
++                            }
++
++                            if (cardFull || mainMemory.failed) {
++                                std::unique_lock lock(textureMapMutex);
++                                if (cardFull) {
++                                    conkerCardFull(needed);
++                                }
++                                else {
++                                    conkerComputerFull({ resolvedPath.fileSystemIndex, resolvedPath.relativePath });
++                                }
++
++                                resolvedPath.resolvedOperation = ReplacementOperation::Stream;
++                                textureMap.replacementMap.conkerRefuse(resolvedPath, needed);
++                                continue;
++                            }
++
++                            if (replacementTexture != nullptr) {
++                                textureMapMutex.lock();
++                                textureMap.replacementMap.addLoadedTexture(replacementTexture, resolvedPath.fileSystemIndex, resolvedPath.relativePath, true);
++                                streamSet.insert(resolvedPath.relativePath);
++                                textureMapMutex.unlock();
++                                afterDecodeBarriers.emplace_back(replacementTexture->texture.get(), RenderTextureLayout::SHADER_READ);
++                            }
+                         }
+                     }
+ 
+@@ -1237,10 +1398,37 @@
+                         textureMap.add(addition.hash, addition.texture->creationFrame, addition.texture);
+                     }
+ 
++                    // Conker: a streamed texture keeps its reservation until the pool counts it as used. A texture that waits
++                    // unused in the pool also needs room again.
++                    ReplacementMap &pool = textureMap.replacementMap;
++                    std::unordered_set<const Texture *> reserved;
++                    for (const StreamResult &result : streamResultQueueCopy) {
++                        if (!result.fromPreload) {
++                            reserved.insert(result.texture);
++                        }
++                    }
++
+                     for (const ReplacementMapAddition &addition : replacementMapAdditions) {
++                        if (reserved.erase(addition.texture) > 0) {
++                            conkerPending -= addition.texture->memorySize;
++                        }
++                        else if (addition.referenceCounted) {
++                            const ReplacementMap::MapEntry &entry = pool.loadedTextureReverseMap.at(addition.texture)->second;
++                            conkerRelease({ entry.fileSystemIndex, entry.relativePath });
++                            if ((entry.references == 0) && (addition.texture->memorySize > conkerRoom())) {
++                                pool.conkerRefuse({ entry.fileSystemIndex, addition.hash, entry.relativePath, ReplacementOperation::Stream,
++                                    ReplacementOperation::Stream, addition.shift, addition.shift }, addition.texture->memorySize);
++                                continue;
++                            }
++                        }
++
+                         textureMap.replace(addition.hash, addition.texture, addition.shift == ReplacementShift::Half, addition.referenceCounted);
+                     }
+ 
++                    for (const Texture *texture : reserved) {
++                        conkerPending -= texture->memorySize;
++                    }
++
+                     textureMap.replacementMap.evict(textureMap.evictedTextures);
+                 }
+ 
+@@ -1270,6 +1458,8 @@
+         newUpload.bytesTMEM = (bytes != nullptr) ? std::vector<uint8_t>(bytes, bytes + bytesCount) : std::vector<uint8_t>();
+         newUpload.decodeTMEM = decodeTMEM;
+ 
++        Conker::noteTexture(hash, width, height, decodeTMEM);
++
+         {
+             std::unique_lock queueLock(uploadQueueMutex);
+             uploadQueue.emplace_back(newUpload);
+@@ -1305,6 +1495,10 @@
+                 if (it != fsResolvedPaths.end()) {
+                     // Stop searching for replacements as soon as we find one.
+                     resolvedPaths.emplace_back(it->second);
++
++                    // Conker: with an older hash version, the pack has another hash than the cache.
++                    resolvedPaths.back().textureHash = hash;
++                    Conker::keepTexture(*textureMap.replacementMap.fileSystems[i], hash, bytesTMEM, loadTile, width, height, tlut);
+                     break;
+                 }
+             }
+@@ -1406,8 +1600,25 @@
+     }
+ 
+     void TextureCache::clearReplacementDirectories() {
++        // Conker: the upload thread must not work on a batch while the maps below are cleared. It can give the streaming
++        // threads more work, and they can give it more, so wait for it on both sides.
++        const auto waitForUploadThread = [this]() {
++            std::unique_lock queueLock(uploadQueueMutex);
++            uploadQueueFinished.wait(queueLock, [this]() {
++                return !conkerUploading && uploadQueue.empty() && resolvedPathQueue.empty() && streamResultQueue.empty();
++            });
++        };
++
++        // Conker: a picture that the port makes can wait for another texture. That ends now.
++        for (const auto &fileSystem : textureMap.replacementMap.fileSystems) {
++            Conker::stopPictures(*fileSystem);
++        }
++
++        waitForUploadThread();
++
+         // Wait for the streaming threads to be finished.
+         waitForAllStreamThreads(true);
++        waitForUploadThread();
+ 
+         // Reset the benchmark counters.
+         resetStreamPerformanceCounters();
+@@ -1433,6 +1644,12 @@
+         std::unique_lock lock(textureMapMutex);
+         textureMap.clearReplacements();
+         textureMap.replacementMap.clear(textureMap.evictedTextures);
++        conkerGranted.clear();
++        conkerPending = 0;
++        conkerPauseEnd = {};
++        conkerWaits.clear();
++        conkerFullNoted = false;
++        textureMap.replacementMap.maxTexturePoolSize = std::max(textureMap.replacementMap.maxTexturePoolSize, conkerSetLimit);
+     }
+ 
+     void TextureCache::reloadReplacements(bool clearQueue, uint64_t exclusiveDbHash) {
+@@ -1462,7 +1679,7 @@
+         // The port leaves miniz and zstd out: their tables equal bytes of the game. Refuse a pack
+         // that is one file before the present replacements are cleared.
+         for (const ReplacementDirectory &replacementDirectory : replacementDirectories) {
+-            if (std::filesystem::is_regular_file(replacementDirectory.dirOrZipPath)) {
++            if (conkerPacks.empty() && std::filesystem::is_regular_file(replacementDirectory.dirOrZipPath)) {
+                 fprintf(stderr, "This build cannot read a texture pack that is one file. Unpack it and load the folder.\n");
+                 return false;
+             }
+@@ -1478,8 +1695,10 @@
+         std::vector<uint32_t> fileSystemHashVersions;
+         std::vector<std::unordered_set<std::string>> fileSystemStreamSets;
+         for (const ReplacementDirectory &replacementDirectory : replacementDirectories) {
+-            if (std::filesystem::is_directory(replacementDirectory.dirOrZipPath)) {
+-                std::unique_ptr<FileSystem> fileSystem = FileSystemDirectory::create(replacementDirectory.dirOrZipPath);
++            const bool checked = fileSystems.size() < conkerPacks.size();
++            if (checked || std::filesystem::is_directory(replacementDirectory.dirOrZipPath)) {
++                std::unique_ptr<FileSystem> fileSystem = checked ? std::move(conkerPacks[fileSystems.size()]) :
++                    FileSystemDirectory::create(replacementDirectory.dirOrZipPath);
+                 if (fileSystem == nullptr) {
+                     fprintf(stderr, "Failed to load file system as a directory for replacements.\n");
+                     return false;
+@@ -1711,7 +1930,147 @@
+ 
+     bool TextureCache::evict(uint64_t submissionFrame, std::vector<uint64_t> &evictedHashes) {
+         std::unique_lock lock(textureMapMutex);
+-        return textureMap.evict(submissionFrame, evictedHashes);
++        const bool evicted = textureMap.evict(submissionFrame, evictedHashes);
++
++        // Conker: some time after the card was full, the limit of the pack rises again, in eight steps.
++        uint64_t &conkerLimit = textureMap.replacementMap.maxTexturePoolSize;
++        const auto now = std::chrono::steady_clock::now();
++        if ((conkerLimit < conkerSetLimit) && (now >= conkerStepEnd)) {
++            conkerLimit += std::min(conkerSetLimit - conkerLimit, conkerSetLimit / 8 + 1);
++            conkerStepEnd = now + conkerStepTime;
++        }
++
++        // Conker: the pictures that had no room try again when there is room now.
++        if (!textureMap.replacementMap.conkerRefused.empty()) {
++            std::unique_lock queueLock(uploadQueueMutex);
++            conkerRetry(resolvedPathQueue);
++            uploadQueueChanged.notify_all();
++        }
++
++        return evicted;
++    }
++
++    uint64_t TextureCache::conkerRoom() const {
++        const ReplacementMap &pool = textureMap.replacementMap;
++        const uint64_t taken = pool.usedTexturePoolSize + conkerPending;
++        return (taken < pool.maxTexturePoolSize) ? (pool.maxTexturePoolSize - taken) : 0;
++    }
++
++    // Waits until the upload thread has done what it has now, at most this long. Then the new letters are there ("stall"). The pictures
++    // of a player's pack only wait for their threads then.
++    bool TextureCache::conkerReady(std::chrono::milliseconds longest) {
++        std::unique_lock queueLock(uploadQueueMutex);
++        return uploadQueueFinished.wait_for(queueLock, longest, [this]() {
++            return !conkerUploading && uploadQueue.empty() && resolvedPathQueue.empty();
++        });
++    }
++
++    // Whether these bytes fit for this picture, with the bytes that conkerRetry reserved for it.
++    bool TextureCache::conkerFits(const ConkerPicture &picture, uint64_t memorySize, bool reserve) {
++        std::unique_lock lock(textureMapMutex);
++        const auto granted = conkerGranted.find(picture);
++        const uint64_t own = (granted != conkerGranted.end()) ? granted->second : 0;
++        conkerPending -= own;
++        const bool fits = (memorySize <= conkerRoom()) && (std::chrono::steady_clock::now() >= conkerPauseEnd) && !conkerWaiting(picture);
++        if (fits && reserve) {
++            conkerPending += memorySize;
++            conkerGranted.erase(picture);
++        }
++        else {
++            conkerPending += own;
++        }
++
++        return fits;
++    }
++
++    // The card had no memory for a picture of this size. For a moment no picture is made. The card has room for what is
++    // loaded now, also for the unused pictures. So the upload thread frees some of these for the next picture. The bytes
++    // that conkerRetry only promised are not on the card.
++    void TextureCache::conkerCardFull(uint64_t memorySize) {
++        ReplacementMap &pool = textureMap.replacementMap;
++        const auto now = std::chrono::steady_clock::now();
++        uint64_t loaded = pool.cachedTexturePoolSize + conkerPending;
++        for (const auto &granted : conkerGranted) {
++            loaded -= granted.second;
++        }
++
++        conkerSetLimit = std::max(conkerSetLimit, pool.maxTexturePoolSize);
++        pool.maxTexturePoolSize = std::min(pool.maxTexturePoolSize, loaded - std::min(loaded, memorySize));
++        conkerPauseEnd = now + conkerPauseTime;
++        conkerStepEnd = now + conkerStepTime;
++        if (!conkerFullNoted) {
++            fprintf(stderr, "RT64 texture pack: the graphics card has no free memory. Some pictures stay original until there is room.\n");
++            conkerFullNoted = true;
++        }
++    }
++
++    // The computer had no memory for this picture. Only this picture waits: 1 second, then 2, and at most 32.
++    void TextureCache::conkerComputerFull(const ConkerPicture &picture) {
++        auto &wait = conkerWaits[picture];
++        wait.first = std::chrono::steady_clock::now() + conkerPauseTime * (1 << std::min(wait.second++, 5U));
++        if (!conkerFullNoted) {
++            fprintf(stderr, "RT64 texture pack: the computer has no free memory. Some pictures stay original until there is room.\n");
++            conkerFullNoted = true;
++        }
++    }
++
++    bool TextureCache::conkerWaiting(const ConkerPicture &picture) const {
++        const auto wait = conkerWaits.find(picture);
++        return (wait != conkerWaits.end()) && (std::chrono::steady_clock::now() < wait->second.first);
++    }
++
++    // Whether this picture had no memory and tries again later, or no picture can be made now.
++    bool TextureCache::conkerLater(const ConkerPicture &picture) {
++        std::unique_lock lock(textureMapMutex);
++        const auto &refused = textureMap.replacementMap.conkerRefused;
++        return (std::chrono::steady_clock::now() < conkerPauseEnd) || (conkerWaits.count(picture) > 0) || (conkerGranted.count(picture) > 0) ||
++            std::any_of(refused.begin(), refused.end(), [&](const auto &other) {
++                return (other.first.fileSystemIndex == picture.first) && (other.first.relativePath == picture.second);
++            });
++    }
++
++    // The try of a refused picture is over. textureMapMutex is locked, here and in conkerRetry.
++    void TextureCache::conkerRelease(const ConkerPicture &picture) {
++        const auto granted = conkerGranted.find(picture);
++        if (granted != conkerGranted.end()) {
++            conkerPending -= granted->second;
++            conkerGranted.erase(granted);
++        }
++    }
++
++    // Takes the refused pictures that fit together, the oldest first, and reserves their bytes at once, so that pictures that load at the
++    // same moment cannot take this room. Beside small pictures, a large one can still wait long. A texture that is gone is resolved again when the game uploads it again.
++    void TextureCache::conkerRetry(std::vector<ReplacementResolvedPath> &resolvedPaths) {
++        if (std::chrono::steady_clock::now() < conkerPauseEnd) {
++            return;
++        }
++
++        ReplacementMap &pool = textureMap.replacementMap;
++        const auto taken = [&](const std::pair<ReplacementResolvedPath, uint64_t> &refused) {
++            const ReplacementResolvedPath &path = refused.first;
++            const ConkerPicture picture(path.fileSystemIndex, path.relativePath);
++            if (textureMap.hashMap.find(path.textureHash) == textureMap.hashMap.end()) {
++                return true;
++            }
++
++            const auto loaded = pool.loadedTextureReverseMap.find(pool.getFromRelativePath(path.fileSystemIndex, path.relativePath));
++            const bool used = (loaded != pool.loadedTextureReverseMap.end()) && (loaded->second->second.references > 0);
++            const uint64_t needed = (used || conkerGranted.count(picture)) ? 0 : refused.second;
++            if ((needed > conkerRoom()) || conkerWaiting(picture)) {
++                return false;
++            }
++
++            if (needed > 0) {
++                conkerGranted[picture] = needed;
++                conkerPending += needed;
++            }
++
++            resolvedPaths.emplace_back(path);
++            return true;
++        };
++
++        // remove_if calls taken once for each picture, in their order.
++        pool.conkerRefused.erase(std::remove_if(pool.conkerRefused.begin(), pool.conkerRefused.end(), taken), pool.conkerRefused.end());
+     }
+ 
+     void TextureCache::incrementLock() {
+@@ -1775,7 +2134,10 @@
+ 
+     void TextureCache::setReplacementPoolMaxSize(uint64_t maxSize) {
+         std::unique_lock lock(textureMapMutex);
+-        textureMap.replacementMap.maxTexturePoolSize = maxSize;
++        // Conker: the same limit again changes nothing, so a lower one after a full card stays.
++        if (maxSize != conkerSetLimit) {
++            textureMap.replacementMap.maxTexturePoolSize = conkerSetLimit = maxSize;
++        }
+     }
+ 
+     void TextureCache::getReplacementPoolStats(uint64_t &usedSize, uint64_t &cachedSize, uint64_t &maxSize) {
+diff --git a/src/shaders/TextureSampler.hlsli b/src/shaders/TextureSampler.hlsli
+--- a/src/shaders/TextureSampler.hlsli
++++ b/src/shaders/TextureSampler.hlsli
+@@ -268,7 +268,10 @@
+     
+     const bool flagShiftedByHalf = gpuTileFlagShiftedByHalf(gpuTile.flags);
+     if (flagShiftedByHalf) {
+-        uvCoord += float2(0.5f, 0.5f);
++        // Conker: half a texel of the large level for each level of the game's own mipmaps, so that a sharp picture does
++        // not move between two levels.
++        const bool levels = (otherMode.textLOD() == G_TL_LOD);
++        uvCoord += float2(0.5f, 0.5f) * (levels ? min(float2(rdpTile.shifts, rdpTile.shiftt), 1.0f) : 1.0f);
+     }
+     
+     uvCoord *= gpuTile.tcScale;
+@@ -302,6 +305,11 @@
+ 
+     // Determine the RDP sample count and mip levels.
+     if (flagHasMipmaps) {
++        // Conker: only a replaced texture has mipmaps. A smaller level of the game's own mipmaps is a tile with its own
++        // scale, so the derivatives need the same scale as the coordinate. Without it, the picture is too soft.
++        ddxUV *= perspCorrectionMod * float2(rdpTile.shifts, rdpTile.shiftt);
++        ddyUV *= perspCorrectionMod * float2(rdpTile.shifts, rdpTile.shiftt);
++
+         // Retrieve the dimensions of the texture for either type of sampler.
+         Texture2D texture = gTextures[NonUniformResourceIndex(gpuTile.textureIndex)];
+         if (nativeSampler == NATIVE_SAMPLER_NONE) {

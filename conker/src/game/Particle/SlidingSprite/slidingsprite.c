@@ -164,7 +164,20 @@ void particle_updateUnderwaterRiseEmitter(EmitterObject *obj) {
             extra.swayZ = ((math_randomFloat() * 0.0700000003f) + 0.05999999866f) * extra.baseSize;
             desc.gravity = ((math_randomFloat() * 1005.0f) + 600.0f) * 0.001000000047f;
 
+            /* port: the particle copies a whole ParticleDesc (0x70 bytes), 4 past desc. The N64 copies stale stack
+               bytes into its maxSize, which the draw reads only with PARTICLE_MAX_SIZE, and these particles never
+               have it; give 0 (question 77) */
+#ifdef NATIVE_PORT
+            {
+                ParticleDesc full;
+
+                bcopy(&desc, &full, sizeof(desc));
+                full.maxSize = 0.0f;
+                particle = particle_newSpriteParticle(&full, 2, 0x28);
+            }
+#else
             particle = particle_newSpriteParticle(&desc, 2, 0x28);
+#endif
             if (particle != NULL) {
                 memcpy(&particle->motion, &extra, sizeof(extra));
             }

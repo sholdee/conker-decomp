@@ -169,8 +169,13 @@ void text_openContextText(s32 arg0) {
     gContextText = rom_loadPathTable(0, 0, 0, 3, ROM_BANK_1A, gTextLanguage, gContextTextId);
     if (gContextText != NULL) {
         gContextSoundNext = 0;
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): TextResource is a view of the two 32-bit RomTableEntry words that rom_relocateTable relocates in place; read sounds (0x8) and soundsSize (0xC) at its N64 offset */
+        gContextSounds = (u16 *)(size_t)*(u32 *)((u8 *)gContextText + 0x8);
+        gContextSoundCount = *(u32 *)((u8 *)gContextText + 0xC) / 2;
+#else
         gContextSounds = gContextText->sounds;
         gContextSoundCount = gContextText->soundsSize / 2;
+#endif
         if (withHeader) {
             s32 headerLen;
             s32 textLen;
@@ -182,17 +187,37 @@ void text_openContextText(s32 arg0) {
             if (gContextText == NULL) { /* sic: tests the text, not the header just loaded */
                 return;
             }
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): TextResource is a view of the two 32-bit RomTableEntry words that rom_relocateTable relocates in place; read text (0x0) at its N64 offset */
+            headerLen = strlen((char *)(size_t)*(u32 *)((u8 *)gContextHeaderText + 0x0)) + 1;
+            textLen = strlen((char *)(size_t)*(u32 *)((u8 *)gContextText + 0x0)) + 1;
+#else
             headerLen = strlen(gContextHeaderText->text) + 1;
             textLen = strlen(gContextText->text) + 1;
+#endif
             gContextCombinedText = allocate_memory(headerLen + textLen + 1, 1, 0, 0);
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): TextResource is a view of the two 32-bit RomTableEntry words that rom_relocateTable relocates in place; read text (0x0) at its N64 offset */
+            bcopy((char *)(size_t)*(u32 *)((u8 *)gContextHeaderText + 0x0), gContextCombinedText, headerLen);
+            gContextCombinedText[headerLen - 1] = TEXT_PAGE_BREAK;
+            bcopy((char *)(size_t)*(u32 *)((u8 *)gContextText + 0x0), gContextCombinedText + headerLen, textLen);
+#else
             bcopy(gContextHeaderText->text, gContextCombinedText, headerLen);
             gContextCombinedText[headerLen - 1] = TEXT_PAGE_BREAK;
             bcopy(gContextText->text, gContextCombinedText + headerLen, textLen);
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): TextResource is a view of the two 32-bit RomTableEntry words that rom_relocateTable relocates in place; read soundsSize (0xC) at its N64 offset */
+            headerSoundCount = *(u32 *)((u8 *)gContextHeaderText + 0xC) / 2;
+#else
             headerSoundCount = gContextHeaderText->soundsSize / 2;
+#endif
             soundCount = gContextSoundCount + headerSoundCount;
             gContextSounds = allocate_memory(soundCount * 2, 1, 0, 0);
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): TextResource is a view of the two 32-bit RomTableEntry words that rom_relocateTable relocates in place; read sounds (0x8) at its N64 offset */
+            bcopy((u16 *)(size_t)*(u32 *)((u8 *)gContextHeaderText + 0x8), gContextSounds, headerSoundCount * 2);
+            bcopy((u16 *)(size_t)*(u32 *)((u8 *)gContextText + 0x8), gContextSounds + headerSoundCount, gContextSoundCount * 2);
+#else
             bcopy(gContextHeaderText->sounds, gContextSounds, headerSoundCount * 2);
             bcopy(gContextText->sounds, gContextSounds + headerSoundCount, gContextSoundCount * 2);
+#endif
             gContextSoundCount = soundCount;
         } else {
             gContextHeaderText = NULL;
@@ -201,7 +226,11 @@ void text_openContextText(s32 arg0) {
         if (withHeader) {
             text = (char *)gContextCombinedText;
         } else {
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): TextResource is a view of the two 32-bit RomTableEntry words that rom_relocateTable relocates in place; read text (0x0) at its N64 offset */
+            text = (char *)(size_t)*(u32 *)((u8 *)gContextText + 0x0);
+#else
             text = gContextText->text;
+#endif
         }
         gContextTextBoxConfig.flags = 0x38013;
 #if VERSION >= VERSION_US

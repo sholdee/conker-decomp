@@ -36,8 +36,13 @@ OwnerSparkEffect *effect_spawnOwnerSpark(Actor *owner, s16 duration, u8 fxOwner,
     data.impactAccum = 0.0f;
 
     // matching: `duration != -1` compiles to sltu/xori; IDO only emits this branchy form for ?:
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): OwnerSparkData grows from 16 to 24 bytes with wider pointers */
+    effect = effect_newTimedEffect((duration == -1) ? 300 : duration, -1, 0x24, -1,
+                                               (duration == -1) ? 0 : 1, 0x23, sizeof(OwnerSparkData), fxOwner, fxList);
+#else
     effect = effect_newTimedEffect((duration == -1) ? 300 : duration, -1, 0x24, -1,
                                                (duration == -1) ? 0 : 1, 0x23, 0x10, fxOwner, fxList);
+#endif
     if (effect != NULL) {
         memcpy(&effect->data, &data, sizeof(data));
         effect_acquireAnchorSet(6);

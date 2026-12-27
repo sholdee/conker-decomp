@@ -25,7 +25,7 @@ u8 gDaylight;
 #include "libc/string.h"
 
 /* Update callbacks per LightEffect.update; 0 ends the effect. The callbacks take the effect
- * under their own types, and some return u8 or nothing. */
+ * under their own types. */
 static s32 (*gLightEffectUpdates[])() = {
     light_updateDebugScale, light_updatePulse, light_updateJitter, light_updateMounted,
     light_updateFlicker, light_followActor, light_updateBeam, light_updateLampParticleLight,
@@ -126,7 +126,11 @@ LightEffect *light_createWithEffect(LightEffectHeader *header, Vec3i *position, 
 /* Allocates an effect instance (0x18-byte header plus `size` bytes of payload) for a light. */
 LightEffect *light_createEffect(LightEffectHeader *header, PointLight *light, s32 size, u8 owner, s32 list) {
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the size of a LightEffect, which holds pointers: it grows with the struct at 64 bits (0x18 bytes at 32 bits) */
+    LightEffect *effect = effect_newObject(OBJ_TYPE_35, list, size + 0x18 + (sizeof(LightEffect) - 0x58), 1, owner, 1);
+#else
     LightEffect *effect = effect_newObject(OBJ_TYPE_35, list, size + 0x18, 1, owner, 1);
+#endif
 #else
     LightEffect *effect = effect_newObject(OBJ_TYPE_35, list, size + 0x18, 1, owner);
 #endif
@@ -171,7 +175,11 @@ void light_handleEffectEvent(void *obj, u8 *message, u8 event) {
     case MSG_1F:
     case MSG_22:
         // matching: a byte-array read of unk12 makes IDO load *message first
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 49): byte 0x12 is LightEffect.lightType at 32 bits (by reading) */
+        if (*message != ((u8 *)effect)[(int)(size_t)&((LightEffect *)0)->lightType]) {
+#else
         if (*message != ((u8 *)effect)[0x12]) {
+#endif
             return;
         }
         switch (event) {
@@ -201,7 +209,12 @@ void light_handleEffectEvent(void *obj, u8 *message, u8 event) {
     default:
         handler = gLightEffectEventHandlers[effect->lightType];
         if (handler != NULL) {
+            /* port: the handlers also take the message and the event, which the N64 leaves in a1 and a2 (question 66) */
+#ifdef NATIVE_PORT
+            ((void (*)(LightEffect *, u8 *, u8))handler)(effect, message, event);
+#else
             handler(effect);
+#endif
         }
         break;
     }
@@ -333,7 +346,7 @@ LightEffect *light_createAttached(Actor *actor, u8 bone, const Vec3f *offset, u8
 }
 
 /* Moves the light to its actor (or the bone point); returns 0 once the actor is gone. */
-u8 light_followActor(LightEffect *effect) {
+s32 light_followActor(LightEffect *effect) {
     u8 result;
     s8 callback;
     LightAttach *attach;
@@ -1110,7 +1123,16 @@ LightEffect *light_createCycle(PointLight *light, u8 kind, u8 type, u8 flags, s1
     // matching: the original copies 0x30 bytes, 4 more than sizeof(cycle)
     effect = light_createEffect(&header, light, extraSize + 0x30, owner, list);
     if (effect != NULL) {
+        /* port: cycle is 0x2C bytes at both widths, and the copy takes 0x30. On the N64 (US frame: cycle at
+           48(sp), header at 92(sp)) the 4 bytes past cycle are header.flags, header.update and header.lifetime,
+           and they land in objectCycle.pad2C, which no code reads. The port's frames put other bytes there, so
+           the port copies cycle and then those 4 bytes of header by name (question 77) */
+#ifdef NATIVE_PORT
+        memcpy(&effect->data, &cycle, sizeof(cycle));
+        memcpy(effect->data.objectCycle.pad2C, &header, sizeof(effect->data.objectCycle.pad2C));
+#else
         memcpy(&effect->data, &cycle, 0x30);
+#endif
     }
     return effect;
 }
@@ -1565,7 +1587,12 @@ void light_handleAttachEvent(LightEffect *effect, ActorEvent *event, u8 eventId)
             dst->actorId = event->actorId;
         }
     } else if (gLightAttachEventHandlers[attach->eventHandler] != NULL) {
+        /* port: the handler also takes the event and its id, which the N64 leaves in a1 and a2 (question 66) */
+#ifdef NATIVE_PORT
+        ((void (*)(LightEffect *, ActorEvent *, u8))gLightAttachEventHandlers[attach->eventHandler])(effect, event, eventId);
+#else
         gLightAttachEventHandlers[attach->eventHandler](effect);
+#endif
     }
 }
 
@@ -1611,7 +1638,12 @@ void light_handleBeamEvent(LightEffect *effect, ActorEvent *event, u8 eventId) {
             dst->actorId = event->actorId;
         }
     } else if (gLightBeamEventHandlers[beam->eventHandler] != NULL) {
+        /* port: the handler also takes the event and its id, which the N64 leaves in a1 and a2 (question 66) */
+#ifdef NATIVE_PORT
+        ((void (*)(LightEffect *, ActorEvent *, u8))gLightBeamEventHandlers[beam->eventHandler])(effect, event, eventId);
+#else
         gLightBeamEventHandlers[beam->eventHandler](effect);
+#endif
     }
 }
 

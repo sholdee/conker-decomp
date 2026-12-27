@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "id": "us-hungover-birdy",
+  "rom_sha1": "4cbadd3c4e0729dec46af64ad018050eada4f47a",
+  "start": {
+    "kind": "blank",
+    "seed_sha256": "d0ff1b294b5288d1ae1421eadf5b2d38a8752b76d472ff30bed9028e25b1c5b8",
+    "producing_route": null
+  },
+  "port_mask": 1,
+  "frames": 11425,
+  "input": {
+    "kind": "authored",
+    "timebase": "rendered-callback",
+    "holds": [
+      "169-173:A",
+      "232-236:A",
+      "940-944:A",
+      "996-1000:A",
+      "1052-1056:A",
+      "11375-11405:UP"
+    ],
+    "sha256": "16c63b468100d2963439f433565492f16d9392d2db8012b2bca89ffd9cf1efa6"
+  },
+  "entry": {
+    "description": "Select a new file through the front end. Play the opening from the throne room through the training cutscene.",
+    "samples": [
+      {
+        "logic_frame": 1057,
+        "rendered_callback": 1054,
+        "state": {
+          "level": 29,
+          "gFrontEndState": 7,
+          "gButtonsHeld[0]": 32768,
+          "gStartedFromListSelection": 0
+        }
+      },
+      {
+        "logic_frame": 1102,
+        "rendered_callback": 1098,
+        "state": {
+          "level": 24,
+          "gFrontEndState": 0,
+          "gCutsceneStates[0]": 1,
+          "gCurrentTaskId": 191,
+          "gCheckpointLevel": 24,
+          "gCheckpointSpawn": 0
+        }
+      },
+      {
+        "logic_frame": 10626,
+        "rendered_callback": 10618,
+        "state": {
+          "level": 41,
+          "gCutsceneStates[0]": 1,
+          "gCurrentTaskId": 8,
+          "gCheckpointLevel": 41,
+          "gCheckpointSpawn": 0
+        }
+      },
+      {
+        "logic_frame": 11295,
+        "rendered_callback": 11287,
+        "state": {
+          "level": 41,
+          "gCutsceneStates[0]": 0,
+          "gCurrentTaskId": 8,
+          "gStartedFromListSelection": 0,
+          "gDemoInputIndex": 0,
+          "gHumanCount": 1,
+          "gPlayerCount": 1
+        }
+      }
+    ]
+  },
+  "end": {
+    "description": "Push the stick forward after control begins. The player walks, then stops at the new position when the stick is released.",
+    "poll": {
+      "ordinal_zero_based": 11384,
+      "port": 1,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 80,
+      "error": 0
+    },
+    "samples": [
+      {
+        "logic_frame": 11383,
+        "rendered_callback": 11375,
+        "state": {
+          "gPads[0].stick_y": 0,
+          "player.xpos": 2069.0,
+          "player.ypos": -66.796875,
+          "player.zpos": 1981.0,
+          "player.animseq": 171
+        }
+      },
+      {
+        "logic_frame": 11384,
+        "rendered_callback": 11376,
+        "state": {
+          "gPads[0].stick_y": 73,
+          "player.xpos": 2068.406982421875,
+          "player.ypos": -66.83984375,
+          "player.zpos": 1980.045166015625,
+          "player.animseq": 166
+        }
+      },
+      {
+        "logic_frame": 11432,
+        "rendered_callback": 11424,
+        "state": {
+          "level": 41,
+          "gCheckpointLevel": 41,
+          "gCheckpointSpawn": 0,
+          "gCurrentTaskId": 8,
+          "gCutsceneStates[0]": 0,
+          "gPads[0].stick_y": 0,
+          "player.xpos": 1926.235107421875,
+          "player.ypos": -42.453125,
+          "player.zpos": 1866.623046875,
+          "player.animseq": 171
+        }
+      }
+    ]
+  }
+}

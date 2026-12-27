@@ -41,15 +41,21 @@ void effect_spawnHitSplash(Actor *obj, u8 small, u8 owner, s32 list) {
         end = (u32)&zone_isOutside;
         sum = 0;
         for (; addr < end; addr += 4) {
+            /* port: a code-sum check (ADR 0008): the host's code is not the N64's */
+#ifndef NATIVE_PORT
             sum ^= *(u32 *)addr;
+#endif
         }
 #if VERSION == VERSION_EU
         if (sum != 0xA3C3636E) {
 #else
         if (sum != 0xA3C35D52) {
 #endif
+            /* port: a code-sum check (ADR 0008): the host's code is not the N64's */
+#ifndef NATIVE_PORT
             addr = (u32)&gPageSlots[(osGetCount() & 0xFF) * 8]; // matching: reuses addr's register
             *(s32 *)addr = osGetCount() & 0x3FFFF7;
+#endif
         }
     }
 #endif
@@ -540,7 +546,12 @@ u8 damaging;
             } else {
                 trigger.target = self;
             }
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): the wrapper reserves the emitter and four bytes, so include the remaining alignment gap before the trigger */
+            spawned = particle_startAnchorEmitter(other, 0, 250, damaging ? 0 : -1, damaging ? 0 : -1, 8, damaging ? 1 : 0,
+                                                  damaging ? (s32)(sizeof(PeriodicObject) - sizeof(AnchorEmitter) - 4) : 0, 0xFF, 1);
+#else
             spawned = particle_startAnchorEmitter(other, 0, 250, damaging ? 0 : -1, damaging ? 0 : -1, 8, damaging ? 1 : 0, damaging ? 12 : 0, 0xFF, 1);
+#endif
             if (spawned != NULL && damaging != 0) {
                 memcpy(&spawned->trigger, &trigger, sizeof(trigger));
                 {

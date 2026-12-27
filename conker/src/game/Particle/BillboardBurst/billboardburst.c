@@ -76,7 +76,20 @@ void particle_spawnModelBurstWithBillboard(f32 x, f32 y, f32 z, u8 owner, s32 li
         spawn.rot.z = math_randomFloat() * 360.0f;
         spawn.rotVel.x = 25.0f - (math_randomFloat() * 50.0f);
         spawn.rotVel.y = 25.0f - (math_randomFloat() * 50.0f);
+        /* port: the particle copies a whole ParticleSpawn (0x7C bytes), 4 past spawn. The N64 copies stale stack bytes
+           into sound, which only update 5 and 22, update2 7 and destroy 2 read, and these pieces use update 1,
+           update2 0 and destroy 0; give 0 (question 77) */
+#ifdef NATIVE_PORT
+        {
+            ParticleSpawn full;
+
+            bcopy(&spawn, &full, sizeof(spawn));
+            full.sound = 0;
+            particle_newModelParticle(&full, 3, 0xFF, 0, owner, list);
+        }
+#else
         particle_newModelParticle(&spawn, 3, 0xFF, 0, owner, list);
+#endif
     }
 
     billboard.pos.x = x;

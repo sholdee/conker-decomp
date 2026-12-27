@@ -27,6 +27,8 @@
 /* One argument word of a script command; handlers also read just its low halfword or low byte. */
 typedef union CmdArg {
     s32 w;
+/* port: the argument words are host-order values, so on a little-endian host the low half and low byte come first */
+#ifndef NATIVE_PORT
     struct {
         s16 hi;
         s16 lo;
@@ -37,6 +39,18 @@ typedef union CmdArg {
         u8 b2;
         u8 lo;
     } b;
+#else
+    struct {
+        s16 lo;
+        s16 hi;
+    } h;
+    struct {
+        u8 lo;
+        u8 b2;
+        u8 b1;
+        u8 b0;
+    } b;
+#endif
 } CmdArg;
 
 /* A script command record: a command word, then its argument words. The interpreter (game/Script/ScriptInterp/scriptinterp.s) passes

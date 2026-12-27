@@ -127,7 +127,11 @@ void effect_stageZoneHandler(Actor *obj, TriggerZone *zone) {
 
 struct StageObj {
     /* 0x00 */ EffectHeader header;
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of TimedEffect, padded by its real size, after which effect_newTimedEffect puts the data */
+    /* 0x10 */ u8 pad10[(int)sizeof(TimedEffect) - (int)sizeof(EffectHeader)];
+#else
     /* 0x10 */ u8 pad10[0x18];
+#endif
     /* 0x28 */ StageState stage;
 };
 

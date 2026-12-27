@@ -176,7 +176,20 @@ void particle_updatePoolEmitter(PoolEmitter *emitter) {
                     spawn.flags |= ((math_random() & 1) ? 0x40 : 0) | bit;
                     spawn.timer = spawn.scaleStart = math_random() % 22U + 70;
                     spawn.scaleRate = 1.035226941f;
+                    /* port: spawn is 0x68 bytes, and the particle copies a whole ParticleDesc (0x70). The N64 copies
+                       8 stack bytes into minSize, unk6A and maxSize, which the particle code reads only with
+                       PARTICLE_MIN_SIZE and PARTICLE_MAX_SIZE, and these particles have neither; give 0 (question 64) */
+#ifdef NATIVE_PORT
+                    {
+                        ParticleDesc full;
+
+                        bcopy(&spawn, &full, sizeof(spawn));
+                        bzero((u8 *)&full + sizeof(spawn), sizeof(full) - sizeof(spawn));
+                        emitter->slots[slot].particle = particle_newSpriteParticleWithFloor(&full, 1, 0, 4, emitter->header.owner, emitter->header.kind);
+                    }
+#else
                     emitter->slots[slot].particle = particle_newSpriteParticleWithFloor(&spawn, 1, 0, 4, emitter->header.owner, emitter->header.kind);
+#endif
                     if (emitter->slots[slot].particle != NULL) {
                         memcpy(&emitter->slots[slot].particle->owner, &owner, sizeof(owner));
                         emitter->freeHead = emitter->slots[slot].next;

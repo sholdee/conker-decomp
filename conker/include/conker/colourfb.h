@@ -14,10 +14,17 @@
 
 /* Object node of type 0x34; the effect's own data (dataSize bytes) follows at 0x18. */
 typedef struct ScreenEffect {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of EffectHeader, padded by its real offsets, so next is EffectHeader.next and desc starts at EffectHeader.state */
+    u8 pad0[(int)__builtin_offsetof(EffectHeader, next)];
+    struct ScreenEffect *next;
+    u8 padC[(int)__builtin_offsetof(EffectHeader, state) - (int)__builtin_offsetof(EffectHeader, next) - (int)sizeof(void *)];
+    EffectDesc desc;
+#else
     /* 0x00 */ u8 pad0[8];
     /* 0x08 */ struct ScreenEffect *next;
     /* 0x0C */ u8 padC[2];
     /* 0x0E */ EffectDesc desc;
+#endif
     /* 0x16 */ u8 pad16[2];
 } ScreenEffect;
 

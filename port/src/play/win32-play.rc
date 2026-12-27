@@ -1,0 +1,5 @@
+// The resources of conker-play.exe: the manifest of the game programs (win32.rc) and resource ICON 1, the program
+// icon, the .ico (port/package/icon/README.md). SDL gives the game's window this icon (port/front/window_icon.h).
+// conker.exe keeps win32.rc alone: it opens no window.
+1 24 "../platform/win32.manifest"
+1 ICON "../../package/icon/Sloprano64.ico"

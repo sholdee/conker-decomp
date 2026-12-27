@@ -1,0 +1,2 @@
+# Reviewed copies of ROM bytes in port/ that are not game data (port/tools/gamedatacheck.py). One row
+# FILE<TAB>SHA1<TAB>REASON. The list is empty. A new row changes the gate and needs the maintainer's review.

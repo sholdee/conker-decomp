@@ -30,7 +30,11 @@ typedef union {
         /* 0x7C */ s32 phase; // drives the push of math_sinBinAngle; plays sound 0xF each time it wraps 256
     } pendulum;
     struct {
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view slot (question 51): the scroll state occupies the first word of touch */
+        /* 0x7C */ u32 state;
+#else
         /* 0x7C */ struct ScrollState *state; // allocated on first use
+#endif
     } scroll;
 } PendulumWork;
 
@@ -100,14 +104,24 @@ void prop_rampTextureScroll(WorldObject *obj) {
     s32 i;
 
     mode = obj->task_flag & TASK_FLAG_STATE;
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the new scroll state pointer in one word */
+    if (WORK(obj)->scroll.state == 0) {
+        scroll = allocate_memory(sizeof(ScrollState), 1, 0, 0);
+        WORK(obj)->scroll.state = (u32)(size_t)scroll;
+#else
     if (WORK(obj)->scroll.state == NULL) {
         scroll = WORK(obj)->scroll.state = allocate_memory(sizeof(ScrollState), 1, 0, 0);
+#endif
         prop_findSetTimg(obj->displayList, &scroll->secondSetTImg);
         scroll->startT = obj->srcVertices->v.tc[1];
         scroll->speed = 0.0f;
         scroll->unkC = 0.0f;
     } else {
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): read the scroll state pointer from one word */
+        scroll = (ScrollState *)(size_t)WORK(obj)->scroll.state;
+#else
         scroll = WORK(obj)->scroll.state;
+#endif
     }
     // the texture's asset id, loaded as a symbol address (include/assetids.h, AssetSym_)
     if (mode == TASK_FLAG_OFF || mode == TASK_FLAG_GOING_ON) {
@@ -189,12 +203,12 @@ s32 func_150C5280(void) {
     return FALSE;
 }
 
-/* Update callback (gModelEffectUpdate2FuncsTail[4]): runs gModelEffectUpdate2FuncsTail[0] unless func_150C5280 holds. */
-s32 func_150C52CC(void *fx) {
+/* Update callback (gModelEffectUpdate2Funcs[6]): runs gModelEffectUpdate2Funcs[2] unless func_150C5280 holds. */
+s32 func_150C52CC(ModelEffect *fx) {
     if (func_150C5280()) {
         return FALSE;
     }
-    return gModelEffectUpdate2FuncsTail[0](fx);
+    return gModelEffectUpdate2Funcs[2](fx);
 }
 
 /* Model particle update callback (gModelParticleUpdateFuncs[24]): sets flags bit 0x20000 while func_150C5280 holds,

@@ -214,7 +214,11 @@ SightBeamObject *sight_spawnBeam(Vec3f *start, CollisionTri *startTri, Vec3f *en
     spawn.colorLevel = 0xFF;
     spawn.primMode = 0;
     spawn.envMode = 6;
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): SightBeamState grows from 160 to 224 bytes with wider pointers */
+    obj = particle_newQuadParticleNoModel(&spawn, &gWhiteVtxColors, 0x1A, 0, 0, 0x18, 0, sizeof(SightBeamState), owner, list);
+#else
     obj = particle_newQuadParticleNoModel(&spawn, &gWhiteVtxColors, 0x1A, 0, 0, 0x18, 0, 0xA0, owner, list);
+#endif
     if (obj != NULL) {
         SightBeamState *objState;
 
@@ -687,7 +691,17 @@ SightExtension *sight_spawnExtension(SightBeamObject *owner, Vec3f *start, Vec3f
     params.type = 0;
     desc.zone = zone;
     params.fadeRate = 9.999999975e-07f;
+    /* port: the owner copy replaces the bytes after pad5C. No code reads pad5C (questions 64 and 77) */
+#ifdef NATIVE_PORT
+    {
+        GlowParams full = { { 0 } };
+
+        full.shape = params;
+        effect = flare_spawnGlow(&full, offsetof(GlowParams, anim) + sizeof(ownerCopy), &desc, 0, 0, 0, 0, 1, fxOwner, fxList);
+    }
+#else
     effect = flare_spawnGlow(&params, offsetof(GlowParams, anim) + sizeof(ownerCopy), &desc, 0, 0, 0, 0, 1, fxOwner, fxList);
+#endif
     if (effect != NULL) {
         memcpy(&effect->owner, &ownerCopy, sizeof(ownerCopy));
     }
@@ -751,7 +765,20 @@ void sight_spawnEmitter(SightEmitter **emitters, Vec3f *pos, CollisionTri *trian
         desc.fadeStart = 1;
         desc.fadeRate = 0xFF;
         desc.drawFn = -1;
+        /* port: desc is a ParticleSpawn78 (0x78 bytes), and the particle copies a whole ParticleSpawn (0x7C), 4 past
+           desc. The N64 copies stale stack bytes into sound. Only update 19, update2 7 and destroy 2 read it, and all
+           three parts keep these handler indices 0; copy a whole object with the rest 0 (question 64) */
+#ifdef NATIVE_PORT
+        {
+            ParticleSpawn full;
+
+            bcopy(&desc, &full, sizeof(desc));
+            bzero((u8 *)&full + sizeof(desc), sizeof(full) - sizeof(desc));
+            emitters[0] = particle_newModelParticle(&full, 3, 0xFF, 0, owner, list);
+        }
+#else
         emitters[0] = particle_newModelParticle(&desc, 3, 0xFF, 0, owner, list);
+#endif
         if (emitters[0] != NULL) {
             for (i = 0; i < 2; i++) {
 #if VERSION >= VERSION_US
@@ -783,7 +810,18 @@ void sight_spawnEmitter(SightEmitter **emitters, Vec3f *pos, CollisionTri *trian
 #else
         desc.matrixFn = 5;
 #endif
+        /* port: as above, desc changed; copy a whole ParticleSpawn with the rest 0 for this part too (question 64) */
+#ifdef NATIVE_PORT
+        {
+            ParticleSpawn full;
+
+            bcopy(&desc, &full, sizeof(desc));
+            bzero((u8 *)&full + sizeof(desc), sizeof(full) - sizeof(desc));
+            emitters[1] = particle_newModelParticle(&full, 3, 0xFF, 0x14, owner, list);
+        }
+#else
         emitters[1] = particle_newModelParticle(&desc, 3, 0xFF, 0x14, owner, list);
+#endif
         if (emitters[1] != NULL) {
             for (i = 0; i < 2; i++) {
 #if VERSION >= VERSION_US
@@ -809,7 +847,18 @@ void sight_spawnEmitter(SightEmitter **emitters, Vec3f *pos, CollisionTri *trian
             anim.texture0 = 0x8D;
             anim.texture1 = 0x8E;
         }
+        /* port: as above, desc changed; copy a whole ParticleSpawn with the rest 0 for this part too (question 64) */
+#ifdef NATIVE_PORT
+        {
+            ParticleSpawn full;
+
+            bcopy(&desc, &full, sizeof(desc));
+            bzero((u8 *)&full + sizeof(desc), sizeof(full) - sizeof(desc));
+            emitters[2] = particle_newModelParticle(&full, 3, 0xFF, 0x14, owner, list);
+        }
+#else
         emitters[2] = particle_newModelParticle(&desc, 3, 0xFF, 0x14, owner, list);
+#endif
         if (emitters[2] != NULL) {
             for (i = 0; i < 2; i++) {
 #if VERSION >= VERSION_US

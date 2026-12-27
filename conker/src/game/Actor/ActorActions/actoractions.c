@@ -557,7 +557,12 @@ void actor_runInstContextAndBMove(Actor *actor, s32 buttons, f32 height, s32 noP
             if (obj->taskint[0] >= 100) {
                 if (obj->ob_matrix_ptr != NULL) {
                     mtx = (MtxS16 *)obj->ob_matrix_ptr + 5;
+                    /* port: a fixed Mtx is host-order u32 pairs, high half first, so the N64's s16 i is the host's i ^ 1 (x 1, y 0, z 3). */
+#ifdef NATIVE_PORT
+                    actor->ypos = mtx->intPart[3][0] + 20;
+#else
                     actor->ypos = mtx->intPart[3][1] + 20;
+#endif
                 }
             }
             if (buttons & A_BUTTON) {
@@ -1620,7 +1625,26 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
         {
             Actor *obj;
 
+#ifdef NATIVE_PORT /* port: turret movement object at index -1: with attach_char 0 the US code
+                      takes the 0x32C bytes before movement_obj (0x800CBFA4, in gRspDramStack, and debug_conker for
+                      CameraPtr). The port gives a phantom actor, reset at each use to all zero with CameraPtr the
+                      integer 1, the bytes measured at the turret site below. The first multiplayer recording
+                      does not reach this case. Static proof from the US object (+0xEC0 to +0xECC): obj is the same
+                      address, and the case reads only animseq.uh (+0x84), alertCooldown (+0x22E) and, through
+                      gCurrentActor in script_getScript, character_type (+0x4), all in gRspDramStack and 0 at all
+                      three measured hits. Its writes stay in the phantom, as in the RSP stack on the N64. */
+            if (actor->attach_char == 0) {
+                static Actor phantom;
+
+                bzero(&phantom, sizeof(phantom));
+                phantom.CameraPtr = (Camera *)1;
+                obj = &phantom;
+            } else {
+                obj = &movement_obj[actor->attach_char - 1];
+            }
+#else
             obj = &movement_obj[actor->attach_char - 1];
+#endif
             actor->nojump = 0x14;
             if (pressedButtons & (A_BUTTON | B_BUTTON)) {
                 if ((obj->animseq.uh == 0) || (obj->alertCooldown != 0) || (obj->animseq.uh == 0xC) || (obj->animseq.uh == 0xD)) {
@@ -2970,7 +2994,26 @@ s32 actor_updateContextB(Actor *actor, s32 heldButtons, s32 pressedButtons, f32 
             s32 animSpecial;
             s32 next;
 
+#ifdef NATIVE_PORT /* port: turret movement object at index -1: in multiplayer attach_char is 0,
+                      and the US code takes the 0x32C bytes before movement_obj (0x800CBFA4, in gRspDramStack, and
+                      debug_conker for CameraPtr). A measurement read them at all 3 hits of the first
+                      multiplayer recording (logic frames 2,572, 4,927 and 7,450): every field this case reads
+                      is 0, and CameraPtr is the integer 1, which the sound stops only test against NULL. The
+                      port gives a phantom actor, reset at each use to those values, which takes the writes to
+                      soundHandle1, soundHandle2, intelwalk and scriptCmd, as the RSP stack does on the N64.
+                      The emitter that it owns reads type 0 and ends at its first update, as on the N64. */
+            if (actor->attach_char == 0) {
+                static Actor phantom;
+
+                bzero(&phantom, sizeof(phantom));
+                phantom.CameraPtr = (Camera *)1;
+                obj = &phantom;
+            } else {
+                obj = &movement_obj[actor->attach_char - 1];
+            }
+#else
             obj = &movement_obj[actor->attach_char - 1];
+#endif
             actor->mv->rt_context_b = CONTEXT_B_TURRET;
             actor->nojump = 0x14;
             if ((gIsMultiplayer == 0) || (actor->attach_char != 0)) {

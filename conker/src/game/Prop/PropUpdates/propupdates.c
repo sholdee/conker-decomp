@@ -68,22 +68,44 @@ typedef union {
         /* 0x80 */ s32 fade;
     } replaceNext;
     struct {
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view slot (question 51): both the mesh and its follower read the first word of touch */
+        /* 0x7C */ u32 wave;
+#else
         /* 0x7C */ struct WaveMeshState *wave;
+#endif
     } waveMesh;
     struct {
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view slot (question 51): leave the other two words of touch for velocity and level */
+        /* Keep the pointer type for identical 32-bit code in prop_scrollWithOwnerWave. */
+        /* 0x7C */ __typeof__(__builtin_choose_expr(sizeof(void *) == 4, (s16 *)0, (u32)0)) baseS;
+#else
         /* 0x7C */ s16 *baseS;
+#endif
         /* 0x80 */ f32 velocity;
         /* 0x84 */ f32 level;
     } ownerWave;
     struct {
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view slot (question 51): the angle follows the coordinate pointer in the second word of touch */
+        /* Keep the pointer type for identical 32-bit code in prop_rotateTexture. */
+        /* 0x7C */ __typeof__(__builtin_choose_expr(sizeof(void *) == 4, (s16 (*)[2])0, (u32)0)) uv;
+#else
         /* 0x7C */ s16 (*uv)[2];
+#endif
         /* 0x80 */ f32 uvAngle;
     } rotateTexture;
     struct {
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view slot (question 51): keep the swing pointer in the first word of touch */
+        /* 0x7C */ u32 swing;
+#else
         /* 0x7C */ struct SwingOpenState *swing;
+#endif
     } swingOpen;
     struct {
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view slot (question 51): leave the other two words of touch for lastCharacter and filter */
+        /* 0x7C */ u32 pulse;
+#else
         /* 0x7C */ struct TouchPulseState *pulse;
+#endif
         /* 0x80 */ s32 lastCharacter;
         /* 0x84 */ s32 filter;
     } touchPulse;
@@ -98,11 +120,21 @@ typedef union {
         /* 0x84 */ f32 phase; /* radians */
     } wobble; /* prop_swingHinge variants 10-13 */
     struct {
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view slot (question 51): the coordinate and actor pointers each occupy one word of touch */
+        /* 0x7C */ u32 coords;
+        /* Keep the pointer type for identical 32-bit code in prop_projectTextureUnderRef. */
+        /* 0x80 */ __typeof__(__builtin_choose_expr(sizeof(void *) == 4, (Actor *)0, (u32)0)) reference;
+#else
         /* 0x7C */ TexCoord *coords; /* the source vertices' texture coordinates, saved on the first update */
         /* 0x80 */ Actor *reference; /* followed when set, else the object numbered moveData.bytes[3] */
+#endif
     } projectTexture; /* prop_projectTexture, prop_projectTextureUnderRef */
     struct {
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view slot (question 51): the phase follows the state pointer in the second word of touch */
+        /* 0x7C */ u32 state;
+#else
         /* 0x7C */ WobbleTextureState *state;
+#endif
         /* 0x80 */ s32 phase;
     } wobbleTexture; /* prop_wobbleTexture */
 } PropUpdateWork;
@@ -446,9 +478,15 @@ void prop_projectTexture(WorldObject *obj, f32 refX, f32 refZ, f32 scaleS, f32 s
     f32 s_scale;
     f32 t_scale;
 
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): save the coordinate pointer without overwriting the actor reference */
+    if (WORK(obj)->projectTexture.coords == 0) {
+        coords = allocate_memory(obj->numVertices * sizeof(TexCoord), 1, 0, 0);
+        WORK(obj)->projectTexture.coords = (u32)(size_t)coords;
+#else
     if (WORK(obj)->projectTexture.coords == NULL) {
         coords = allocate_memory(obj->numVertices * sizeof(TexCoord), 1, 0, 0);
         WORK(obj)->projectTexture.coords = coords;
+#endif
         for (i = 0; i < obj->numVertices; i++) {
             coords[i].s = obj->srcVertices[i].v.tc[0];
             coords[i].t = obj->srcVertices[i].v.tc[1];
@@ -463,7 +501,11 @@ void prop_projectTexture(WorldObject *obj, f32 refX, f32 refZ, f32 scaleS, f32 s
         }
     }
 
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): read the coordinate pointer from the first word */
+    coords = (TexCoord *)(size_t)WORK(obj)->projectTexture.coords;
+#else
     coords = WORK(obj)->projectTexture.coords;
+#endif
     s_offset = refX - (obj->x + 3128.0f);
     t_offset = refZ - (obj->z + -2341.0f);
     s_offset = -s_offset;
@@ -489,10 +531,20 @@ void prop_projectTexture(WorldObject *obj, f32 refX, f32 refZ, f32 scaleS, f32 s
 void prop_projectTextureUnderRef(WorldObject *obj) {
     Actor *reference;
 
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): read the actor pointer from the second word */
+    if (WORK(obj)->projectTexture.reference != 0) {
+        reference = (Actor *)(size_t)WORK(obj)->projectTexture.reference;
+#else
     if (WORK(obj)->projectTexture.reference != NULL) {
         reference = WORK(obj)->projectTexture.reference;
+#endif
     } else {
+        /* port: the word is a host-order value; byte 3 on the N64 is its low byte */
+#ifndef NATIVE_PORT
         reference = collision_findObjectById(obj->moveData.bytes[3]);
+#else
+        reference = collision_findObjectById((u8)obj->moveData.word);
+#endif
     }
     if (reference != NULL) {
         prop_projectTexture(obj, reference->xpos, reference->zpos, 1.0f, 1.0f);
@@ -898,10 +950,17 @@ void prop_animateWaveMesh(WorldObject *obj) {
     }
     prop_getWaveOriginZ(obj, &originZ);
     originZ -= obj->z;
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): save the wave pointer in the word that the follower reads */
+    if (WORK(obj)->waveMesh.wave == 0) {
+        created = TRUE;
+        wave = allocate_memory(sizeof(struct WaveMeshState), 1, 0, 0);
+        WORK(obj)->waveMesh.wave = (u32)(size_t)wave;
+#else
     if (WORK(obj)->waveMesh.wave == NULL) {
         created = TRUE;
         WORK(obj)->waveMesh.wave = allocate_memory(sizeof(struct WaveMeshState), 1, 0, 0);
         wave = WORK(obj)->waveMesh.wave;
+#endif
         wave->phases = allocate_memory(obj->numVertices, 1, 0, 0);
         if (uvRate != 0.0f) {
             wave->uv = allocate_memory(obj->numVertices * 4, 1, 0, 0);
@@ -914,7 +973,11 @@ void prop_animateWaveMesh(WorldObject *obj) {
     } else {
         created = FALSE;
     }
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): read the wave pointer from one word */
+    wave = (struct WaveMeshState *)(size_t)WORK(obj)->waveMesh.wave;
+#else
     wave = WORK(obj)->waveMesh.wave;
+#endif
     if (created) {
         if (mode == 0) {
             wave->speed = 474;
@@ -1055,7 +1118,11 @@ void prop_scrollWithOwnerWave(WorldObject *obj) {
     if (owner == NULL) {
         return;
     }
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): the follower reads the owner's four-byte wave pointer */
+    ownerWave = (struct WaveMeshState *)(size_t)WORK(owner)->waveMesh.wave;
+#else
     ownerWave = WORK(owner)->waveMesh.wave;
+#endif
     if (ownerWave == NULL) {
         return;
     }
@@ -1066,9 +1133,15 @@ void prop_scrollWithOwnerWave(WorldObject *obj) {
     followRate = entry->followRate;
     accel = entry->accel;
     offsetT = entry->amplitudeT;
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the saved coordinates' address in one word */
+    if (WORK(obj)->ownerWave.baseS == 0) {
+        savedS = allocate_memory(obj->numVertices * sizeof(s16), 1, 0, 0);
+        WORK(obj)->ownerWave.baseS = (__typeof__(WORK(obj)->ownerWave.baseS))(size_t)savedS;
+#else
     if (WORK(obj)->ownerWave.baseS == NULL) {
         WORK(obj)->ownerWave.baseS = allocate_memory(obj->numVertices * sizeof(s16), 1, 0, 0);
         savedS = WORK(obj)->ownerWave.baseS;
+#endif
         for (i = 0; i < obj->numVertices; i++) {
             savedS[i] = obj->srcVertices[i].v.tc[0];
         }
@@ -1076,7 +1149,11 @@ void prop_scrollWithOwnerWave(WorldObject *obj) {
         init = TRUE;
     } else {
         init = FALSE;
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): read the saved coordinates' address from one word */
+        savedS = (s16 *)(size_t)WORK(obj)->ownerWave.baseS;
+#else
         savedS = WORK(obj)->ownerWave.baseS;
+#endif
     }
     wavePhase = ownerWave->phase;
     sine = (math_cosBinAngle(((wavePhase >> 8) & 0xFF) + phaseOffset) + 1.0f) * 0.5f;
@@ -1130,10 +1207,18 @@ void prop_wobbleTexture(WorldObject *mesh) {
     u8 angle;
     WobbleTextureState *state;
 
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): read the wobble state pointer from one word */
+    state = (WobbleTextureState *)(size_t)WORK(mesh)->wobbleTexture.state;
+#else
     state = WORK(mesh)->wobbleTexture.state;
+#endif
     if (state == NULL) {
         state = allocate_memory(sizeof(WobbleTextureState), 1, 0, 0);
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the wobble state pointer without overwriting the phase */
+        WORK(mesh)->wobbleTexture.state = (u32)(size_t)state;
+#else
         WORK(mesh)->wobbleTexture.state = state;
+#endif
         state->texIndices = 0;
         state->animState = 0;
         coords = allocate_memory(mesh->numVertices * sizeof(TexCoord), 1, 0, 0);
@@ -1143,7 +1228,11 @@ void prop_wobbleTexture(WorldObject *mesh) {
             coords[index].t = mesh->srcVertices[index].v.tc[1];
         }
     } else {
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): use the pointer already read from the wobble state word */
+        coords = state->coords;
+#else
         coords = WORK(mesh)->wobbleTexture.state->coords;
+#endif
     }
     parameters.amplitude_s = mesh->moveData.word & 0xFFF;
     parameters.amplitude_t = (mesh->moveData.word >> 12) & 0xFFF;
@@ -1169,8 +1258,14 @@ void prop_rotateTexture(WorldObject *obj) {
     s32 i;
     f32 speed;
 
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): save the coordinate pointer without overwriting the angle */
+    if (WORK(obj)->rotateTexture.uv == 0) {
+        uv = allocate_memory(obj->numVertices * 4, 1, 0, 0);
+        WORK(obj)->rotateTexture.uv = (__typeof__(WORK(obj)->rotateTexture.uv))(size_t)uv;
+#else
     if (WORK(obj)->rotateTexture.uv == NULL) {
         uv = WORK(obj)->rotateTexture.uv = allocate_memory(obj->numVertices * 4, 1, 0, 0);
+#endif
         for (i = 0; i < obj->numVertices; i++) {
             uv[i][0] = obj->srcVertices[i].v.tc[0] - 0x2000;
             uv[i][1] = obj->srcVertices[i].v.tc[1] - 0x2000;
@@ -1181,7 +1276,11 @@ void prop_rotateTexture(WorldObject *obj) {
             obj->vertices[0][i].v.ob[2] = obj->vertices[1][i].v.ob[2] = obj->srcVertices[i].v.ob[2] + obj->z;
         }
     } else {
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): read the coordinate array pointer from one word */
+        uv = (s16 (*)[2])(size_t)WORK(obj)->rotateTexture.uv;
+#else
         uv = WORK(obj)->rotateTexture.uv;
+#endif
     }
     uvArg4 = obj->moveData.word >> 24;
     uvArg5 = (obj->moveData.word >> 16) & 0xFF;
@@ -1207,15 +1306,25 @@ void prop_swingOpen90(WorldObject *obj) {
     struct SwingOpenState *swing;
     f32 wobble;
 
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): save the swing state pointer in one word */
+    if (WORK(obj)->swingOpen.swing == 0) {
+        swing = allocate_memory(sizeof(struct SwingOpenState), 1, 0, 0);
+        WORK(obj)->swingOpen.swing = (u32)(size_t)swing;
+#else
     if (WORK(obj)->swingOpen.swing == NULL) {
         swing = allocate_memory(sizeof(struct SwingOpenState), 1, 0, 0);
         WORK(obj)->swingOpen.swing = swing;
+#endif
         swing->time = 0.0f;
         swing->velocity = 0.0f;
         swing->accel = 0.0f;
         swing->jerk = 0.02500000037f;
     } else {
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): read the swing state pointer from one word */
+        swing = (struct SwingOpenState *)(size_t)WORK(obj)->swingOpen.swing;
+#else
         swing = WORK(obj)->swingOpen.swing;
+#endif
     }
 
     mode = obj->task_flag & TASK_FLAG_STATE;
@@ -1384,16 +1493,26 @@ void prop_pulseUntilTouched(WorldObject *obj) {
     Actor *character;
     f32 y;
 
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): save the pulse pointer without overwriting lastCharacter */
+    if (WORK(obj)->touchPulse.pulse == 0) {
+        pulse = allocate_memory(sizeof(struct TouchPulseState), 1, 0, 0);
+        WORK(obj)->touchPulse.pulse = (u32)(size_t)pulse;
+#else
     if (WORK(obj)->touchPulse.pulse == NULL) {
         WORK(obj)->touchPulse.pulse = allocate_memory(sizeof(struct TouchPulseState), 1, 0, 0);
         pulse = WORK(obj)->touchPulse.pulse;
+#endif
         bzero(pulse, sizeof(struct TouchPulseState));
         pulse->fullScale = obj->xScale;
         obj->zScale = 0.0f;
         obj->yScale = 0.0f;
         obj->xScale = 0.0f;
     } else {
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): read the pulse pointer from one word */
+        pulse = (struct TouchPulseState *)(size_t)WORK(obj)->touchPulse.pulse;
+#else
         pulse = WORK(obj)->touchPulse.pulse;
+#endif
     }
 #if VERSION >= VERSION_US
     skip = FALSE;

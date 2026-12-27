@@ -1,0 +1,16 @@
+{"functions": {
+"high_callIndirect": {"params": ["ptr", "i32", "i32"], "ret": "i32", "variadic": false},
+"high_callProtoPtr": {"params": ["i32"], "ret": "i32", "variadic": false},
+"high_callResult": {"params": ["ptr"], "ret": "ptr", "variadic": false},
+"high_callTakesPtr": {"params": ["i32"], "ret": "i32", "variadic": false},
+"high_format": {"params": ["ptr"], "ret": "i32", "variadic": true},
+"high_forwardInt": {"params": ["i32"], "ret": "i32", "variadic": false},
+"high_forwardWide": {"params": ["i64", "double"], "ret": "i32", "variadic": false},
+"high_forwardWord": {"params": ["i32"], "ret": "i32", "variadic": false},
+"high_fromS16": {"extensions": ["signext"], "params": ["i16"], "ret": "ptr", "variadic": false},
+"high_fromS32": {"params": ["i32"], "ret": "ptr", "variadic": false},
+"high_fromU32": {"params": ["i32"], "ret": "ptr", "variadic": false},
+"high_protoPtr": {"params": ["ptr", "i32"], "ret": "i32", "variadic": false},
+"high_rainLike": {"params": ["i32", "i32"], "ret": "ptr", "variadic": false},
+"high_takesPtr": {"params": ["ptr"], "ret": "i32", "variadic": false}
+}}

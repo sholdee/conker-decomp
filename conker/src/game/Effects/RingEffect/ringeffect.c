@@ -48,12 +48,27 @@ static const RingPoint gRingProfilePoints[5] = {
 /* This file's .data. */
 static RingProfile gRingProfile = { sizeof(gRingProfilePoints) / sizeof(gRingProfilePoints[0]), gRingProfilePoints };
 /* The display lists that open and close the ring effect's pass (in the effect type table at 0x8008BE98). */
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillRingEffect writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+Gfx gRingRenderSetupDl[] = {
+    gsDPPipeSync(),
+    gsSPMatrix(0, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH),
+    gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
+    gsSPEndDisplayList(),
+};
+void port_fillRingEffect(void);
+void port_fillRingEffect(void) {
+    gSPMatrix(&gRingRenderSetupDl[1], &gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH);
+}
+#else
 Gfx gRingRenderSetupDl[] = {
     gsDPPipeSync(),
     gsSPMatrix(&gIdentityMtx, G_MTX_MODELVIEW | G_MTX_LOAD | G_MTX_NOPUSH),
     gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
     gsSPEndDisplayList(),
 };
+#endif
 Gfx gRingRenderResetDl[] = {
     gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF),
     gsSPEndDisplayList(),
@@ -73,7 +88,11 @@ RadialEffect *effect_newRingEffect(RadialEffectDef *def, s32 extraSize, u8 owner
 
     // matching: the size is summed as pointer arithmetic in Vtx[2] steps; the integer sum compiles differently
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 49): 0x408 is the offset of RadialEffect.data (0x368 at 32 bits) and two rows of 5 Vtx */
+    effect = effect_newObject(OBJ_TYPE_31, list, (s32)((Vtx (*)[2])((u8 *)extraSize + def->count * 8 + (int)__builtin_offsetof(RadialEffect, data) + 0xA0) + def->count * 5), 1, owner, 1);
+#else
     effect = effect_newObject(OBJ_TYPE_31, list, (s32)((Vtx (*)[2])((u8 *)extraSize + def->count * 8 + 0x408) + def->count * 5), 1, owner, 1);
+#endif
 #else
     effect = effect_newObject(OBJ_TYPE_31, list, (s32)((Vtx (*)[2])((u8 *)extraSize + def->count * 8 + 0x408) + def->count * 5), 1, owner);
 #endif
@@ -82,9 +101,15 @@ RadialEffect *effect_newRingEffect(RadialEffectDef *def, s32 extraSize, u8 owner
     }
     memcpy(&effect->def, def, sizeof(RadialEffectDef));
     effect->dirs = (RadialDir *)effect->data;
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 49): 0x368 is the offset of RadialEffect.data, and 0x3B8 and 0x408 are one and two rows of 5 Vtx after it */
+    effect->vtx[0] = (Vtx *)((u8 *)effect + def->count * 8 + (int)__builtin_offsetof(RadialEffect, data));
+    effect->vtx[1] = (Vtx *)((u8 *)effect + def->count * 8 + (int)__builtin_offsetof(RadialEffect, data) + 0x50) + def->count * 5;
+    effect->unk364 = (u8 *)((Vtx (*)[2])((u8 *)effect + def->count * 8 + (int)__builtin_offsetof(RadialEffect, data) + 0xA0) + def->count * 5);
+#else
     effect->vtx[0] = (Vtx *)((u8 *)effect + def->count * 8 + 0x368);
     effect->vtx[1] = (Vtx *)((u8 *)effect + def->count * 8 + 0x3B8) + def->count * 5;
     effect->unk364 = (u8 *)((Vtx (*)[2])((u8 *)effect + def->count * 8 + 0x408) + def->count * 5);
+#endif
 
     effect->size = 0.0f;
     effect->radius = 0.0f;

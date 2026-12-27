@@ -32,6 +32,21 @@ static s32 (*gRopeDrawStyles[])() = { rope_drawStyleWhite, rope_drawStyleTinted 
 
 /* Render setup and reset display lists of the ropes; the rope type's entry in the object type table
  * gObjectTypes points to them. */
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillHoltenRope writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+Gfx gRopeRenderSetupDl[] = {
+    gsDPPipeSync(),
+    gsSPMatrix(0, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW),
+    gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
+    gsDPSetConvert(0, 0, 0, 0, 0, 255),
+    gsSPEndDisplayList(),
+};
+void port_fillHoltenRope(void);
+void port_fillHoltenRope(void) {
+    gSPMatrix(&gRopeRenderSetupDl[1], &gIdentityMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+}
+#else
 Gfx gRopeRenderSetupDl[] = {
     gsDPPipeSync(),
     gsSPMatrix(&gIdentityMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW),
@@ -39,6 +54,7 @@ Gfx gRopeRenderSetupDl[] = {
     gsDPSetConvert(0, 0, 0, 0, 0, 255),
     gsSPEndDisplayList(),
 };
+#endif
 Gfx gRopeRenderResetDl[] = {
     gsDPPipeSync(),
     gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF),

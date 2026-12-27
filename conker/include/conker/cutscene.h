@@ -40,7 +40,11 @@ typedef struct {
 
 /* Owner of a cutscene_startTimer timer (an attachment handle in game/Cutscene/SeqEvents/seqevents.c): `timer` holds the running timer. */
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of the ActorEmitterProcess from particle_startActorEmitter (the only handle of attachment type 0xD), padded by the real offset of scaleSrc, where the timer goes */
+    u8 pad0[(int)__builtin_offsetof(ActorEmitterProcess, scaleSrc)];
+#else
     /* 0x00 */ u8 pad0[0x30];
+#endif
     /* 0x30 */ struct EvTimer *timer;
 } EvTimerOwner;
 

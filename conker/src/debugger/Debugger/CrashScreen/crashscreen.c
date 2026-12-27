@@ -1463,7 +1463,11 @@ void func_debug_160025F0(void) {
         return;
     }
     for (i = 0; i < D_debug_1600ACE0; i++) {
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): follow the next task link */
+        task = (IdRecord *)(size_t)task->NextTaskPtr;
+#else
         task = task->NextTaskPtr;
+#endif
         if (((u32)&task & 3) || ((u32)&task < 0x80000000) || ((u32)&task > 0x80800000)) {
             debugger_printText(0, "ERROR: task Working Set [] is invalid!");
             debugger_printValue(39, PRINT_HEX, (u32)&task);

@@ -131,7 +131,11 @@ void cutscene_spawnTrackEffect(SeqTrackState *track, u16 id, s16 duration, u8 ow
     packet.spawn.fadeStart = 1;
     packet.spawn.fadeRate = 0xFF;
     packet.spawn.sound = 0;
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): the data is a SeqTrackState pointer (by reading) */
+    obj = particle_newModelParticleWithFloor(&packet.spawn, 3, 0xFF, 0, (s32)sizeof(SeqTrackState *), owner, list);
+#else
     obj = particle_newModelParticleWithFloor(&packet.spawn, 3, 0xFF, 0, 4, owner, list);
+#endif
     if (obj != NULL) {
         memcpy(&obj->track, &packet.track, sizeof(packet.track));
     }
@@ -191,7 +195,11 @@ void cutscene_spawnTrackParticle(SeqTrackState *track, s32 texture, s16 lifetime
     def.fadeStart = 1;
     def.fadeRate = 0xFF;
 
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): the particle stores a track pointer */
+    particle = particle_newQuadParticle(&def, &gWhiteVtxColors, 0x27, 0, 0, 0x17, 0, 3, 0xFF, (s32)sizeof(trackArg), owner, list);
+#else
     particle = particle_newQuadParticle(&def, &gWhiteVtxColors, 0x27, 0, 0, 0x17, 0, 3, 0xFF, 4, owner, list);
+#endif
     if (particle != NULL) {
         memcpy(&particle->track, &trackArg, sizeof(trackArg));
     }

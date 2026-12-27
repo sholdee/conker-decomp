@@ -1,0 +1,2 @@
+# Upstream context lines in unified diffs retain their original whitespace.
+*.patch whitespace=-trailing-space

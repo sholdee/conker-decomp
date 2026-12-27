@@ -1,0 +1,28 @@
+# The header overlay: every file under port/include, one row HEADER<TAB>KIND<TAB>REASON.
+# port/include comes first on the game's include path, so a file there can replace a game or SDK header.
+# KIND is `replaces` or `adds`. port/tools/porteditcheck.py checks each row and counts the files that
+# replace a header against overlay_replaces in port/portedits_max.txt.
+PR/ultratypes.h	replaces	The SDK defines s32 and u32 as long, which is 64 bits on a 64-bit host. The overlay gives each fixed-width type its own width (ADR 0005; port/docs/building.md, "The header overlay").
+port/buildinfo.h	adds	The header of the port library (port/src/platform/buildinfo.c). No game file includes it.
+port/host.h	adds	The host side of the platform layer (port/src/platform/host.c): scalar types only. No game file includes it.
+port/audiomixer.h	adds	The native RSP audio command processor and its task comparison interface.
+port/mixshadow.h	adds	The shadow mix of the Music, Effects and Speech volumes (ADR 0022): its hooks in the audio task and the live bridge, and the voice kinds.
+port/os.h	adds	The interface between the platform's parts (port/src/platform/os.c, vi.c, sp.c, pi.c). No game file includes it.
+port/memory.h	adds	The fixed addresses of the port's memory map (ADR 0012). No game file includes it.
+port/rom.h	adds	The ROM image and its provenance (port/src/data/rom.c). No game file includes it.
+port/convert.h	adds	The byte-order converters (port/src/data/convert.c, convert_audio.c). No game file includes it.
+port/inflate.h	adds	The C equivalent of the hand-written inflate (port/src/data/inflate.c). No game file includes it.
+port/idoconv.h	adds	IDO's conversion of a float or a double to an unsigned integer (port/src/platform/idoconv.c). No game file includes it.
+port/libc.h	adds	The C equivalents of the SDK's bzero and bcopy (port/src/platform/libc.c). No game file includes it.
+port/paging.h	adds	The C equivalents of the paging setup (port/src/platform/paging.c). No game file includes it.
+port/rand64.h	adds	The C equivalents of rand64.s (port/src/asm/rand64.c). No game file includes it.
+port/mathasm.h	adds	The C equivalents of the hand-written maths routines (port/src/platform/mathasm.c). No game file includes it.
+port/oracle.h	adds	The port side of the oracle (port/src/replay/oracle.c). No game file includes it.
+port/typeconv.h	adds	The generic byte-order converter and its type table (port/src/data/typeconv.c, ADR 0013). No game file includes it.
+port/romdata.h	adds	The table of the game data that the port loads from the ROM (port/src/data/romdata.c, ADR 0013). No game file includes it.
+port/romtables.h	adds	The map and the loader of the ROM-equal runs of a release program (port/src/data/romtables.c, ADR 0025). No game file includes it.
+port/banklayout.h	adds	The N64 layout of the bank loader's five variables. port/gamebuild.tsv makes the compiler read it before audiomgr.c, with port/src/data/banklayout.ld. It replaces no header.
+port/savelayout.h	adds	The US EEPROM buffer layout for savedata.c and port/src/data/savelayout.ld.
+port/bloodlayout.h	adds	The N64 order of the nine blood profile tables of blood.c (Debug Bronto 9,833). port/gamebuild.tsv makes the compiler read it before blood.c, with port/src/data/bloodlayout.ld. It replaces no header.
+port/fillstatics.h	adds	The start-up fills of the static initializers that hold an address in a 32-bit word (port/src/data/fillstatics.c). No game file includes it.
+xstdio.h	replaces	The printf header of libultra: nchar is an unsigned int, as in the _Pft of conker/libc.h that the formatter passes. The size_t of the SDK moves flags at 64 bits, and %02d lost its zero.

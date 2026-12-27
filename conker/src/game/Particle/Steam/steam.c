@@ -147,9 +147,8 @@ SteamParticle *particle_spawnSteamParticle(Vec3f *pos, const Vec3f *vel, u8 kind
     desc.scaleStart = 1;
     desc.gravity = gravity;
     desc.scaleRate = 1.0f;
-    desc.flags = ((lifetime == -99) ? 0 : 1) | 2 | 4 | ((math_random() & 1) ? 0x40 : 0) |
-                 ((math_random() & 1) ? 0x80 : 0) | 0x200 | 0x4000 | 0x8000 | (lit ? 0x10000 : 0) |
-                 (D_800AB330[kind] ? 0x800000 : 0);
+    desc.flags = ((lifetime == -99) ? 0 : 1) | 2 | 4 | PARTICLE_RANDOM_FLIPS() | 0x200 | 0x4000 | 0x8000 |
+                 (lit ? 0x10000 : 0) | (D_800AB330[kind] ? 0x800000 : 0);
     if (lifetime == -99) {
         desc.timer = 300;
         desc.fadeStart = 1;
@@ -226,7 +225,7 @@ s32 particle_wobbleSteamSize(SteamParticle *particle, Vec3f *prevPos) {
  * Floor collision: once the particle falls below prevPos (its position before this frame's move), finds the floor under it
  * and either bounces (WOBBLE_FLAG_BOUNCE) or bursts into smaller effects. Returns 0 when the particle is gone.
  */
-u8 particle_steamFloorHit(SteamParticle *particle, Vec3f *prevPos) {
+s32 particle_steamFloorHit(SteamParticle *particle, Vec3f *prevPos) {
     u8 alive;
     Vec3f point;
     SteamWobble *wobble;
@@ -982,9 +981,8 @@ SteamParticle *particle_spawnKindSprite(s32 kind, f32 *pos, f32 *vel, f32 size, 
     desc.fadeRate = fadeStep;
     desc.scaleStart = (lifetime == -1) ? 1 : lifetime;
     desc.scaleRate = scaleRate;
-    desc.flags = ((lifetime == -1) ? 0 : 1) | 2 | 4 | ((math_random() & 1) ? 0x40 : 0) |
-                 ((math_random() & 1) ? 0x80 : 0) | 0x200 | 0x400 | 0x800 | (spin ? 0x1000 : 0) | 0x4000 |
-                 0x8000 | 0x40000 | 0x800000;
+    desc.flags = ((lifetime == -1) ? 0 : 1) | 2 | 4 | PARTICLE_RANDOM_FLIPS() | 0x200 | 0x400 | 0x800 |
+                 (spin ? 0x1000 : 0) | 0x4000 | 0x8000 | 0x40000 | 0x800000;
     desc.primColorMode = 8;
     desc.envColorMode = 6;
     desc.updateFunc = 5;

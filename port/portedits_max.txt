@@ -1,0 +1,11 @@
+# Each port edit counts once. A comment on the opening line that starts with `port: phase 6` marks
+# a 64-bit edit for phase6_edits. All other sites count in port_edits for phase 5 fidelity fixes.
+# overlay_replaces counts overlay files that replace a game or SDK header. layout_headers counts
+# port headers that port/gamebuild.tsv forces into game files (port/docs/testing.md, "Checks").
+# A row is `KEY LIMIT` or `KEY LIMIT pending=N`, and count + pending must equal the limit. A change that
+# removes sites lowers the limit; a change that adds sites lowers pending. A raise adds the same amount to
+# the limit and to pending, in a change of the limit files only, merged into port first.
+port_edits 278
+phase6_edits 651
+overlay_replaces 2
+layout_headers 3

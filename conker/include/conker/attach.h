@@ -22,7 +22,11 @@ struct SoundRecord;
 
 /* game/Attach/Attachment/attachment.c */
 extern ModelAttachment *gAttachments; // head of the model attachment list
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7): the model file stores one word per display list */
+s32 attach_loadModel(s32 model, u32 **dlists, u8 *numDLists, u8 **data, s32 *normals, void **bones, s32 *numParts);
+#else
 s32 attach_loadModel(s32 model, Gfx ***dlists, u8 *numDLists, u8 **data, s32 *normals, void **bones, s32 *numParts);
+#endif
 #if VERSION >= VERSION_US
 s32 attach_initModel(ModelAttachment *att, Actor *owner);
 #else

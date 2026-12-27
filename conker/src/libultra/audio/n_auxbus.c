@@ -8,18 +8,30 @@
  * which the shared header describes.
  */
 typedef struct AuxPVoice {
+#ifdef NATIVE_PORT /* port: phase 6, runtime layout (question 34). Read the priority at the native voice offset. */
+    u8 pad0[__builtin_offsetof(N_PVoice, unk99)];
+#else
     /* 0x00 */ u8              pad0[0x99];
+#endif
     /* 0x99 */ u8              priority;
 } AuxPVoice;
 
 typedef struct AuxVoice {
+#ifdef NATIVE_PORT /* port: phase 6, runtime layout (question 34). N_ALVoice starts with a native link. */
+    ALLink node;
+#else
     /* 0x00 */ u8              pad0[0x8];
+#endif
     /* 0x08 */ AuxPVoice      *pvoice;
 } AuxVoice;
 
 /* An AuxSrc is this file's view of an N_PVoice (busLink at 0x08); the envmixer pull takes it as one. */
 typedef struct AuxSrc {
+#ifdef NATIVE_PORT /* port: phase 6, runtime layout (question 34). The bus link follows the free list link. */
+    ALLink node;
+#else
     /* 0x00 */ u8              pad0[0x8];
+#endif
     /* 0x08 */ struct AuxSrc  *next;
     /* 0x0C */ struct AuxSrc  *prev;
     /* 0x10 */ AuxVoice       *vvoice;
@@ -44,7 +56,11 @@ Acmd *n_alAuxBusPull(s32 sampleOffset, Acmd *p, s32 bus, s32 *cmdCount) {
 
     src = b->sources;
     while (src != 0) {
+#ifdef NATIVE_PORT /* port: phase 6, runtime layout (question 34). Recover the voice from its bus link. */
+        src = (AuxSrc *)((u8 *)src - __builtin_offsetof(N_PVoice, busLink));
+#else
         src = (AuxSrc *) ((u8 *) src - 8);
+#endif
         if (src->vvoice != 0 && src->vvoice->pvoice != 0 &&
             src->vvoice->pvoice->priority >= 0x40) {
             ptr = n_alEnvmixerPull((N_PVoice *) src, sampleOffset, ptr);
@@ -76,7 +92,11 @@ Acmd *n_alAuxBusPull(s32 sampleOffset, Acmd *p, s32 bus, s32 *cmdCount) {
 
     src = b->sources;
     while (src != 0) {
+#ifdef NATIVE_PORT /* port: phase 6, runtime layout (question 34). Recover the voice from its bus link. */
+        src = (AuxSrc *)((u8 *)src - __builtin_offsetof(N_PVoice, busLink));
+#else
         src = (AuxSrc *) ((u8 *) src - 8);
+#endif
         if ((src->vvoice != 0 &&
              (src->vvoice->pvoice == 0 || src->vvoice->pvoice->priority < 0x40)) ||
             (src->vvoice == 0 && bus == 0)) {

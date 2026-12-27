@@ -1,0 +1,174 @@
+{
+  "version": 1,
+  "id": "us-chapter-select-locked-control",
+  "rom_sha1": "4cbadd3c4e0729dec46af64ad018050eada4f47a",
+  "start": {
+    "kind": "blank",
+    "seed_sha256": "d0ff1b294b5288d1ae1421eadf5b2d38a8752b76d472ff30bed9028e25b1c5b8",
+    "producing_route": null
+  },
+  "port_mask": 1,
+  "frames": 2000,
+  "input": {
+    "kind": "authored",
+    "timebase": "rendered-callback",
+    "holds": [
+      "169-173:A",
+      "232-236:A",
+      "925-927:A",
+      "959-961:RIGHT",
+      "979-981:RIGHT",
+      "999-1001:A",
+      "1025-1027:DOWN",
+      "1045-1047:A",
+      "1066-1068:UP",
+      "1076-1078:UP",
+      "1086-1088:LEFT",
+      "1096-1098:UP",
+      "1106-1108:A",
+      "1116-1118:UP",
+      "1126-1128:UP",
+      "1136-1138:UP",
+      "1146-1148:A",
+      "1156-1158:RIGHT",
+      "1166-1168:DOWN",
+      "1176-1178:A",
+      "1186-1188:LEFT",
+      "1196-1198:LEFT",
+      "1206-1208:UP",
+      "1216-1218:A",
+      "1226-1228:RIGHT",
+      "1236-1238:A",
+      "1246-1248:RIGHT",
+      "1256-1258:DOWN",
+      "1266-1268:DOWN",
+      "1276-1278:A",
+      "1286-1288:RIGHT",
+      "1296-1298:DOWN",
+      "1306-1308:A",
+      "1316-1318:RIGHT",
+      "1326-1328:UP",
+      "1336-1338:UP",
+      "1346-1348:UP",
+      "1356-1358:A",
+      "1366-1368:RIGHT",
+      "1376-1378:RIGHT",
+      "1386-1388:RIGHT",
+      "1396-1398:A",
+      "1406-1408:RIGHT",
+      "1416-1418:RIGHT",
+      "1426-1428:RIGHT",
+      "1436-1438:DOWN",
+      "1446-1448:DOWN",
+      "1456-1458:A",
+      "1466-1468:RIGHT",
+      "1476-1478:UP",
+      "1486-1488:UP",
+      "1496-1498:A",
+      "1506-1508:LEFT",
+      "1516-1518:DOWN",
+      "1526-1528:A",
+      "1536-1538:UP",
+      "1546-1548:UP",
+      "1556-1558:UP",
+      "1566-1568:LEFT",
+      "1587-1589:B",
+      "1609-1611:B",
+      "1634-1636:RIGHT",
+      "1654-1656:A",
+      "1680-1682:LEFT",
+      "1716-1718:DOWN",
+      "1725-1727:DOWN",
+      "1734-1736:DOWN",
+      "1743-1745:A"
+    ],
+    "sha256": "38c62c0ea4c571ee788f1fd56edc9454b0b479f6fc280e34bfc872cd75f2cd25"
+  },
+  "entry": {
+    "description": "From blank EEPROM, choose Cheats and type WELDERSBENCH. Leave the word unsubmitted. Return to Chapters and use the same category, row and select inputs.",
+    "samples": [
+      {
+        "logic_frame": 1582,
+        "rendered_callback": 1579,
+        "state": {
+          "level": 29,
+          "gFrontEndState": 3,
+          "gStartedFromListSelection": 0
+        }
+      },
+      {
+        "logic_frame": 1749,
+        "rendered_callback": 1746,
+        "state": {
+          "level": 29,
+          "gFrontEndState": 7,
+          "gStartedFromListSelection": 0
+        }
+      }
+    ],
+    "poll": {
+      "ordinal_zero_based": 1580,
+      "port": 1,
+      "buttons": 0,
+      "stick_x": 0,
+      "stick_y": 0,
+      "error": 0
+    }
+  },
+  "end": {
+    "description": "The late entry stays locked. The same menu inputs start the training scene.",
+    "samples": [
+      {
+        "logic_frame": 1792,
+        "rendered_callback": 1788,
+        "state": {
+          "level": 41,
+          "gCurrentTaskId": 8,
+          "gCheckpointLevel": 41,
+          "gCheckpointSpawn": 0,
+          "gStartedFromListSelection": 1,
+          "gCutsceneStates[0]": 1,
+          "camera.eye.x": 1993.2022705078125,
+          "camera.eye.y": 29.83885383605957,
+          "camera.eye.z": 1619.8228759765625,
+          "player.xpos": 2069.0,
+          "player.zpos": 1981.0
+        }
+      },
+      {
+        "logic_frame": 1904,
+        "rendered_callback": 1900,
+        "state": {
+          "level": 41,
+          "gCurrentTaskId": 8,
+          "gCheckpointLevel": 41,
+          "gCheckpointSpawn": 0,
+          "gStartedFromListSelection": 1,
+          "gCutsceneStates[0]": 1,
+          "camera.eye.x": 2005.0360107421875,
+          "camera.eye.y": 20.412006378173828,
+          "camera.eye.z": 1667.9599609375,
+          "player.xpos": 2069.0,
+          "player.zpos": 1981.0
+        }
+      },
+      {
+        "logic_frame": 2003,
+        "rendered_callback": 1999,
+        "state": {
+          "level": 41,
+          "gCurrentTaskId": 8,
+          "gCheckpointLevel": 41,
+          "gCheckpointSpawn": 0,
+          "gStartedFromListSelection": 1,
+          "gCutsceneStates[0]": 1,
+          "camera.eye.x": 2054.0,
+          "camera.eye.y": -10.0,
+          "camera.eye.z": 1911.0,
+          "player.xpos": 2069.0,
+          "player.zpos": 1981.0
+        }
+      }
+    ]
+  }
+}

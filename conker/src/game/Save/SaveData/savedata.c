@@ -11,6 +11,24 @@ static u8 gEepromBuffer[0x80]; /* 16 EEPROM blocks */
 static u8 gEepromBuffer[0x78]; /* 15 EEPROM blocks */
 #endif
 #define SAVE_FILE_SIZE ((s32)sizeof(gEepromBuffer))
+
+#ifdef NATIVE_PORT /* port: EEPROM checksum bytes are big-endian. */
+#define SAVE_READ_CHECKSUM(record) (((const u8 *)(record))[0] << 8 | ((const u8 *)(record))[1])
+#else
+#define SAVE_READ_CHECKSUM(record) (*(u16 *)(record))
+#endif
+
+#ifdef NATIVE_PORT /* port: EEPROM checksum bytes are big-endian. */
+#define SAVE_WRITE_CHECKSUM(record, sum) do { \
+    u8 *checksumBytes = (u8 *)(record); \
+    u16 checksumValue = (sum); \
+    checksumBytes[0] = checksumValue >> 8; \
+    checksumBytes[1] = checksumValue; \
+} while (0)
+#else
+#define SAVE_WRITE_CHECKSUM(record, sum) (*(u16 *)(record) = (sum))
+#endif
+
 static s8 gEepromFileSlots[4]; /* save slot loaded from each EEPROM save file, -1 if none */
 s16 gScanBestFlagCount;
 #if VERSION >= VERSION_US
@@ -126,7 +144,7 @@ void save_readFile(s32 eepromSlot) {
 #endif
     for (i = 2; i < SAVE_FILE_SIZE; i++) { sum += p[i] << (i & 3); }
     p += 2;
-    if (sum != *(u16 *)gEepromBuffer) {
+    if (sum != SAVE_READ_CHECKSUM(gEepromBuffer)) {
         save_resetGameState();
 #if VERSION >= VERSION_US
         if (gScanBestFlagCount >= 0 && gSaveScanning != 0) {
@@ -330,7 +348,7 @@ void save_writeSlot(s32 saveSlot) {
     sum = 0xCA;
 #endif
     for (i = 2; i < SAVE_FILE_SIZE; i++) { sum += gEepromBuffer[i] << (i & 3); }
-    *check = sum;
+    SAVE_WRITE_CHECKSUM(check, sum);
 #if VERSION >= VERSION_US
     osWritebackDCacheAll();
 #endif
@@ -414,7 +432,7 @@ void save_readModeSettings(void) {
     sum = 0xCA;
 #endif
     for (i = 2; i < 0x68; i++) { sum += gModeSettingsRecord[i] << (i & 3); }
-    if (*(u16 *)gModeSettingsRecord != sum) {
+    if (SAVE_READ_CHECKSUM(gModeSettingsRecord) != sum) {
         save_resetModeSettings();
     }
 }
@@ -430,7 +448,7 @@ void save_writeModeSettings(void) {
     sum = 0xCA;
 #endif
     for (i = 2; i < 0x68; i++) { sum += gModeSettingsRecord[i] << (i & 3); }
-    *(u16 *)gModeSettingsRecord = sum;
+    SAVE_WRITE_CHECKSUM(gModeSettingsRecord, sum);
     if (gResetPending == 0) {
 #if VERSION >= VERSION_US
         ret = save_writeEeprom(&gSiMesgQueue, 0x44, gModeSettingsRecord, 0x70);
@@ -456,7 +474,7 @@ void save_readSettings(void) {
 #endif
     for (i = 2; i < 0x1E; i++) { sum += gEepromBuffer[i] << (i & 3); }
     saved = gSettings[0x10];
-    if (sum != *(u16 *)gEepromBuffer) {
+    if (sum != SAVE_READ_CHECKSUM(gEepromBuffer)) {
         for (i = 0; i < 0x1C; i++) { gSettings[i] = -1; }
     } else {
         for (i = 0; i < 0x1C; i++) { gSettings[i] = gEepromBuffer[i + 2]; }
@@ -480,7 +498,7 @@ void save_writeSettings(void) {
     sum = 0xCA;
 #endif
     for (i = 2; i < 0x1E; i++) { sum += gEepromBuffer[i] << (i & 3); }
-    *(u16 *)gEepromBuffer = sum;
+    SAVE_WRITE_CHECKSUM(gEepromBuffer, sum);
     if (gResetPending == 0) {
         ret = save_writeEeprom(&gSiMesgQueue, 0, gEepromBuffer, 0x20);
     }

@@ -1132,7 +1132,12 @@ typedef struct {
  * First 8 words are integer portion of the 4x4 matrix
  * Last 8 words are the fraction portion of the 4x4 matrix
  */
+/* port: long is 64 bits on a 64-bit Linux or macOS host, and this word is 32 bits on the N64 (phase 6, question 9) */
+#ifdef NATIVE_PORT
+typedef int	Mtx_t[4][4];
+#else
 typedef long	Mtx_t[4][4];
+#endif
 
 typedef union {
     Mtx_t		m;
@@ -1420,7 +1425,12 @@ typedef struct {
 
 typedef union {
     Hilite_t	h;
+    /* port: long is 64 bits on a 64-bit Linux or macOS host, and this word is 32 bits on the N64 (phase 6, question 9) */
+#ifdef NATIVE_PORT
+    int		force_structure_alignment[4];
+#else
     long int	force_structure_alignment[4];
+#endif
 } Hilite;
 
 #define gdSPDefLights0(ar,ag,ab)					\
@@ -1584,7 +1594,12 @@ typedef struct {
 		unsigned char	pad;
 		unsigned char	prim_min_level;
 		unsigned char	prim_level;
+		/* port: long is 64 bits on a 64-bit Linux or macOS host, and this word is 32 bits on the N64 (phase 6, question 9) */
+#ifdef NATIVE_PORT
+		unsigned int	color;
+#else
 		unsigned long	color;
+#endif
 } Gsetcolor;
 
 typedef struct {
@@ -1657,10 +1672,19 @@ typedef struct {
  * Textured rectangles are 128 bits not 64 bits
  */
 typedef struct {
+    /* port: long is 64 bits on a 64-bit Linux or macOS host, and these words are 32 bits on the N64 (phase 6,
+       question 9) */
+#ifdef NATIVE_PORT
+    unsigned int w0;
+    unsigned int w1;
+    unsigned int w2;
+    unsigned int w3;
+#else
     unsigned long w0;
     unsigned long w1;
     unsigned long w2;
     unsigned long w3;
+#endif
 } TexRect;
 
 /*

@@ -638,6 +638,10 @@ void light_computeLightSpaceScale(s16 *mtx) {
 
 /* Element `i` (0-15) of a fixed-point Mtx as a float. */
 f32 light_getMtxElement(s16 *mtx, s32 i) {
+    /* port: guMtxF2L packs each pair into a host u32, high half first. */
+#ifdef NATIVE_PORT
+    i ^= 1;
+#endif
     s32 value = mtx[i];
     value = (value << 16) | (u16)mtx[i + 16];
     return value * (1.0f / 65536.0f);

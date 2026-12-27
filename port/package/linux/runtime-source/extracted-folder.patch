@@ -1,0 +1,173 @@
+Two faults of --appimage-extract-and-run in upstream (tag 20251108). It unpacks into a folder in the temporary folder:
+
+- The folder stays there after each start. Upstream calls nftw with 0 open folders, and the nftw of musl then does
+  nothing.
+- All starts of one AppImage use the same folder, and nothing keeps them apart. A second start can write a program that
+  the first one already runs ("Text file busy"), and it can use a folder that is not whole: one that another start still
+  unpacks, or the rest of a start that was killed or that filled the disk.
+
+With this patch, a lock and a mark in the folder keep the starts apart, a write error stops the start, and the last
+start deletes the folder. A folder of another user, a link in its place or a file system without locks stops the start.
+
+--- a/src/runtime/runtime.c
++++ b/src/runtime/runtime.c
+@@ -57,6 +57,7 @@ extern int sqfs_opt_proc(void* data, const char* arg, int key, struct fuse_args*
+ #include <unistd.h>
+ #include <pthread.h>
+ #include <errno.h>
++#include <sys/file.h>
+ #include <sys/wait.h>
+ #include <fnmatch.h>
+ #include <sys/mman.h>
+@@ -871,10 +872,18 @@ bool extract_appimage(const char* const appimage_path, const char* const _prefix
+                                 break;
+                             }
+                             // fwrite(buf, 1, bytes_at_a_time, stdout);
+-                            fwrite(buf, 1, bytes_at_a_time, f);
++                            // Sloprano 64: a full disk is an error. Upstream does not look.
++                            if (fwrite(buf, 1, bytes_at_a_time, f) != (size_t) bytes_at_a_time) {
++                                perror("fwrite error");
++                                rv = false;
++                                break;
++                            }
+                             bytes_already_read = bytes_already_read + bytes_at_a_time;
+                         }
+-                        fflush(f);
++                        if (fflush(f) != 0) {
++                            perror("fflush error");
++                            rv = false;
++                        }
+                         int fd = fileno(f);
+                         struct timespec times[] = { st.st_atim, st.st_mtim };
+                         if (futimens(fd, times) != 0)
+@@ -970,11 +979,107 @@ bool rm_recursive(const char* const path) {
+     // FTW_MOUNT: prevent deletion of files on other mounted filesystems
+     // FTW_PHYS: do not follow symlinks, but report symlinks as such; this way, the symlink targets, which might point
+     //           to locations outside path will not be deleted accidentally (attackers might abuse this)
+-    int rv = nftw(path, &rm_recursive_callback, 0, FTW_DEPTH | FTW_MOUNT | FTW_PHYS);
++    // Sloprano 64: at most 16 open folders. With 0, the nftw of musl does nothing and reports no error.
++    int rv = nftw(path, &rm_recursive_callback, 16, FTW_DEPTH | FTW_MOUNT | FTW_PHYS);
+ 
+     return rv == 0;
+ }
+ 
++// Sloprano 64: the folder of --appimage-extract-and-run. All starts of one AppImage use the same folder. A lock on it
++// (flock) and a file in it, the mark, keep them apart:
++// - A start unpacks only into an empty folder, and only while it has the lock alone. At the end it writes the mark.
++// - After that it shares the lock until its AppRun ends, and then deletes the folder if it gets the lock alone.
++// - Another start uses the folder only with a shared lock and with the mark. A shared lock without the mark says that
++//   the start that unpacked ended before it was finished.
++// - A start that gets the lock alone and finds files deletes them: no start uses them, and nothing says that they are
++//   whole. If a game of a killed start still runs, it keeps its deleted files.
++#define UNPACKED_MARK ".unpacked"
++
++// The mark goes first, so a folder that is only partly deleted has none.
++bool delete_extracted_folder(const int fd, const char* const path) {
++    if (unlinkat(fd, UNPACKED_MARK, 0) != 0 && errno != ENOENT)
++        return false;
++    return rm_recursive(path);
++}
++
++bool is_folder(const int fd, const char* const path) {
++    struct stat opened, named;
++    return fstat(fd, &opened) == 0 && stat(path, &named) == 0 && opened.st_dev == named.st_dev &&
++           opened.st_ino == named.st_ino;
++}
++
++bool is_empty_folder(const char* const path) {
++    DIR* dir = opendir(path);
++    if (dir == NULL)
++        return false;
++    int entries = 0;
++    while (readdir(dir) != NULL)
++        entries++;
++    closedir(dir);
++    return entries <= 2; // . and ..
++}
++
++// Returns whether the folder is ready. *lock gets the file descriptor with the shared lock. The name of the folder is
++// known, so a folder of another user or a link stops the start: it could hold other programs.
++bool use_extracted_folder(const char* const appimage_path, const char* const path, const bool verbose,
++                          int* const lock) {
++    int unfinished = 0;
++    while (mkdir_p(path) != -1) {
++        struct stat st;
++        int fd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
++        if (fd == -1 && errno == ENOENT)
++            continue; // another start deleted it
++        if (fd == -1 || fstat(fd, &st) != 0 || st.st_uid != geteuid()) {
++            fprintf(stderr, "%s is not a folder of your own. Set TMPDIR to another folder.\n", path);
++            return false;
++        }
++        const bool alone = flock(fd, LOCK_EX | LOCK_NB) == 0;
++        if (!alone && errno != EWOULDBLOCK) {
++            fprintf(stderr, "Cannot lock %s: %s. Set TMPDIR to another folder.\n", path, strerror(errno));
++            return false;
++        }
++        if (alone && is_folder(fd, path)) {
++            if (!is_empty_folder(path)) {
++                const bool deleted = delete_extracted_folder(fd, path);
++                close(fd);
++                if (!deleted) {
++                    fprintf(stderr, "Cannot delete the old folder %s. Delete it, or set TMPDIR to another folder.\n",
++                            path);
++                    return false;
++                }
++                continue;
++            }
++            int mark = -1;
++            if (extract_appimage(appimage_path, path, NULL, false, verbose))
++                mark = openat(fd, UNPACKED_MARK, O_WRONLY | O_CREAT | O_EXCL, 0644);
++            if (mark == -1) {
++                delete_extracted_folder(fd, path);
++                close(fd);
++                return false;
++            }
++            close(mark);
++        }
++        // Another start can get the lock in the step from the lock alone to the shared lock, and it can have deleted
++        // the folder before this start got a lock. So only the folder with this name and with the mark counts.
++        if (flock(fd, alone ? LOCK_SH : LOCK_SH | LOCK_NB) == 0) {
++            if (is_folder(fd, path) && faccessat(fd, UNPACKED_MARK, F_OK, 0) == 0) {
++                *lock = fd;
++                return true;
++            }
++            if (++unfinished > 1500) { // 30 seconds
++                fprintf(stderr, "Another program uses the unfinished folder %s. Delete it, or set TMPDIR to another "
++                        "folder.\n", path);
++                close(fd);
++                return false;
++            }
++        }
++        close(fd);
++        usleep(20 * 1000); // another start unpacks or deletes the folder
++    }
++    perror("mkdir_p error");
++    return false;
++}
++
+ void build_mount_point(char* mount_dir, const char* const argv0, const char* const temp_base, const size_t templen) {
+     const size_t maxnamelen = 6;
+     const size_t prefix_len = 8; // Length of "/.mount_"
+@@ -1610,7 +1715,8 @@ int main(int argc, char* argv[]) {
+         strcat(prefix, hexlified_digest);
+         free(hexlified_digest);
+ 
+-        if (!extract_appimage(appimage_path, prefix, NULL, false, verbose)) {
++        int folder_lock;
++        if (!use_extracted_folder(appimage_path, prefix, verbose, &folder_lock)) {
+             fprintf(stderr, "Failed to extract AppImage\n");
+             exit(EXIT_EXECERROR);
+         }
+@@ -1658,8 +1764,9 @@ int main(int argc, char* argv[]) {
+         int rv = waitpid(pid, &status, 0);
+         status = rv > 0 && WIFEXITED (status) ? WEXITSTATUS (status) : EXIT_EXECERROR;
+ 
+-        if (getenv("NO_CLEANUP") == NULL) {
+-            if (!rm_recursive(prefix)) {
++        // Sloprano 64: without the lock alone, another start still uses the folder. Its end deletes the folder.
++        if (getenv("NO_CLEANUP") == NULL && flock(folder_lock, LOCK_EX | LOCK_NB) == 0) {
++            if (!delete_extracted_folder(folder_lock, prefix)) {
+                 fprintf(stderr, "Failed to clean up cache directory\n");
+                 if (status == 0)        /* avoid messing existing failure exit status */
+                     status = EXIT_EXECERROR;

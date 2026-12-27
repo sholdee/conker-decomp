@@ -21,7 +21,7 @@ void particle_keepFlickerSprite(WatcherEmitterOwner *emitter) {
 }
 
 /* Particle update: eases unk24 toward a target re-rolled at random intervals. Returns whether it stays alive. */
-s8 particle_updateFlickerSprite(FlickerSprite *particle) {
+s32 particle_updateFlickerSprite(FlickerSprite *particle) {
     s8 alive;
     SpriteFlicker *flicker;
 
@@ -189,7 +189,8 @@ s32 particle_updateWatcherLink(WatcherEmitter *obj) {
 }
 
 /* Linked-object destructor: detaches it from its emitter. */
-void particle_destroyWatcherLink(WatcherEmitter *obj) {
+void particle_destroyWatcherLink(EffectHeader *effect) {
+    WatcherEmitter *obj = (WatcherEmitter *)effect;
     WatcherEmitterChildren *children = &((WatcherEmitterOwner *)obj->link.owner)->children;
 
     children->linked = NULL;
@@ -197,7 +198,8 @@ void particle_destroyWatcherLink(WatcherEmitter *obj) {
 }
 
 /* Linked-object destructor: detaches it from its emitter. */
-void particle_freeWatcherLink(WatcherEmitter *obj) {
+void particle_freeWatcherLink(EffectHeader *effect) {
+    WatcherEmitter *obj = (WatcherEmitter *)effect;
     WatcherEmitterChildren *children = &((WatcherEmitterOwner *)obj->link.owner)->children;
 
     children->linked = NULL;
@@ -271,7 +273,11 @@ FlickerSprite *particle_spawnFlickerSprite(WatcherEmitterOwner *emitter) {
             // matching: the explicit & 0xFF on rand0 (a (u8) cast emits no andi)
             particle = (FlickerSprite *)particle_spawnSurfaceQuadSpriteNoModel(
                 &desc, 8, 2, &emitter->watcher.hit.tri, probe.x, probe.y, probe.z, size, size, rand0 & 0xFF,
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): the size of the SpriteFlicker data, which holds the owner pointer (0x20 at 32 bits) */
+                (rand2 & 1) * 2 + (rand1 & 1), (s32)sizeof(SpriteFlicker), emitter->watcher.header.owner, emitter->watcher.header.kind);
+#else
                 (rand2 & 1) * 2 + (rand1 & 1), 32, emitter->watcher.header.owner, emitter->watcher.header.kind);
+#endif
             if (particle != NULL) {
                 memcpy(&particle->flicker, &flicker, sizeof(flicker));
             }

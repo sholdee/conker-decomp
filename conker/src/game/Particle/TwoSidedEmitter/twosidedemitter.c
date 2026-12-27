@@ -301,7 +301,11 @@ void particle_spawnTwoSidedEmitter(Actor *owner, Actor *other, u8 arg2, u8 arg3)
         state.otherUniqueId = 0xFF;
     }
 
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): TwoSidedEmitterState grows from 32 to 56 bytes with wider pointers */
+    obj = effect_newTimedEffect(300, -1, 0x27, -1, 0, 0x25, sizeof(TwoSidedEmitterState), 0xFF, 1);
+#else
     obj = effect_newTimedEffect(300, -1, 0x27, -1, 0, 0x25, 0x20, 0xFF, 1);
+#endif
     if (obj != NULL) {
         dest = &obj->state;
         memcpy(dest, &state, sizeof(state));

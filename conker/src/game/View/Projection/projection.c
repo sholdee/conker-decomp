@@ -99,9 +99,25 @@ void view_widenFov(s32 viewIndex, f32 fovXDelta, f32 fovYDelta, f32 scale, f32 n
 void view_recordFovChange(s32 viewIndex, f32 fovXDelta, f32 fovYDelta, f32 scale) {
 #if VERSION >= VERSION_US
     view_widenFov(viewIndex, fovXDelta, fovYDelta, scale, 0.0f);
+    /* port: in four-player mode view_allocViews also sets up the overlay view 4 (views.c:274), and gFovChanges has
+       4 entries. On the N64 (symbol_addrs.us.txt) gFovChangePending is at gFovChanges + 0x30 and gViewClips at
+       gFovChanges + 0x38, so entry 4 is gFovChangePending and its padding (x, then set TRUE below), padding (y),
+       and gViewClips[0].near (z). The port lays these objects out with other gaps, so the port writes the N64's
+       one target by name. game_loadLevel resets that near before any read (levelstart.c:224), so the value never
+       reaches a result (question 77) */
+#ifdef NATIVE_PORT
+    if (viewIndex < 4) {
+        gFovChanges[viewIndex].x = scale;
+        gFovChanges[viewIndex].y = fovXDelta;
+        gFovChanges[viewIndex].z = fovYDelta;
+    } else {
+        gViewClips[0].near = fovYDelta;
+    }
+#else
     gFovChanges[viewIndex].x = scale;
     gFovChanges[viewIndex].y = fovXDelta;
     gFovChanges[viewIndex].z = fovYDelta;
+#endif
     gFovChangePending = TRUE;
 #else
     /* debug widens the view of both draw buffers at once */

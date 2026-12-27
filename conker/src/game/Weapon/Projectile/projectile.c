@@ -200,7 +200,11 @@ WeaponProjectile *weapon_spawnProjectile(Vec3f *origin, Vec3f *direction, Vec3f 
     spawn.envMode = 0;
     spawn.viewportMask = viewportMask;
     /* 0xB0 bytes for the state in every version (debug's WeaponProjectileState is 0xAC) */
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): the projectile copies the full state, including its pointers */
+    result = particle_newQuadParticle(&spawn, &gWhiteVtxColors, 0x16, 0, 0, 0x14, 0, 0, 0, extraSize + (s32)sizeof(ext), fxOwner, fxList);
+#else
     result = particle_newQuadParticle(&spawn, &gWhiteVtxColors, 0x16, 0, 0, 0x14, 0, 0, 0, extraSize + 0xB0, fxOwner, fxList);
+#endif
     if (result != NULL) {
         u8 failed;
 
@@ -226,7 +230,7 @@ WeaponProjectile *weapon_spawnProjectile(Vec3f *origin, Vec3f *direction, Vec3f 
  * Per-frame update of a projectile: moves it, checks collisions and expiry, and plays a fly-by
  * sound once it passes close in front of a player. Returns 0 once the projectile is finished.
  */
-s8 weapon_updateProjectile(WeaponProjectile *trail) {
+s32 weapon_updateProjectile(WeaponProjectile *trail) {
     s8 alive;
     WeaponProjectileState *ext;
     Camera *player;

@@ -1,0 +1,150 @@
+# The controller script with SDL's virtual game controller (sdl_pad_test.cpp natively, sdl_pad_compare.py for Python
+# and native). # starts a comment. "expect TEXT" checks the answer before it (native only).
+#
+#   attach, detach            a virtual game controller as tools/play's VirtualPad (6 axes, 15 buttons, 1 hat)
+#   attach PRODUCT            the same with a vendor id and that product id: another GUID (sdl_pad_test.cpp only)
+#   guids                     the number of different GUIDs of the attached controllers (sdl_pad_test.cpp only)
+#   button I V, axis I V      set a raw value of the virtual controller; "update" makes SDL read them
+#   controllers, open INDEX (-1: the only one), sample           Xbox
+#   free absent|present, word                                    ReconnectingPad (word also prints report lines)
+#   removed                   play.controller_removed: an SDL_CONTROLLERDEVICEREMOVED event was queued
+
+controllers
+expect controllers
+open -1
+expect error no SDL game controllers found. Connect the Xbox controller and run controllers again
+free absent
+word
+expect word ffffffff absent 1
+attach
+expect attached
+open -2
+expect error select an SDL controller index shown by the controllers command
+open -1
+sample
+expect sample 0000 0 0
+# A, B, Start, the shoulders, the D-pad, and the buttons that the map leaves out.
+button 0 1
+button 1 1
+update
+sample
+expect sample c000 0 0
+button 0 0
+button 1 0
+button 6 1
+button 9 1
+button 10 1
+update
+sample
+expect sample 1030 0 0
+button 6 0
+button 9 0
+button 10 0
+button 11 1
+button 13 1
+update
+sample
+expect sample 0a00 0 0
+button 11 0
+button 13 0
+button 12 1
+button 14 1
+update
+sample
+expect sample 0500 0 0
+button 12 0
+button 14 0
+button 2 1
+button 3 1
+button 4 1
+button 5 1
+button 7 1
+button 8 1
+update
+sample
+expect sample 0000 0 0
+button 2 0
+button 3 0
+button 4 0
+button 5 0
+button 7 0
+button 8 0
+# The sticks: dead zone, scale and both peaks. Y up is positive.
+axis 0 32767
+axis 1 -32768
+update
+sample
+expect sample 0000 80 80
+axis 0 -32768
+axis 1 32767
+update
+sample
+expect sample 0000 -80 -80
+axis 0 4096
+axis 1 -4097
+update
+sample
+expect sample 0000 0 0
+axis 0 20000
+axis 1 -12000
+update
+sample
+expect sample 0000 44 22
+axis 0 0
+axis 1 0
+# The right stick gives C buttons above 16384, the left trigger Z. The right trigger does nothing.
+axis 2 16385
+axis 3 -16385
+update
+sample
+expect sample 0009 0 0
+axis 2 -32768
+axis 3 32767
+update
+sample
+expect sample 0006 0 0
+axis 2 16384
+axis 3 -16384
+update
+sample
+expect sample 0000 0 0
+axis 2 0
+axis 3 0
+axis 4 32767
+axis 5 32767
+update
+sample
+expect sample 2000 0 0
+axis 4 -32768
+axis 5 -32768
+update
+sample
+expect sample 0000 0 0
+
+# Free play: the word, then the controller goes away and comes back.
+free present
+button 0 1
+axis 0 32767
+update
+word
+expect word 80005000 absent 0
+detach
+expect detached
+word
+expect word ffffffff absent 1
+word
+expect word ffffffff absent 1
+removed
+expect removed 1
+attach
+expect attached
+button 1 1
+update
+word
+expect word 40000000 absent 0
+removed
+expect removed 0
+detach
+expect detached
+removed
+expect removed 1

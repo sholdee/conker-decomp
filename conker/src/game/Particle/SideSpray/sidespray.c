@@ -196,9 +196,15 @@ s32 particle_updateSpray(SprayParticle *spray) {
 }
 
 /* Spawns one spark at (x, y, z), thrown in a random direction around `yaw`. */
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 particle_spawnYawSpraySpark(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX,
+                  f32 originY, f32 originZ, s16 yaw, s32 baseAngle, f32 radius, s32 arg11,
+                  f32 arg12, void *data, u8 owner) {
+#else
 s32 particle_spawnYawSpraySpark(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX,
                   f32 originY, f32 originZ, s16 yaw, s32 baseAngle, f32 radius, s32 arg11,
                   s32 arg12, void *data, u8 owner) {
+#endif
     SparkParticle *spark;
     ParticleDesc desc;
     s32 pad1; // matching: unused stack slot

@@ -114,6 +114,18 @@ s32 player_getStat(s16 player, s16 stat) {
     case 6:
         return gMatchState.players[player].score;
     }
+    /* port: a stat outside 0 to 6 falls off the end, and the N64 returns the caller's v0. Every C caller passes 0 to
+       6, but script_actorQuery passes a stat from script data, and there v0 holds the actor (jal actor_findOnPath at
+       0x15099C48). That value has no name here and no recording is known to reach it, so the run stops
+       (questions 66 and 81) */
+#ifdef NATIVE_PORT
+    {
+        extern void port_fatal(const char *fmt, ...);
+
+        port_fatal("check: player_getStat: stat %d is outside 0 to 6 (question 81)", (int)stat);
+        return 0;
+    }
+#endif
 }
 
 /* Copies each object's health into the stats of the players (0..3) whose bit is set in `players`;

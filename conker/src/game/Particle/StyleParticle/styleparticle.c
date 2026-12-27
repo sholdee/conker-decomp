@@ -36,6 +36,26 @@ static const s16 gSpriteEmitterSegments[6][7] = {
 };
 
 /* Render setup and teardown of the style particles (object types 18 and 103 of gObjectTypes). */
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillStyleParticle writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+Gfx gStyleParticleSetupDl[] = {
+    gsSPDisplayList(0),
+    gsDPSetCombineLERP(PRIMITIVE, ENVIRONMENT, TEXEL0, ENVIRONMENT, PRIMITIVE, 0, TEXEL0, 0,
+                       PRIMITIVE, ENVIRONMENT, TEXEL0, ENVIRONMENT, PRIMITIVE, 0, TEXEL0, 0),
+    gsDPSetRenderMode(G_RM_AA_ZB_XLU_SURF, G_RM_AA_ZB_XLU_SURF2),
+    gsSPEndDisplayList(),
+};
+Gfx gStyleParticleEndDl[] = {
+    gsSPDisplayList(0),
+    gsSPEndDisplayList(),
+};
+void port_fillStyleParticle(void);
+void port_fillStyleParticle(void) {
+    gSPDisplayList(&gStyleParticleSetupDl[0], gSpriteRenderDl);
+    gSPDisplayList(&gStyleParticleEndDl[0], gSpriteEndDl);
+}
+#else
 Gfx gStyleParticleSetupDl[] = {
     gsSPDisplayList(gSpriteRenderDl),
     gsDPSetCombineLERP(PRIMITIVE, ENVIRONMENT, TEXEL0, ENVIRONMENT, PRIMITIVE, 0, TEXEL0, 0,
@@ -47,6 +67,7 @@ Gfx gStyleParticleEndDl[] = {
     gsSPDisplayList(gSpriteEndDl),
     gsSPEndDisplayList(),
 };
+#endif
 
 /* u8 tables indexed by a particle style */
 struct StyleTable {
@@ -175,13 +196,23 @@ Gfx *particle_drawStyleParticle(Gfx *gfx, StyleParticle *particle, s32 view) {
     frame = particle->frame;
     frameIndex = frame++; // matching: the dead increment steers IDO's register choice here
     // matching: the pointer goes through an integer (IDO keeps the converted value in a temporary)
+    /* port: synced is a host-order s32; the N64 passes its byte 0, the top byte, which is byte 3 on the host */
+#ifndef NATIVE_PORT
     gfx = math_gfxLoadTextureFrame(gfx, (TextureDesc *)(s32)gEffectAnimTextures[particle->texture], frameIndex << 8, 2, 0x100, 0x100, 0, 6,
                         &sprite, (u8 *)&synced, 3);
+#else
+    gfx = math_gfxLoadTextureFrame(gfx, (TextureDesc *)(s32)gEffectAnimTextures[particle->texture], frameIndex << 8, 2, 0x100, 0x100, 0, 6,
+                        &sprite, (u8 *)&synced + 3, 3);
+#endif
     if (texture->fmt == 5) {
         cycles = 2;
     } else {
         cycles = 1;
     }
+    /* port: when the key is already cycles, the N64 reads cycleType unset from 92($sp); the measured constant is G_CYC_1CYCLE at all 96,247 such reads of seven recordings (question 69) */
+#ifdef NATIVE_PORT
+    cycleType = G_CYC_1CYCLE;
+#endif
     if (cycles != gCachedRenderModeKey) {
         if (!synced) {
             gDPPipeSync(gfx++);
@@ -198,7 +229,12 @@ Gfx *particle_drawStyleParticle(Gfx *gfx, StyleParticle *particle, s32 view) {
                               0, 0, 0, COMBINED, 0, 0, 0, COMBINED);
         }
     }
+    /* port: as above, the N64 passes the top byte of synced */
+#ifndef NATIVE_PORT
     gfx = math_gfxSetOtherMode(gfx, cycleType | gSpriteTlutMode | G_TF_BILERP | G_TC_FILT, 0x5049DC, (u8 *)&synced);
+#else
+    gfx = math_gfxSetOtherMode(gfx, cycleType | gSpriteTlutMode | G_TF_BILERP | G_TC_FILT, 0x5049DC, (u8 *)&synced + 3);
+#endif
     sprite.x = particle->x;
     sprite.y = particle->y;
     sprite.z = particle->z;
@@ -412,11 +448,20 @@ void particle_updateSpriteEmitter(SpriteEmitter *obj) {
                     velX -= movement_obj[emitter->object].speed * math_sinBinAngle(angle) * 64.0f;
                     velZ -= movement_obj[emitter->object].speed * math_cosBinAngle(angle) * 64.0f;
                     fixed.word = velX;
+                    /* port: fixed.word is a host-order value; bytes 2 and 3 on the N64 are bits 8-15 and 0-7 */
+#ifndef NATIVE_PORT
                     velXHigh = fixed.bytes[2];
                     velXLow = fixed.bytes[3];
                     fixed.word = velZ;
                     velZHigh = fixed.bytes[2];
                     velZLow = fixed.bytes[3];
+#else
+                    velXHigh = (u8)(fixed.word >> 8);
+                    velXLow = (u8)fixed.word;
+                    fixed.word = velZ;
+                    velZHigh = (u8)(fixed.word >> 8);
+                    velZLow = (u8)fixed.word;
+#endif
                     x = fromX;
                     y = fromY;
                     z = fromZ;
@@ -434,11 +479,20 @@ void particle_updateSpriteEmitter(SpriteEmitter *obj) {
                     velX *= speed;
                     velZ *= speed;
                     fixed.word = velX;
+                    /* port: fixed.word is a host-order value; bytes 2 and 3 on the N64 are bits 8-15 and 0-7 */
+#ifndef NATIVE_PORT
                     velXHigh = fixed.bytes[2];
                     velXLow = fixed.bytes[3];
                     fixed.word = velZ;
                     velZHigh = fixed.bytes[2];
                     velZLow = fixed.bytes[3];
+#else
+                    velXHigh = (u8)(fixed.word >> 8);
+                    velXLow = (u8)fixed.word;
+                    fixed.word = velZ;
+                    velZHigh = (u8)(fixed.word >> 8);
+                    velZLow = (u8)fixed.word;
+#endif
                 }
                 if (emitter->radiusXZ != 0) {
                     angle = math_random();

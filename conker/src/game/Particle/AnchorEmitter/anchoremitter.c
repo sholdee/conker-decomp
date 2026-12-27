@@ -195,7 +195,11 @@ AnchorEmitter *particle_newAnchorEmitter(Actor *owner, const AnchorEmitterTempla
     desc.expireFn = 0;
     desc.kind = 1;
 
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): 0x60 is the AnchorEmitterParams (0x5C at 32 bits, with a pointer) plus 4 */
+    emitter = effect_newFollowerGroup(&desc, extraSize + (s32)sizeof(AnchorEmitterParams) + 4, fxOwner, fxList);
+#else
     emitter = effect_newFollowerGroup(&desc, extraSize + 0x60, fxOwner, fxList);
+#endif
     if (emitter != NULL) {
         dest = &emitter->params;
         memcpy(dest, &params, sizeof(AnchorEmitterParams));
@@ -642,9 +646,9 @@ LightEffect *particle_spawnAnchorEmitterSprite(AnchorEmitter *emitter, Actor *ow
 }
 
 /* Update for a flickering light tied to an actor (payload: actor reference, then jitter state). */
-void light_updateActorFlicker(LightEffect *effect) {
+s32 light_updateActorFlicker(LightEffect *effect) {
     light_applyJitter(effect, &effect->data.actorJitter.jitter);
-    light_trackActorRef(effect, &effect->data.actorJitter.ref);
+    return light_trackActorRef(effect, &effect->data.actorJitter.ref);
 }
 
 /* An effect bound to an actor. */

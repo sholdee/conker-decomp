@@ -108,7 +108,11 @@ ActorTracker *sprite_newActorTracker(ActorTrackerDesc *desc, s32 extraSize, u8 o
         return NULL;
     }
 #if VERSION >= VERSION_US
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the size of an ActorTracker, which holds pointers: it grows with the struct at 64 bits (0x50 bytes at 32 bits) */
+    tracker = effect_newObject(OBJ_TYPE_32, list, extraSize + 0x50 + (sizeof(ActorTracker) - 0x4C), 1, owner, 1);
+#else
     tracker = effect_newObject(OBJ_TYPE_32, list, extraSize + 0x50, 1, owner, 1);
+#endif
 #else
     tracker = effect_newObject(OBJ_TYPE_32, list, extraSize + 0x50, 1, owner);
 #endif

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { evalCondition, normalizeNewlines, type OpaqueBlock, parseVersionMacros, perVersion, perVersionOpaque, resolveVersionConditionals, sameInEveryVersion } from '../scripts/versioncond.ts';
+import { dropPortEdits, evalCondition, normalizeNewlines, type OpaqueBlock, parseVersionMacros, perVersion, perVersionOpaque, resolveVersionConditionals, sameInEveryVersion } from '../scripts/versioncond.ts';
 
 // src: conker/include/version.h - the VERSION_ names in build order
 const macros = parseVersionMacros(readFileSync(resolve(import.meta.dirname, '../../conker/include/version.h'), 'utf8'));
@@ -166,5 +166,64 @@ describe('version conditionals (scripts/versioncond.ts)', () => {
     const { texts, opaque } = perVersionOpaque(src, macros, 'test');
     expect(texts.eu.split('\n').filter((l) => l)).toEqual(['A', 'E', 'I']);
     expect(opaque).toEqual(o);
+  });
+});
+
+describe('port edits (dropPortEdits)', () => {
+  const drop = (...lines: string[]) => dropPortEdits(lines.join('\n'), 'test').split('\n');
+
+  it('keeps the original side, and every line number', () => {
+    expect(drop('a', '#ifdef NATIVE_PORT /* port: a reason */', 'p', '#else', 'o', '#endif', 'b')).toEqual(['a', '', '', '', 'o', '', 'b']);
+    expect(drop('#ifdef NATIVE_PORT', 'p', '#endif', 'b')).toEqual(['', '', '', 'b']);
+    expect(drop('#ifndef NATIVE_PORT', 'o', '#else // port', 'p', '#endif')).toEqual(['', 'o', '', '', '']);
+  });
+
+  it('gives a text without port edits back unchanged', () => {
+    const src = '#ifdef FOO\na\r\n#elif BAR\n#endif\n/* NATIVE_PORTS */\n';
+    expect(dropPortEdits(src, 'test')).toBe(src);
+  });
+
+  it('keeps the other conditionals inside a site and around it', () => {
+    const inside = ['#ifdef NATIVE_PORT', '#if VERSION == VERSION_EU', 'p', '#else', 'q', '#endif', '#else', '#if VERSION == VERSION_EU', 'eu', '#else', 'other', '#endif', '#endif'];
+    expect(drop(...inside).filter((l) => l)).toEqual(['#if VERSION == VERSION_EU', 'eu', '#else', 'other', '#endif']);
+    expect(kept(inside.join('\n'), 'eu')).toEqual(['eu']);
+    expect(kept(inside.join('\n'), 'us')).toEqual(['other']);
+    const around = ['#if VERSION == VERSION_EU', '#ifdef NATIVE_PORT', 'p', '#else', 'eu', '#endif', '#else', '#ifndef NATIVE_PORT', 'other', '#endif', '#endif'].join('\n');
+    expect(kept(around, 'eu')).toEqual(['eu']);
+    expect(kept(around, 'us')).toEqual(['other']);
+    // the #else of another conditional inside a site is not the site's
+    expect(drop('#ifdef NATIVE_PORT', '#ifdef FOO', 'p', '#else', 'q', '#endif', '#endif', 'b').filter((l) => l)).toEqual(['b']);
+  });
+
+  it('keeps a comment closed that starts on a line that goes', () => {
+    expect(drop('#ifdef NATIVE_PORT /* a', 'reason */', 'p', '#else', 'o', '#endif').map((l) => l.trim())).toEqual(['', '', '', '', 'o', '']);
+    expect(drop('/*', '#ifdef NATIVE_PORT', '*/', 'a')).toEqual(['/*', '#ifdef NATIVE_PORT', '*/', 'a']);
+  });
+
+  it('throws on a site in another form', () => {
+    for (const site of ['#if defined(NATIVE_PORT)\n#endif', '#if !defined NATIVE_PORT && VERSION == VERSION_EU\n#endif', '#if 0\n#elif NATIVE_PORT\n#endif',
+      '#ifdef NATIVE_PORT\n#elif VERSION == VERSION_EU\n#endif', '#define NATIVE_PORT', '#undef NATIVE_PORT', '#ifdef NATIVE_PORT FOO\n#endif'])
+      expect(() => dropPortEdits(`a\n${site}\n`, 'test'), site).toThrow(/^test:[23]: cannot read the port edit "#/);
+    expect(() => dropPortEdits('#ifdef NATIVE_PORT\n', 'test')).toThrow(/^test:1: #if without #endif/);
+    expect(() => dropPortEdits('#ifdef NATIVE_PORT\n#else\n#else\n#endif\n', 'test')).toThrow(/^test:3: #else after #else/);
+    expect(() => dropPortEdits('/*\n*/ #ifdef NATIVE_PORT\n#endif\n', 'test')).toThrow(/^test:2: #ifdef after the end of a block comment/);
+  });
+
+  it('throws on a conditional that a line continuation cuts', () => {
+    for (const [line, src] of [[3, '#ifdef NATIVE_PORT\np\n#el\\\nse\no\n#endif'], [3, '#ifdef NATIVE_PORT\np\n#\\\nelse\no\n#endif'],
+      [1, '#ifdef \\\nNATIVE_PORT\np\n#endif'], [1, '#ifdef NATIVE_\\\nPORT\np\n#endif'], [2, '#ifndef NATIVE_PORT\n#else \\\n\np\n#endif'],
+      [3, '#ifdef NATIVE_PORT\np \\\n#else\no\n#endif'], [2, '#ifdef NATIVE_PORT\n%:else\no\n#endif']] as const)
+      expect(() => dropPortEdits(src, 'test'), src).toThrow(new RegExp(`^test:${line}: .*in a file with port edits$`));
+    expect(dropPortEdits('#define A \\\n b\n#ifdef NATIVE_PORT\n#endif', 'test')).toBe('#define A \\\n b\n\n');
+    expect(dropPortEdits('#el\\\nse', 'test')).toBe('#el\\\nse'); // no port edit in the file
+  });
+
+  it('throws on a conditional that shares its line with a longer block comment', () => {
+    expect(() => dropPortEdits('#ifndef NATIVE_PORT\n{ a },\n/* end\n*/ #endif\n{ b }, /* next */\n', 'test')).toThrow(/^test:4: #endif after the end/);
+    expect(() => dropPortEdits('#ifdef NATIVE_PORT\n/* p\n*/ #else\no\n#endif\n', 'test')).toThrow(/^test:3: #else after the end/);
+    expect(() => dropPortEdits('#ifdef NATIVE_PORT\np\n# /* a\n*/ else\no\n#endif\n', 'test')).toThrow(/^test:3: a block comment between the #/);
+    expect(() => dropPortEdits('#ifdef NATIVE_PORT\n#else /* a\nb */\no\n#endif\n', 'test')).toThrow(/^test:2: #else before a block comment/);
+    expect(() => dropPortEdits('#ifndef NATIVE_PORT /* a\nb */\no\n#endif\n', 'test')).toThrow(/^test:1: #ifndef before a block comment/);
+    expect(() => dropPortEdits('#ifdef NATIVE_PORT\n#endif /* a\nb */\n', 'test')).toThrow(/^test:2: #endif before a block comment/);
   });
 });

@@ -753,7 +753,21 @@ void particle_spawnSurfaceDebrisBurst(SurfaceDebrisBurst *config, const s32 *var
             spawn.rotVel.z = (math_randomFloat() * (config->spin + config->spin)) - config->spin;
             spawn.gravity = (math_randomFloat() * config->gravityRange) + config->gravityBase;
             spawn.lifetime = (math_random() % (config->lifeRange + 1)) + config->lifeBase;
+            /* port: the particle copies a whole ParticleSpawn (0x7C bytes), 4 past spawn. The N64 copies stale stack
+               bytes into the piece's sound, which no handler of these pieces reads (the handlers of
+               particle_spawnDebrisBurst below: update 8, update2 0, destroy 0, matrix 2, and variant 0 with the
+               flags 0x29E8); give 0 (question 77) */
+#ifdef NATIVE_PORT
+            {
+                ParticleSpawn full;
+
+                bcopy(&spawn, &full, sizeof(spawn));
+                full.sound = 0;
+                particle_newModelParticle(&full, 3, 0xFF, 0, owner, list);
+            }
+#else
             particle_newModelParticle(&spawn, 3, 0xFF, 0, owner, list);
+#endif
             count--;
         }
     }
@@ -824,7 +838,17 @@ void particle_spawnDebrisBurst(DebrisBurst *config, const s32 *variantIds, const
         spawn.sizeXZ = spawn.sizeY;
         {
             void *piece; // matching: storing the unused result changes as1's ordering of the argument stores
+            /* port: the particle copies a whole ParticleSpawn (0x7C bytes), 4 past spawn. The N64 copies stale stack
+               bytes into the piece's sound, which no handler of these pieces reads; give 0 (question 77) */
+#ifdef NATIVE_PORT
+            ParticleSpawn full;
+
+            bcopy(&spawn, &full, sizeof(spawn));
+            full.sound = 0;
+            piece = particle_newModelParticle(&full, 3, 0xFF, 0, owner, list);
+#else
             piece = particle_newModelParticle(&spawn, 3, 0xFF, 0, owner, list);
+#endif
 
         }
         count--;
@@ -1039,8 +1063,23 @@ void particle_spawnSimplePuffSpray(SimplePuffSpray *config, u8 owner) {
         motion.velocity.y = -speed * sinPitch;
         motion.velocity.z = (speed * cosPitch) * cosYaw;
 #if VERSION >= VERSION_US
+        /* port: the trail copies a whole TrailMotion (0x20 bytes), 4 past motion. The N64 copies stale stack bytes into
+           fadeStart and fadeRate, which the trail reads only with motion flag 0x40, and the callers give 8, 9, 33
+           and 40; give 0 (question 77) */
+#ifdef NATIVE_PORT
+        {
+            TrailMotion full;
+
+            bcopy(&motion, &full, sizeof(motion));
+            full.fadeStart = 0;
+            full.fadeRate = 0;
+            trail_createMotionTrail(&spawn, &full, 0, config->handlers[0], config->handlers[1], config->handlers[2],
+                          config->handlers[3], config->handlers[4], config->handlers[5], 0, 0, &params, 0, owner, 1);
+        }
+#else
         trail_createMotionTrail(&spawn, &motion, 0, config->handlers[0], config->handlers[1], config->handlers[2], config->handlers[3],
                       config->handlers[4], config->handlers[5], 0, 0, &params, 0, owner, 1);
+#endif
 #else
         trail_createMotionTrail(&spawn, &motion, config->handlers[0], config->handlers[1], config->handlers[2], config->handlers[3], config->handlers[4], config->handlers[5], 0, 0, &params, 0, 0, owner, 1);
 #endif
@@ -1359,7 +1398,20 @@ void *particle_spawnGrowFade(const Vec3f *position, f32 duration, f32 growth, f3
     spawn.fadeRate = 0xFF;
     spawn.lifetime = 300;
 
+    /* port: the particle copies a whole ParticleSpawn (0x7C bytes), 4 past spawn. The N64 copies stale stack bytes
+       into sound, which only update 5 and 22, update2 7 and destroy 2 read, and these use update 15; give 0
+       (question 77) */
+#ifdef NATIVE_PORT
+    {
+        ParticleSpawn full;
+
+        bcopy(&spawn, &full, sizeof(spawn));
+        full.sound = 0;
+        object = particle_newModelParticle(&full, 0, 0, sizeof(extra), owner, list);
+    }
+#else
     object = particle_newModelParticle(&spawn, 0, 0, sizeof(extra), owner, list);
+#endif
     if (object != NULL) {
         memcpy(&object->grow, &extra, sizeof(extra));
     }

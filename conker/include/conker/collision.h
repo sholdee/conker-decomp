@@ -363,7 +363,12 @@ s32 math_distance3D(s32 dx, s32 dy, s32 dz);
 u32 math_random(void);
 /* The same random function at the same address, under a u8 return type. 14 files were compiled with
  * that view: they use the result as a byte without masking it. */
+/* port: the routine leaves the whole word in $v0 and the IDO callers use it as an int (question 67) */
+#ifndef NATIVE_PORT
 u8 math_randomU8(void);
+#else
+s32 math_randomU8(void);
+#endif
 f32 math_randomFloat(void);
 void math_seedRandom(s32 seed);
 

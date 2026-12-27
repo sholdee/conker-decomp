@@ -262,7 +262,11 @@ s32 collision_applyRayHit(Actor *self, RayHit *hit, s32 kind) {
             break;
         case 5:
             if (level == LEVEL_W2_TANK_FACTORY) {
+#ifndef NATIVE_PORT /* port: the call writes 3 floats; on the N64 the last 2 land in frame words that nothing uses (question 43) */
                 f32 vc;
+#else
+                f32 vc[3];
+#endif
                 f32 front[3];
                 f32 back[3];
 

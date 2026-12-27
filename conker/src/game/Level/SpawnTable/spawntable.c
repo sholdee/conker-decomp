@@ -267,10 +267,17 @@ void level_allocSpawnPaths(s32 levelId) {
 
     count = gSpawnRecordCount;
     table = NULL;
+#ifdef NATIVE_PORT /* port: phase 6, literal size: an array of pointers */
+    gSpawnPaths = allocate_memory(count * (s32)sizeof(PathPoint *), 1, 0, 0);
+    countsSize = count;
+    gSpawnPathCounts = allocate_memory(countsSize, 1, 0, 0);
+    bzero(gSpawnPaths, count * (s32)sizeof(PathPoint *));
+#else
     gSpawnPaths = allocate_memory(count * 4, 1, 0, 0); // matching: `* sizeof(PathPoint *)` makes the size unsigned and moves bytes
     countsSize = count;
     gSpawnPathCounts = allocate_memory(countsSize, 1, 0, 0);
     bzero(gSpawnPaths, count * 4);
+#endif
     bzero(gSpawnPathCounts, countsSize);
     for (i = 0; i < gPlayerCount; i++) {
         gSpawnPaths[i] = allocate_memory(2 * sizeof(PathPoint), 1, 2, 0); // centre + one waypoint

@@ -779,6 +779,16 @@ void camera_updateFocus(Camera *camera) {
     if (camera->transition.state == 0) {
         ext = camera->mv;
         slow = (ext != NULL) ? ((s32)ext->ropePtr | ext->ladder) : 0;
+        /* port: slow keeps the low byte of the rope's heap address, which follows the N64's heap layout. Strict
+           replay takes the N64's byte from the recording; free play gets a fixed byte (question 71) */
+#ifdef NATIVE_PORT
+        if (ext != NULL && ext->ropePtr != NULL) {
+            extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+
+            port_staleBytes(2, &slow, 1);
+            slow |= ext->ladder;
+        }
+#endif
         if (slow) {
 #if VERSION == VERSION_DEBUG
             camera->CharTrackingSpeedTarget = 0.0f;
@@ -1138,6 +1148,11 @@ s32 camera_isInDeepWater(Camera *camera) {
         return 0;
     }
     // matching: no return for 100..300 (callers see the leftover v0), as in the original
+    /* port: the N64 leaves camera->CharPtr in v0 here (lw v0,976(a0) at 0x15125490), so the callers see a value
+       that is not 0. Return it (question 81) */
+#ifdef NATIVE_PORT
+    return (s32)player;
+#endif
 }
 
 /* Attaches the camera to object `index` and leaves the aim state. */
@@ -1817,6 +1832,16 @@ s32 camera_updateFirstPersonAim(Camera *camera) {
         return 1;
     }
     // matching: no return for other aim states, as in the original
+    /* port: the N64 returns the aim state in v0 here (move v0,a0 at 0x15126B98), and the caller uses it. The code
+       writes only 0 and 2 to SniperState, so no run is known to get here. Stop (question 81) */
+#ifdef NATIVE_PORT
+    {
+        extern void port_fatal(const char *fmt, ...);
+
+        port_fatal("check: camera_updateFirstPersonAim: aim state %d is not 0 or 2 (question 81)", (int)state);
+        return 0;
+    }
+#endif
 }
 
 /* Sound callback while aiming (zoom): follows the player and switches between the gAimZoomSounds[index]
@@ -2169,6 +2194,17 @@ s32 camera_updateTransition(Camera *camera) {
     }
     }
     // matching: no return after the transition ends (callers see the leftover v0), as in the original
+    /* port: when the transition ends, the N64 leaves camera->CharPtr in v0 (lw v0,976(s0) at 0x15128204), so the
+       caller sees a value that is not 0. Return it. A state above 2 also gets here, and the N64 returns the state
+       (lhu v0,0(s1) at 0x15128070), but only the writes elsewhere keep the state to 0 to 2. Stop (question 81) */
+#ifdef NATIVE_PORT
+    if (tr->state != 0) {
+        extern void port_fatal(const char *fmt, ...);
+
+        port_fatal("check: camera_updateTransition: state %d is above 2 (question 81)", (int)tr->state);
+    }
+    return (s32)camera->CharPtr;
+#endif
 }
 /* Runs the handler of the current mode. */
 void camera_runModeHandler(Camera *camera) {

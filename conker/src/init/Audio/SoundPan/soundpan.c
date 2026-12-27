@@ -162,6 +162,44 @@ s32 sound_computePathPanVolume(s32 path, s32 panX, s32 panY, s32 panZ, f32 angle
         if (outside) {
             // the listener projects outside that segment: try the one on the other side
             math_dot3(&segment.x, &offset.x);
+            /* port: when the loop above never set afterBestDist, the N64 compares with the stale word at 168($sp),
+               a STALE read (question 69, site 13). The loop sets it only when a point is not nearer than the best
+               point just before it, so it stays unset exactly when every point is nearer than all before it. This
+               block runs the loop again with its distance expression (dist = dx * dx + dy * dy + dz * dz) and its
+               two tests (dist < bestDist, else i - 1 == best), as the observer's gate does. Free play gives 0, so the
+               sound takes the segment before (best--) */
+#ifdef NATIVE_PORT
+            {
+                extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+                s32 n;
+                s32 nearest = -2;
+                s32 nearestDist = 0x7FFFFFFF;
+                s32 ex;
+                s32 ey;
+                s32 ez;
+                s32 d;
+                s32 set = FALSE;
+                PathPoint *p;
+                unsigned char stale[4]; /* the N64 word at 168($sp) */
+
+                for (n = 0, p = gSpawnPaths[path]; n < count; n++, p++) {
+                    ex = x - p->x;
+                    ey = y - p->y;
+                    ez = z - p->z;
+                    d = ex * ex + ey * ey + ez * ez;
+                    if (d < nearestDist) {
+                        nearest = n;
+                        nearestDist = d;
+                    } else if (n - 1 == nearest) {
+                        set = TRUE;
+                    }
+                }
+                if (!set) {
+                    port_staleBytes(13, stale, sizeof(stale));
+                    afterBestDist = (s32)((u32)stale[0] << 24 | (u32)stale[1] << 16 | (u32)stale[2] << 8 | stale[3]);
+                }
+            }
+#endif
             if (beforeBestDist < afterBestDist) {
                 best++;
             } else {

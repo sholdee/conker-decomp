@@ -37,11 +37,19 @@ typedef struct {
 
 /* A 2D blood splat particle spawned by blood_spawnSplat. */
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of ScreenSprite, padded by its real offsets and size, so motion is the extra data (by reading) */
+    u8 pad0[(int)__builtin_offsetof(ScreenSprite, info)];
+    Vec2f position;
+    f32 width;
+    f32 height;
+    u8 pad20[(int)sizeof(ScreenSprite) - (int)__builtin_offsetof(ScreenSprite, info) - 0x10];
+#else
     u8 pad0[0x10];
     Vec2f position;
     f32 width;
     f32 height;
     u8 pad20[0x50];
+#endif
     BloodSplatMotion motion;
 } BloodSplat;
 
@@ -68,10 +76,14 @@ typedef struct {
     Vec3f spin;
     f32 gravity;
     s32 flags;
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of ModelParticle, padded so unk170 is at MODEL_PARTICLE_DATA (by reading) */
+    u8 pad64[(int)sizeof(ModelParticle) - (int)__builtin_offsetof(ModelParticle, flags) - 4];
+#else
 #if VERSION >= VERSION_US
     u8 pad64[0x10C];
 #else
     u8 pad64[0xFC];         /* debug: the ModelParticle's ModelLink is smaller */
+#endif
 #endif
     s32 unk170;             /* counted down by message 0x45; first byte set by the spawner */
 } BloodChunk;
@@ -144,7 +156,11 @@ typedef struct {
 
 /* game/Effects/BloodStrips/bloodstrips.c */
 void blood_attachMirroredStrips(Actor *owner, s16 duration, u8 arg2, s32 arg3);
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gBloodStripEmitCallbacks passes an f32 fifth argument (unused here); on x86-64 an s32 there makes task the sixth integer register (by reading) */
+void blood_emitMirroredStripParticle(f32 *from, f32 *to, s32 arg2, s32 arg3, f32 arg4, EffectHeader *task);
+#else
 void blood_emitMirroredStripParticle(f32 *from, f32 *to, s32 arg2, s32 arg3, s32 arg4, EffectHeader *task);
+#endif
 
 /* game/Effects/Blood/blood.c */
 s32 blood_getProfile(Actor *actor);

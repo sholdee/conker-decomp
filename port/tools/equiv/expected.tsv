@@ -1,0 +1,66 @@
+# The difference classes that a spec may show, each one a measured finding (port/docs/research/hasm-equiv.md).
+# spec	classes	reason	[only for this C build: COMPILER-TYPE]	[only in this mode: flush (harness.py --flush) or default]
+# A class that only one mode produces has a row with that mode, so the other mode does not allow it.
+# "operand": the case has a NaN operand, or with --flush a denormal one. The VR4300 traps (E, or V for a signaling
+# NaN). The host goes on with a quiet NaN, and with --flush its DAZ reads a denormal as 0. By default the model uses
+# a denormal operand as the reference and the host do. Captured inputs will show whether the game
+# ever passes one.
+fop.add	operand	NaN or denormal operands
+fop.sub	operand	NaN or denormal operands
+fop.mul	operand	NaN or denormal operands
+fop.div	operand	NaN or denormal operands
+fop.sqrt	operand	NaN or denormal operands
+fop.cvt_w_s	operand	NaN or denormal operands
+fop.trunc_w_s	operand	NaN or denormal operands
+fop.add.directed	operand	NaN or denormal operands
+fop.add.directed	value	under RP or RM a tiny result: the VR4300 flushes it to +-2^-126 (table 7-2), FTZ to 0		flush
+fop.sub.directed	operand	NaN or denormal operands
+fop.sub.directed	value	as fop.add.directed		flush
+fop.mul.directed	operand	NaN or denormal operands
+fop.mul.directed	value	as fop.add.directed		flush
+fop.div.directed	operand	NaN or denormal operands
+fop.div.directed	value	as fop.add.directed		flush
+fop.sqrt.directed	operand	NaN or denormal operands
+fop.cvt_w_s.directed	operand	NaN or denormal operands
+fop.trunc_w_s.directed	operand	NaN or denormal operands
+guMtxF2L	operand	NaN or denormal matrix elements
+math_mtxFToLInPlace	operand	NaN or denormal matrix elements
+math_mtxMulF	operand	NaN or denormal matrix elements
+math_transformPoint	operand	NaN or denormal inputs
+math_transformPointW	operand	NaN or denormal inputs
+math_dot3	operand	NaN or denormal inputs
+math_length3	operand	NaN or denormal inputs
+math_cross3	operand	NaN or denormal inputs
+math_cos	operand	NaN or denormal inputs (math_sin returns early for them and does no arithmetic)
+sqrtf	operand	NaN or denormal inputs
+# "overflow": the original's add or sub traps on a 32-bit signed overflow; the C wraps.
+math_distance3D	overflow	an input of -2^31, or a sum past 2^31 - 1
+math_distance2D	overflow	a difference of two inputs past the 32-bit range
+collision_transformPropTris	operand	NaN or denormal angles, scales, offsets or identity-matrix elements
+collision_castRayWorld	operand	NaN, denormal or infinite inputs
+collision_resolveMapWalls	operand	NaN, denormal or infinite inputs
+math_mtxRotateRPY	operand	NaN, denormal or infinite inputs
+math_mtxRotateRPYF	operand	NaN, denormal or infinite inputs
+math_mtxTranslate	operand	NaN or denormal inputs
+math_mtxRotScaleF	operand	NaN, denormal or infinite inputs
+view_getQuadViewDepth	operand	NaN or denormal operands in the view transform or clip tests
+view_testCylinderInView	operand	NaN, denormal or infinite inputs
+anim_buildBoneMatrices	operand	NaN, denormal or infinite inputs (a trap float in the transform, a bone offset or a frame number)
+gfx_copyLevelDlCulled	operand	NaN, denormal or infinite inputs (a trap float in the view matrix or a frustum value)
+collision_getTriHeightAt	operand,overflow	NaN or denormal x or z; an x so far from the triangle that the `sub` of a distance to an edge overflows
+script_runTask	overflow	an add, sub or neg of opcode 1, 2 or 6, or the sub of enter, past 2^31 - 1
+script_builtinCountUp	overflow	args[0] + gFrameSteps past 2^31 - 1
+script_builtinCountDown	overflow	args[0] - gFrameSteps below -2^31
+shadow_projectLevelFaces	operand,trap	NaN, denormal or infinite inputs; a near or far plane that is a MIPS quiet NaN (an x86 signaling NaN), which c.ole.s compares with no trap and the host compare flags as invalid
+shadow_projectPropFaces	operand,trap	NaN, denormal or infinite inputs; a near or far plane that is a MIPS quiet NaN (an x86 signaling NaN), which c.ole.s compares with no trap and the host compare flags as invalid
+mp3_getBits	overflow	the add of the byte offset to buf, or of n to the bit position, past 2^31 - 1
+mp3_decodeBigValues	overflow	the addi of 15 to linbits of 31 or 32 that give a value above 2^31 - 16
+mp3_imdctShort	operand	NaN or denormal values in xr or the overlap
+mp3_imdctLong	operand	NaN or denormal values in xr, the overlap or the window
+effect_drawQuadFx	operand	NaN or denormal input in the main camera sine or cosine
+collision_updateActorHitMesh	operand	NaN or denormal operands in the actor distance test or bone transform
+prop_waveVerticesWeighted	operand	a positive denormal weight: c.lt.s takes it and mul.s traps (E); the host (DAZ) reads it as 0 and keeps the vertex		flush
+prop_waveVerticesMode1Weighted	operand	a positive denormal weight: c.lt.s takes it and mul.s traps (E); the host (DAZ) reads it as 0 and keeps the vertex		flush
+prop_waveVerticesMode2Weighted	operand	a positive denormal weight: c.lt.s takes it and mul.s traps (E); the host (DAZ) reads it as 0 and keeps the vertex		flush
+effect_drawStarField	operand,trap	NaN or denormal input in a star, the view matrix or the view. A view width or height that is a MIPS quiet NaN (an x86 signaling NaN): c.ult.s compares it with no trap, and the host compare flags it as invalid
+effect_drawStarField.denormal	value	a denormal view width or height and a point exactly at 0: the N64 draws the star, and the host's DAZ reads the bound as 0 and skips it		flush

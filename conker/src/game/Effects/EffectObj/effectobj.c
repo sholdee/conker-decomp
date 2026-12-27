@@ -17,12 +17,27 @@ const s32 gEffectObjTypes[2] = { OBJ_TYPE_4D, OBJ_TYPE_22 };
  * This file's .data. The render setup and reset display lists of the effect objects; their entry in the object
  * type table D_8008B4D4 points to them.
  */
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillEffectObj writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+Gfx gEffectObjRenderSetupDl[] = {
+    gsDPPipeSync(),
+    gsSPMatrix(0, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW),
+    gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
+    gsSPEndDisplayList(),
+};
+void port_fillEffectObj(void);
+void port_fillEffectObj(void) {
+    gSPMatrix(&gEffectObjRenderSetupDl[1], &gIdentityMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+}
+#else
 Gfx gEffectObjRenderSetupDl[] = {
     gsDPPipeSync(),
     gsSPMatrix(&gIdentityMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW),
     gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
     gsSPEndDisplayList(),
 };
+#endif
 Gfx gEffectObjRenderResetDl[] = {
     gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF),
     gsSPEndDisplayList(),

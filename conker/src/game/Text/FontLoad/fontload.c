@@ -11,9 +11,22 @@ typedef struct {
 } FontRomRange;
 
 /* ROM extent of the font's packed glyph data: it ends where the compressed game code starts. */
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillFontLoad writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+static FontRomRange gFontRomRanges[1] = {
+    { 0, 0 },
+};
+void port_fillFontLoad(void);
+void port_fillFontLoad(void) {
+    gFontRomRanges[0].romStart = (s32)&font_ROM_START;
+    gFontRomRanges[0].romEnd = (s32)&game_us_rzip_ROM_START;
+}
+#else
 static FontRomRange gFontRomRanges[1] = {
     { (s32)&font_ROM_START, (s32)&game_us_rzip_ROM_START },
 };
+#endif
 
 void func_15015910(void) {
     D_800CBD4C = 0;

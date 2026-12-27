@@ -97,7 +97,11 @@ BoneFollower *effect_spawnBoneFollower(void *params, Vec3f *position, s32 extraS
     if (follower == NULL) {
         return NULL;
     }
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): 0x24 is the span actor..group, which holds pointers (the caller's EmitterParticleDesc) */
+    memcpy(&follower->actor, params, (size_t)&((BoneFollower *)0)->position - (size_t)&((BoneFollower *)0)->actor);
+#else
     memcpy(&follower->actor, params, 0x24);
+#endif
     follower->position = *position;
     effect_linkBoneFollower(follower);
     return follower;
@@ -205,7 +209,11 @@ void *effect_newFollowerGroup(void *params, s32 extraSize, u8 arg2, s32 arg3) {
     if (group == NULL) {
         return NULL;
     }
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): 0x10 is the span from actor to count, which starts with a pointer, so expireFn and kind fall past it at 64 bits */
+    memcpy(&group->actor, params, (int)__builtin_offsetof(ActorFollowerGroup, count) - (int)__builtin_offsetof(ActorFollowerGroup, actor));
+#else
     memcpy(&group->actor, params, 0x10);
+#endif
     group->count = 0;
     group->head = NULL;
     group->tail = NULL;

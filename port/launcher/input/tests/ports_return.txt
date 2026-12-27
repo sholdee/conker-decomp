@@ -1,0 +1,30 @@
+# A controller that comes back to its port while port 1 is empty (sdl_pad_test.cpp, the lines of ports.txt). Four
+# controllers of different products, so each GUID names one port. Port 1 goes and the game reads its empty port.
+# Then the controller of port 2 goes and comes back between two reads: it must take port 2 again, not the empty
+# port 1, whose controller was another product.
+attach 1
+attach 2
+attach 3
+attach 4
+expect attached
+guids
+expect guids 4
+ports start
+ports mask
+expect mask 15
+free present
+pad 0
+detach
+ports read
+expect ports ffffffff 0000,0,0 0000,0,0 0000,0,0
+ports mask
+expect mask 14
+pad 1
+detach
+attach 2
+pad 4
+button 0 1
+ports read
+expect ports ffffffff 8000,0,0 0000,0,0 0000,0,0
+ports mask
+expect mask 14

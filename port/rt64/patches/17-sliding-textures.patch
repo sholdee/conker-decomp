@@ -1,0 +1,51 @@
+diff --git a/src/gbi/rt64_gbi_rdp.cpp b/src/gbi/rt64_gbi_rdp.cpp
+--- a/src/gbi/rt64_gbi_rdp.cpp
++++ b/src/gbi/rt64_gbi_rdp.cpp
+@@ -66,6 +66,7 @@ namespace RT64 {
+             const uint16_t lrs = (*dl)->p1(12, 12);
+             const uint16_t lrt = (*dl)->p1(0, 12);
+             state->rdp->setTileSize(tile, uls, ult, lrs, lrt);
++            state->rsp->conkerGroups.slide(*dl, tile, true); // Conker: a sliding texture of an in-between picture
+         }
+ 
+         void loadTile(State *state, DisplayList **dl) {
+@@ -75,6 +76,7 @@ namespace RT64 {
+             const uint16_t lrs = (*dl)->p1(12, 12);
+             const uint16_t lrt = (*dl)->p1(0, 12);
+             state->rdp->loadTile(tile, uls, ult, lrs, lrt);
++            state->rsp->conkerGroups.slide(*dl, tile, false); // Conker: the load sets the place of the tile
+         }
+ 
+         void loadBlock(State *state, DisplayList **dl) {
+@@ -84,6 +86,7 @@ namespace RT64 {
+             const uint16_t lrs = (*dl)->p1(12, 12);
+             const uint16_t dxt = (*dl)->p1(0, 12);
+             state->rdp->loadBlock(tile, uls, ult, lrs, dxt);
++            state->rsp->conkerGroups.slide(*dl, tile, false);
+         }
+ 
+         void loadTLUT(State *state, DisplayList **dl) {
+@@ -93,6 +96,7 @@ namespace RT64 {
+             const uint16_t lrs = (*dl)->p1(12, 12);
+             const uint16_t lrt = (*dl)->p1(0, 12);
+             state->rdp->loadTLUT(tile, uls, ult, lrs, lrt);
++            state->rsp->conkerGroups.slide(*dl, tile, false);
+         }
+ 
+         void setEnvColor(State *state, DisplayList **dl) {
+diff --git a/src/hle/rt64_state.cpp b/src/hle/rt64_state.cpp
+--- a/src/hle/rt64_state.cpp
++++ b/src/hle/rt64_state.cpp
+@@ -310,8 +310,10 @@
+                     dstRDPTile.maskt = (tile.maskt > 0) ? (1 << tile.maskt) : 0;
+                     dstRDPTile.shifts = ShiftScaleMap[tile.shifts];
+                     dstRDPTile.shiftt = ShiftScaleMap[tile.shiftt];
+-                    dstRDPTile.uls = float(tile.uls);
+-                    dstRDPTile.ult = float(tile.ult);
++                    // Conker: the tile keeps its place, and only the coordinates of the shader slide.
++                    const auto &slid = rsp->conkerGroups.slid[tileIndex];
++                    dstRDPTile.uls = float(tile.uls) + slid[0];
++                    dstRDPTile.ult = float(tile.ult) + slid[1];
+                     dstRDPTile.cms = tile.cms | ((tile.masks == 0) ? G_TX_CLAMP : 0);
+                     dstRDPTile.cmt = tile.cmt | ((tile.maskt == 0) ? G_TX_CLAMP : 0);
+ 

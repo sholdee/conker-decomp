@@ -9,9 +9,15 @@
 
 /* Object spawned by particle_newOwnedSpriteParticle from a ParticleDesc packet. */
 struct ParticleObject {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of DescParticleHead, padded by its real offsets and size, so damping is the caller's data (by reading) */
+    u8 pad0[(int)__builtin_offsetof(DescParticleHead, desc)];
+    ParticleDesc p;
+    u8 pad80[(int)sizeof(DescParticleHead) - (int)__builtin_offsetof(DescParticleHead, desc) - (int)sizeof(ParticleDesc)];
+#else
     u8 pad0[0x10];
     ParticleDesc p;   /* 0x10 */
     u8 pad80[0x28];
+#endif
     f32 damping;  /* 0xA8: velocity factor per tick, written by effect_spawnDampedParticle */
 };
 
@@ -74,14 +80,20 @@ void effect_spawnImpactRing(Actor *actor) {
         end = (u32)effect_hitReactSplash;
         start = (u32)effect_spawnHitSplash;
         for (addr = start; addr < end; addr += 4) {
+            /* port: a code-sum check (ADR 0008): the host's code is not the N64's */
+#ifndef NATIVE_PORT
             sum ^= ~*(s32 *)addr;
+#endif
         }
 #if VERSION == VERSION_EU
         if (sum != 0x79844967) {
 #else
         if (sum != 0x79844C6B) {
 #endif
+            /* port: a code-sum check (ADR 0008): the host's code is not the N64's */
+#ifndef NATIVE_PORT
             gBonePoolSize = 0;
+#endif
         }
 #endif
         particle_getDepthTint(pos.z, &r, &g, &b);
@@ -160,6 +172,28 @@ void effect_spawnImpactRing(Actor *actor) {
             colors[2][2] = blue;
             colors[3][2] = blue;
             // matching: the corner offsets are written as (+/-1.0f * extent)
+            /* port: each spawn copies a whole SpriteDef (0x28 bytes), 0xC bytes past the end of fx. The N64 copies stale stack
+               bytes into material, viewportMask, fadeStart and fadeRate. No code reads them here: they are read only with
+               flags 0x4000, 0x2000, 0x8000 or 0x10000, and these sprites have flags 0x701; copy fx into a whole object
+               with the rest 0 (questions 64 and 39) */
+#ifdef NATIVE_PORT
+            {
+                SpriteDef full;
+
+                bzero(&full, sizeof(full));
+                bcopy(&fx, &full, sizeof(fx));
+                particle_spawnFlatQuadSpriteNoModel(&full, colors, 0xC, 0, extent * cosH + pos.x - extent * sinH, pos.y + 10.0f, extent * cosH + pos.z + extent * sinH, size, size, heading, 0, 0, 0xFF, 0);
+                fx.texture = 0x52;
+                bcopy(&fx, &full, sizeof(fx));
+                particle_spawnFlatQuadSpriteNoModel(&full, colors, 0xC, 0, extent * cosH + pos.x - (-1.0f * extent) * sinH, pos.y + 10.0f, (-1.0f * extent) * cosH + pos.z + extent * sinH, size, size, heading, 0, 0, 0xFF, 0);
+                fx.texture = 0x53;
+                bcopy(&fx, &full, sizeof(fx));
+                particle_spawnFlatQuadSpriteNoModel(&full, colors, 0xC, 0, (-1.0f * extent) * cosH + pos.x - extent * sinH, pos.y + 10.0f, extent * cosH + pos.z + (-1.0f * extent) * sinH, size, size, heading, 0, 0, 0xFF, 0);
+                fx.texture = 0x54;
+                bcopy(&fx, &full, sizeof(fx));
+                particle_spawnFlatQuadSpriteNoModel(&full, colors, 0xC, 0, (-1.0f * extent) * cosH + pos.x - (-1.0f * extent) * sinH, pos.y + 10.0f, (-1.0f * extent) * cosH + pos.z + (-1.0f * extent) * sinH, size, size, heading, 0, 0, 0xFF, 0);
+            }
+#else
             particle_spawnFlatQuadSpriteNoModel(&fx, colors, 0xC, 0, extent * cosH + pos.x - extent * sinH, pos.y + 10.0f, extent * cosH + pos.z + extent * sinH, size, size, heading, 0, 0, 0xFF, 0);
             fx.texture = 0x52;
             particle_spawnFlatQuadSpriteNoModel(&fx, colors, 0xC, 0, extent * cosH + pos.x - (-1.0f * extent) * sinH, pos.y + 10.0f, (-1.0f * extent) * cosH + pos.z + extent * sinH, size, size, heading, 0, 0, 0xFF, 0);
@@ -167,6 +201,7 @@ void effect_spawnImpactRing(Actor *actor) {
             particle_spawnFlatQuadSpriteNoModel(&fx, colors, 0xC, 0, (-1.0f * extent) * cosH + pos.x - extent * sinH, pos.y + 10.0f, extent * cosH + pos.z + (-1.0f * extent) * sinH, size, size, heading, 0, 0, 0xFF, 0);
             fx.texture = 0x54;
             particle_spawnFlatQuadSpriteNoModel(&fx, colors, 0xC, 0, (-1.0f * extent) * cosH + pos.x - (-1.0f * extent) * sinH, pos.y + 10.0f, (-1.0f * extent) * cosH + pos.z + (-1.0f * extent) * sinH, size, size, heading, 0, 0, 0xFF, 0);
+#endif
             effect_emitGroundCircle(&pos);
             randomArg = math_random() % 21U + 10;
             spark[0] = red;
@@ -200,9 +235,15 @@ s32 effect_capQuadSpriteAlphaByLife(QuadSprite *sprite) {
 }
 
 /* Spawns a particle at (x, y, z) moving along heading; effect_dampParticleVelocityXZ damps its velocity. */
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 effect_spawnDampedParticle(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX,
+                  f32 originY, f32 originZ, s16 heading, s32 baseAngle, f32 radius, s32 arg11,
+                  f32 arg12, void *data, u8 owner) {
+#else
 s32 effect_spawnDampedParticle(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX,
                   f32 originY, f32 originZ, s16 heading, s32 baseAngle, f32 radius, s32 arg11,
                   s32 arg12, void *data, u8 owner) {
+#endif
     ParticleObject *obj;
     ParticleDesc packet;
     s32 pad1; // matching: unused stack slot
@@ -278,9 +319,15 @@ s32 effect_dampParticleVelocityXZ(ParticleObject *obj, Vec3f *prevPos) {
 }
 
 /* Spawns a tumbling burst object at (x, y, z) moving along heading. */
+#ifdef NATIVE_PORT /* port: phase 6, callback parameter class (question 49): gParticleKindCallbacks calls this through EmitterCallback, whose arg12 is f32 (unused); on x86-64 the classes pick the registers */
+s32 effect_spawnTumblingBurst(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX,
+                  f32 originY, f32 originZ, s16 heading, s32 baseAngle, f32 radius, s32 arg11,
+                  f32 arg12, f32 *data, u8 owner) {
+#else
 s32 effect_spawnTumblingBurst(s32 shape, s32 index, f32 x, f32 y, f32 z, f32 originX,
                   f32 originY, f32 originZ, s16 heading, s32 baseAngle, f32 radius, s32 arg11,
                   s32 arg12, f32 *data, u8 owner) {
+#endif
     s32 pad; // matching: unused stack slot
     ParticleSpawn packet;
 

@@ -1,0 +1,3 @@
+// Resource ICON 1: the program icon, the .ico (port/package/icon/README.md). window_icon.cmake compiles it for
+// sloprano64.exe and presenter.exe. SDL gives their windows this icon (window_icon.h).
+1 ICON "../package/icon/Sloprano64.ico"

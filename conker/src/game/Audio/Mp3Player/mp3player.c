@@ -34,7 +34,11 @@ extern s32  _getRate(f32 ivol, f32 tvol, s32 count, u16 *ratel);
  * the shared header, which would re-score every audio TU.
  */
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, runtime layout (question 33): read the DMA callback at its offset in N_ALSynth */
+    /* 0x00 */ u8       pad0[(int)__builtin_offsetof(N_ALSynth, dma)];
+#else
     /* 0x00 */ u8       pad0[0x24];
+#endif
     /* 0x24 */ ALDMANew dmaNew;
 } StreamSynth;
 
@@ -151,6 +155,12 @@ void mp3_playStream(s32 romAddr, s32 size) {
         }
         mp3_initTables();
     }
+#ifdef NATIVE_PORT /* port: replay the measured audio work here whether the decoder tables were loaded or reused. */
+    {
+        extern void port_oracleMp3TablesReady(void);
+        port_oracleMp3TablesReady();
+    }
+#endif
     gStreamVoice.romAddr = romAddr;
     gStreamVoice.streamSize = size;
     gStreamVoice.streamPos = 0;
@@ -632,6 +642,23 @@ s32 mp3_readStream(s32 arg0, void *dst, s32 len, s32 offset) {
     if (gStreamVoice.streamPos + len > gStreamVoice.streamSize) {
         len = gStreamVoice.streamSize - gStreamVoice.streamPos;
     }
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 52): the DMA state pointer and the 32-bit cache address share one slot */
+    union {
+        void *state;
+        s32 addr;
+    } transfer;
+
+    dma = ((StreamSynth *) n_syn)->dmaNew(&transfer.state);
+    addr = dma(gStreamVoice.romAddr + gStreamVoice.streamPos, len, 0);
+#if VERSION >= VERSION_US
+    if (addr == 0) {
+        return 0;
+    }
+#endif
+    transfer.addr = addr + 0x80000000;
+    osInvalDCache((void *) transfer.addr, len);
+    bcopy((void *) transfer.addr, dst, len);
+#else
     dma  = ((StreamSynth *) n_syn)->dmaNew(&addr);
 #if VERSION >= VERSION_US
     addr = dma(gStreamVoice.romAddr + gStreamVoice.streamPos, len, 0);
@@ -644,6 +671,7 @@ s32 mp3_readStream(s32 arg0, void *dst, s32 len, s32 offset) {
 #endif
     osInvalDCache((void *) addr, len);
     bcopy((void *) addr, dst, len);
+#endif
     gStreamVoice.streamPos += len;
     return len;
 }
@@ -651,10 +679,17 @@ s32 mp3_readStream(s32 arg0, void *dst, s32 len, s32 offset) {
 /* Prefetch the next 0x810 bytes of the stream; the data is not copied anywhere, the point is
    the DMA into the audio cache. */
 void mp3_prefetchStream(void) {
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 52): dmaNew writes a full pointer to its state argument */
+    void *state;
+    ALDMAproc dma;
+
+    dma = ((StreamSynth *) n_syn)->dmaNew(&state);
+#else
     s32       addr;
     ALDMAproc dma;
 
     dma = ((StreamSynth *) n_syn)->dmaNew(&addr);
+#endif
 #if VERSION >= VERSION_US
     dma(gStreamVoice.romAddr + gStreamVoice.streamPos, 0x810, 0);
 #else

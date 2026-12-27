@@ -292,7 +292,19 @@ RayBeam *particle_spawnRayBeam(Actor *owner, const Vec3f *vec1, const Vec3f *vec
                     glowParams.alpha1 = 0.3000000119f;
                     glowParams.fadeRate = 9.999999975e-07f;
 #if VERSION >= VERSION_US
+                    /* port: glowParams is 0x5C bytes, and the N64 copies 0xC more. The link copy below writes 0x60
+                       and up, so only pad5C keeps stray bytes, which no code reads (questions 64 and 77) */
+#ifdef NATIVE_PORT
+                    {
+                        GlowParams full = { { 0 } };
+
+                        full.shape = glowParams;
+                        state->line = flare_spawnGlow(&full, (s32)(sizeof(BeamLine) - sizeof(DefParticleHead)), &glowDef, 0, 0, 0, 0, 0, fxOwner, fxList);
+                    }
+                    if (state->line != NULL) {
+#else
                     if ((state->line = flare_spawnGlow(&glowParams, 0x68, &glowDef, 0, 0, 0, 0, 0, fxOwner, fxList)) != NULL) {
+#endif
 #else
                     if ((state->line = flare_spawnGlow(&glowParams, 0x48, &glowDef, 0, 0, 0, 0, 0, fxOwner, fxList)) != NULL) {
 #endif
@@ -481,7 +493,7 @@ void particle_freeBeamEndFx(BeamEndFx *fx) {
  * collision along the beam, then moves or hides the child objects to match.
  * Returns 0 when the owner is gone.
  */
-s8 particle_updateRayBeam(RayBeam *beam) {
+s32 particle_updateRayBeam(RayBeam *beam) {
     s8 result;
     ActorCtl *aim;
     Actor *owner;

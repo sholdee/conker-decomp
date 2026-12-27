@@ -20,7 +20,11 @@ void __n_unmapVoice(N_ALSeqPlayer *seqp, N_ALVoice *voice) {
             }
             vs->next = seqp->vFreeList;
             seqp->vFreeList = vs;
+#ifdef NATIVE_PORT /* port: phase 6, runtime layout (question 33): the sequence player passes its N_ALCSPlayer to the shared voice code */
+            ((N_ALCSPlayer *)seqp)->voiceCount--;
+#else
             seqp->voiceCount--;
+#endif
             return;
         }
         prev = vs;
@@ -136,7 +140,11 @@ s32 __n_voiceNeedsNoteKill(N_ALSeqPlayer *seqp, N_ALVoice *voice, ALMicroTime ki
 N_ALVoiceState *__n_mapVoice(N_ALSeqPlayer *seqp, u8 key, u8 vel, u8 channel) {
     N_ALVoiceState *vs = seqp->vFreeList;
 
+#ifdef NATIVE_PORT /* port: phase 6, runtime layout (question 33): the sequence player passes its N_ALCSPlayer to the shared voice code */
+    if (((N_ALCSPlayer *)seqp)->voiceCount > ((N_ALCSPlayer *)seqp)->voiceLimit) {
+#else
     if (seqp->voiceCount > seqp->voiceLimit) {
+#endif
         return NULL;
     }
 
@@ -156,7 +164,11 @@ N_ALVoiceState *__n_mapVoice(N_ALSeqPlayer *seqp, u8 key, u8 vel, u8 channel) {
         vs->velocity = vel;
         vs->voice.unk10 = vs; /* the SDK's clientPrivate */
 
+#ifdef NATIVE_PORT /* port: phase 6, runtime layout (question 33): the sequence player passes its N_ALCSPlayer to the shared voice code */
+        ((N_ALCSPlayer *)seqp)->voiceCount++;
+#else
         seqp->voiceCount++;
+#endif
     }
 
     return vs;
@@ -190,10 +202,20 @@ ALSound *__n_lookupSoundQuick(N_ALSeqPlayer *seqp, u8 key, u8 vel, u8 chan) {
     hi = inst->soundCount;
     while (hi >= lo) {
         mid = (lo + hi) / 2;
+        /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+        keyMap = (ALKeyMap *)(size_t)((ALSound *)(size_t)inst->soundArray[mid - 1])->keyMap;
+#else
         keyMap = inst->soundArray[mid - 1]->keyMap;
+#endif
         if (key >= keyMap->keyMin && key <= keyMap->keyMax &&
             vel >= keyMap->velocityMin && vel <= keyMap->velocityMax) {
+            /* port: read the address from the four-byte bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+            return (ALSound *)(size_t)inst->soundArray[mid - 1];
+#else
             return inst->soundArray[mid - 1];
+#endif
         } else if (key < keyMap->keyMin ||
                    (vel < keyMap->velocityMin && key <= keyMap->keyMax)) {
             hi = mid - 1;
@@ -268,7 +290,12 @@ void __n_initFromBank(N_ALSeqPlayer *seqp, ALBank *b) {
 
     /* set to the first available instrument (left unused here). */
     for (i = 1; inst == NULL; i++) {
+        /* port: read the address from the four-byte bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+        inst = (ALInstrument *)(size_t)b->instArray[i];
+#else
         inst = b->instArray[i];
+#endif
     }
 
     for (i = 0; i < seqp->maxChannels; i++) {
@@ -321,21 +348,40 @@ s32 audio_loadChannelProgram(N_ALSeqPlayer *seqp, s32 instNum, s32 chan) {
 
     inst = audio_loadInstrument(seqp->drvr, &seqp->bank->instArray[instNum], -1);
     if (seqp->chanState[chan].instrument != NULL) {
+        /* port: both bank callbacks take the address in the instrument slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+        void *record = (void *)(size_t)seqp->bank->instArray[seqp->chanState[chan].instNum];
+#if VERSION < VERSION_US
+        seqp->drvr->bankDecRef(record);
+#endif
+        seqp->drvr->bankRelease(record);
+#else
 #if VERSION < VERSION_US
         seqp->drvr->bankDecRef(seqp->bank->instArray[seqp->chanState[chan].instNum]);
 #endif
         seqp->drvr->bankRelease(seqp->bank->instArray[seqp->chanState[chan].instNum]);
+#endif
         seqp->chanState[chan].instrument = NULL;
     }
     if (inst != NULL) {
         for (i = 0; i < inst->soundCount; i++) {
+            /* port: read the address from the four-byte bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+            sound = (ALSound *)(size_t)inst->soundArray[i];
+#else
             sound = inst->soundArray[i];
+#endif
             /* a small envelope "pointer" is still an offset from the instrument */
             if ((u32)sound->envelope < 0x100000) {
                 _bnkfPatchSound(sound, (s32)inst, seqp->drvr->waveTableBase);
             }
         }
+        /* port: read the address from the four-byte bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+        sound = (ALSound *)(size_t)inst->soundArray[0];
+#else
         sound = inst->soundArray[0];
+#endif
     }
     if (inst != NULL) {
 #if VERSION >= VERSION_US
@@ -344,11 +390,20 @@ s32 audio_loadChannelProgram(N_ALSeqPlayer *seqp, s32 instNum, s32 chan) {
         }
 #endif
         if (sound != NULL) {
+            /* port: read the object at the address in the bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+            seqp->chanState[chan].attackTime = ((ALEnvelope *)(size_t)sound->envelope)->attackTime;
+            seqp->chanState[chan].decayTime = ((ALEnvelope *)(size_t)sound->envelope)->decayTime;
+            seqp->chanState[chan].releaseTime = ((ALEnvelope *)(size_t)sound->envelope)->releaseTime;
+            seqp->chanState[chan].attackVolume = ((ALEnvelope *)(size_t)sound->envelope)->attackVolume;
+            seqp->chanState[chan].decayVolume = ((ALEnvelope *)(size_t)sound->envelope)->decayVolume;
+#else
             seqp->chanState[chan].attackTime = sound->envelope->attackTime;
             seqp->chanState[chan].decayTime = sound->envelope->decayTime;
             seqp->chanState[chan].releaseTime = sound->envelope->releaseTime;
             seqp->chanState[chan].attackVolume = sound->envelope->attackVolume;
             seqp->chanState[chan].decayVolume = sound->envelope->decayVolume;
+#endif
         }
 #if VERSION < VERSION_US
         if (inst->soundCount == 0) {
@@ -393,7 +448,12 @@ s32 audio_loadChannelProgram(N_ALSeqPlayer *seqp, s32 instNum, s32 chan) {
  * RAM address, or NULL if there is no loader or the result is not a
  * word-aligned KSEG0 address.
  */
+/* port: the loader receives the address of a four-byte instrument slot */
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7) */
+void *audio_loadInstrument(N_ALSynth *drvr, u32 *instSlot, s32 soundIdx) {
+#else
 void *audio_loadInstrument(N_ALSynth *drvr, ALInstrument **instSlot, s32 soundIdx) {
+#endif
     BankLoadProc loadProc;
 #if VERSION >= VERSION_US
     void *addr = NULL;
@@ -406,7 +466,13 @@ void *audio_loadInstrument(N_ALSynth *drvr, ALInstrument **instSlot, s32 soundId
         if (soundIdx == -1) {
             addr = loadProc(instSlot, TRUE);
         } else {
+            /* port: read the address from the four-byte bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+            ALInstrument *inst = (ALInstrument *)(size_t)*instSlot;
+            addr = loadProc(&inst->soundArray[soundIdx], FALSE);
+#else
             addr = loadProc(&(*instSlot)->soundArray[soundIdx], FALSE);
+#endif
         }
 #if VERSION >= VERSION_US
         if (addr != NULL && ((u32)addr & 0xFF000003) != 0x80000000) {
@@ -424,7 +490,12 @@ void audio_releaseInstrument(N_ALSynth *drvr, ALInstrument *inst, s32 soundIdx) 
     if (soundIdx == -1) {
         drvr->bankAddRef(inst);
     } else {
+        /* port: read the address from the four-byte bank slot */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+        drvr->bankAddRef((void *)(size_t)inst->soundArray[soundIdx]);
+#else
         drvr->bankAddRef(inst->soundArray[soundIdx]);
+#endif
     }
 }
 

@@ -1,0 +1,121 @@
+diff --git a/src/hle/rt64_draw_call.h b/src/hle/rt64_draw_call.h
+--- a/src/hle/rt64_draw_call.h
++++ b/src/hle/rt64_draw_call.h
+@@ -157,4 +157,5 @@
+         bool rawTMEM;
+         bool valid;
++        bool softensShadow; // The game's softening copy of the shadow map (Conker::softensShadow).
+ 
+         bool validTexcoords() const {
+diff --git a/src/hle/rt64_state.cpp b/src/hle/rt64_state.cpp
+--- a/src/hle/rt64_state.cpp
++++ b/src/hle/rt64_state.cpp
+@@ -6,4 +6,5 @@
+ 
+ #include "conker/rt64_conker_stall.h"
++#include "wide_present.h"
+ 
+ #include <cassert>
+@@ -262,4 +263,5 @@
+                     const uint32_t callTileIndex = drawCall.tileIndex + t;
+                     auto &dstCallTile = drawData.callTiles[callTileIndex];
++                    dstCallTile.softensShadow = false;
+ 
+                     // Failsafe cases.
+@@ -370,4 +372,6 @@
+                         dstCallTile.tileCopyUsed = true;
+                         dstCallTile.tmemHashOrID = checkResult.tileId;
++                        dstCallTile.softensShadow = Conker::softensShadow(checkResult.address, rdp->colorImage.address,
++                            drawCall.otherMode.textFilt() == G_TF_AVERAGE);
+                         dstCallTile.tileCopyWidth = checkResult.tileWidth;
+                         dstCallTile.tileCopyHeight = checkResult.tileHeight;
+diff --git a/src/shared/rt64_gpu_tile.h b/src/shared/rt64_gpu_tile.h
+--- a/src/shared/rt64_gpu_tile.h
++++ b/src/shared/rt64_gpu_tile.h
+@@ -19,4 +19,7 @@
+             uint hasMipmaps : 1;
+             uint shiftedByHalf : 1;
++            uint softensShadow : 1;
++            uint : 1;
++            uint softenWidth : 8;
+         };
+ 
+@@ -50,4 +53,13 @@
+         return flags & 0x20;
+     }
++
++    bool gpuTileFlagSoftensShadow(GPUTileFlags flags) {
++        return flags & 0x40;
++    }
++
++    // Half the width of the softening box, in texels of the original image.
++    float gpuTileSoftenWidth(GPUTileFlags flags) {
++        return float((flags >> 8) & 0xFF) / 64.0f;
++    }
+ #endif
+     struct GPUTile {
+diff --git a/src/render/rt64_framebuffer_renderer.cpp b/src/render/rt64_framebuffer_renderer.cpp
+--- a/src/render/rt64_framebuffer_renderer.cpp
++++ b/src/render/rt64_framebuffer_renderer.cpp
+@@ -16,4 +16,6 @@
+ #include "rt64_descriptor_sets.h"
+ #include "rt64_render_worker.h"
++#include "wide_present.h"
++#include "conker/rt64_conker_decal.h"
+ 
+ // TODO: Move to shared.
+@@ -237,4 +238,6 @@
+             const DrawCallTile &callTile = callTiles[i];
+             interop::GPUTile &gpuTile = dstGPUTiles[i];
++            gpuTile.flags.softensShadow = false;
++            gpuTile.flags.softenWidth = 0;
+             if (callTile.tileCopyUsed) {
+                 const auto &it = fbManager->tileCopies.find(callTile.tmemHashOrID);
+@@ -254,4 +257,9 @@
+                     gpuTile.flags.rawTMEM = false;
+                     gpuTile.flags.hasMipmaps = false;
++                    // A shadow map that is drawn larger than on the N64 is softened again in the texture shader.
++                    if (callTile.softensShadow && (gpuTile.tcScale.x > 1.0f) && (gpuTile.tcScale.y > 1.0f)) {
++                        gpuTile.flags.softensShadow = true;
++                        gpuTile.flags.softenWidth = uint32_t(std::lround(Conker::ShadowSoftWidth * 64.0f));
++                    }
+                 }
+             }
+diff --git a/src/shaders/TextureSampler.hlsli b/src/shaders/TextureSampler.hlsli
+--- a/src/shaders/TextureSampler.hlsli
++++ b/src/shaders/TextureSampler.hlsli
+@@ -148,4 +148,34 @@
+     int2 texelBaseInt = floor(uvCoord);
+     bool filtering = or(filterBilerp, linearFiltering);
++
++    // Conker: the game's softening copy of a shadow map that is drawn larger than on the N64 (softensShadow in
++    // wide_present.h). Mix 6 x 6 points, evenly over a box that reaches the given width to each side of the point
++    // that the N64's average filter mixes. The width is in texels of the N64 map, and the map wraps as its tile does.
++    if (gpuTileFlagSoftensShadow(gpuTile.flags)) {
++        Texture2D texture = gTextures[NonUniformResourceIndex(gpuTile.textureIndex)];
++        const float2 reach = tcScale * gpuTileSoftenWidth(gpuTile.flags);
++        const float2 first = uvCoord + 0.5f - reach * (5.0f / 6.0f);
++        const int2 wrap = int2(round(float2(rdpTile.masks, rdpTile.maskt) * tcScale));
++        int columns[6];
++        int rows[6];
++        [unroll]
++        for (int i = 0; i < 6; i++) {
++            const int2 texel = floor(first + reach * (float(i) / 3.0f));
++            columns[i] = modulo(texel.x, wrap.x) + int(gpuTile.texelShift.x);
++            rows[i] = modulo(texel.y, wrap.y) + int(gpuTile.texelShift.y);
++        }
++
++        float4 sum = float4(0.0f, 0.0f, 0.0f, 0.0f);
++        [unroll]
++        for (int y = 0; y < 6; y++) {
++            [unroll]
++            for (int x = 0; x < 6; x++) {
++                sum += texture.Load(int3(columns[x], rows[y], 0));
++            }
++        }
++
++        return sum / 36.0f;
++    }
++
+     float4 samples[4];
+     const uint nativeSampler = rdpTile.nativeSampler;

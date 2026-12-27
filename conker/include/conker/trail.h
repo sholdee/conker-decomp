@@ -128,9 +128,18 @@ typedef struct TrailSound {
     s16 z;
     u8 pad8[4];
     s32 volume;
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of SoundRecord, padded by the real offset of callback_param1; soundId fills a pointer-size slot as callback_param2 does */
+    u8 pad10[(int)__builtin_offsetof(SoundRecord, callback_param1) - 0x10];
+    CharacterTrailState *state;  // user data given to sound_addDynamicSound
+    union {
+        s32 soundId;
+        void *slot;
+    };
+#else
     u8 pad10[8];
     CharacterTrailState *state;  // user data given to sound_addDynamicSound
     s32 soundId;
+#endif
     s16 pitch;
     u8 pad22[2];
     u16 voiceHandle; /* SoundRecord.sound_id: the handle sound_stop stops */
@@ -635,7 +644,11 @@ typedef struct TrailTargetRef {
 
 /* The object trail_integrateScalarMotion integrates: a 1-D position under constant acceleration, and a fade. */
 typedef struct TrailScalarMotion {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of DefParticleHead, padded by the real offset of def.pos.y; the next fields have the same distances at both widths */
+    u8 pad0[(int)__builtin_offsetof(DefParticleHead, def.pos.y)];
+#else
     /* 0x00 */ u8 pad0[0x38];
+#endif
     /* 0x38 */ f32 position;
     /* 0x3C */ u8 pad3C[4];
     /* 0x40 */ f32 acceleration;
@@ -798,7 +811,12 @@ void *trail_createMotionTrail(EffectTemplate *spawn, TrailMotion *motion, s32 ex
 #else
 void *trail_createMotionTrail(EffectTemplate *spawn, TrailMotion *motion, s32 state, s32 updateFn, s32 finishFn, s32 hitFn, s32 hitKind3Fn, s32 arg8, s32 maxLights, s32 lightMask, TrailRender *render, CollisionHit *hit, s32 extraSize, u8 owner, s32 list);
 #endif
+/* port: called through an s32 table, so it returns the whole word, as the IDO callers read it (as in question 67) */
+#ifndef NATIVE_PORT
 s8 trail_updateMotionTrail(MotionTrail *trail);
+#else
+s32 trail_updateMotionTrail(MotionTrail *trail);
+#endif
 Gfx *trail_drawMotionTrail(MotionTrail *trail, Gfx *gfx, s16 view);
 s32 trail_moveAndAppendPoint(MotionTrail *trail);
 s32 trail_movePoints(MotionTrail *trail);
@@ -890,9 +908,7 @@ void trail_freeTrailPairTask(TimedEffect *task);
 void trail_destroySurfaceTrail(SurfaceTrail *trail);
 void trail_freeSurfaceTrail(SurfaceTrail *trail);
 void trail_startSurfaceTrails(SurfaceTrailOwner *owner);
-/* (SurfaceTrailOwner *owner); declared without a prototype: effect_watcherReleaseSurfaceTrails1 and effect_watcherReleaseSurfaceTrails2 pass no argument
-   (the owner is still in a0) */
-void trail_releaseSurfaceTrails();
+void trail_releaseSurfaceTrails(SurfaceTrailOwner *owner);
 void trail_detachSurfaceTrail(SurfaceTrail *trail);
 s32 trail_ageSurfaceTrail(SurfaceTrail *trail);
 s32 trail_followSurfaceTrail(SurfaceTrail *trail);
@@ -924,7 +940,11 @@ void trail_onRetryTaskMessage(TrailRetryTask *task, ActorMsg *msg, u8 type);
 /* game/Effects/Trail/RibbonTrail/ribbontrail.c */
 /* Particle a ribbon effect drags along (see trail_moveRibbon). */
 typedef struct LinkedParticle {
+#ifdef NATIVE_PORT /* port: phase 6, view padded by real offsets (question 49): a game view of the SpriteParticle from particle_newSpriteParticleWithFloor, padded by the real offset of head.desc.pos */
+    /* 0x00 */ u8 pad0[(int)__builtin_offsetof(SpriteParticle, head.desc.pos)];
+#else
     /* 0x00 */ u8 pad0[0x40];
+#endif
     /* 0x40 */ Vec3f pos;
 } LinkedParticle;
 

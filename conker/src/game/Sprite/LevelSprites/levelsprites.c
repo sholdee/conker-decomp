@@ -84,6 +84,25 @@ SpriteKindChoice gSpriteKindChoices[5][8] = {
 };
 
 /* Render setup of the sprites and billboards. */
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillLevelSprites writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+static Gfx gLevelSpriteRenderDl[] = {
+    gsSPMatrix(0, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW),
+    gsDPPipeSync(),
+    gsSPClearGeometryMode(0xFFFF),
+    gsSPSetGeometryMode(G_ZBUFFER | G_SHADE | G_LOD),
+    gsDPSetOtherMode(0x182C3F, 0x0C184B50),
+    gsDPSetCombineLERP(TEXEL0, 0, SHADE, 0, 0, 0, 0, TEXEL1, COMBINED, ENVIRONMENT, SHADE, PRIMITIVE, COMBINED, 0, SHADE, 0),
+    gsSPTexture(0xFFFF, 0xFFFF, 0, 1, G_ON),
+    gsSPTexture(0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON),
+    gsSPEndDisplayList(),
+};
+void port_fillLevelSprites(void);
+void port_fillLevelSprites(void) {
+    gSPMatrix(&gLevelSpriteRenderDl[0], &D_89470, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+}
+#else
 static Gfx gLevelSpriteRenderDl[] = {
     gsSPMatrix(&D_89470, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW),
     gsDPPipeSync(),
@@ -95,6 +114,7 @@ static Gfx gLevelSpriteRenderDl[] = {
     gsSPTexture(0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON),
     gsSPEndDisplayList(),
 };
+#endif
 
 /*
  * Sprite animation callbacks (the anim functions of gSpriteKinds): each copies the sprite's position into its first
@@ -407,7 +427,13 @@ void sprite_buildLevelSprites(s32 x, s32 y, s32 z, s32 radius, f32 angle, s32 fa
                     }
                 }
                 vtx = &VTX(j << 2);
+                /* port: phase index 60 means not animated, and the N64 reads past the 60 phases, the first half of
+                   D_800DDD08. No code reads or writes D_800DDD08, so the N64 reads 0 (question 77) */
+#ifdef NATIVE_PORT
+                phase = (gLevelSprites[i].phaseIdx < 60) ? gSpriteTypePhases[gLevelSprites[i].phaseIdx] : 0;
+#else
                 phase = gSpriteTypePhases[gLevelSprites[i].phaseIdx];
+#endif
                 if (phase < 0) {
                     phase = 0;
                 }

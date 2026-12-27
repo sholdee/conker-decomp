@@ -1,0 +1,56 @@
+# The audio bank's data (bank 0x17 file 1): the instrument blobs that audio_fetchBank DMAs in the load of
+# level 33 and audio_updateBanks relocates (port/src/data/convert_audio.c). Run it with the N64 RAM of a rendered frame after
+# the first bank DMAs (424) and the port's memory at its stop after logic frame 424. gBankRecords is a static
+# with no symbol in the reference build, so its column 3 is its US address (the reference has the US layout).
+# For each of the first six bank records: the record, its instrument (ALInstrument), its sound 0 (ALSound, after
+# _bnkfPatchSound), and that sound's envelope, key map, wave table, ADPCM book and loop. The book's coefficients and the
+# loop's state stay big-endian on both sides (the RSP reads them), so they are compared as bytes. The sounds 0 of
+# records 3 to 5 have no loop. The pointers in a blob are compared as offsets in the blob. `buffer` is a heap address. At
+# rendered frame 424 it is the only field that differs, because the blocks of the port's heap are at other addresses, not by the rule.
+# At rendered frame 440 the N64 has linked more records, so `next` of record 0 differs too. The other fields: 609 of 615
+# equal. name	type	address (reference)	count	address (port)
+bank record 0	fields:next:ptr,prev:ptr,romRef:u32,ownerSlot:heap,buffer:heap,refCount:s8,state:u8,mode:u8,pad:u8	0x80040AC8	1	gBankRecords+0
+bank record 0: instrument	fields:volume:u8,pan:u8,priority:u8,flags:u8,trem:u8*4,vib:u8*4,bendRange:s16,soundCount:s16,sound0:ptr	*(0x80040AC8+16)	1	*(gBankRecords+0+16)
+bank record 0: sound 0	fields:envelope:ptr,keyMap:ptr,wavetable:ptr,samplePan:u8,sampleVolume:u8,flags:u8,pad:u8	*(*(0x80040AC8+16)+16)	1	*(*(gBankRecords+0+16)+16)
+bank record 0: envelope	fields:attackTime:s32,decayTime:s32,releaseTime:s32,attackVolume:u8,decayVolume:u8	**(*(0x80040AC8+16)+16)	1	**(*(gBankRecords+0+16)+16)
+bank record 0: key map	fields:velocityMin:u8,velocityMax:u8,keyMin:u8,keyMax:u8,keyBase:u8,detune:s8	*(*(*(0x80040AC8+16)+16)+4)	1	*(*(*(gBankRecords+0+16)+16)+4)
+bank record 0: wave table	fields:base:u32,len:s32,type:u8,flags:u8,inUse:u8,padB:u8,loop:ptr,book:ptr,unk14:s32	*(*(*(0x80040AC8+16)+16)+8)	1	*(*(*(gBankRecords+0+16)+16)+8)
+bank record 0: ADPCM book	fields:order:s32,npredictors:s32,coefficients:u8*32	*(*(*(*(0x80040AC8+16)+16)+8)+16)	1	*(*(*(*(gBankRecords+0+16)+16)+8)+16)
+bank record 0: ADPCM loop	fields:start:u32,end:u32,count:u32,state:u8*32	*(*(*(*(0x80040AC8+16)+16)+8)+12)	1	*(*(*(*(gBankRecords+0+16)+16)+8)+12)
+bank record 1	fields:next:ptr,prev:ptr,romRef:u32,ownerSlot:heap,buffer:heap,refCount:s8,state:u8,mode:u8,pad:u8	0x80040AE0	1	gBankRecords+24
+bank record 1: instrument	fields:volume:u8,pan:u8,priority:u8,flags:u8,trem:u8*4,vib:u8*4,bendRange:s16,soundCount:s16,sound0:ptr	*(0x80040AE0+16)	1	*(gBankRecords+24+16)
+bank record 1: sound 0	fields:envelope:ptr,keyMap:ptr,wavetable:ptr,samplePan:u8,sampleVolume:u8,flags:u8,pad:u8	*(*(0x80040AE0+16)+16)	1	*(*(gBankRecords+24+16)+16)
+bank record 1: envelope	fields:attackTime:s32,decayTime:s32,releaseTime:s32,attackVolume:u8,decayVolume:u8	**(*(0x80040AE0+16)+16)	1	**(*(gBankRecords+24+16)+16)
+bank record 1: key map	fields:velocityMin:u8,velocityMax:u8,keyMin:u8,keyMax:u8,keyBase:u8,detune:s8	*(*(*(0x80040AE0+16)+16)+4)	1	*(*(*(gBankRecords+24+16)+16)+4)
+bank record 1: wave table	fields:base:u32,len:s32,type:u8,flags:u8,inUse:u8,padB:u8,loop:ptr,book:ptr,unk14:s32	*(*(*(0x80040AE0+16)+16)+8)	1	*(*(*(gBankRecords+24+16)+16)+8)
+bank record 1: ADPCM book	fields:order:s32,npredictors:s32,coefficients:u8*32	*(*(*(*(0x80040AE0+16)+16)+8)+16)	1	*(*(*(*(gBankRecords+24+16)+16)+8)+16)
+bank record 1: ADPCM loop	fields:start:u32,end:u32,count:u32,state:u8*32	*(*(*(*(0x80040AE0+16)+16)+8)+12)	1	*(*(*(*(gBankRecords+24+16)+16)+8)+12)
+bank record 2	fields:next:ptr,prev:ptr,romRef:u32,ownerSlot:heap,buffer:heap,refCount:s8,state:u8,mode:u8,pad:u8	0x80040AF8	1	gBankRecords+48
+bank record 2: instrument	fields:volume:u8,pan:u8,priority:u8,flags:u8,trem:u8*4,vib:u8*4,bendRange:s16,soundCount:s16,sound0:ptr	*(0x80040AF8+16)	1	*(gBankRecords+48+16)
+bank record 2: sound 0	fields:envelope:ptr,keyMap:ptr,wavetable:ptr,samplePan:u8,sampleVolume:u8,flags:u8,pad:u8	*(*(0x80040AF8+16)+16)	1	*(*(gBankRecords+48+16)+16)
+bank record 2: envelope	fields:attackTime:s32,decayTime:s32,releaseTime:s32,attackVolume:u8,decayVolume:u8	**(*(0x80040AF8+16)+16)	1	**(*(gBankRecords+48+16)+16)
+bank record 2: key map	fields:velocityMin:u8,velocityMax:u8,keyMin:u8,keyMax:u8,keyBase:u8,detune:s8	*(*(*(0x80040AF8+16)+16)+4)	1	*(*(*(gBankRecords+48+16)+16)+4)
+bank record 2: wave table	fields:base:u32,len:s32,type:u8,flags:u8,inUse:u8,padB:u8,loop:ptr,book:ptr,unk14:s32	*(*(*(0x80040AF8+16)+16)+8)	1	*(*(*(gBankRecords+48+16)+16)+8)
+bank record 2: ADPCM book	fields:order:s32,npredictors:s32,coefficients:u8*32	*(*(*(*(0x80040AF8+16)+16)+8)+16)	1	*(*(*(*(gBankRecords+48+16)+16)+8)+16)
+bank record 2: ADPCM loop	fields:start:u32,end:u32,count:u32,state:u8*32	*(*(*(*(0x80040AF8+16)+16)+8)+12)	1	*(*(*(*(gBankRecords+48+16)+16)+8)+12)
+bank record 3	fields:next:ptr,prev:ptr,romRef:u32,ownerSlot:heap,buffer:heap,refCount:s8,state:u8,mode:u8,pad:u8	0x80040B10	1	gBankRecords+72
+bank record 3: instrument	fields:volume:u8,pan:u8,priority:u8,flags:u8,trem:u8*4,vib:u8*4,bendRange:s16,soundCount:s16,sound0:ptr	*(0x80040B10+16)	1	*(gBankRecords+72+16)
+bank record 3: sound 0	fields:envelope:ptr,keyMap:ptr,wavetable:ptr,samplePan:u8,sampleVolume:u8,flags:u8,pad:u8	*(*(0x80040B10+16)+16)	1	*(*(gBankRecords+72+16)+16)
+bank record 3: envelope	fields:attackTime:s32,decayTime:s32,releaseTime:s32,attackVolume:u8,decayVolume:u8	**(*(0x80040B10+16)+16)	1	**(*(gBankRecords+72+16)+16)
+bank record 3: key map	fields:velocityMin:u8,velocityMax:u8,keyMin:u8,keyMax:u8,keyBase:u8,detune:s8	*(*(*(0x80040B10+16)+16)+4)	1	*(*(*(gBankRecords+72+16)+16)+4)
+bank record 3: wave table	fields:base:u32,len:s32,type:u8,flags:u8,inUse:u8,padB:u8,loop:ptr,book:ptr,unk14:s32	*(*(*(0x80040B10+16)+16)+8)	1	*(*(*(gBankRecords+72+16)+16)+8)
+bank record 3: ADPCM book	fields:order:s32,npredictors:s32,coefficients:u8*32	*(*(*(*(0x80040B10+16)+16)+8)+16)	1	*(*(*(*(gBankRecords+72+16)+16)+8)+16)
+bank record 4	fields:next:ptr,prev:ptr,romRef:u32,ownerSlot:heap,buffer:heap,refCount:s8,state:u8,mode:u8,pad:u8	0x80040B28	1	gBankRecords+96
+bank record 4: instrument	fields:volume:u8,pan:u8,priority:u8,flags:u8,trem:u8*4,vib:u8*4,bendRange:s16,soundCount:s16,sound0:ptr	*(0x80040B28+16)	1	*(gBankRecords+96+16)
+bank record 4: sound 0	fields:envelope:ptr,keyMap:ptr,wavetable:ptr,samplePan:u8,sampleVolume:u8,flags:u8,pad:u8	*(*(0x80040B28+16)+16)	1	*(*(gBankRecords+96+16)+16)
+bank record 4: envelope	fields:attackTime:s32,decayTime:s32,releaseTime:s32,attackVolume:u8,decayVolume:u8	**(*(0x80040B28+16)+16)	1	**(*(gBankRecords+96+16)+16)
+bank record 4: key map	fields:velocityMin:u8,velocityMax:u8,keyMin:u8,keyMax:u8,keyBase:u8,detune:s8	*(*(*(0x80040B28+16)+16)+4)	1	*(*(*(gBankRecords+96+16)+16)+4)
+bank record 4: wave table	fields:base:u32,len:s32,type:u8,flags:u8,inUse:u8,padB:u8,loop:ptr,book:ptr,unk14:s32	*(*(*(0x80040B28+16)+16)+8)	1	*(*(*(gBankRecords+96+16)+16)+8)
+bank record 4: ADPCM book	fields:order:s32,npredictors:s32,coefficients:u8*32	*(*(*(*(0x80040B28+16)+16)+8)+16)	1	*(*(*(*(gBankRecords+96+16)+16)+8)+16)
+bank record 5	fields:next:ptr,prev:ptr,romRef:u32,ownerSlot:heap,buffer:heap,refCount:s8,state:u8,mode:u8,pad:u8	0x80040B40	1	gBankRecords+120
+bank record 5: instrument	fields:volume:u8,pan:u8,priority:u8,flags:u8,trem:u8*4,vib:u8*4,bendRange:s16,soundCount:s16,sound0:ptr	*(0x80040B40+16)	1	*(gBankRecords+120+16)
+bank record 5: sound 0	fields:envelope:ptr,keyMap:ptr,wavetable:ptr,samplePan:u8,sampleVolume:u8,flags:u8,pad:u8	*(*(0x80040B40+16)+16)	1	*(*(gBankRecords+120+16)+16)
+bank record 5: envelope	fields:attackTime:s32,decayTime:s32,releaseTime:s32,attackVolume:u8,decayVolume:u8	**(*(0x80040B40+16)+16)	1	**(*(gBankRecords+120+16)+16)
+bank record 5: key map	fields:velocityMin:u8,velocityMax:u8,keyMin:u8,keyMax:u8,keyBase:u8,detune:s8	*(*(*(0x80040B40+16)+16)+4)	1	*(*(*(gBankRecords+120+16)+16)+4)
+bank record 5: wave table	fields:base:u32,len:s32,type:u8,flags:u8,inUse:u8,padB:u8,loop:ptr,book:ptr,unk14:s32	*(*(*(0x80040B40+16)+16)+8)	1	*(*(*(gBankRecords+120+16)+16)+8)
+bank record 5: ADPCM book	fields:order:s32,npredictors:s32,coefficients:u8*32	*(*(*(*(0x80040B40+16)+16)+8)+16)	1	*(*(*(*(gBankRecords+120+16)+16)+8)+16)

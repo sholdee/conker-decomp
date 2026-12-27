@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "images": {
+    "observed": "65d037b9e7420e465e03410830ab6627678ce1e81ac8bbce1fbac59a86499d7b",
+    "ordinary": "b459f26bce1b628ea22c770cd0000eef8dc4a68215c00604509b8a50ce7c07c9"
+  },
+  "cases": [
+    {
+      "id": "us-story-barn-handoff",
+      "recipe_sha256": "04d906e00b0726bfd208e2d7a18438a98ade4e1325176090bb3c57d9b0b504d8",
+      "orc_sha256": "5e7cf9bef31917ed8e3e5ae3c1a296f8a63e31cb9ffb0866b33d4f6b77b52641",
+      "events_sha256": "cfc94f88bb8950f2d006c6d6330669368211d7945b78bae9d24075b95655d49b",
+      "fields": 10534,
+      "selection_polls": [1846, 1848],
+      "later_non_neutral_polls": 0,
+      "last_state": [4548, 4544, 16, 68, 1, 419, 0, 0],
+      "final_handoff": null,
+      "intervals": [
+        {"file": [16, 10], "level": 16, "task": 68, "slot": 0, "start": [5038, 1890, 1886], "finish": [7718, 3165, 3161], "after": [16, 68, 1, 2]},
+        {"file": [16, 13], "level": 16, "task": 68, "slot": 0, "start": [7720, 3165, 3161], "finish": [10115, 4352, 4348], "after": [16, 68, 1, 2]},
+        {"file": [16, 14], "level": 16, "task": 68, "slot": 0, "start": [10115, 4352, 4348], "finish": null}
+      ]
+    }
+  ]
+}

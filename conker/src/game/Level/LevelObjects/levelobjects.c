@@ -29,8 +29,15 @@ void level_spawnObjects(s32 levelId, s32 arg1) {
     s32 id;
     u32 loaded;
     s32 j;
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): both placement lists contain 0x44-byte records */
+    u8 (*spawns)[0x44];
+    u8 (*groupedSpawns)[0x44];
+    Gfx *displayList;
+    s32 *materials;
+#else
     ObjectSpawn *spawns;
     ObjectSpawn *groupedSpawns;
+#endif
     ModelAsset *model;
     ObjectFunc behavior;
     s32 off; // matching: unused, but IDO reserves its stack slot
@@ -38,7 +45,11 @@ void level_spawnObjects(s32 levelId, s32 arg1) {
     s8 setStateBit2;
     s32 isBehavior22;
     ModelAsset *levelModel;
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): step by the 0x44-byte placement size */
+    u8 (*base)[0x44];
+#else
     ObjectSpawn *base;
+#endif
 
     D_800DBF88 = 0xFF;
     spawns = NULL;
@@ -46,9 +57,17 @@ void level_spawnObjects(s32 levelId, s32 arg1) {
     setStateBit2 = FALSE;
     gCullRadiusTooSmallCount = gCullRadiusComputedCount = gCullRadiusLargeEnoughCount = 0;
     i = rom_loadPathTo(&spawns, 2, 0xB, levelId);
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): divide the file size by the 0x44-byte placement stride */
+    gUngroupedObjectCount = i / sizeof(*spawns);
+#else
     gUngroupedObjectCount = i / sizeof(ObjectSpawn);
+#endif
     gWorldObjectCount = gUngroupedObjectCount;
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): divide the file size by the 0x44-byte placement stride */
+    gGroupedObjectCount = rom_loadPathTo(&groupedSpawns, 3, 0xC, levelId, 2) / sizeof(*groupedSpawns);
+#else
     gGroupedObjectCount = rom_loadPathTo(&groupedSpawns, 3, 0xC, levelId, 2) / sizeof(ObjectSpawn);
+#endif
     gWorldObjectCount += gGroupedObjectCount;
     db_Object_array = allocate_memory(gWorldObjectCount * sizeof(WorldObject), 1, 2, 0);
     if (db_Object_array == NULL) {
@@ -66,6 +85,17 @@ void level_spawnObjects(s32 levelId, s32 arg1) {
         found = 0;
         isBehavior22 = FALSE;
         obj = &db_Object_array[i];
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the placement stores six halfwords before its display list and three scales at 0x20 */
+        obj->x = *(s16 *)&base[i][0x00];
+        obj->y = *(s16 *)&base[i][0x02];
+        obj->z = *(s16 *)&base[i][0x04];
+        obj->t = *(s16 *)&base[i][0x06];
+        obj->u = *(s16 *)&base[i][0x08];
+        obj->v = *(s16 *)&base[i][0x0A];
+        obj->xScale = *(f32 *)&base[i][0x20];
+        obj->yScale = *(f32 *)&base[i][0x24];
+        obj->zScale = *(f32 *)&base[i][0x28];
+#else
         obj->x = base[i].x;
         obj->y = base[i].y;
         obj->z = base[i].z;
@@ -75,29 +105,69 @@ void level_spawnObjects(s32 levelId, s32 arg1) {
         obj->xScale = base[i].scaleX;
         obj->yScale = base[i].scaleY;
         obj->zScale = base[i].scaleZ;
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): copy the word at 0x0C into the low word of the pointer to keep the 32-bit load */
+        displayList = NULL;
+        __builtin_memcpy(&displayList, &base[i][0x0C], sizeof(u32));
+        /* Convert each copied address back to a pointer so R1 restores the window base. */
+        obj->displayList = (Gfx *)(size_t)(u32)(size_t)displayList;
+#else
         obj->displayList = base[i].displayList;
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the placement state byte is at 0x3C */
+        obj->state = base[i][0x3C] & ~8;
+#else
         obj->state = base[i].state & ~8;
+#endif
         obj->fadeDistance = 0;
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the inactive flag is at 0x34 */
+        obj->inactive = base[i][0x34];
+#else
         obj->inactive = base[i].inactive;
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the placement data and behavior addresses from their file words */
+        obj->moveData.data = (void *)(size_t)*(u32 *)&base[i][0x18];
+        behavior = (ObjectFunc)(size_t)*(u32 *)&base[i][0x14];
+#else
         obj->moveData.data = base[i].data;
         behavior = base[i].behavior.func;
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the behavior word at 0x14 can hold an index */
+        if (*(u32 *)&base[i][0x14] < 0xFFFF) {
+#else
         if (base[i].behavior.index < 0xFFFF) {
+#endif
             // matching: the (s32) casts keep the compares on a copy of the loaded word
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the behavior index is at 0x14 */
+            if ((s32)*(u32 *)&base[i][0x14] == 0x28 || (s32)*(u32 *)&base[i][0x14] == 0x42) {
+#else
             if ((s32)base[i].behavior.index == 0x28 || (s32)base[i].behavior.index == 0x42) {
+#endif
                 obj->state |= 4;
                 setStateBit2 = TRUE;
             }
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the behavior index is at 0x14 */
+            obj->moveProc = gObjectBehaviors[*(u32 *)&base[i][0x14]].moveProc;
+            obj->onContact = gObjectBehaviors[*(u32 *)&base[i][0x14]].onContact;
+            obj->contactNonPlayers = gObjectBehaviors[*(u32 *)&base[i][0x14]].contactNonPlayers;
+            if (*(u32 *)&base[i][0x14] == 22) {
+#else
             obj->moveProc = gObjectBehaviors[base[i].behavior.index].moveProc;
             obj->onContact = gObjectBehaviors[base[i].behavior.index].onContact;
             obj->contactNonPlayers = gObjectBehaviors[base[i].behavior.index].contactNonPlayers;
             if (base[i].behavior.index == 22) {
+#endif
                 isBehavior22 = TRUE;
             }
         } else {
             obj->moveProc = behavior;
             obj->onContact = NULL;
         }
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the floor material is at 0x38 */
+        obj->floorHitAttrib = *(s32 *)&base[i][0x38];
+#else
         obj->floorHitAttrib = base[i].material;
+#endif
         obj->touch.floor.unk7C = 0;
         obj->touch.floor.tri = 0;
         obj->touch.i.c = 0;
@@ -114,13 +184,21 @@ void level_spawnObjects(s32 levelId, s32 arg1) {
         obj->shadow = NULL;
         obj->unk98 = 0;
         if (obj->displayList == NULL) {
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the model ID follows the four-byte display list address */
+            id = *(s32 *)&base[i][0x10];
+#else
             id = base[i].modelId;
+#endif
 #if VERSION >= VERSION_US
             for (j = gUngroupedObjectCount; j < i; j++) {
 #else
             for (j = 0; j < i; j++) {
 #endif
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): compare the display list and model ID words of both placements */
+                if (*(u32 *)&base[j][0x0C] == *(u32 *)&base[i][0x0C] && *(s32 *)&base[j][0x10] == *(s32 *)&base[i][0x10]
+#else
                 if (base[j].displayList == base[i].displayList && base[j].modelId == base[i].modelId
+#endif
                     && db_Object_array[j].displayList != NULL) {
                     found = j + 1;
                     break;
@@ -137,11 +215,31 @@ void level_spawnObjects(s32 levelId, s32 arg1) {
                 obj->numVertices = db_Object_array[found - 1].numVertices;
                 obj->materials = db_Object_array[found - 1].materials;
             } else {
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): model vertices start after the ten header words */
+                obj->srcVertices = (Vtx *)((u8 *)model + 0x28);
+#else
                 obj->srcVertices = model->vertices;
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): read the display list address from the model header */
+                displayList = NULL;
+                __builtin_memcpy(&displayList, model, sizeof(u32));
+                obj->displayList = (Gfx *)(size_t)(u32)(size_t)displayList;
+#else
                 obj->displayList = model->displayList;
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the third model word holds the normals address */
+                obj->normals = ((s32 *)model)[2];
+#else
                 obj->normals = model->normals;
+#endif
                 obj->numVertices = (Vtx *)obj->displayList - obj->srcVertices;
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): read the materials address from the model header */
+                materials = NULL;
+                __builtin_memcpy(&materials, (u8 *)model + 0x10, sizeof(u32));
+                obj->materials = (s32 *)(size_t)(u32)(size_t)materials;
+#else
                 obj->materials = model->materials;
+#endif
             }
             if (i >= gUngroupedObjectCount) {
                 obj->hasShadow = gGroupedObjectDefaults[id].hasShadow;
@@ -155,8 +253,22 @@ void level_spawnObjects(s32 levelId, s32 arg1) {
                     obj->state |= 4;
                 }
                 obj->drawDistance = gGroupedObjectDefaults[id].drawDistance;
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the placement ID is at 0x33 */
+                obj->unique_id = base[i][0x33];
+#else
                 obj->unique_id = base[i].id;
+#endif
             } else {
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): read cull, shadow, distance and ID fields at their placement offsets */
+                obj->cullRadiusXZ = *(u16 *)&base[i][0x2E];
+                obj->cullRadiusY = *(u16 *)&base[i][0x30];
+                obj->object_status = base[i][0x32];
+                obj->hasShadow = base[i][0x2C];
+                obj->shadowSize = base[i][0x2D];
+                obj->drawDistance = *(u16 *)&base[i][0x40];
+                if (base[i][0x33] != 0) {
+                    obj->unique_id = base[i][0x33];
+#else
                 obj->cullRadiusXZ = base[i].cullRadiusXZ;
                 obj->cullRadiusY = base[i].cullRadiusY;
                 obj->object_status = base[i].flags;
@@ -165,6 +277,7 @@ void level_spawnObjects(s32 levelId, s32 arg1) {
                 obj->drawDistance = base[i].drawDistance;
                 if (base[i].id != 0) {
                     obj->unique_id = base[i].id;
+#endif
                 } else {
                     obj->unique_id = level_findFreeObjectId(TRUE);
                 }
@@ -185,22 +298,56 @@ void level_spawnObjects(s32 levelId, s32 arg1) {
             }
             obj->modelId = id;
         } else {
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the model ID follows the four-byte display list address */
+            obj->modelId = *(s32 *)&base[i][0x10] | 0x8000;
+#else
             obj->modelId = base[i].modelId | 0x8000;
+#endif
             if ((s32)obj->displayList == 1 || (s32)obj->displayList == 2) {
                 for (j = 0; j < i; j++) {
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): compare the display list and model ID words of both placements */
+                    if (*(u32 *)&base[j][0x0C] == *(u32 *)&base[i][0x0C] && *(s32 *)&base[j][0x10] == *(s32 *)&base[i][0x10]
+#else
                     if (base[j].displayList == base[i].displayList && base[j].modelId == base[i].modelId
+#endif
                         && db_Object_array[j].displayList != NULL) {
                         found = j + 1;
                         break;
                     }
                 }
                 if (!found) {
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the model ID follows the four-byte display list address */
+                    id = *(s32 *)&base[i][0x10];
+#else
                     id = base[i].modelId;
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the model address from a level table word */
+                    levelModel = (ModelAsset *)(size_t)((u32 (*)[2])gLevelModels)[id][0];
+#else
                     levelModel = gLevelModels[id].model;
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the display list follows the vertices at file offset 0x28 */
+                    obj->numVertices = (*(u32 *)levelModel - (u32)(size_t)((u8 *)levelModel + 0x28)) / sizeof(Vtx);
+#else
                     obj->numVertices = ((u32)levelModel->displayList - (u32)levelModel->vertices) / sizeof(Vtx);
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): model vertices start after the ten header words */
+                    obj->srcVertices = (Vtx *)((u8 *)levelModel + 0x28);
+#else
                     obj->srcVertices = levelModel->vertices;
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): read the materials address from the model header */
+                    materials = NULL;
+                    __builtin_memcpy(&materials, (u8 *)levelModel + 0x10, sizeof(u32));
+                    obj->materials = (s32 *)(size_t)(u32)(size_t)materials;
+#else
                     obj->materials = levelModel->materials;
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the third model word holds the normals address */
+                    obj->normals = ((s32 *)levelModel)[2];
+#else
                     obj->normals = levelModel->normals;
+#endif
                 } else {
                     obj->numVertices = db_Object_array[found - 1].numVertices;
                     obj->srcVertices = db_Object_array[found - 1].srcVertices;
@@ -213,13 +360,33 @@ void level_spawnObjects(s32 levelId, s32 arg1) {
                     obj->viewFlags = 0x80;
                 }
                 if (!found) {
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): read the display list address from the model header */
+                    displayList = NULL;
+                    __builtin_memcpy(&displayList, levelModel, sizeof(u32));
+                    obj->displayList = (Gfx *)(size_t)(u32)(size_t)displayList;
+#else
                     obj->displayList = levelModel->displayList;
+#endif
                 } else {
                     obj->displayList = db_Object_array[found - 1].displayList;
                 }
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): the effect flags are at 0x3E */
+                obj->effectFlags = *(u16 *)&base[i][0x3E];
+#else
                 obj->effectFlags = base[i].effectFlags;
+#endif
                 obj->model = NULL;
             }
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): read cull, shadow, distance and ID fields at their placement offsets */
+            obj->cullRadiusXZ = *(u16 *)&base[i][0x2E];
+            obj->cullRadiusY = *(u16 *)&base[i][0x30];
+            obj->object_status = base[i][0x32];
+            obj->hasShadow = base[i][0x2C];
+            obj->shadowSize = base[i][0x2D];
+            obj->drawDistance = *(u16 *)&base[i][0x40];
+            if (base[i][0x33] != 0) {
+                obj->unique_id = base[i][0x33];
+#else
             obj->cullRadiusXZ = base[i].cullRadiusXZ;
             obj->cullRadiusY = base[i].cullRadiusY;
             obj->object_status = base[i].flags;
@@ -228,11 +395,16 @@ void level_spawnObjects(s32 levelId, s32 arg1) {
             obj->drawDistance = base[i].drawDistance;
             if (base[i].id != 0) {
                 obj->unique_id = base[i].id;
+#endif
             } else {
                 obj->unique_id = level_findFreeObjectId(TRUE);
             }
         }
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): pass the placement at its file stride to the radius calculation */
+        level_setObjectCullRadius(obj, (ObjectSpawn *)base[i]);
+#else
         level_setObjectCullRadius(obj, &base[i]);
+#endif
         if (obj->moveProc == NULL && !isBehavior22) {
             obj->viewFlags |= 0x20;
         }
@@ -351,7 +523,11 @@ void level_prepareObjects(s32 levelId) {
         if ((obj->viewFlags & 0x20) == 0x20) {
             collision_findFloorInRange(&floorTri, NULL, &floorY, NULL, &floorFlags, NULL, obj->x, obj->y, obj->z, obj->y,
                           i + 1, NULL, -10000.0f, 20000.0f);
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the floor probe's triangle in one word of touch */
+            obj->touch.floor.tri = (__typeof__(obj->touch.floor.tri))(size_t)floorTri;
+#else
             obj->touch.floor.tri = floorTri;
+#endif
             obj->touch.floor.y = floorY;
         }
     }
@@ -367,7 +543,12 @@ void level_relocateDl(DlCommand *dl, s32 offset, s32 normalsOffset) {
 
     i = 0;
     // matching: the byte reload through a u8 pointer picks IDO's register for p
+    /* port: byte 0 of a host-order command word is not its opcode */
+#ifndef NATIVE_PORT
     if ((s8)*(u8 *)&dl[i] != (s8)G_ENDDL) {
+#else
+    if (dl[i].opcode != (s8)G_ENDDL) {
+#endif
         p = &dl[i];
         cmd = p->opcode;
         do {

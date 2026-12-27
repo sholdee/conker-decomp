@@ -29,7 +29,11 @@ void level_spawnBoltEmitter(Actor *obj) {
         tmp.boltTimer = 0;
         tmp.timer2 = 0;
 
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): BoltSource grows from 12 to 16 bytes with wider pointers */
+        effect = effect_newTimedEffect(300, -1, 80, -1, 0, 61, sizeof(BoltSource), 255, 1);
+#else
         effect = effect_newTimedEffect(300, -1, 80, -1, 0, 61, 12, 255, 1);
+#endif
         if (effect != NULL) {
             memcpy(effect + 1, &tmp, sizeof(tmp));
         }

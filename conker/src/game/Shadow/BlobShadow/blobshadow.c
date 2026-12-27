@@ -56,10 +56,17 @@ Shadow *shadow_createBlob(s32 ownerType, void *owner, s32 texture, s32 createFla
     s32 size;
     s32 i;
 
+#ifdef NATIVE_PORT /* port: phase 6, literal size: the shadow holds pointers */
+    size = (s32)(size_t)&((Shadow *)0)->floorTri;
+    if (createFlags & 1) {
+        size = (s32)(size_t)&((Shadow *)0)->floorTri + (s32)sizeof(((Shadow *)0)->floorTri);
+    }
+#else
     size = 0x128;
     if (createFlags & 1) {
         size = 0x13A;
     }
+#endif
 
 #if VERSION >= VERSION_US
     shadow = effect_newObject(OBJ_TYPE_4B, 0, size, 1, 0xFF, 1);
@@ -290,7 +297,11 @@ Gfx *shadow_drawBlob(Gfx *gfx, Shadow *shadow, s16 view) {
         math_mtxTranslate(&shadow->mtx[gDrawBufferIndex], shadow->x, shadow->floorY, shadow->z);
         gSPMatrix(gfx++, &shadow->mtx[gDrawBufferIndex], G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
         if (gCachedTexture != shadow->texture) {
+#ifdef NATIVE_PORT /* port: the N64 store reaches gCachedTexture, but the host globals may not be adjacent. */
+            gCachedTexture = shadow->texture;
+#else
             (&gCachedTextureId)[1] = shadow->texture; // matching: gCachedTexture through another symbol keeps the split %hi/%lo
+#endif
             tex = texture_getAddress(gBlobShadowTextures[shadow->texture], 0, 0x3E, 0);
             gDPPipeSync(gfx++);
             gDPSetTextureImage(gfx++, G_IM_FMT_I, G_IM_SIZ_16b, 1, tex);

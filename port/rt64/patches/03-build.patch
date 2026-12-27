@@ -1,0 +1,137 @@
+diff --git a/.gitmodules b/.gitmodules
+index 21df8c26dccec19d0aea1ed52ed05cd5bafd9001..9ec55c5bc2488c13f8a5d1d6c257a82baa2bbb25 100644
+--- a/.gitmodules
++++ b/.gitmodules
+@@ -7,12 +7,6 @@
+ [submodule "src/contrib/xess"]
+ 	path = src/contrib/xess
+ 	url = https://github.com/intel/xess
+-[submodule "src/contrib/mupen64plus-win32-deps"]
+-	path = src/contrib/mupen64plus-win32-deps
+-	url = https://github.com/mupen64plus/mupen64plus-win32-deps
+-[submodule "src/contrib/mupen64plus-core"]
+-	path = src/contrib/mupen64plus-core
+-	url = https://github.com/mupen64plus/mupen64plus-core
+ [submodule "src/contrib/xxHash"]
+ 	path = src/contrib/xxHash
+ 	url = https://github.com/Cyan4973/xxHash
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 55b5d671b7ccd44cb21012018a8599f58317296f..bb0780df2c33b0ea57b5b0d2065a6b5542efdbbd 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -8,6 +8,14 @@ if (APPLE)
+     set(CMAKE_OSX_DEPLOYMENT_TARGET "10.15")
+ endif()
+ 
++option(RT64_PRIMITIVE_DEPTH_DELTA "Experimental Linux Vulkan primitive and raw triangle delta-Z stencil attachment" OFF)
++if (RT64_PRIMITIVE_DEPTH_DELTA)
++    if (NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
++        message(FATAL_ERROR "Stored delta-Z is implemented for Linux Vulkan")
++    endif()
++    add_compile_definitions(RT64_PRIMITIVE_DEPTH_DELTA)
++endif()
++
+ option(RT64_STATIC "Build RT64 as a static library" OFF)
+ 
+ 
+@@ -106,6 +114,9 @@ set(ANDROID_ABI arm64-v8a)
+ set (DXC_COMMON_OPTS "-I${PROJECT_SOURCE_DIR}/src")
+ set (DXC_DXIL_OPTS "-Wno-ignored-attributes")
+ set (DXC_SPV_OPTS "-spirv" "-fspv-target-env=vulkan1.0" "-fvk-use-dx-layout")
++if (RT64_PRIMITIVE_DEPTH_DELTA)
++    list(APPEND DXC_SPV_OPTS "-DRT64_PRIMITIVE_DEPTH_DELTA" "-fspv-extension=SPV_EXT_shader_stencil_export" "-fspv-extension=SPV_EXT_descriptor_indexing")
++endif()
+ set (DXC_LB_OPTS "${DXC_COMMON_OPTS}" "-D" "LIBRARY" "-T" "lib_6_3")
+ set (DXC_PS_OPTS "${DXC_COMMON_OPTS}" "-E" "PSMain" "-T ps_6_3")
+ set (DXC_VS_OPTS "${DXC_COMMON_OPTS}" "-E" "VSMain" "-T vs_6_3" "-fvk-invert-y")
+@@ -284,14 +295,8 @@ function(build_ray_shader TARGETOBJ SHADERNAME)
+     build_shader(${TARGETOBJ} ${SHADERNAME} "${DXC_RT_OPTS}" ${ARGN})
+ endfunction()
+ 
+-# Point cmake at src/contrib/mupen64plus-win32-deps/SDL2-2.26.3 for SDL2 on windows, look for an installed package on other systems
+-if (WIN32)
+-    set(SDL2_INCLUDE_DIRS "${PROJECT_SOURCE_DIR}/src/contrib/mupen64plus-win32-deps/SDL2-2.26.3/include")
+-    set(SDL2_LIBRARIES "SDL2" "SDL2main")
+-    link_directories("${PROJECT_SOURCE_DIR}/src/contrib/mupen64plus-win32-deps/SDL2-2.26.3/lib/x64")
+-else()
+-    find_package(SDL2 REQUIRED)
+-endif()
++# SDL2 comes from its own release on every system. Point CMAKE_PREFIX_PATH or SDL2_DIR at it.
++find_package(SDL2 REQUIRED)
+ 
+ message(STATUS "${SDL2_INCLUDE_DIRS} ${SDL2_LIBRARIES}")
+ 
+@@ -306,6 +311,11 @@ if (CMAKE_SYSTEM_NAME MATCHES "Linux" AND RT64_SDL_WINDOW_VULKAN)
+     add_compile_definitions("RT64_SDL_WINDOW_VULKAN")
+ endif()
+ 
++# The port's directory port/rt64: the Conker GBI's vertex rules and the live presenter.
++if (NOT CONKER_LIVE_DIR)
++    message(FATAL_ERROR "Set CONKER_LIVE_DIR to the port's port/rt64 directory")
++endif()
++
+ set (SOURCES
+     "${PROJECT_SOURCE_DIR}/src/common/rt64_common.cpp"
+     "${PROJECT_SOURCE_DIR}/src/common/rt64_dynamic_libraries.cpp"
+@@ -326,6 +336,10 @@ set (SOURCES
+     "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi.cpp"
+     "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_f3d.cpp"
+     "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_f3dex.cpp"
++    "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_conker.cpp"
++    "${CONKER_LIVE_DIR}/conker/rt64_conker_ucode.cpp"
++    "${CONKER_LIVE_DIR}/../src/play/widescreen_math.c"
++    "${CONKER_LIVE_DIR}/conker/rt64_conker_sample.cpp"
+     "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_f3dex2.cpp"
+     "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_f3dgolden.cpp"
+     "${PROJECT_SOURCE_DIR}/src/gbi/rt64_gbi_f3dpd.cpp"
+@@ -415,13 +429,13 @@ set (SOURCES
+ )
+ 
+ include_directories(
++    "${CONKER_LIVE_DIR}"
+     "${SDL2_INCLUDE_DIRS}"
+     "${PROJECT_SOURCE_DIR}/src"
+     "${PROJECT_SOURCE_DIR}/src/contrib"
+     "${PROJECT_SOURCE_DIR}/src/contrib/plume"
+     "${PROJECT_SOURCE_DIR}/src/contrib/imgui"
+     "${PROJECT_SOURCE_DIR}/src/contrib/hlslpp/include"
+-    "${PROJECT_SOURCE_DIR}/src/contrib/mupen64plus-core/src/api"
+     "${PROJECT_SOURCE_DIR}/src/contrib/nativefiledialog-extended/src/include"
+ )
+ 
+@@ -560,3 +574,24 @@ build_pixel_shader(  rt64 "src/shaders/PostProcessPS.hlsl")
+ 
+ target_include_directories(rt64 PRIVATE ${CMAKE_BINARY_DIR}/src)
+ 
++add_executable(conker-live "${CONKER_LIVE_DIR}/live.cpp")
++target_link_libraries(conker-live PRIVATE rt64)
++add_executable(conker-gbi-probe "${CONKER_LIVE_DIR}/conker/test/gbi_probe.cpp")
++target_link_libraries(conker-gbi-probe PRIVATE rt64)
++target_sources(conker-gbi-probe PRIVATE "${CONKER_LIVE_DIR}/../front/game_menu.cpp" "${CONKER_LIVE_DIR}/../front/panel.cpp"
++    "${CONKER_LIVE_DIR}/../front/options.cpp" "${CONKER_LIVE_DIR}/../front/control.cpp") # menu_cases.h
++add_library(conker-gpu SHARED "${CONKER_LIVE_DIR}/inproc.cpp"
++    "${CONKER_LIVE_DIR}/../front/game_menu.cpp"
++    "${CONKER_LIVE_DIR}/../front/panel.cpp"
++    "${CONKER_LIVE_DIR}/../front/options.cpp"
++    "${CONKER_LIVE_DIR}/../front/control.cpp")
++target_link_libraries(conker-gpu PRIVATE rt64)
++target_link_options(conker-gpu PRIVATE "-Wl,--version-script=${CONKER_LIVE_DIR}/gpu.exports" -Wl,-z,defs)
++# The program icon of each window (front/window_icon.h). Windows takes it from the resource of conker-play.exe.
++if (NOT WIN32)
++    include("${CONKER_LIVE_DIR}/../front/window_icon.cmake")
++    sloprano64_icon_source(conker_icon)
++    target_sources(conker-live PRIVATE "${conker_icon}")
++    target_sources(conker-gbi-probe PRIVATE "${conker_icon}")
++    target_sources(conker-gpu PRIVATE "${conker_icon}")
++endif()
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -596,3 +596,7 @@
+     target_sources(conker-gbi-probe PRIVATE "${conker_icon}")
+     target_sources(conker-gpu PRIVATE "${conker_icon}")
+ endif()
++# The test of Renderer::live includes inproc.cpp, which on Windows needs the launcher's pipe.
++if (NOT WIN32)
++    target_sources(conker-gbi-probe PRIVATE "${CONKER_LIVE_DIR}/conker/test/live_probe.cpp")
++endif()

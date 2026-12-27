@@ -1,0 +1,6 @@
+# Build outputs of the port: CMake trees, the census, the check scripts' caches.
+/build/
+__pycache__/
+# layout.ld is source: the link script that gives linker symbols their N64 addresses (the root .gitignore
+# ignores *.ld)
+!src/data/layout.ld

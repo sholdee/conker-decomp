@@ -935,8 +935,12 @@ void save_updateMenuPages(void) {
         }
         if (gMenuState->stickX[i] > -50 && gMenuState->stickX[i] < 50) {
             gMenuState->repeatX[i] = 0;
+#ifdef NATIVE_PORT /* port: the N64 store reaches D_8008FDDC at a fixed offset from the next global. */
+            D_8008FDDC &= ~(1 << i);
+#else
             // matching: store via an alias of D_8008FDDC so IDO re-materialises its address
             *(s8 *)((u8 *)&gModeSettingsChanged - 4) = D_8008FDDC & ~(1 << i);
+#endif
         } else if (!(D_8008FDDC & (1 << i))) {
             gMenuState->repeatX[i] += gFrameTicks;
             if (gMenuState->repeatX[i] > 50) {
@@ -3048,6 +3052,15 @@ void save_drawOptionMenu(s32 optionMask, s32 carousel, s32 showArrows, u8 alpha,
 
     // matching: these dead stores create uopt spill temps in the order the target's stack slots need
     value = (s16)x;
+    /* port: descOff is never written before this line. The US build has no load here (IDO removed the dead store:
+       save_drawOptionMenu goes from its prologue straight to the count loop), and kind is set again in the draw loop
+       below, after descOff = 0, before any read, so the value reaches no result. Clang -O0 makes the load at a
+       stack-garbage index and faults. Give descOff the draw loop's first value, 0, so that the load stays in the
+       table (questions 52 and 77). The Clang Release objects drop the load either way. Leaving the line out
+       (#ifndef NATIVE_PORT) changed their register allocation, and this form keeps them byte-identical */
+#ifdef NATIVE_PORT
+    descOff = 0;
+#endif
     kind = gOptionDescriptors[descOff + 1];
     arrowX = alpha;
     count = 0;
@@ -4660,7 +4673,11 @@ void save_loadTextBank(s32 bank) {
         count++;
     } while (cursor < end);
 
+#ifdef NATIVE_PORT /* port: phase 6, literal size: an array of string pointers: its size from the pointer's size, as << 2 is 4 bytes a pointer at 32 bits */
+    gTextStrings = allocate_memory((count + 1) * sizeof(u8 *), 1, 0, 0);
+#else
     gTextStrings = allocate_memory((count + 1) << 2, 1, 0, 0); // matching: a shift, not `* 4` or sizeof
+#endif
     cursor = (u8 *)gTextBank;
     end = cursor + size;
     count = 0;
@@ -5176,7 +5193,10 @@ void save_checkCodeTamper(void) {
 #else
     if (sum != 0xBFC924E3) {
 #endif
+        /* port: a code-sum check (ADR 0008): the host's code is not the N64's, and its code is not writable */
+#ifndef NATIVE_PORT
         *(s32 *)osSpTaskLoad = 0;
+#endif
     }
 #endif
 }
@@ -5234,8 +5254,13 @@ void save_spawnMenuCharacter(s32 slotIdx, s32 charIdx) {
         obj->unk2F8 |= 3;
         obj->scale_xz = obj->scale_y = gMenuCharacterTypes[charIdx].scale;
         if (obj->character_type == MODEL_CONKER || obj->character_type == MODEL_SHC_SOLDIER_VARIANT) {
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): allocate and clear the full actor control block, including shotsfired */
+            obj->mv = allocate_memory(sizeof(ActorCtl), 1, 0, 0);
+            bzero(obj->mv, sizeof(ActorCtl));
+#else
             obj->mv = allocate_memory(0x1C0, 1, 0, 0);
             bzero(obj->mv, 0x1C0);
+#endif
         }
         if (kind == 0x3B) {
             obj->swapTexture[0] = slotIdx + 1;

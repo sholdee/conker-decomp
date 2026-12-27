@@ -5,7 +5,13 @@
  * 0xA0: fc / fgain / fcvec[16] / state pointer, plus the tap count at 0x99.
  */
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, runtime layout (question 34). The filter follows the native voice fields. */
+    u8  pad0[__builtin_offsetof(N_PVoice, unk99)];
+    _Static_assert(__builtin_offsetof(N_PVoice, unkA0) == __builtin_offsetof(N_PVoice, unk99) + 7,
+                   "voice filter follows the count and six padding bytes");
+#else
     u8  pad0[0x99];
+#endif
     /* 0x99 */ u8   count;
     u8  pad9A[0x6];
     /* 0xA0 */ s16  fc;

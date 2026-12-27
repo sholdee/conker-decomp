@@ -412,6 +412,9 @@ s32 shadow_getObjectBounds(s32 objIndex, s32 view, f32 *halfX, f32 *halfY, f32 *
  */
 Gfx *shadow_renderSilhouette(Gfx *gfx, s32 objIndex, s32 slot, s32 view) {
     s32 lod;
+    /* port: question 50: actor_getDrawColours reads col[3] as the fog alpha; on the N64 that word is sp+212, where
+     * IDO spills lod ($t0) across the call of actor_getAlpha (colprobe.py: lod in 1191 of 1191 calls) */
+#ifndef NATIVE_PORT
     s32 col[3];
 
     if (movement_obj[objIndex].playernumber == 0xFF) {
@@ -419,6 +422,16 @@ Gfx *shadow_renderSilhouette(Gfx *gfx, s32 objIndex, s32 slot, s32 view) {
     } else {
         lod = movement_obj[objIndex].current_lod;
     }
+#else
+    s32 col[4];
+
+    if (movement_obj[objIndex].playernumber == 0xFF) {
+        lod = movement_obj[objIndex].current_lod + 1;
+    } else {
+        lod = movement_obj[objIndex].current_lod;
+    }
+    col[3] = lod;
+#endif
     gDPPipeSync(gfx++);
     gDPSetColorImage(gfx++, G_IM_FMT_CI, G_IM_SIZ_8b, 64, gShadowTex);
     gSPDisplayList(gfx++, gShadowTexClearDl);
@@ -663,7 +676,14 @@ s32 shadow_emitClippedPolygon(ShadowVtx *in, s32 count, s32 maxVerts, Vtx *out, 
     dst = buf[0];
     for (i = 0; i < count; i++) {
         model = in[i].model;
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): copy the position by name, because the pointer in ShadowVtx makes it larger than ClipVtx at 64 bits */
+        dst->x = in[i].x;
+        dst->y = in[i].y;
+        dst->z = in[i].z;
+        (void)src;
+#else
         *dst = *src;
+#endif
         dst->modelX = model[0];
         dst->modelY = model[1];
         dst->modelZ = model[2];

@@ -1,0 +1,32 @@
+# The hooks of port/oracle: where the test ROM calls the wrappers of hooks.c (README.md, "The hooks").
+# The test ROM is the US build with these words changed in place, so every symbol keeps its US address:
+#   call   FUNCTION CALLEE WRAPPER N   each jal of CALLEE in FUNCTION (N of them) calls WRAPPER instead
+#   entry  FUNCTION -      WRAPPER 1   the first two words of FUNCTION become `j WRAPPER; nop`; WRAPPER calls
+#                                      orc_tr_FUNCTION (the two moved words, then a jump to FUNCTION + 8)
+# oracle.py gen adds a call row for each call of osGetCount or osGetTime in game code (a wrapper per site), and
+# oracle.py patch makes the same-size changes of tools/dyntrace: the anti-tamper checks off and the level warp.
+# Each row fails the build if its words are not the expected ones (the number of sites, the original jal, a moved
+# word that is a branch, a branch to FUNCTION + 4).
+#kind	function	callee	wrapper	sites
+call	boot_runGame	game_clearBss	orc_clearBss	1
+call	game_processMessage	osRecvMesg	orc_gameRecv	1
+call	cont_readPads	osContGetReadData	orc_readPads	1
+entry	game_updateFrameTiming	-	orc_frameTiming	1
+call	game_mainLoop	game_processMessage	orc_processMessage	2
+call	sched_startGfxTask	osSpTaskStartGo	orc_schedStart	1
+call	sched_startGfxTask	osSendMesg	orc_schedSend	1
+entry	mp3_getPlayState	-	orc_mp3PlayState	1
+entry	sound_isPlaying	-	orc_isPlaying	1
+entry	sound_isLooping	-	orc_isLooping	1
+entry	sound_isSoundPlaying	-	orc_isSoundPlaying	1
+entry	sound_startVoice	-	orc_startVoice	1
+call	mp3_popMessage	text_ringPop	orc_ringPop	1
+call	music_readMarkers	osRecvMesg	orc_recvMarker	2
+entry	audio_getSeqState	-	orc_seqState	1
+entry	audio_getChannelFade	-	orc_channelFade	1
+entry	func_10008B2C	-	orc_seqTempo	1
+call	cont_runEepromRequest	osEepromProbe	orc_eepromProbe	1
+call	save_pollEepromWrite	osRecvMesg	orc_eepromTimer	1
+call	func_151DD3A0	osEepromRead	orc_eepromRead	1
+entry	heap_alloc	-	orc_heapAlloc	1
+entry	audio_allocSoundState	-	orc_soundState	1

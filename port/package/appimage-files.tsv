@@ -1,0 +1,64 @@
+# The files of the Linux AppImage (appimage.py): PATH IN THE APPIMAGE<TAB>SOURCE. A source is a file of the repository,
+# `version:` for the version (a test package also names the commit), `license:` for the repository LICENSE with the copyright holder of
+# release.ini, or `link:TARGET` for a symbolic link. The game programs, RT64 and the presenter come from
+# port/package/release/build.sh, the launcher from port/package/linux/launcher.sh. The AppImage holds no
+# Python. The icons are the project's own (port/package/icon/README.md): 256 pixels at the top, and each size that
+# the hicolor theme has a folder for. No size is scaled or added.
+AppRun	port/package/linux/AppRun
+sloprano64.desktop	port/package/linux/sloprano64.desktop
+sloprano64.png	port/package/icon/png/sloprano64-256.png
+.DirIcon	link:sloprano64.png
+usr/share/icons/hicolor/16x16/apps/sloprano64.png	port/package/icon/png/sloprano64-16.png
+usr/share/icons/hicolor/24x24/apps/sloprano64.png	port/package/icon/png/sloprano64-24.png
+usr/share/icons/hicolor/32x32/apps/sloprano64.png	port/package/icon/png/sloprano64-32.png
+usr/share/icons/hicolor/48x48/apps/sloprano64.png	port/package/icon/png/sloprano64-48.png
+usr/share/icons/hicolor/64x64/apps/sloprano64.png	port/package/icon/png/sloprano64-64.png
+usr/share/icons/hicolor/96x96/apps/sloprano64.png	port/package/icon/png/sloprano64-96.png
+usr/share/icons/hicolor/128x128/apps/sloprano64.png	port/package/icon/png/sloprano64-128.png
+usr/share/icons/hicolor/256x256/apps/sloprano64.png	port/package/icon/png/sloprano64-256.png
+usr/share/icons/hicolor/512x512/apps/sloprano64.png	port/package/icon/png/sloprano64-512.png
+usr/lib/libconker-gpu.so	port/build/release/rt64/libconker-gpu.so
+usr/lib/sloprano64/sloprano64	port/build/release/launcher/sloprano64
+usr/lib/sloprano64/conker	port/build/release/strict/conker
+usr/lib/sloprano64/conker-play	port/build/release/rt64/game/conker-play
+usr/lib/sloprano64/presenter	port/build/release/front/presenter
+usr/lib/sloprano64/version.txt	version:
+usr/share/doc/sloprano64/README.txt	port/package/README-linux.txt
+usr/share/licenses/sloprano64/NOTICE.txt	port/package/linux/NOTICE.txt
+usr/share/licenses/sloprano64/Sloprano64.txt	license:
+usr/share/licenses/sloprano64/Sloprano64-third-party.md	THIRD_PARTY.md
+usr/share/licenses/sloprano64/RT64.txt	port/rt64/LICENSE.rt64
+usr/share/licenses/sloprano64/plume.txt	port/rt64/LICENSE.plume
+usr/share/licenses/sloprano64/utf8conv.txt	port/rt64/LICENSE.utf8conv
+usr/share/licenses/sloprano64/SDL2.txt	port/rt64/LICENSE.SDL2
+usr/share/licenses/sloprano64/SDL2-yuv2rgb.txt	port/rt64/LICENSE.SDL2-yuv2rgb
+usr/share/licenses/sloprano64/SDL2-edid-parse.txt	port/rt64/LICENSE.SDL2-edid-parse
+usr/share/licenses/sloprano64/SDL2-imKStoUCS.txt	port/rt64/LICENSE.SDL2-imKStoUCS
+usr/share/licenses/sloprano64/SDL2-wayland-protocols.txt	port/rt64/LICENSE.SDL2-wayland-protocols
+usr/share/licenses/sloprano64/Dear-ImGui.txt	port/front/LICENSE.imgui
+usr/share/licenses/sloprano64/ares.txt	port/package/licenses/ares.txt
+usr/share/licenses/sloprano64/ddspp.txt	port/package/licenses/ddspp.txt
+usr/share/licenses/sloprano64/GLM.txt	port/package/licenses/GLM.txt
+usr/share/licenses/sloprano64/hlslpp.txt	port/package/licenses/hlslpp.txt
+usr/share/licenses/sloprano64/im3d.txt	port/package/licenses/im3d.txt
+usr/share/licenses/sloprano64/implot.txt	port/package/licenses/implot.txt
+usr/share/licenses/sloprano64/json.txt	port/package/licenses/json.txt
+usr/share/licenses/sloprano64/nativefiledialog-extended.txt	port/package/licenses/nativefiledialog-extended.txt
+usr/share/licenses/sloprano64/pipewire.txt	port/package/linux/licenses/pipewire.txt
+usr/share/licenses/sloprano64/ProggyClean.txt	port/package/licenses/ProggyClean.txt
+usr/share/licenses/sloprano64/re-spirv.txt	port/package/licenses/re-spirv.txt
+usr/share/licenses/sloprano64/rt64-imgui.txt	port/package/licenses/rt64-imgui.txt
+usr/share/licenses/sloprano64/stb.txt	port/package/licenses/stb.txt
+usr/share/licenses/sloprano64/Unicode.txt	port/package/licenses/Unicode.txt
+usr/share/licenses/sloprano64/volk.txt	port/package/licenses/volk.txt
+usr/share/licenses/sloprano64/Vulkan-Headers.txt	port/package/licenses/Vulkan-Headers.txt
+usr/share/licenses/sloprano64/Vulkan-Headers-MIT.txt	port/package/licenses/Vulkan-Headers-MIT.txt
+usr/share/licenses/sloprano64/VulkanMemoryAllocator.txt	port/package/licenses/VulkanMemoryAllocator.txt
+usr/share/licenses/sloprano64/xxHash.txt	port/package/licenses/xxHash.txt
+usr/share/licenses/sloprano64/appimage-runtime.txt	port/package/linux/licenses/appimage-runtime.txt
+usr/share/licenses/sloprano64/libfuse.txt	port/package/linux/licenses/libfuse.txt
+usr/share/licenses/sloprano64/squashfuse.txt	port/package/linux/licenses/squashfuse.txt
+usr/share/licenses/sloprano64/zlib.txt	port/package/linux/licenses/zlib.txt
+usr/share/licenses/sloprano64/mimalloc.txt	port/package/linux/licenses/mimalloc.txt
+usr/share/licenses/sloprano64/GCC-runtime-exception.txt	port/package/linux/licenses/GCC-runtime-exception.txt
+usr/share/licenses/sloprano64/musl.txt	port/package/linux/licenses/musl.txt

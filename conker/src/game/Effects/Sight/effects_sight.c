@@ -533,7 +533,11 @@ void sight_spawnZoomSight(Camera *player, u8 big) {
 #endif
         spawn.lifetime = 300;
         spawn.messageIndex = 1;
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): 0x498 is the SightLensObject after its ScreenEffect header; SightLens holds a RenderView pointer */
+        lensObj = (SightLensObject *)colourfb_createScreenEffect(&spawn, (s32)(sizeof(SightLensObject) - sizeof(ScreenEffect)), 0xFF, 1);
+#else
         lensObj = (SightLensObject *)colourfb_createScreenEffect(&spawn, 0x498, 0xFF, 1);
+#endif
         if (lensObj != NULL) {
             lens.pixels = lensObj->pixels;
             memcpy(&lensObj->lens, &lens, sizeof(SightLens));
@@ -643,6 +647,11 @@ s32 sight_updateZTriggerFade(SightSprite *sprite) {
     }
     payload->alpha += (target - payload->alpha) * 0.400000006f;
     sprite->desc.color1.alpha = payload->alpha;
+    /* port: the function has no return. The N64 leaves payload in v0 (addiu v0,a0,112 at 0x151CB52C or 0x151CB548),
+       so the sprite update sees a value that is not 0. Return it (question 81) */
+#ifdef NATIVE_PORT
+    return (s32)payload;
+#endif
 }
 
 /* Spawns the four pieces (two sides, two layers each) of side panel `kind` for `player`. */
@@ -1183,7 +1192,11 @@ void sight_spawnMultiplayerTint(Camera *player) {
 
     if (gIsMultiplayer != 0) {
         owner = player;
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): the tint effect stores a camera pointer */
+        effect = screen_spawnTintEffect(0, 0, 0, 0xFF, 0, player->CNumber, 1, sizeof(owner));
+#else
         effect = screen_spawnTintEffect(0, 0, 0, 0xFF, 0, player->CNumber, 1, 4);
+#endif
         if (effect != NULL) {
             memcpy(&effect->player, &owner, sizeof(owner));
         }
@@ -1266,4 +1279,9 @@ s32 sight_updateScopeStrip(SightSprite *sprite) {
     } else if (payload->kind == 4) {
         sprite->desc.pos.y = -92.0f - offset;
     }
+    /* port: the function has no return. The N64 leaves payload in v0 (addiu v0,a0,112 at 0x151CD240), so the sprite
+       update sees a value that is not 0. Return it (question 81) */
+#ifdef NATIVE_PORT
+    return (s32)payload;
+#endif
 }

@@ -59,7 +59,20 @@ void particle_spawnImpactBurst(Vec3f *pos, Vec3f *vel, f32 scale, u8 owner, s32 
     spawn.pos = *pos;
     spawn.vel = *vel;
     spawn.gravity = 0.0f;
+    /* port: spawn is 0x6C bytes, and the particle copies a whole ParticleDesc (0x70). The N64 copies 4 stack bytes
+       into maxSize, which the particle code reads only with PARTICLE_MAX_SIZE, and these flags do not have it; give 0
+       (question 64) */
+#ifdef NATIVE_PORT
+    {
+        ParticleDesc full;
+
+        bcopy(&spawn, &full, sizeof(spawn));
+        bzero((u8 *)&full + sizeof(spawn), sizeof(full) - sizeof(spawn));
+        particle_newOwnedSpriteParticle(&full, 0, 0, owner, list);
+    }
+#else
     particle_newOwnedSpriteParticle(&spawn, 0, 0, owner, list);
+#endif
 
     count = (math_random() & 7) + 5;
 #if VERSION >= VERSION_US

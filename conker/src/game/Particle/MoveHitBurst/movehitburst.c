@@ -36,14 +36,20 @@ void particle_spawnMoveHitBurst(Actor *actor, f32 prevX, f32 prevZ, u8 owner, s3
     sum = 0;
     end = (u32)save_spawnMenuCharacter;
     for (addr = (u32)save_checkCodeTamper; addr < end; addr += sizeof(s32)) {
+        /* port: a code-sum check (ADR 0008): the host's code is not the N64's */
+#ifndef NATIVE_PORT
         sum += ~*(s32 *)addr;
+#endif
     }
 #if VERSION == VERSION_EU
     if (sum != 0x38424614) {
 #else
     if (sum != 0x3843095E) {
 #endif
+        /* port: a code-sum check (ADR 0008): the host's code is not the N64's */
+#ifndef NATIVE_PORT
         gPlayerChannels[0] = 0xFF;
+#endif
     }
 #endif
     if ((zone_isInNeutralZone(2, actor->xpos, actor->ypos, actor->zpos) == 0) &&

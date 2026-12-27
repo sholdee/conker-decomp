@@ -66,7 +66,24 @@ ModelParticle *level_spawnLightAlphaModel(LightEffect *effect) {
     stack.payload.fadeStart = 1;
     stack.payload.fadeRate = 0xFF;
 
+    /* port: the particle copies a whole ParticleSpawn (0x7C bytes), 4 past payload. The N64 copies stale stack bytes
+       into sound, which only update 5 and 22, update2 7 and destroy 2 read, and this model uses update2 6; give 0
+       (question 77) */
+#ifdef NATIVE_PORT
+    {
+        ParticleSpawn full;
+
+        bcopy(&stack.payload, &full, sizeof(stack.payload));
+        full.sound = 0;
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): the light pointer follows the model particle */
+        ret = particle_newModelParticle(&full, 0, 0, sizeof(stack.saved), 0xFF, 1);
+#else
+        ret = particle_newModelParticle(&full, 0, 0, 4, 0xFF, 1);
+#endif
+    }
+#else
     ret = particle_newModelParticle(&stack.payload, 0, 0, 4, 0xFF, 1);
+#endif
     if (ret != NULL) {
         memcpy(ret + 1, &stack.saved, sizeof(stack.saved));
 #if VERSION >= VERSION_US

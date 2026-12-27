@@ -251,9 +251,25 @@ void effect_spawnActorBeam(Actor *obj, u8 arg1, s32 arg2) {
     def.material = 0;
     def.fadeStart = 1;
     def.fadeRate = 0xFF;
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): ActorBeamState grows from 92 to 112 bytes with wider pointers */
+    particle = particle_newQuadParticle(&def, gActorBeamColors, 0, 0x2B, 0, 0x24, 0, 0, 0, sizeof(ActorBeamState), arg1, arg2);
+#else
     particle = particle_newQuadParticle(&def, gActorBeamColors, 0, 0x2B, 0, 0x24, 0, 0, 0, 0x5C, arg1, arg2);
+#endif
     if (particle != NULL) {
         dst = &particle->ext;
+        /* port: this routine never writes ext.soundHandle2, and the memcpy below copies it into the particle.
+           effect_releaseActorBeam calls sound_stop when it is not 0. The N64's two bytes are stale stack bytes,
+           a STALE read (question 69, site 21; 0x00ff in a multiplayer recording) */
+#ifdef NATIVE_PORT
+        {
+            extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+            unsigned char stale[2]; /* the N64 bytes of ext.soundHandle2 */
+
+            port_staleBytes(21, stale, sizeof(stale));
+            ext.soundHandle2 = (u16)(stale[0] << 8 | stale[1]);
+        }
+#endif
         memcpy(dst, &ext, sizeof(ext));
         {
             LightEffectHeader header;

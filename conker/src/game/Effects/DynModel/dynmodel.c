@@ -29,6 +29,25 @@ typedef struct {
 } VtxRange;
 
 /* Render setup and reset display lists of these models; their entry in the object type table points to them. */
+/* port: in a 64-bit build an address in a 32-bit word is not a link-time constant. port_fillDynModel writes these
+   addresses at start-up, before any game code runs (phase 6, question 6) */
+#ifdef NATIVE_PORT
+Gfx gDynModelRenderSetupDl[] = {
+    gsDPPipeSync(),
+    gsDPSetTextureFilter(G_TF_BILERP),
+    gsDPSetTexturePersp(G_TP_PERSP),
+    gsDPSetTextureConvert(G_TC_FILT),
+    gsDPSetColorDither(G_CD_NOISE),
+    gsDPSetAlphaDither(G_AD_NOISE),
+    gsSPMatrix(0, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW),
+    gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
+    gsSPEndDisplayList(),
+};
+void port_fillDynModel(void);
+void port_fillDynModel(void) {
+    gSPMatrix(&gDynModelRenderSetupDl[6], &gIdentityMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+}
+#else
 Gfx gDynModelRenderSetupDl[] = {
     gsDPPipeSync(),
     gsDPSetTextureFilter(G_TF_BILERP),
@@ -40,6 +59,7 @@ Gfx gDynModelRenderSetupDl[] = {
     gsSPTexture(0x8000, 0x8000, 0, G_TX_RENDERTILE, G_ON),
     gsSPEndDisplayList(),
 };
+#endif
 Gfx gDynModelRenderResetDl[] = {
     gsSPTexture(0, 0, 0, G_TX_RENDERTILE, G_OFF),
     gsSPEndDisplayList(),
@@ -88,7 +108,11 @@ DynModel *effect_newDynModel(DynModelDesc *desc, u8 arg1, s32 userDataSize, u8 o
     {
         s32 type;
 
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): the display list address marks the end of the vertices */
+        vtxSize = (u8 *)(size_t)*(u32 *)asset - ((u8 *)asset + 0x28);
+#else
         vtxSize = (u8 *)asset->displayList - (u8 *)asset->vertices;
+#endif
         buffersSize = vtxSize * 2 * (gScreenLayout + 1);
         if (arg1) {
             type = OBJ_TYPE_54;
@@ -109,12 +133,24 @@ DynModel *effect_newDynModel(DynModelDesc *desc, u8 arg1, s32 userDataSize, u8 o
     for (i = 0, buffer = obj->buffers; i < gScreenLayout + 1; i++) {
         obj->vertices[0][i] = (Vtx *)buffer;
         obj->vertices[1][i] = (Vtx *)(buffer + vtxSize);
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): model vertices start after the ten header words */
+        memcpy(buffer, (u8 *)asset + 0x28, vtxSize);
+#else
         memcpy(buffer, asset->vertices, vtxSize);
+#endif
+#ifdef NATIVE_PORT /* port: phase 6, literal offset (question 54): model vertices start after the ten header words */
+        memcpy(obj->vertices[1][i], (u8 *)asset + 0x28, vtxSize);
+#else
         memcpy(obj->vertices[1][i], asset->vertices, vtxSize);
+#endif
         // matching: the unsigned (size_t) step lets IDO reuse vtxSize * 2 from above
         buffer += vtxSize * 2 * sizeof(u8);
     }
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7): read the display list address from the model header */
+    obj->displayList = (Gfx *)(size_t)*(u32 *)asset;
+#else
     obj->displayList = asset->displayList;
+#endif
     obj->buffersSize = buffersSize;
     texture_resolveDl(obj->displayList, 0, 1, 0x3E, 0);
     return obj;

@@ -1079,7 +1079,11 @@ u8 *event_spawnProjectile(f32 yaw, f32 speed, f32 yVelocity, f32 gravity, u8 cou
     obj->noshove = 0x100E;
     if (sweep) {
         obj->noshove |= 0x8000;
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): allocate and clear the full actor control block, including shotsfired */
+        bzero(obj->mv = allocate_memory(sizeof(ActorCtl), 1, 0, 0), sizeof(ActorCtl));
+#else
         bzero(obj->mv = allocate_memory(0x1C0, 1, 0, 0), 0x1C0);
+#endif
         obj->unk103 = 1;
     }
     obj->scale_xz = scale;
@@ -2911,7 +2915,12 @@ void event_spawnBone1BeamFlashRumble(s32 cmd) {
 }
 
 void event_spawnTwoSidedEmitter(s32 cmd) {
+    /* port: animseq.uh is a host-order halfword; ub[1] on the N64 is its low byte */
+#ifndef NATIVE_PORT
     particle_spawnTwoSidedEmitter(gCurrentActor, 0, 1, gCurrentActor->animseq.ub[1]);
+#else
+    particle_spawnTwoSidedEmitter(gCurrentActor, 0, 1, (u8)gCurrentActor->animseq.uh);
+#endif
 }
 
 void event_fireForwardProjectile(s32 cmd) {
@@ -3784,7 +3793,11 @@ void event_fireVolley(void) {
         aimAtCamera = 0;
         camera = gCurrentActor->CameraPtr;
         if (aim_isPointInCone(gCurrentActor - movement_obj, 23, 23, camera->eye.x, camera->eye.y, camera->eye.z,
+#ifdef NATIVE_PORT /* port: the call writes 3 floats; on the N64 the last 2 land in pad, which nothing reads (question 43) */
+                          pad, 30.0f, 0, 0) != 0 &&
+#else
                           &dist, 30.0f, 0, 0) != 0 &&
+#endif
             math_random() % 1000 < 200) {
             aimAtCamera = 1;
         }

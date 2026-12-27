@@ -205,7 +205,15 @@ s32 particle_wallShatter(ModelParticle *particle, CollisionProbe *probe, f32 x, 
                                                             8, particle->header.owner, particle->header.kind);
                     if (spawned != NULL) {
                         /* the 8-byte motion block; 4 bytes past extra are copied too */
+                        /* port: the N64 copies stale stack bytes into motion[1]. Update 24 (particle_updateGrowMotion) reads
+                           only motion[0], and these pieces have no second update and no expire function; give 0
+                           (question 77) */
+#ifdef NATIVE_PORT
+                        spawned->motion[0] = extra;
+                        spawned->motion[1] = 0.0f;
+#else
                         memcpy(spawned->motion, &extra, 8);
+#endif
                     }
                     break;
                 }

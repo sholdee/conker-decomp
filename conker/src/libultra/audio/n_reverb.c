@@ -72,7 +72,11 @@ f32 _doModFunc(Delay *d, s32 count);
  * aux bus filter handler. */
 Acmd *n_alFxPull(s32 sampleOffset, Acmd *p, s32 bus) {
     Acmd  *ptr = p;
+#ifdef NATIVE_PORT /* port: phase 6, runtime layout (question 34). Read the effect where n_alSynNew stores it. */
+    Fx    *fx = ((AuxBus *)n_syn->auxBus)[bus].unk1C;
+#else
     Fx    *fx = ((FxBus *)n_syn->auxBus)[bus].primaryFx;
+#endif
     s16    i;
     s16    buff1;
     s16    buff2;
@@ -103,8 +107,13 @@ Acmd *n_alFxPull(s32 sampleOffset, Acmd *p, s32 bus) {
         aClearBuffer(ptr++, output, SAMPLES * 2);
         for (i = 0; i < fx->section_count; i++) {
             d = &fx->delay[i];
+#ifdef NATIVE_PORT /* port: phase 6, library 64-bit portability (question 53): negate signed delays so the indices step backward on a 64-bit host */
+            inPtr = &fx->input[j][-(s32)d->input];
+            outPtr = &fx->input[j][-(s32)d->output];
+#else
             inPtr = &fx->input[j][-d->input];
             outPtr = &fx->input[j][-d->output];
+#endif
             if (gBusInvertFeeds[bus] && gBusStereoReverbs[bus]) {
                 d->ffcoef = -d->ffcoef;
                 d->fbcoef = -d->fbcoef;
@@ -264,7 +273,11 @@ Acmd *_n_loadOutputBuffer(Fx *fx, Delay *d, s32 bus, s32 buff, Acmd *p) {
         fincount = d->rs->delta + fratio * incount;
         count = (s32)fincount;
         d->rs->delta = fincount - count;
+#ifdef NATIVE_PORT /* port: phase 6, library 64-bit portability (question 53): negate the adjusted delay as a signed index to avoid u32 wraparound */
+        outPtr = &fx->input[bus][-(s32)(d->output - d->rsdelta)];
+#else
         outPtr = &fx->input[bus][-(d->output - d->rsdelta)];
+#endif
         ramalign = ((s32)outPtr & 7) >> 1;
         ptr = _n_loadBuffer(fx, bus, outPtr - ramalign, rbuff, count + ramalign, ptr);
         ratio = fratio * 32768.0f;
@@ -274,7 +287,11 @@ Acmd *_n_loadOutputBuffer(Fx *fx, Delay *d, s32 bus, s32 buff, Acmd *p) {
         d->rs->first = 0;
         d->rsdelta += count - incount;
     } else {
+#ifdef NATIVE_PORT /* port: phase 6, library 64-bit portability (question 53): negate the output delay as a signed index to avoid u32 wraparound */
+        outPtr = &fx->input[bus][-(s32)d->output];
+#else
         outPtr = &fx->input[bus][-d->output];
+#endif
         ptr = _n_loadBuffer(fx, bus, outPtr, buff, SAMPLES, ptr);
     }
     return ptr;

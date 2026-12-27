@@ -16,7 +16,11 @@
 
 /* A 3D model drawn on the HUD: its display lists, patched copies, and a transform per frame buffer. */
 typedef struct {
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot: the model file stores display lists in a table of 32-bit words */
+    /* 0x00 */ u32 *srcDisplayLists;
+#else
     /* 0x00 */ Gfx **srcDisplayLists;
+#endif
     /* 0x04 */ Gfx *displayLists[4];
     /* 0x14 */ u8 displayListCount;
     /* 0x15 */ u8 blinkTimer;

@@ -17,7 +17,19 @@ BoneGlow *particle_spawnBoneGlow(ParticleDef *spawn, GlowShape *params, EmitterA
 
     params->type = 0xB;
 #if VERSION >= VERSION_US
+    /* port: params is 0x5C bytes. The N64 copies 0x24 more: the attach copy below writes 0x60 and up again, and only
+       pad16C keeps 4 of them, which no code reads (questions 64 and 77) */
+#ifdef NATIVE_PORT
+    {
+        GlowParams full = { { 0 } };
+
+        full.shape = *params;
+        /* phase 6, literal size: the size of the BoneGlow tail, which holds the pointer EmitterAttach.target (0x80 at 32 bits) */
+        emitter = flare_spawnGlow(&full, (s32)(sizeof(BoneGlow) - sizeof(DefParticleHead)), spawn, updateFn1, updateFn2, expireFn, flip, -1, 0xFF, 1);
+    }
+#else
     emitter = flare_spawnGlow(params, 0x80, spawn, updateFn1, updateFn2, expireFn, flip, -1, 0xFF, 1);
+#endif
 #else
     emitter = flare_spawnGlow(params, 0x60, spawn, updateFn1, updateFn2, expireFn, flip, -1, 0xFF, 1);
 #endif

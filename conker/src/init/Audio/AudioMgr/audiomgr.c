@@ -99,11 +99,16 @@ typedef struct {
     AudioWaveState *wave;
 } AudioBankSound;
 
+/* port: the DMA buffer contains an instrument with four-byte sound slots */
+#ifdef NATIVE_PORT /* port: phase 6, four-byte slot (question 7) */
+typedef ALInstrument AudioInstrument;
+#else
 typedef struct {
     u8 pad0[0xE];
     s16 soundCount;
     AudioBankSound *sounds[1];
 } AudioInstrument;
+#endif
 
 /*
  * This file's .bss, 0x8003E380-0x800417B0. It is defined before the subsystem headers: IDO places a
@@ -157,7 +162,11 @@ static OSMesgQueue gAudioMsgQueue;    /* retrace and pre-NMI messages from the s
 static OSMesg gAudioMesgBuf[8];
 static OSMesgQueue gAudioDoneQueue;    /* audio task done messages */
 static OSMesg gAudioDoneMesgBuf[8];
+#ifdef NATIVE_PORT /* port: phase 6, heap (question 34). The wide N_ALGlobals needs 0xA0 bytes. */
+static u8 gAudioGlobals[sizeof(void *) == 8 ? 0xA0 : 0x60] __attribute__((aligned(sizeof(void *) == 8 ? 16 : 1)));
+#else
 static u8 gAudioGlobals[0x60];       /* N_ALGlobals of the synthesis driver (n_alInit) */
+#endif
 static u64 gAudioThreadStack[AUDIO_STACK_SIZE / sizeof(u64)]; /* audio thread stack */
 
 /*
@@ -189,7 +198,12 @@ static OSMesgQueue gBankDmaQueue;      /* bank DMA completions */
 static OSMesg gBankDmaMesgBuf[MAX_BANK_DMAS];
 #endif
 
+/* port: volatile keeps the accesses past the one byte of gBankListsReady, which Clang -O2 drops */
+#ifndef NATIVE_PORT
 #define BANK_STATE (*(BankState *)&gBankListsReady)
+#else
+#define BANK_STATE (*(volatile BankState *)&gBankListsReady)
+#endif
 
 #include "conker/audio.h"
 #include "conker/boot.h"
@@ -725,6 +739,14 @@ void *audio_fetchBank(u32 *slot, s32 mode) {
                 record = record->next;
             }
             record = reuse;
+            /* port: with no record a replay stops by name (question 49); free play returns NULL, as the N64 does */
+#ifdef NATIVE_PORT
+            if (record == NULL) {
+                extern void port_bankExhausted(u32 romRef);
+
+                port_bankExhausted(value);
+            }
+#endif
             if (reuse != NULL) {
                 ownerSlot = reuse->ownerSlot;
                 *ownerSlot = reuse->romRef;
@@ -856,8 +878,13 @@ void audio_updateBanks(void) {
                     if (record->mode == 1) {
                         instrument = record->buffer;
                         for (sound = 0; sound < instrument->soundCount; sound++) {
+                            /* port: relocate each sound slot within the ROM-sized DMA buffer */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                            instrument->soundArray[sound] += (u32)(size_t)record->buffer;
+#else
                             instrument->sounds[sound] =
                                 (AudioBankSound *)((u32)instrument->sounds[sound] + (u32)record->buffer);
+#endif
                         }
                     }
                     record->state = 1;
@@ -881,7 +908,13 @@ void audio_updateBanks(void) {
                 AudioInstrument *instrument = record->buffer;
 
                 for (sound = 0; sound < instrument->soundCount; sound++) {
+                    /* port: follow the four-byte sound and wavetable slots before testing the in-use byte */
+#ifdef NATIVE_PORT /* port: phase 6, cast (question 7) */
+                    ALSound *bankSound = (ALSound *)(size_t)instrument->soundArray[sound];
+                    wave = (AudioWaveState *)(size_t)bankSound->wavetable;
+#else
                     wave = instrument->sounds[sound]->wave;
+#endif
                     if (wave->fieldA != 0) {
                         wave->fieldA = 0;
                         busy = TRUE;

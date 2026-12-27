@@ -291,6 +291,20 @@ void func_150B19E0(Actor *actor) {
         particle.primB = 0;
         particle.primA = 0xFF;
         particle.flags = 0;
+        /* port: this routine never writes subX, subZ and subY, the fractions of the drop's position, and
+           effect_spawnBillboard copies them into the drop. The N64 reads the stale bytes at 88($sp), a STALE read
+           (question 69, site 5) */
+#ifdef NATIVE_PORT
+        {
+            extern void port_staleBytes(unsigned site, unsigned char *bytes, unsigned size);
+            unsigned char stale[3]; /* the N64 bytes at 88($sp) */
+
+            port_staleBytes(5, stale, sizeof(stale));
+            particle.subX = stale[0];
+            particle.subZ = stale[1];
+            particle.subY = stale[2];
+        }
+#endif
         effect_spawnBillboard(&particle, 0, 0, -1, 0xFF, 0);
     }
 }

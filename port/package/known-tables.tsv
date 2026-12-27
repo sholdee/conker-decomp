@@ -1,0 +1,4 @@
+# The runs of game bytes that windows.py accepts in a package. tables.py writes this list.
+# SHA-1 (first 12 digits), bytes, kind, variable, C source, programs, mark (owner: allowed in a release by the owner,
+# test: in test packages only). An owner row names one file, then its places and the proof that the file is built
+# without ROM input. Only the owner extends this list (port/package/allowcheck.py).

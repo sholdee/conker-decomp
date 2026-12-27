@@ -283,7 +283,11 @@ s32 trail_followMatrixTrail(MatrixTrail *trail) {
         taskData.owner = data->owner;
         taskData.ownerId = data->owner->unique_id;
         taskData.unk8 = data->specIndex;
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): TrailTaskData grows from 12 to 16 bytes with wider pointers */
+        task = effect_newTimedEffectNoDraw(trail->head.tmpl.life, -1, 8, (trail->head.tmpl.flags & 1) ? 1 : 0, 2, sizeof(TrailTaskData), 0xFF, 0);
+#else
         task = effect_newTimedEffectNoDraw(trail->head.tmpl.life, -1, 8, (trail->head.tmpl.flags & 1) ? 1 : 0, 2, 0xC, 0xFF, 0);
+#endif
         if (task != NULL) {
             memcpy(&task->data, &taskData, sizeof(TrailTaskData));
             if (effect_findAttachmentByHandle(data->owner->attachments, trail, NULL) != 0) {
@@ -695,7 +699,11 @@ void trail_queueTrailPair(Actor *owner) {
         taskData.unk8 = 0;
         taskData.owner = owner;
         taskData.ownerId = owner->unique_id;
+#ifdef NATIVE_PORT /* port: phase 6, literal size (question 49): TrailTaskData grows from 12 to 16 bytes with wider pointers */
+        gPendingTrailPairTask = effect_newTimedEffectNoDraw(300, -1, 9, 0, 4, sizeof(TrailTaskData), 0xFF, 0);
+#else
         gPendingTrailPairTask = effect_newTimedEffectNoDraw(300, -1, 9, 0, 4, 0xC, 0xFF, 0);
+#endif
         if (gPendingTrailPairTask != NULL) {
             memcpy(&gPendingTrailPairTask->data, &taskData, sizeof(TrailTaskData));
         }

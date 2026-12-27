@@ -75,7 +75,11 @@ Gfx gHudSpriteDl[] = {
 
 HudModel *gHudCashModel = NULL;
 HudModel *D_8009005C = NULL;
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): initialize the four-byte texture ID that HudSprite shares with TextureDesc */
+HudSprite gHudSprite = { (HudTextureId)ASSET_07BC, 0x100, 32, 32, G_IM_FMT_RGBA, G_IM_SIZ_32b };
+#else
 HudSprite gHudSprite = { (void *)ASSET_07BC, 0x100, 32, 32, G_IM_FMT_RGBA, G_IM_SIZ_32b };
+#endif
 /* texture_getAddress returns this instead of a texture address when it fails. Debug's HUD tests for NULL,
  * although debug's texture_getAddress also returns 0x80000000, so that test never catches a failure. */
 #if VERSION >= VERSION_US
@@ -968,7 +972,11 @@ Gfx *hud_drawSinglePlayerHud(Gfx *gfx) {
     }
     gSPDisplayList(gfx++, gHudSpriteDl);
     gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, gMenuFadeInAlpha);
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the image address in HudSprite's four-byte texture ID */
+    gHudSprite.texId = (HudTextureId)(size_t)AssetSym_0891;
+#else
     gHudSprite.texId = AssetSym_0891;
+#endif
     {
 #if VERSION >= VERSION_US
         s32 remaining;
@@ -1085,7 +1093,11 @@ Gfx *hud_drawSinglePlayerHud(Gfx *gfx) {
                 s32 pad4; // matching: stack slot
                 gDPPipeSync(gfx++);
                 gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, gMenuFadeInAlpha);
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the image address in HudSprite's four-byte texture ID */
+                gHudSprite.texId = (HudTextureId)(size_t)AssetSym_07F6;
+#else
                 gHudSprite.texId = AssetSym_07F6;
+#endif
                 gfx = hud_drawNumber(hud_drawSprite(gfx, &gHudSprite, x + 0xA5, 0xAA, 1, 1, 1.0f, 0), x + 0xAD, 0x9B, value);
             }
         } else {
@@ -1275,7 +1287,11 @@ Gfx *hud_drawStartupScene(Gfx *gfx) {
         text_setScale(1.0f);
         gDPPipeSync(gfx++);
         gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, alpha);
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the image address in HudSprite's four-byte texture ID */
+        gHudSprite.texId = (HudTextureId)(size_t)AssetSym_089C;
+#else
         gHudSprite.texId = AssetSym_089C;
+#endif
         gHudSprite.width = 0x10;
         gHudSprite.height = 0x10;
         gfx = hud_drawSprite(gfx, &gHudSprite, 0xC7, 0xB0, 1, 1, 1.0f, 0);
@@ -1308,7 +1324,11 @@ Gfx *hud_drawStartupScene(Gfx *gfx) {
         gDPSetEnvColor(gfx++, 0xFF, 0, 0, alpha);
         gHudSprite.fmt = 4;
         gHudSprite.siz = 1;
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the image address in HudSprite's four-byte texture ID */
+        gHudSprite.texId = (HudTextureId)(size_t)AssetSym_085D;
+#else
         gHudSprite.texId = AssetSym_085D;
+#endif
         gHudSprite.width = 0x40;
         gHudSprite.height = 0x40;
         gfx = hud_drawSprite(gfx, &gHudSprite, 0x94, 0x69, 3, 1, 1.0f, 0);
@@ -1489,7 +1509,11 @@ Gfx *hud_drawMenuOverlay(Gfx *gfx) {
             }
             gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, alpha);
             gDPSetOtherMode(gfx++, 0x002C3F, 0x504244);
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the image address in HudSprite's four-byte texture ID */
+            gHudSprite.texId = (HudTextureId)(size_t)gMenuStopImages[gMenuState->displayedStop];
+#else
             gHudSprite.texId = gMenuStopImages[gMenuState->displayedStop];
+#endif
             gfx = hud_drawSprite(gfx, &gHudSprite, 0x94, 0x1E, 3, 1, 1.0f, 0);
         }
         if (gMenuState->pathProgress >= 0.5f) {
@@ -1576,7 +1600,11 @@ Gfx *hud_drawModeMenuOverlay(Gfx *gfx) {
                     diff = 3;
                 }
             }
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the image address in HudSprite's four-byte texture ID */
+            gHudSprite.texId = (HudTextureId)(size_t)*image;
+#else
             gHudSprite.texId = *image;
+#endif
             gfx = hud_drawSprite(gfx, &gHudSprite, 0x94, y, diff, v, scale, 0);
             state = gMenuState;
             progress = state->pathProgress;
@@ -1586,7 +1614,11 @@ Gfx *hud_drawModeMenuOverlay(Gfx *gfx) {
         if (alpha > 0) {
             gDPPipeSync(gfx++);
             gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, alpha);
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the image address in HudSprite's four-byte texture ID */
+            gHudSprite.texId = (HudTextureId)(size_t)AssetSym_088C;
+#else
             gHudSprite.texId = AssetSym_088C;
+#endif
             gfx = hud_drawSprite(gfx, &gHudSprite, 0x94, 0x1E, 3, 1, 1.0f, 0);
             state = gMenuState;
         }
@@ -1618,7 +1650,11 @@ Gfx *hud_drawModeMenuOverlay(Gfx *gfx) {
                     gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, listAlpha);
                     mid = (diff >> 1) + prev;
                     sc = diff / 32.0f;
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the image address in HudSprite's four-byte texture ID */
+                    gHudSprite.texId = (HudTextureId)(size_t)gModeMenuListImages[j];
+#else
                     gHudSprite.texId = gModeMenuListImages[j];
+#endif
                     gfx = hud_drawSprite(gfx, &gHudSprite, 0x53, mid, 2, 1, sc, -1);
                     if (D_8008FDE8 == 0.0f && i == 5 && gPauseCursor == 0) {
                         v = (gTotalTicks * 2) & 0x7F;
@@ -1630,7 +1666,11 @@ Gfx *hud_drawModeMenuOverlay(Gfx *gfx) {
                             v = 0xFF;
                         }
                         gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, v);
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the image address in HudSprite's four-byte texture ID */
+                        gHudSprite.texId = (HudTextureId)(size_t)(gModeMenuListImages[j] + 2);
+#else
                         gHudSprite.texId = gModeMenuListImages[j] + 2;
+#endif
                         gfx = hud_drawSprite(gfx, &gHudSprite, 0x53, mid, 2, 1, sc, -1);
                     }
                 }
@@ -1697,7 +1737,11 @@ Gfx *hud_drawModeMenuOverlay(Gfx *gfx) {
             gHudSlotAlphas[slot] = alpha;
             gDPPipeSync(gfx++);
             gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, gMenuPageFade);
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the image address in HudSprite's four-byte texture ID */
+            gHudSprite.texId = (HudTextureId)(size_t)(AssetSym_089C + 2);
+#else
             gHudSprite.texId = AssetSym_089C + 2;
+#endif
             y = 0x8C - (s32)(alpha * 0.1428571492f);
             gfx = hud_drawSprite(gfx, &gHudSprite, x, y, 1, 1, 1.0f, 0);
             if (alpha > 0) {
@@ -1712,7 +1756,11 @@ Gfx *hud_drawModeMenuOverlay(Gfx *gfx) {
                     alpha = 0xFF;
                 }
                 gDPSetEnvColor(gfx++, 0xFF, 0xFF, 0xFF, alpha);
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): store the image address in HudSprite's four-byte texture ID */
+                gHudSprite.texId = (HudTextureId)(size_t)AssetSym_087B;
+#else
                 gHudSprite.texId = AssetSym_087B;
+#endif
                 gfx = hud_drawSprite(gfx, &gHudSprite, x, 0x82, 1, 1, 1.0f, 0);
             }
             text_setColor(0xFF, 0xFF, 0xFF, gMenuPageFade);
@@ -1901,7 +1949,11 @@ HudModel *hud_loadModel(s32 loadArg0, s32 loadArg1, s32 animArg0, f32 animArg1) 
     anim_play(model->anim, 1, animArg0, animArg1, 0.0f, 0);
 
     for (i = 0; i < model->displayListCount; i++) {
+#ifdef NATIVE_PORT /* port: phase 6, cast: srcDisplayLists is a table of 32-bit words */
+        src = (Gfx *)(size_t)model->srcDisplayLists[i];
+#else
         src = model->srcDisplayLists[i];
+#endif
         size = 0;
         do {
             cmd = (src->words.w0 >> 24) & 0xFF;
@@ -1922,7 +1974,11 @@ HudModel *hud_loadModel(s32 loadArg0, s32 loadArg1, s32 animArg0, f32 animArg1) 
 
     for (i = 0; i < model->displayListCount; i++) {
         dst = model->displayLists[i];
+#ifdef NATIVE_PORT /* port: phase 6, cast: srcDisplayLists is a table of 32-bit words */
+        src = (Gfx *)(size_t)model->srcDisplayLists[i];
+#else
         src = model->srcDisplayLists[i];
+#endif
         do {
             dst->words.w0 = src->words.w0;
             dst->words.w1 = src->words.w1;
@@ -2048,7 +2104,11 @@ void hud_initCodeEntry(void) {
     Vtx *vtx;
 
     gCodeEntryKeys = NULL;
+#ifdef NATIVE_PORT /* port: phase 6, literal size: 0x40 bytes of text, then 30 keys of three pointers */
+    gCodeEntryText = allocate_memory(0x40 + 30 * sizeof(CodeEntryKey), 1, 0, 0);
+#else
     gCodeEntryText = allocate_memory(0x1A8, 1, 0, 0);
+#endif
     if (gCodeEntryText != NULL) {
         gCodeEntryKeys = (CodeEntryKey *)(gCodeEntryText + 0x40);
         for (i = ATTACH_MODEL_1C5, j = 0; i < ATTACH_MODEL_COUNT; i++, j++) {
@@ -2414,7 +2474,11 @@ Gfx *hud_drawImagePanel(Gfx *gfx, s32 index) {
         table = NULL;
         size = rom_loadPathTo(&table, 1, ROM_BANK_1D);
         if ((u32)index < size >> 1) {
+#ifdef NATIVE_PORT /* port: phase 6, runtime-view cast (question 51): widen the panel's 16-bit texture ID to the four-byte HudSprite slot */
+            gHudImagePanelSprite.texId = (HudTextureId)(size_t)table[index];
+#else
             gHudImagePanelSprite.texId = (void *)table[index];
+#endif
         } else {
             gHudImagePanelSprite.texId = NULL;
         }
