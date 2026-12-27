@@ -39,12 +39,12 @@ is run by hand (`tools/shifttest/shift_test.sh`), not in CI.
 - The files follow the pattern of Rare's own source paths, for example
   `src/game/Effects/PipeExplode/pipeexplode.c`. A few files have Rare's exact path, from path strings in
   the ROM and in prerelease builds. The other names are descriptive.
-- Naming is the main open work. The badges at the top, and the top line of the code map below, show how many functions,
-  struct fields and data symbols have a name. The others keep names made from their address or offset
+- Naming is the main open work. The badges in the [README](../README.md#the-decompilation), and the top line of the code
+  map below, show how many functions, struct fields and data symbols have a name. The others keep names made from their address or offset
   (`func_XXXXXXXX`, `D_XXXXXXXX`, `unk1C`), because no evidence shows yet what they do.
   [tools/RENAMING.md](../tools/RENAMING.md) gives the rules. For a model name, a Conker Explorer view link
-  to the model is accepted as evidence. Other open work is the six data-only C files that
-  still have address names (`conker/src/*.c`), code that exists only to match (see the `matching:` rule in CONTRIBUTING.md), and the assembly pieces that rest only on
+  to the model is accepted as evidence. Other open work is the eight C files that
+  still have address names (`conker/src/*.c`: five with only data, and three that only the debug prototype has), code that exists only to match (see the `matching:` rule in CONTRIBUTING.md), and the assembly pieces that rest only on
   search evidence. [CONTRIBUTING.md](../CONTRIBUTING.md) explains how to help.
 - The ECTS demo builds byte-identical too. Much of its code and most of its data are still the ROM's
   assembly (`conker/unmatched.ects.txt`), and its build is not fully linked yet. The debug prototype went
@@ -98,7 +98,7 @@ gitignored and must never be committed.
 | `conker/src/debugger/` | The debugger segment |
 | `conker/src/libultra/` | libultra (SDK) files, some built from [ultralib](https://github.com/decompals/ultralib) source |
 | `conker/src/checks/` | Struct size checks (`structsizes.c`), compiled but not linked |
-| `conker/src/*.c` | Six data-only files. No evidence shows yet which file defines their data, so they keep address names |
+| `conker/src/*.c` | Eight files that keep address names. `game_*.c`: five data-only files, because no evidence shows yet which file defines their data. `debug_*.c`: three files with functions that only the debug prototype has |
 | `conker/include/conker/<subsystem>.h` | One header for each subsystem: the declarations of its functions and globals |
 | `conker/include/` | Shared types and macros (`structs.h`, `effects.h`, `macros.h`) and the SDK 2.0L headers, with small libc headers (`libc/`) and assembler macros (`macro.inc`) |
 | `conker/conker.us.yaml` | The splat configuration of the code segments. `conker.us.yaml` at the top splits the ROM |
@@ -114,9 +114,11 @@ game code (rzip-compressed, except in ECTS), the debugger and the assets:
 
 CI rebuilds the ROMs on every change, and its checks run from the trusted base branch:
 
-- Every function is compiled C or hand-written assembly with a recorded proof (or, for a few pieces,
-  search evidence).
-- No address is pinned, and no pointer or address is written as a number, in data or in code.
+- In the US and EU versions and the debug prototype, every function is compiled C or hand-written assembly with a recorded
+  proof (or, for a few pieces, search evidence). The ECTS demo still takes code and data from its ROM's assembly: what its
+  list (`conker/unmatched.ects.txt`) names, and the ranges of data that `conker/conker.ects.yaml` holds without a name.
+- In the same three, no address is pinned, and no pointer or address is written as a number, in data or in code. This check
+  does not run for the ECTS demo, because its build is not fully linked yet.
 - The committed accounting manifest agrees with the build.
 - The number of compiler warnings does not rise.
 

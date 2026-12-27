@@ -2,7 +2,7 @@
 No ROM and no GPU.
 
 A lost device ends the game, and so does exhausted memory, except for the swap chain, which RT64 makes again at the
-next picture. The probe in port/rt64/conker/test/error_cases.h plants each result. This test compares the list of all
+next picture. A shader or a pipeline that the driver refuses ends the game too. The probe in port/rt64/conker/test/error_cases.h plants each result. This test compares the list of all
 prints in the patched plume_vulkan.cpp with the list below, so that a new version of plume cannot add an unknown one.
 That part needs the source tree of port/rt64/build.sh. Without the tree, only the patch is tested."""
 from collections import Counter
@@ -41,6 +41,7 @@ Unable to find devices that support Vulkan.
 Unable to find a device with the required features.
 Missing required extension: %s.
 Missing required extension: %s.
+Vulkan device: %s, driver version 0x%X, Vulkan %u.%u.%u.
 Unable to create device. Required extensions are missing.
 Unable to create instance. Required extensions are missing.""".splitlines())
 CHECK = re.compile(r'throwIf(Lost|Fatal)\(res, "(\w+)"\);')

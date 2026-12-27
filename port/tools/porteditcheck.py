@@ -174,7 +174,8 @@ CONKER = REPO / "conker"
 KINDS = ("replaces", "adds")
 GAME_SOURCE = ("conker/src", "conker/include", "conker/lib")
 SOURCE_BASE = "private/master"  # in a clone with a remote with the name `private`
-ROOT_TEXTS = ("LICENSE", "README.md", "THIRD_PARTY.md")  # the root texts that also describe the port
+# The texts outside port/ that also describe the port or that README.md needs.
+ROOT_TEXTS = ("LICENSE", "README.md", "THIRD_PARTY.md", "docs/decompilation.md")
 # The tools of the decompilation that must know the form of a port edit, and their tests. They guard the match of the ROMs.
 SITE_READERS = ("tools/devicecheck.py", "tools/progress.py", "tools/test_devicecheck.py", "tools/test_listcheck.py",
                 "tools/unmatched.py", "viewer/scripts/gen.ts", "viewer/scripts/versioncond.ts", "viewer/test/gen.test.ts",

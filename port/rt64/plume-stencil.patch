@@ -1,3 +1,10 @@
+--- a/plume_render_interface.h
++++ b/plume_render_interface.h
+@@ -139,2 +139,4 @@
+         virtual void setDepthBias(float depthBias, float depthBiasClamp, float slopeScaledDepthBias) = 0;
++        // Only after a pipeline with dynamicStencilReferenceEnabled, and again after each change of the pipeline.
++        virtual void setStencilReference(uint32_t reference) {}
+         virtual void clearColor(uint32_t attachmentIndex = 0, RenderColor colorValue = RenderColor(), const RenderRect *clearRects = nullptr, uint32_t clearRectsCount = 0) = 0;
 --- a/plume_render_interface_types.h
 +++ b/plume_render_interface_types.h
 @@ -1029,3 +1029,6 @@
@@ -7,13 +14,17 @@
      struct RenderTextureViewDesc {
 +        RenderDepthStencilAspect depthStencilAspect = RenderDepthStencilAspect::Depth;
          RenderFormat format = RenderFormat::UNKNOWN;
+@@ -1282,2 +1285,3 @@
+         bool dynamicDepthBiasEnabled = false;
++        bool dynamicStencilReferenceEnabled = false;
+         bool depthEnabled = false;
 --- a/plume_vulkan.cpp
 +++ b/plume_vulkan.cpp
 @@ -11,2 +11,3 @@
  #include "plume_vulkan.h"
 +#include <stdexcept>
  
-@@ -30,2 +31,18 @@
+@@ -30,2 +31,32 @@
  namespace plume {
 +    // The calls after a lost device cannot work. RT64 makes no new device.
 +    static void throwIfLost(VkResult res, const char *call) {
@@ -31,38 +42,46 @@
 +        }
 +    }
 +
++    // The sum (FNV-1a, 32 bits) and the size of a shader. spirvcheck.py --sums gives the same for the .spv files of the build.
++    static std::string shaderLabel(const void *data, uint64_t size) {
++        uint32_t sum = 0x811C9DC5U;
++        for (uint64_t i = 0; i < size; i++) sum = (sum ^ static_cast<const uint8_t *>(data)[i]) * 0x01000193U;
++        char text[64];
++        snprintf(text, sizeof(text), "%08x of %llu bytes", sum, static_cast<unsigned long long>(size));
++        return text;
++    }
++
++    // Nothing can be drawn without a shader or its pipeline.
++    static std::runtime_error refusedShader(VkResult res, const char *call, const std::string &label) {
++        return std::runtime_error("the driver refuses the shader " + label + " (" + call + " gives " + std::to_string(res) + ")");
++    }
++
      // Backend constants.
-@@ -72,2 +89,5 @@
-         VK_KHR_SWAPCHAIN_EXTENSION_NAME,
-+#ifdef RT64_PRIMITIVE_DEPTH_DELTA
-+        VK_EXT_SHADER_STENCIL_EXPORT_EXTENSION_NAME,
-+#endif
-     };
-@@ -893,2 +913,3 @@
+@@ -893,2 +924,3 @@
              fprintf(stderr, "vmaCreateBuffer failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vmaCreateBuffer");
              return;
-@@ -908,2 +929,3 @@
+@@ -908,2 +940,3 @@
              fprintf(stderr, "vmaMapMemory failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vmaMapMemory");
              return nullptr;
-@@ -953,2 +975,3 @@
+@@ -953,2 +986,3 @@
              fprintf(stderr, "vkCreateBufferView failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vkCreateBufferView");
              return;
-@@ -1013,2 +1036,3 @@
+@@ -1013,2 +1047,3 @@
              fprintf(stderr, "vmaCreateImage failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vmaCreateImage");
              return;
-@@ -1053,2 +1077,3 @@
+@@ -1053,2 +1088,3 @@
              fprintf(stderr, "vkCreateImageView failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vkCreateImageView");
              return;
-@@ -1081,2 +1106,3 @@
+@@ -1081,2 +1117,3 @@
          this->texture = texture;
 +        this->device = texture->device;
          this->desc = desc;
-@@ -1096,2 +1122,10 @@
+@@ -1096,2 +1133,10 @@
          viewInfo.subresourceRange.aspectMask = toViewAspectFlags(texture->desc.flags);
 +        if (RenderFormatIsStencil(desc.format)) {
 +            if (desc.depthStencilAspect == RenderDepthStencilAspect::Stencil) {
@@ -73,126 +92,268 @@
 +            }
 +        }
          viewInfo.subresourceRange.baseMipLevel = desc.mipSlice;
-@@ -1104,2 +1138,3 @@
+@@ -1104,2 +1149,3 @@
              fprintf(stderr, "vkCreateImageView failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vkCreateImageView");
              return;
-@@ -1110,3 +1145,3 @@
+@@ -1110,3 +1156,3 @@
          if (vk != VK_NULL_HANDLE) {
 -            vkDestroyImageView(texture->device->vk, vk, nullptr);
 +            vkDestroyImageView(device->vk, vk, nullptr);
          }
-@@ -1213,2 +1248,3 @@
+@@ -1213,2 +1259,3 @@
              fprintf(stderr, "vkCreateDescriptorSetLayout failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vkCreateDescriptorSetLayout");
              return;
-@@ -1268,2 +1304,3 @@
+@@ -1268,2 +1315,3 @@
              fprintf(stderr, "vkCreatePipelineLayout failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vkCreatePipelineLayout");
              return;
-@@ -1302,2 +1339,3 @@
+@@ -1292,2 +1340,3 @@
+         this->device = device;
++        this->label = shaderLabel(data, size);
+         this->format = format;
+@@ -1302,3 +1351,4 @@
              fprintf(stderr, "vkCreateShaderModule failed with error code 0x%X.\n", res);
+-            return;
 +            throwIfFatal(res, "vkCreateShaderModule");
-             return;
-@@ -1344,2 +1382,3 @@
++            throw refusedShader(res, "vkCreateShaderModule", label);
+         }
+@@ -1344,2 +1394,3 @@
              fprintf(stderr, "vkCreateSampler failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vkCreateSampler");
              return;
-@@ -1395,2 +1434,3 @@
+@@ -1366,2 +1417,22 @@
+ 
++    static void fillSampleLocations(const VulkanDevice *device, const RenderMultisampling &multisampling, std::vector<VkSampleLocationEXT> &locations, VkSampleLocationsInfoEXT &info) {
++        const float *coordinateRange = device->sampleLocationProperties.sampleLocationCoordinateRange;
++        const float coordinateBase = coordinateRange[0];
++        const float coordinateSpace = (coordinateRange[1] - coordinateRange[0]) / 15.0f;
++        locations.resize(multisampling.sampleCount);
++        for (uint32_t i = 0; i < multisampling.sampleCount; i++) {
++            const RenderMultisamplingLocation &location = multisampling.sampleLocations[i];
++            locations[i].x = coordinateBase + (location.x + 8) * coordinateSpace;
++            locations[i].y = coordinateBase + (location.y + 8) * coordinateSpace;
++        }
++
++        info = {};
++        info.sType = VK_STRUCTURE_TYPE_SAMPLE_LOCATIONS_INFO_EXT;
++        info.sampleLocationsPerPixel = VkSampleCountFlagBits(multisampling.sampleCount);
++        info.sampleLocationGridSize.width = 1;
++        info.sampleLocationGridSize.height = 1;
++        info.sampleLocationsCount = uint32_t(locations.size());
++        info.pSampleLocations = locations.data();
++    }
++
+     // VulkanComputePipeline
+@@ -1395,3 +1466,4 @@
              fprintf(stderr, "vkCreateComputePipelines failed with error code 0x%X.\n", res);
+-            return;
 +            throwIfFatal(res, "vkCreateComputePipelines");
-             return;
-@@ -1654,2 +1694,3 @@
++            throw refusedShader(res, "vkCreateComputePipelines", computeShader->label);
+         }
+@@ -1533,18 +1605,3 @@
+         if (desc.multisampling.sampleLocationsEnabled) {
+-            const float *coordinateRange = device->sampleLocationProperties.sampleLocationCoordinateRange;
+-            const float coordinateBase = coordinateRange[0];
+-            const float coordinateSpace = (coordinateRange[1] - coordinateRange[0]) / 15.0f;
+-            sampleLocationVector.resize(desc.multisampling.sampleCount);
+-            for (uint32_t i = 0; i < desc.multisampling.sampleCount; i++) {
+-                const RenderMultisamplingLocation &location = desc.multisampling.sampleLocations[i];
+-                sampleLocationVector[i].x = coordinateBase + (location.x + 8) * coordinateSpace;
+-                sampleLocationVector[i].y = coordinateBase + (location.y + 8) * coordinateSpace;
+-            }
+-
+-            sampleLocationsInfo.sType = VK_STRUCTURE_TYPE_SAMPLE_LOCATIONS_INFO_EXT;
+-            sampleLocationsInfo.sampleLocationsPerPixel = VkSampleCountFlagBits(desc.multisampling.sampleCount);
+-            sampleLocationsInfo.sampleLocationGridSize.width = 1;
+-            sampleLocationsInfo.sampleLocationGridSize.height = 1;
+-            sampleLocationsInfo.sampleLocationsCount = uint32_t(sampleLocationVector.size());
+-            sampleLocationsInfo.pSampleLocations = sampleLocationVector.data();
++            fillSampleLocations(device, desc.multisampling, sampleLocationVector, sampleLocationsInfo);
+ 
+@@ -1619,2 +1676,6 @@
+ 
++        if (desc.dynamicStencilReferenceEnabled) {
++            dynamicStates.emplace_back(VK_DYNAMIC_STATE_STENCIL_REFERENCE);
++        }
++
+         VkPipelineDynamicStateCreateInfo dynamicState = {};
+@@ -1654,3 +1715,4 @@
              fprintf(stderr, "vkCreateGraphicsPipelines failed with error code 0x%X.\n", res);
+-            return;
 +            throwIfFatal(res, "vkCreateGraphicsPipelines");
-             return;
-@@ -1738,2 +1779,3 @@
++            throw refusedShader(res, "vkCreateGraphicsPipelines", desc.pixelShader ? static_cast<const VulkanShader *>(desc.pixelShader)->label : "of the vertices");
+         }
+@@ -1738,2 +1800,3 @@
              fprintf(stderr, "vkCreateRenderPass failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vkCreateRenderPass");
              return VK_NULL_HANDLE;
-@@ -1934,2 +1976,3 @@
+@@ -1934,2 +1997,3 @@
              fprintf(stderr, "vkAllocateDescriptorSets failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vkAllocateDescriptorSets");
              return;
-@@ -2069,2 +2112,3 @@
+@@ -2069,2 +2133,3 @@
              fprintf(stderr, "vkCreateDescriptorPool failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vkCreateDescriptorPool");
              return VK_NULL_HANDLE;
-@@ -2296,2 +2340,3 @@
+@@ -2296,2 +2361,3 @@
  #endif
 +            throwIfLost(res, "vkQueuePresentKHR");
              return false;
-@@ -2351,2 +2396,3 @@
+@@ -2351,2 +2417,3 @@
              fprintf(stderr, "vkCreateSwapchainKHR failed with error code 0x%X.\n", res);
 +            throwIfLost(res, "vkCreateSwapchainKHR");
              return false;
-@@ -2379,2 +2425,3 @@
+@@ -2379,2 +2446,3 @@
              fprintf(stderr, "vkGetSwapchainImagesKHR failed with error code 0x%X.\n", res);
 +            throwIfLost(res, "vkGetSwapchainImagesKHR");
              return false;
-@@ -2490,2 +2537,3 @@
+@@ -2490,2 +2558,3 @@
          if ((res != VK_SUCCESS) && (res != VK_SUBOPTIMAL_KHR)) {
 +            throwIfLost(res, "vkAcquireNextImageKHR");
              return false;
-@@ -2582,2 +2630,3 @@
+@@ -2582,2 +2651,3 @@
                  // create a separate view configured for both depth and stencil.
 +                depthAttachmentViewDesc.depthStencilAspect = RenderDepthStencilAspect::Both;
                  depthAttachmentView = std::make_unique<VulkanTextureView>(depthAttachment, depthAttachmentViewDesc);
-@@ -2630,2 +2679,3 @@
+@@ -2602,3 +2672,3 @@
+             attachment.samples = VkSampleCountFlagBits(depthAttachment->desc.multisampling.sampleCount);
+-            attachment.loadOp = preferNoneForReadOnly ? VK_ATTACHMENT_LOAD_OP_NONE_EXT : VK_ATTACHMENT_LOAD_OP_LOAD;
++            attachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; // Conker: draws with a depth test read it. After NONE the depth is undefined.
+             attachment.storeOp = preferNoneForReadOnly ? VK_ATTACHMENT_STORE_OP_NONE_EXT : VK_ATTACHMENT_STORE_OP_STORE;
+@@ -2630,2 +2700,3 @@
              fprintf(stderr, "vkCreateRenderPass failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vkCreateRenderPass");
              return;
-@@ -2645,2 +2695,3 @@
+@@ -2645,2 +2716,3 @@
              fprintf(stderr, "vkCreateFramebuffer failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vkCreateFramebuffer");
              return;
-@@ -2695,2 +2746,3 @@
+@@ -2695,2 +2767,3 @@
              fprintf(stderr, "vkCreateQueryPool failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vkCreateQueryPool");
              return;
-@@ -2768,2 +2820,3 @@
+@@ -2768,2 +2841,3 @@
              fprintf(stderr, "vkCreateCommandPool failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vkCreateCommandPool");
              return;
-@@ -2780,2 +2833,3 @@
+@@ -2780,2 +2854,3 @@
              fprintf(stderr, "vkAllocateCommandBuffers failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vkAllocateCommandBuffers");
              return;
-@@ -2804,2 +2858,3 @@
+@@ -2804,2 +2879,3 @@
              fprintf(stderr, "vkBeginCommandBuffer failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vkBeginCommandBuffer");
              return;
-@@ -2814,2 +2869,3 @@
+@@ -2814,2 +2890,3 @@
              fprintf(stderr, "vkEndCommandBuffer failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vkEndCommandBuffer");
              return;
-@@ -3512,2 +3568,3 @@
+@@ -2841,2 +2918,4 @@
+         imageMemoryBarriers.clear();
++        thread_local std::vector<std::pair<std::vector<VkSampleLocationEXT>, VkSampleLocationsInfoEXT>> sampleLocations;
++        sampleLocations.resize(std::max(sampleLocations.size(), size_t(textureBarriersCount)));
+ 
+@@ -2865,2 +2944,7 @@
+             imageMemoryBarrier.image = interfaceTexture->vk;
++            if (interfaceTexture->desc.multisampling.sampleLocationsEnabled && (interfaceTexture->desc.flags & RenderTextureFlag::DEPTH_TARGET)) {
++                // Conker: without the positions of the samples, a barrier leaves the depth of this image undefined.
++                fillSampleLocations(queue->device, interfaceTexture->desc.multisampling, sampleLocations[i].first, sampleLocations[i].second);
++                imageMemoryBarrier.pNext = &sampleLocations[i].second;
++            }
+             imageMemoryBarrier.srcAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT; // TODO
+@@ -3114,2 +3198,6 @@
+ 
++    void VulkanCommandList::setStencilReference(uint32_t reference) {
++        vkCmdSetStencilReference(vk, VK_STENCIL_FACE_FRONT_AND_BACK, reference);
++    }
++
+     static void clearCommonRectVector(uint32_t width, uint32_t height, const RenderRect *clearRects, uint32_t clearRectsCount, std::vector<VkClearRect> &rectVector) {
+@@ -3478,2 +3566,17 @@
+             beginInfo.renderArea.extent.height = targetFramebuffer->height;
++
++            // Conker: some cards take the positions of the samples only for a whole pass (variableSampleLocations).
++            thread_local std::vector<VkSampleLocationEXT> sampleLocationVector;
++            VkSubpassSampleLocationsEXT subpassLocations = {};
++            VkRenderPassSampleLocationsBeginInfoEXT passLocations = {};
++            const VulkanTexture *attachment = targetFramebuffer->depthAttachment;
++            if (attachment == nullptr && !targetFramebuffer->colorAttachments.empty()) attachment = targetFramebuffer->colorAttachments[0];
++            if (attachment != nullptr && attachment->desc.multisampling.sampleLocationsEnabled) {
++                fillSampleLocations(queue->device, attachment->desc.multisampling, sampleLocationVector, subpassLocations.sampleLocationsInfo);
++                passLocations.sType = VK_STRUCTURE_TYPE_RENDER_PASS_SAMPLE_LOCATIONS_BEGIN_INFO_EXT;
++                passLocations.postSubpassSampleLocationsCount = 1;
++                passLocations.pPostSubpassSampleLocations = &subpassLocations;
++                beginInfo.pNext = &passLocations;
++            }
++
+             vkCmdBeginRenderPass(vk, &beginInfo, VkSubpassContents::VK_SUBPASS_CONTENTS_INLINE);
+@@ -3512,2 +3615,3 @@
              fprintf(stderr, "vkCreateFence failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vkCreateFence");
              return;
-@@ -3535,2 +3592,3 @@
+@@ -3535,2 +3639,3 @@
              fprintf(stderr, "vkCreateSemaphore failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vkCreateSemaphore");
              return;
-@@ -3629,2 +3687,3 @@
+@@ -3629,2 +3734,3 @@
              fprintf(stderr, "vkQueueSubmit failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vkQueueSubmit");
              return;
-@@ -3640,2 +3699,3 @@
+@@ -3640,2 +3746,3 @@
              fprintf(stderr, "vkWaitForFences failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vkWaitForFences");
              return;
-@@ -3673,2 +3733,3 @@
+@@ -3673,2 +3780,3 @@
              fprintf(stderr, "vmaFindMemoryTypeIndex failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vmaFindMemoryTypeIndex");
              return;
-@@ -3685,2 +3746,3 @@
+@@ -3685,2 +3793,3 @@
              fprintf(stderr, "vmaCreatePool failed with error code 0x%X.\n", res);
 +            throwIfFatal(res, "vmaCreatePool");
              return;
+@@ -3800,2 +3909,8 @@
+ 
++        // The log names the card also when the start fails.
++        VkPhysicalDeviceProperties chosen;
++        vkGetPhysicalDeviceProperties(physicalDevice, &chosen);
++        fprintf(stderr, "Vulkan device: %s, driver version 0x%X, Vulkan %u.%u.%u.\n", chosen.deviceName, chosen.driverVersion,
++            VK_VERSION_MAJOR(chosen.apiVersion), VK_VERSION_MINOR(chosen.apiVersion), VK_VERSION_PATCH(chosen.apiVersion));
++
+         std::unordered_set<std::string> missingRequiredExtensions = RequiredDeviceExtensions;
+@@ -3825,3 +3940,3 @@
+             fprintf(stderr, "Unable to create device. Required extensions are missing.\n");
+-            return;
++            throw std::runtime_error("the driver of " + description.name + " does not have " + *missingRequiredExtensions.begin());
+         }
+@@ -4054,3 +4169,3 @@
+             fprintf(stderr, "vkCreateDevice failed with error code 0x%X.\n", res);
+-            return;
++            throw std::runtime_error("the driver of " + description.name + " refuses to start (vkCreateDevice gives " + std::to_string(res) + ")");
+         }
+@@ -4423,7 +4538,9 @@
+     RenderSampleCounts VulkanDevice::getSampleCountsSupported(RenderFormat format) const {
++        // Conker: RT64 places the samples itself, so the card must also allow this with the count. One sample needs no place.
++        const VkSampleCountFlags placed = sampleLocationProperties.sampleLocationSampleCounts | VK_SAMPLE_COUNT_1_BIT;
+         if (RenderFormatIsDepth(format)) {
+-            return RenderSampleCounts(physicalDeviceProperties.limits.framebufferDepthSampleCounts);
++            return RenderSampleCounts(physicalDeviceProperties.limits.framebufferDepthSampleCounts & placed);
+         }
+         else {
+-            return RenderSampleCounts(physicalDeviceProperties.limits.framebufferColorSampleCounts);
++            return RenderSampleCounts(physicalDeviceProperties.limits.framebufferColorSampleCounts & placed);
+         }
 --- a/plume_vulkan.h
 +++ b/plume_vulkan.h
 @@ -103,2 +103,3 @@
          VkImageView vk = VK_NULL_HANDLE;
 +        VulkanDevice *device = nullptr;
          const VulkanTexture *texture = nullptr;
+@@ -142,2 +143,3 @@
+         VkShaderModule vk = VK_NULL_HANDLE;
++        std::string label;
+         std::string entryPointName;
+@@ -331,2 +333,3 @@
+         void setDepthBias(float depthBias, float depthBiasClamp, float slopeScaledDepthBias) override;
++        void setStencilReference(uint32_t reference) override;
+         void clearColor(uint32_t attachmentIndex, RenderColor colorValue, const RenderRect *clearRects, uint32_t clearRectsCount) override;

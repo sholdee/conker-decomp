@@ -116,6 +116,7 @@ mkdir -p "$work/obj" "$out/rt64"
     cmake --build /obj --target conker-gbi-probe conker-gpu menu_font_test --parallel "$1"
     /obj/menu_font_test
 ' bash "$jobs"
+python3 -B "$port/tools/spirvcheck.py" "$work/obj/libconker-gpu.so"
 cp -f "$work/obj/libconker-gpu.so" "$work/obj/conker-gbi-probe" "$out/rt64/"
 
 # 3. The game programs, in the port's CMake. The repository is mounted at its own path, as port/toolchain/run.sh

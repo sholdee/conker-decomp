@@ -1,0 +1,13 @@
+diff --git a/src/hle/rt64_application.cpp b/src/hle/rt64_application.cpp
+index 162b00a4434baacb2df07eabdd132a252389f439..877df163344e4149202cdbf6a4c58dc04adc999e 100644
+--- a/src/hle/rt64_application.cpp
++++ b/src/hle/rt64_application.cpp
+@@ -342,7 +342,7 @@ namespace RT64 {
+                 usesPresentWait = true;
+                 break;
+             case UserConfiguration::PresentWait::Automatic: {
+-#if defined(__linux__)
++#if defined(__linux__) || defined(_WIN32) // Conker: the port never ran with it on Windows
+                 // Present wait on NVIDIA seems to be currently broken under some Linux distributions and is waiting one additional frame
+                 // by accident, causing the final refresh rate to be 2/3rds of what it should be. Cause is currently unknown.
+                 const bool isNVIDIA = deviceDescription.vendor == RenderDeviceVendor::NVIDIA;

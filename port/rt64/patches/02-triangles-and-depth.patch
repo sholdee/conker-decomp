@@ -379,7 +379,7 @@ index 69a82ac7b97e2a4ddbc6213e17415cb7437ca78e..10852533b9949eaff956c2257fbea7fb
  
              if (device != nullptr) {
 diff --git a/src/render/rt64_framebuffer_renderer.cpp b/src/render/rt64_framebuffer_renderer.cpp
-index 133c039c8f0f2dd3ff0fcc803e8a16c148dd29af..f6d03db6abaa6824c25ab0ee0a39fb899205aa92 100644
+index 133c039c8f0f2dd3ff0fcc803e8a16c148dd29af..3627406c24e39c3c6dbc94dada351f4319277471 100644
 --- a/src/render/rt64_framebuffer_renderer.cpp
 +++ b/src/render/rt64_framebuffer_renderer.cpp
 @@ -163,6 +163,9 @@ namespace RT64 {
@@ -487,7 +487,7 @@ index 133c039c8f0f2dd3ff0fcc803e8a16c148dd29af..f6d03db6abaa6824c25ab0ee0a39fb89
                      switchToDepthRead();
                  }
                  else if (!depthDecal && depthWrite) {
-@@ -574,9 +607,34 @@ namespace RT64 {
+@@ -574,9 +608,40 @@ namespace RT64 {
                  rasterParams.renderIndex = i;
                  rasterParams.screenScale = triangles.screenScale;
                  rasterParams.screenOffset = triangles.screenOffset;
@@ -516,6 +516,12 @@ index 133c039c8f0f2dd3ff0fcc803e8a16c148dd29af..f6d03db6abaa6824c25ab0ee0a39fb89
 +                        bindDecalDepthCopy();
 +                    }
 +                    worker->commandList->setGraphicsPushConstants(0, &rasterParams);
++#ifdef RT64_PRIMITIVE_DEPTH_DELTA
++                    // Only the pipelines that write depth take the stencil value from the command list.
++                    if (depthWrite) {
++                        worker->commandList->setStencilReference(Conker::stencilByte(otherMode, triangles.primDeltaCode, rasterParams.rawDeltaCode));
++                    }
++#endif
 +                    drawCallTriangles(drawCall, first, end - first);
 +                    first = end;
 +                }
@@ -525,7 +531,7 @@ index 133c039c8f0f2dd3ff0fcc803e8a16c148dd29af..f6d03db6abaa6824c25ab0ee0a39fb89
  
                  // Simulate dither noise.
                  if (triangles.postBlendDitherNoise) {
-@@ -585,12 +643,12 @@ namespace RT64 {
+@@ -585,12 +650,12 @@ namespace RT64 {
                      }
                      else {
                          worker->commandList->setPipeline(postBlendDitherNoiseAddPipeline);
@@ -540,7 +546,7 @@ index 133c039c8f0f2dd3ff0fcc803e8a16c148dd29af..f6d03db6abaa6824c25ab0ee0a39fb89
                      previousPipeline = nullptr;
                  }
  
-@@ -606,7 +664,7 @@ namespace RT64 {
+@@ -606,7 +671,7 @@ namespace RT64 {
                      worker->commandList->clearColor(0, clearRect.color, clearRects, clearRectCount);
                  }
                  else {
@@ -549,7 +555,7 @@ index 133c039c8f0f2dd3ff0fcc803e8a16c148dd29af..f6d03db6abaa6824c25ab0ee0a39fb89
                  }
  
                  break;
-@@ -651,6 +709,9 @@ namespace RT64 {
+@@ -651,6 +716,9 @@ namespace RT64 {
      void FramebufferRenderer::updateMultisampling() {
          dummyColorTargetView.reset();
          dummyDepthTargetView.reset();
@@ -559,7 +565,7 @@ index 133c039c8f0f2dd3ff0fcc803e8a16c148dd29af..f6d03db6abaa6824c25ab0ee0a39fb89
          dummyColorTarget.reset();
          dummyDepthTarget.reset();
  #   if RT_ENABLED
-@@ -1271,7 +1332,7 @@ namespace RT64 {
+@@ -1271,7 +1339,7 @@ namespace RT64 {
                      RenderFramebufferStorage *fbStorage = rtResources->interleavedFramebufferStorageVector[i].get();
                      worker->commandList->setFramebuffer(fbStorage->colorDepthWrite.get());
                      worker->commandList->clearColor();
@@ -568,7 +574,7 @@ index 133c039c8f0f2dd3ff0fcc803e8a16c148dd29af..f6d03db6abaa6824c25ab0ee0a39fb89
  
                      submitDepthAccess(worker, fbStorage, false, interleavedDepthState);
                      submitRasterScene(worker, framebuffer, fbStorage, targetDrawCall.rasterScenes[sceneIndex], interleavedDepthState);
-@@ -1348,6 +1409,12 @@ namespace RT64 {
+@@ -1348,6 +1416,12 @@ namespace RT64 {
          framebuffer.descDummyFbSet->setTexture(framebuffer.descDummyFbSet->gBackgroundColor, backgroundColorTexture, RenderTextureLayout::SHADER_READ, backgroundColorTextureView);
          framebuffer.descDummyFbSet->setTexture(framebuffer.descDummyFbSet->gBackgroundDepth, dummyDepthTarget.get(), RenderTextureLayout::DEPTH_READ, dummyDepthTargetView.get());
  
@@ -581,7 +587,7 @@ index 133c039c8f0f2dd3ff0fcc803e8a16c148dd29af..f6d03db6abaa6824c25ab0ee0a39fb89
          // Store ubershader and other effect pipelines.
          const RasterShaderUber *rasterShaderUber = p.rasterShaderCache->getGPUShaderUber();
          rendererPipelineLayout = rasterShaderUber->pipelineLayout.get();
-@@ -1520,6 +1587,7 @@ namespace RT64 {
+@@ -1520,6 +1594,7 @@ namespace RT64 {
                      instanceDrawCall.type = InstanceDrawCall::Type::FillRect;
  
                      auto &clearRect = instanceDrawCall.clearRect;
@@ -589,17 +595,18 @@ index 133c039c8f0f2dd3ff0fcc803e8a16c148dd29af..f6d03db6abaa6824c25ab0ee0a39fb89
                      if (call.debuggerDesc.highlightColor > 0) {
                          clearRect.color = toRenderColor(ColorConverter::RGBA32::toRGBAF(call.debuggerDesc.highlightColor));
                      }
-@@ -1620,6 +1688,9 @@ namespace RT64 {
+@@ -1620,6 +1695,10 @@ namespace RT64 {
                          }
                          
                          triangles.faceCount = call.callDesc.triangleCount;
 +#ifdef RT64_PRIMITIVE_DEPTH_DELTA
 +                        triangles.rawDeltaCodes = nullptr;
++                        triangles.primDeltaCode = Conker::primitiveDeltaCode(drawData.rdpParams[call.callDesc.callIndex].primDepth.y);
 +#endif
                          triangles.vertexTestZ = (vertexTestZCallIndex >= 0);
                          triangles.postBlendDitherNoise = false;
  
-@@ -1630,6 +1702,10 @@ namespace RT64 {
+@@ -1630,6 +1709,10 @@ namespace RT64 {
                          case Projection::Type::Orthographic: {
                              instanceDrawCall.type = InstanceDrawCall::Type::IndexedTriangles;
                              triangles.indexStart = triangles.vertexTestZ ? vertexTestZFaceIndicesStart : call.meshDesc.faceIndicesStart;
@@ -610,7 +617,7 @@ index 133c039c8f0f2dd3ff0fcc803e8a16c148dd29af..f6d03db6abaa6824c25ab0ee0a39fb89
                              invRatioScale = projInvRatioScale;
                              break;
                          }
-@@ -1669,6 +1745,10 @@ namespace RT64 {
+@@ -1669,6 +1752,10 @@ namespace RT64 {
                          case Projection::Type::Triangle: {
                              instanceDrawCall.type = InstanceDrawCall::Type::RawTriangles;
                              triangles.indexStart = call.meshDesc.rawVertexStart;
@@ -645,20 +652,21 @@ index 3add9c320070c2b200cdf0681c72b67d19404b52..6b9b48426dd1ee342012ea29a762caa9
          uint32_t framebufferCount = 0;
  
 diff --git a/src/render/rt64_framebuffer_renderer_call.h b/src/render/rt64_framebuffer_renderer_call.h
-index f2eee7070d68c40822643985b6a85b8bb67f1993..a9abc60fa20a7ec0a9bf09709c03788332df70bf 100644
+index f2eee7070d68c40822643985b6a85b8bb67f1993..bed4fc261f8ef4095c813a33ac25397518507978 100644
 --- a/src/render/rt64_framebuffer_renderer_call.h
 +++ b/src/render/rt64_framebuffer_renderer_call.h
-@@ -38,6 +38,9 @@ namespace RT64 {
+@@ -38,6 +38,10 @@ namespace RT64 {
                  RenderRect scissor;
                  uint32_t indexStart;
                  uint32_t faceCount;
 +#ifdef RT64_PRIMITIVE_DEPTH_DELTA
 +                const uint8_t *rawDeltaCodes;
++                uint32_t primDeltaCode;
 +#endif
                  bool vertexTestZ : 1;
                  bool postBlendDitherNoise : 1;
                  bool postBlendDitherNoiseNegative : 1;
-@@ -45,6 +48,7 @@ namespace RT64 {
+@@ -45,6 +49,7 @@ namespace RT64 {
  
              struct {
                  RenderRect rect;
@@ -723,7 +731,7 @@ index 721a01ef8bcc77a02cbb15f1f55e0b6d074621a1..d4c297d8dd864e4e492eea2e74a3445a
          postBlendDesc.inputSlots = RasterInputSlots;
          postBlendDesc.inputSlotsCount = uint32_t(std::size(RasterInputSlots));
 diff --git a/src/render/rt64_render_target.cpp b/src/render/rt64_render_target.cpp
-index 81917bc319b6e4a45581f33b0708134bbdaecd60..acfb485b53ded02e326c274ed3261b9b8cdd832f 100644
+index 81917bc319b6e4a45581f33b0708134bbdaecd60..33e06cd3ba0009ee4ab10f6ed8a02ff187543eb5 100644
 --- a/src/render/rt64_render_target.cpp
 +++ b/src/render/rt64_render_target.cpp
 @@ -38,12 +38,17 @@ namespace RT64 {
@@ -773,7 +781,29 @@ index 81917bc319b6e4a45581f33b0708134bbdaecd60..acfb485b53ded02e326c274ed3261b9b
          texture->setName("Render Target Depth #" + std::to_string(addressForName));
          textureRevision++;
      }
-@@ -183,6 +199,11 @@ namespace RT64 {
+@@ -155,6 +171,21 @@ namespace RT64 {
+         }
+     }
+     
++    // A full-screen draw with the depth of a picture in RDRAM. Each pixel has one of four delta codes. The draw writes one
++    // stencil value, because not every card can write a value from the shader (VK_EXT_shader_stencil_export). So
++    // there is one draw for each code, and its shader discards the pixels with another one.
++    template<class Constants> static void drawDeltaCodes(RenderCommandList *list, const Constants &constants, uint32_t &deltaCode) {
++#ifdef RT64_PRIMITIVE_DEPTH_DELTA
++        for (deltaCode = 0; deltaCode < 16; deltaCode += 4) {
++            list->setGraphicsPushConstants(0, &constants);
++            list->setStencilReference(deltaCode);
++            list->drawInstanced(3, 1, 0, 0);
++        }
++#else
++        list->drawInstanced(3, 1, 0, 0);
++#endif
++    }
++
+     void RenderTarget::copyFromTarget(RenderWorker *worker, RenderTarget *src, uint32_t x, uint32_t y, uint32_t width, uint32_t height, const ShaderLibrary *shaderLibrary) {
+         assert(worker != nullptr);
+         assert(src != nullptr);
+@@ -183,6 +214,11 @@ namespace RT64 {
          if (src->targetCopyDescSet == nullptr) {
              src->targetCopyDescSet = std::make_unique<RenderTargetCopyDescriptorSet>(worker->device);
              src->targetCopyDescSet->setTexture(src->targetCopyDescSet->gInput, src->texture.get(), RenderTextureLayout::SHADER_READ, src->textureView.get());
@@ -785,7 +815,53 @@ index 81917bc319b6e4a45581f33b0708134bbdaecd60..acfb485b53ded02e326c274ed3261b9b
          }
  
          thread_local std::vector<RenderTextureBarrier> framebufferBarriers;
-@@ -322,6 +343,26 @@ namespace RT64 {
+@@ -196,7 +232,7 @@ namespace RT64 {
+         worker->commandList->barriers(RenderBarrierStage::GRAPHICS, framebufferBarriers);
+         worker->commandList->setFramebuffer(textureFramebuffer.get());
+ 
+-        interop::RenderTargetCopyCB copyCB;
++        interop::RenderTargetCopyCB copyCB = {};
+         copyCB.usesHDR = usesHDR;
+ 
+         // Record the drawing command.
+@@ -209,7 +245,12 @@ namespace RT64 {
+         worker->commandList->setGraphicsDescriptorSet(src->targetCopyDescSet->get(), 0);
+         worker->commandList->setGraphicsPushConstants(0, &copyCB);
+         worker->commandList->setVertexBuffers(0, nullptr, 0, nullptr);
+-        worker->commandList->drawInstanced(3, 1, 0, 0);
++        if (useDummyTexture) {
++            drawDeltaCodes(worker->commandList.get(), copyCB, copyCB.deltaCode);
++        }
++        else {
++            worker->commandList->drawInstanced(3, 1, 0, 0);
++        }
+ 
+         markForResolve();
+     }
+@@ -280,9 +321,10 @@ namespace RT64 {
+ 
+         struct FbChangesDrawCommonCB {
+             uint32_t Resolution[2];
++            uint32_t DeltaCode;
+         };
+ 
+-        FbChangesDrawCommonCB commonCB;
++        FbChangesDrawCommonCB commonCB = {};
+         commonCB.Resolution[0] = fbWidth;
+         commonCB.Resolution[1] = fbHeight;
+ 
+@@ -317,11 +359,36 @@ namespace RT64 {
+         worker->commandList->setGraphicsPushConstants(0, &commonCB);
+         worker->commandList->setGraphicsDescriptorSet(fbChange.drawDescSet->get(), 0);
+         worker->commandList->setVertexBuffers(0, nullptr, 0, nullptr);
+-        worker->commandList->drawInstanced(3, 1, 0, 0);
++        if (useDummyTexture) {
++            drawDeltaCodes(worker->commandList.get(), commonCB, commonCB.DeltaCode);
++        }
++        else {
++            worker->commandList->drawInstanced(3, 1, 0, 0);
++        }
+ 
          markForResolve();
      }
  
@@ -812,7 +888,7 @@ index 81917bc319b6e4a45581f33b0708134bbdaecd60..acfb485b53ded02e326c274ed3261b9b
      void RenderTarget::clearColorTarget(RenderWorker *worker) {
          assert(worker != nullptr);
  
-@@ -346,7 +387,7 @@ namespace RT64 {
+@@ -346,7 +413,7 @@ namespace RT64 {
  
          worker->commandList->barriers(RenderBarrierStage::GRAPHICS, clearBarriers, uint32_t(std::size(clearBarriers)));
          worker->commandList->setFramebuffer(textureFramebuffer.get());
@@ -821,7 +897,7 @@ index 81917bc319b6e4a45581f33b0708134bbdaecd60..acfb485b53ded02e326c274ed3261b9b
          
          markForResolve();
      }
-@@ -510,6 +551,28 @@ namespace RT64 {
+@@ -510,6 +577,28 @@ namespace RT64 {
      }
  
      RenderFormat RenderTarget::depthBufferFormat() {
@@ -835,7 +911,7 @@ index 81917bc319b6e4a45581f33b0708134bbdaecd60..acfb485b53ded02e326c274ed3261b9b
 +    void RenderTarget::configureDepthAttachment(RenderGraphicsPipelineDesc &desc) {
 +        desc.depthTargetFormat = depthBufferFormat();
 +#ifdef RT64_PRIMITIVE_DEPTH_DELTA
-+        desc.stencilEnabled = desc.depthWriteEnabled;
++        desc.stencilEnabled = desc.dynamicStencilReferenceEnabled = desc.depthWriteEnabled;
 +        const auto passOp = desc.depthWriteEnabled ? RenderStencilOp::REPLACE : RenderStencilOp::KEEP;
 +        desc.stencilFrontFace.passOp = passOp;
 +        desc.stencilBackFace.passOp = passOp;
@@ -891,9 +967,18 @@ index 82d8a3610f863c889dfd63ca49e511241a9b3ff3..c68ae5914c3b261c0e6eb1456920b08e
  };
 \ No newline at end of file
 diff --git a/src/render/rt64_shader_library.cpp b/src/render/rt64_shader_library.cpp
-index d1c5273e777de72b3082a3c5ddd02f59a66987b5..16ebf20461a0386948a1586ed0a4c5b56dd908d6 100644
+index d1c5273e777de72b3082a3c5ddd02f59a66987b5..b0e6be110168e762923239a9d5749ed7a549ea60 100644
 --- a/src/render/rt64_shader_library.cpp
 +++ b/src/render/rt64_shader_library.cpp
+@@ -758,7 +758,7 @@ namespace RT64 {
+         {
+             FramebufferDrawChangesDescriptorSet descriptorSet;
+             layoutBuilder.begin();
+-            layoutBuilder.addPushConstant(0, 0, sizeof(uint32_t) * 2, RenderShaderStageFlag::PIXEL);
++            layoutBuilder.addPushConstant(0, 0, sizeof(uint32_t) * 3, RenderShaderStageFlag::PIXEL);
+             layoutBuilder.addDescriptorSet(descriptorSet);
+             layoutBuilder.end();
+             fbChangesDrawColor.pipelineLayout = layoutBuilder.create(device);
 @@ -781,7 +781,7 @@ namespace RT64 {
              pipelineDesc.depthEnabled = true;
              pipelineDesc.depthFunction = RenderComparisonFunction::ALWAYS;
@@ -913,7 +998,7 @@ index d1c5273e777de72b3082a3c5ddd02f59a66987b5..16ebf20461a0386948a1586ed0a4c5b5
              pipelineDesc.pixelShader = colorToDepthShader.get();
              pipelineDesc.multisampling = RenderMultisampling();
 diff --git a/src/shaders/Depth.hlsli b/src/shaders/Depth.hlsli
-index 64ae058a95b065d67ff4a68cf8c75f56a6eb7579..7537758aa87d7ad295d38bae417ee3884fb3d619 100644
+index 64ae058a95b065d67ff4a68cf8c75f56a6eb7579..1341834cce03882e9d0915ccfc97d38400444b10 100644
 --- a/src/shaders/Depth.hlsli
 +++ b/src/shaders/Depth.hlsli
 @@ -41,7 +41,7 @@ uint FloatToDepth16(float z, float dz) {
@@ -925,7 +1010,7 @@ index 64ae058a95b065d67ff4a68cf8c75f56a6eb7579..7537758aa87d7ad295d38bae417ee388
      // Extract the exponent and mantissa from the depth buffer value.
      uint exponent = (i & DEPTH_EXPONENT_MASK) >> DEPTH_EXPONENT_SHIFT;
      uint mantissa = (i & DEPTH_MANTISSA_MASK) >> DEPTH_MANTISSA_SHIFT;
-@@ -50,8 +50,56 @@ float Depth16ToFloat(uint i) {
+@@ -50,8 +50,49 @@ float Depth16ToFloat(uint i) {
      uint shiftedMantissa = mantissa << (6 - min(6, exponent));
      uint mantissaBias = 0x40000U - (0x40000U >> exponent);
  
@@ -971,23 +1056,16 @@ index 64ae058a95b065d67ff4a68cf8c75f56a6eb7579..7537758aa87d7ad295d38bae417ee388
 +
 +    uint tolerance = 8u << firstbithigh(incomingDelta | storedDelta);
 +    return uint(abs(int(incomingZ) - int(storedZ))) <= tolerance;
-+}
-+
-+uint PrimitiveDeltaCode(float normalizedDelta) {
-+    uint dz = uint(round(normalizedDelta * 65535.0f));
-+    // The encoder ORs the indices of all set bits, including non-power-of-two inputs.
-+    return (uint(bool(dz & 0xff00)) << 3) | (uint(bool(dz & 0xf0f0)) << 2) |
-+           (uint(bool(dz & 0xcccc)) << 1) | uint(bool(dz & 0xaaaa));
  }
 +#endif
  
  float CoplanarDepthTolerance(float i) {
      uint depthFixed = FloatToFixedDepth(i);
 diff --git a/src/shaders/FbChangesDrawDepthPS.hlsl b/src/shaders/FbChangesDrawDepthPS.hlsl
-index 3dcfb6cd35e9909ce1e8c4b61b64db7bc8d5ef74..0a39519122b01c7b74b0142419580c509ee9eff8 100644
+index 3dcfb6cd35e9909ce1e8c4b61b64db7bc8d5ef74..375ad50f34416da8e3ef6584327ebea076c92b8e 100644
 --- a/src/shaders/FbChangesDrawDepthPS.hlsl
 +++ b/src/shaders/FbChangesDrawDepthPS.hlsl
-@@ -2,6 +2,8 @@
+@@ -2,8 +2,11 @@
  // RT64
  //
  
@@ -995,19 +1073,11 @@ index 3dcfb6cd35e9909ce1e8c4b61b64db7bc8d5ef74..0a39519122b01c7b74b0142419580c50
 +
  struct FbChangesDrawCommonCB {
      uint2 Resolution;
++    uint DeltaCode;
  };
-@@ -10,12 +12,23 @@ struct FbChangesDrawCommonCB {
- Texture2D<float> gDepth : register(t2);
- Texture2D<uint> gBoolean : register(t3);
  
--float4 PSMain(in float4 pos : SV_Position, in float2 uv : TEXCOORD0, out float resultDepth : SV_DEPTH) : SV_TARGET {
-+float4 PSMain(in float4 pos : SV_Position, in float2 uv : TEXCOORD0, out float resultDepth : SV_DEPTH
-+#ifdef RT64_PRIMITIVE_DEPTH_DELTA
-+    , out uint deltaCode : SV_StencilRef
-+#endif
-+) : SV_TARGET {
-     uint pixelChanged = gBoolean.Load(uint3(uv * gConstants.Resolution, 0));
-     if (pixelChanged == 0) {
+ [[vk::push_constant]] ConstantBuffer<FbChangesDrawCommonCB> gConstants : register(b0);
+@@ -16,6 +19,16 @@ float4 PSMain(in float4 pos : SV_Position, in float2 uv : TEXCOORD0, out float r
          discard;
      }
  
@@ -1016,7 +1086,10 @@ index 3dcfb6cd35e9909ce1e8c4b61b64db7bc8d5ef74..0a39519122b01c7b74b0142419580c50
 +#ifdef RT64_PRIMITIVE_DEPTH_DELTA
 +    uint packed = uint(stored);
 +    resultDepth = Depth16ToFloat(packed);
-+    deltaCode = (packed & 3) << 2;
++    // The draw writes DeltaCode to the stencil (RenderTarget::drawDeltaCodes), so it keeps the pixels with this code.
++    if (((packed & 3) << 2) != gConstants.DeltaCode) {
++        discard;
++    }
 +#else
 +    resultDepth = stored;
 +#endif
@@ -1102,7 +1175,7 @@ index 0efa3d5abf3398f9f4760da2e2ce5ceb0703dfee..9c7ee83be75bb80e321d29066a8844af
      , [[vk::location(0)]] [[vk::index(0)]] out float4 resultColor : SV_TARGET0
  )
 diff --git a/src/shaders/RasterPS.hlsl b/src/shaders/RasterPS.hlsl
-index e7895c3a3a69d551b0aa7c0cbf211342201a6fe8..baebd60fdcc88e398265f4e9412a32cd0f3060f9 100644
+index e7895c3a3a69d551b0aa7c0cbf211342201a6fe8..cee032fa89a2f92e8757c1f84b0aa4b179e36b40 100644
 --- a/src/shaders/RasterPS.hlsl
 +++ b/src/shaders/RasterPS.hlsl
 @@ -39,6 +39,9 @@ float sampleBackgroundDepth(int2 pixelPos, uint sampleCount) {
@@ -1136,7 +1209,7 @@ index e7895c3a3a69d551b0aa7c0cbf211342201a6fe8..baebd60fdcc88e398265f4e9412a32cd
      if (depthDecal) {
          // Sample the depth buffer for this pixel to compare for the decal check.
          int2 pixelPos = floor(vertexPosition.xy);
-@@ -283,12 +300,15 @@ RenderParams getRenderParams() {
+@@ -283,7 +300,7 @@ RenderParams getRenderParams() {
  void PSMain(
        in float4 vertexPosition : SV_POSITION
      , in float2 vertexUV : TEXCOORD
@@ -1145,26 +1218,13 @@ index e7895c3a3a69d551b0aa7c0cbf211342201a6fe8..baebd60fdcc88e398265f4e9412a32cd
  #if defined(DYNAMIC_RENDER_PARAMS) || defined(VERTEX_FLAT_COLOR)
      , nointerpolation in float4 vertexFlatColor : COLOR1
  #endif
- #if defined(DYNAMIC_RENDER_PARAMS)
-     , bool isFrontFace : SV_IsFrontFace
-+#endif
-+#ifdef RT64_PRIMITIVE_DEPTH_DELTA
-+    , out uint deltaCode : SV_StencilRef
- #endif
-     , [[vk::location(0)]] [[vk::index(0)]] out float4 pixelColor : SV_TARGET0
-     , [[vk::location(0)]] [[vk::index(1)]] out float4 pixelAlpha : SV_TARGET1
-@@ -302,8 +322,13 @@ void PSMain(
+@@ -302,8 +319,8 @@ void PSMain(
  #endif
      float4 resultColor;
      float4 resultAlpha;
 -    float resultDepth;
 -    if (!RasterPS(getRenderParams(), vertexPosition, vertexUV, vertexSmoothColor, vertexFlatColor, isFrontFace, resultColor, resultAlpha)) {
 +    RenderParams rp = getRenderParams();
-+#ifdef RT64_PRIMITIVE_DEPTH_DELTA
-+    OtherMode mode = { rp.omL, rp.omH };
-+    const uint instanceIndex = instanceRenderIndices[gConstants.renderIndex].instanceIndex;
-+    deltaCode = mode.zSource() == G_ZS_PRIM ? PrimitiveDeltaCode(instanceRDPParams[instanceIndex].primDepth.y) : gConstants.rawDeltaCode;
-+#endif
 +    if (!RasterPS(rp, vertexPosition, vertexUV, vertexSmoothColor, vertexFlatColor, isFrontFace, resultColor, resultAlpha)) {
          discard;
      }
@@ -1209,29 +1269,20 @@ index 74b1fa0dfed9dbccba5eecadfd589213bbb995cb..422a0973fa74152c538de6ba0a295fc4
      , out float4 oFlatColor : COLOR1
  #endif
 diff --git a/src/shaders/RtCopyColorToDepthPS.hlsl b/src/shaders/RtCopyColorToDepthPS.hlsl
-index 3ac9f5c6a12808251ee33bba2be5c1537026cf2f..5ce8a1f47c013be703391647eed27fe32d4a39be 100644
+index 3ac9f5c6a12808251ee33bba2be5c1537026cf2f..9d3850870939c904285655ebb9790989ed2b8921 100644
 --- a/src/shaders/RtCopyColorToDepthPS.hlsl
 +++ b/src/shaders/RtCopyColorToDepthPS.hlsl
-@@ -20,10 +20,17 @@ Texture2DMS<float4> gInput : register(t1);
- Texture2D<float4> gInput : register(t1);
- #endif
- 
--float4 PSMain(in float4 pos : SV_Position, in float2 uv : TEXCOORD0, out float resultDepth : SV_DEPTH) : SV_TARGET {
-+float4 PSMain(in float4 pos : SV_Position, in float2 uv : TEXCOORD0, out float resultDepth : SV_DEPTH
-+#ifdef RT64_PRIMITIVE_DEPTH_DELTA
-+    , out uint deltaCode : SV_StencilRef
-+#endif
-+) : SV_TARGET {
+@@ -24,6 +24,9 @@ float4 PSMain(in float4 pos : SV_Position, in float2 uv : TEXCOORD0, out float r
  #ifdef MULTISAMPLING
      // Use the closest resulting depth.
      resultDepth = 1.0f;
 +#ifdef RT64_PRIMITIVE_DEPTH_DELTA
-+    deltaCode = 0;
++    uint deltaCode = 0;
 +#endif
      
  #if defined(SAMPLES_8X)
      const uint sampleCount = 8;
-@@ -36,12 +43,21 @@ float4 PSMain(in float4 pos : SV_Position, in float2 uv : TEXCOORD0, out float r
+@@ -36,12 +39,28 @@ float4 PSMain(in float4 pos : SV_Position, in float2 uv : TEXCOORD0, out float r
      for (uint i = 0; i < sampleCount; i++) {
          float4 inputColor = gInput.Load(pos.xy, i);
          uint rgba16 = Float4ToRGBA16(inputColor, 0, gConstants.usesHDR);
@@ -1249,8 +1300,15 @@ index 3ac9f5c6a12808251ee33bba2be5c1537026cf2f..5ce8a1f47c013be703391647eed27fe3
      uint rgba16 = Float4ToRGBA16(inputColor, 0, gConstants.usesHDR);
      resultDepth = Depth16ToFloat(rgba16);
 +#ifdef RT64_PRIMITIVE_DEPTH_DELTA
-+    deltaCode = (rgba16 & 3) << 2;
++    uint deltaCode = (rgba16 & 3) << 2;
 +#endif
++#endif
++
++#ifdef RT64_PRIMITIVE_DEPTH_DELTA
++    // The draw writes deltaCode to the stencil (RenderTarget::drawDeltaCodes), so it keeps the pixels with this code.
++    if (deltaCode != gConstants.deltaCode) {
++        discard;
++    }
  #endif
      
      return 0.0f;
@@ -1322,3 +1380,15 @@ index 0a5c332171f4a1d14b7d2719f19987b611d599e6..a59b434e9f00a1d9ac6733f9f7d3879f
          float2 screenScale;
          float2 screenOffset;
      };
+diff --git a/src/shared/rt64_render_target_copy.h b/src/shared/rt64_render_target_copy.h
+index 7e0ebbe055899141659b9ac9c7f5ed4bb116866f..69a4065a4766acb574c21d43d7be2b9cdec00dde 100644
+--- a/src/shared/rt64_render_target_copy.h
++++ b/src/shared/rt64_render_target_copy.h
+@@ -11,6 +11,7 @@ namespace interop {
+ #endif
+     struct RenderTargetCopyCB {
+         uint usesHDR;
++        uint deltaCode;
+     };
+ #ifdef HLSL_CPU
+ };
