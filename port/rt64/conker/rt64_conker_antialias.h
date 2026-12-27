@@ -17,8 +17,8 @@ namespace RT64::Conker {
     }
 
     // The sample counts that RT64 can draw on this card, as bits (2 for 2 samples, 4 for 4, 8 for 8). Application::setup
-    // turns off a count that the color or the depth format lacks, and generateMultisamplingPattern draws one sample
-    // where the card cannot place the samples.
+    // turns off a count that the color or the depth format lacks, or for which the card cannot place the samples (plume-stencil.patch,
+    // getSampleCountsSupported). generateMultisamplingPattern draws one sample where the card can place none.
     inline unsigned sampleCounts(RenderDevice *device, bool hdr) {
         const unsigned formats = unsigned(device->getSampleCountsSupported(RenderTarget::colorBufferFormat(hdr)) &
                                           device->getSampleCountsSupported(RenderTarget::depthBufferFormat()));

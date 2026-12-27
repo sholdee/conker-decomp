@@ -3,6 +3,7 @@
 #pragma once
 #include "shared/rt64_video_interface.h"
 #include "session_cases.h"
+#include "conker/rt64_conker_antialias.h"
 #include "hle/rt64_present_queue.h"
 #include "hle/rt64_workload_queue.h"
 #include "plume_vulkan.h"
@@ -12,6 +13,24 @@
 #include <map>
 #include <mutex>
 #include <tuple>
+#ifndef _WIN32
+#include <cerrno>
+#include <dlfcn.h>
+#include <pthread.h>
+#endif
+
+namespace RT64::Conker {
+    inline std::atomic<int> threadsLeft{-1}; // The system refuses each new thread after this number. Below 0: none.
+}
+#ifndef _WIN32
+// std::thread calls this one in place of the one of the C library.
+extern "C" __attribute__((visibility("default"), used)) inline int pthread_create(pthread_t *thread, const pthread_attr_t *attributes, void *(*run)(void *), void *data) noexcept {
+    static const auto real = reinterpret_cast<int (*)(pthread_t *, const pthread_attr_t *, void *(*)(void *), void *)>(dlsym(RTLD_NEXT, "pthread_create"));
+    if (RT64::Conker::threadsLeft > 0) RT64::Conker::threadsLeft--;
+    else if (RT64::Conker::threadsLeft == 0) return EAGAIN;
+    return real(thread, attributes, run, data);
+}
+#endif
 
 namespace RT64::Conker {
     // The one Vulkan function that fails, and its result. All others succeed. The first later calls of it succeed too.
@@ -421,6 +440,182 @@ namespace RT64::Conker {
         }
     };
 
+    // The driver refuses one of the shaders or pipelines that the main shader makes besides those of its threads. The reason must
+    // come out of the constructor. If the threads run by then, the process ends, or they use a freed shader.
+    inline void probeMainShader(FakeDevice &device) {
+        using namespace plume;
+        ShaderLibrary shaders{false, true};
+        for (auto *set : {&shaders.samplerLibrary.linear, &shaders.samplerLibrary.nearest})
+            for (auto *sampler : {&set->wrapWrap, &set->wrapMirror, &set->wrapClamp, &set->mirrorWrap, &set->mirrorMirror, &set->mirrorClamp,
+                     &set->clampWrap, &set->clampMirror, &set->clampClamp, &set->borderBorder})
+                *sampler = device.createSampler({});
+        auto make = [&] {
+            auto shader = std::make_unique<RasterShaderUber>(&device, RenderShaderFormat::SPIRV, RenderMultisampling(), &shaders, 4);
+            shader->waitForPipelineCreation();
+            return shader;
+        };
+        const auto before = alive.now();
+        if (auto shader = make(); alive.now()["GraphicsPipelines"] != (before.count("GraphicsPipelines") ? before.at("GraphicsPipelines") : 0) + 11)
+            throw std::runtime_error("the main shader: not 11 pipelines");
+        for (const auto &[call, count] : {std::make_pair("vkCreateShaderModule", 5u), std::make_pair("vkCreateGraphicsPipelines", 3u)}) {
+            for (unsigned later = 0; later < count; later++) {
+                std::string actual;
+                fault = {call, VK_ERROR_INITIALIZATION_FAILED, 0, later};
+                try {
+                    make();
+                } catch (const std::runtime_error &e) {
+                    actual = e.what();
+                }
+                fault = {};
+                if (actual.rfind("the driver refuses the shader ", 0) != 0 || actual.find(call) == std::string::npos)
+                    throw std::runtime_error("the main shader without its " + std::to_string(later + 1) + ". " + call + ": " + actual);
+            }
+        }
+    }
+
+#ifndef _WIN32
+    // The system refuses one of the four threads of the main shader, while the first one still makes a pipeline. That thread must end
+    // before its shaders go away, and the reason must come out of the constructor.
+    inline void probeRefusedThread(FakeDevice &device) {
+        using namespace plume;
+        ShaderLibrary shaders{false, true};
+        for (auto *set : {&shaders.samplerLibrary.linear, &shaders.samplerLibrary.nearest})
+            for (auto *sampler : {&set->wrapWrap, &set->wrapMirror, &set->wrapClamp, &set->mirrorWrap, &set->mirrorMirror, &set->mirrorClamp,
+                     &set->clampWrap, &set->clampMirror, &set->clampClamp, &set->borderBorder})
+                *sampler = device.createSampler({});
+        static std::thread::id caller;
+        static std::atomic<int> held, withoutShader;
+        caller = std::this_thread::get_id();
+        vkCreateGraphicsPipelines = [](auto... args) {
+            if (std::this_thread::get_id() != caller) {
+                const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+                while (threadsLeft && std::chrono::steady_clock::now() < end) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                std::this_thread::sleep_for(std::chrono::milliseconds(5)); // The constructor now handles the refusal.
+                held++;
+                withoutShader += alive.now()["ShaderModule"] < 2;
+            }
+            return fakeCreate("vkCreateGraphicsPipelines", args...);
+        };
+        // Vulkan makes pipelines with one name and destroys them with another one.
+        const auto existing = [] {
+            auto now = alive.now();
+            now["Pipeline"] += now["GraphicsPipelines"];
+            now.erase("GraphicsPipelines");
+            return now;
+        };
+        const auto before = existing();
+        for (int started = 0; started < 4; started++) {
+            held = withoutShader = 0;
+            bool refused = false;
+            threadsLeft = started;
+            try {
+                RasterShaderUber(&device, RenderShaderFormat::SPIRV, RenderMultisampling(), &shaders, 4);
+            } catch (const std::system_error &) {
+                refused = true;
+            }
+            threadsLeft = -1;
+            if (!refused || held != 2 * started || withoutShader || existing() != before)
+                throw std::runtime_error("the main shader with " + std::to_string(started) + " threads: refused " + std::to_string(refused) + ", " +
+                    std::to_string(held) + " pipelines held, " + std::to_string(withoutShader) + " without a shader, objects left " +
+                    std::to_string(existing() != before));
+        }
+        fakeVulkan();
+    }
+#endif
+
+    // RT64 places the samples itself. A pipeline, each pass that it draws in and each barrier of the depth must give the same places, and
+    // a sample count needs a card that can place that many.
+    inline void probeSamplePlaces(FakeDevice &device) {
+        using namespace plume;
+        const auto fail = [](const std::string &what) { throw std::runtime_error("the places of the samples: " + what); };
+        const auto properties = device.sampleLocationProperties;
+        const auto limits = device.physicalDeviceProperties.limits;
+        const auto capabilities = device.capabilities;
+        device.sampleLocationProperties.sampleLocationCoordinateRange[1] = 0.9375f;
+        struct Case { unsigned color, depth, places, counts; };
+        for (const Case &c : {Case{15, 15, 15, 14}, Case{15, 15, 4, 4}, Case{15, 15, 5, 4}, Case{7, 15, 15, 6}, Case{15, 5, 10, 0}, Case{15, 15, 0, 0}}) {
+            device.physicalDeviceProperties.limits.framebufferColorSampleCounts = c.color;
+            device.physicalDeviceProperties.limits.framebufferDepthSampleCounts = c.depth;
+            device.sampleLocationProperties.sampleLocationSampleCounts = c.places;
+            device.capabilities.sampleLocations = c.places != 0;
+            if (const unsigned counts = sampleCounts(&device, true); counts != c.counts) fail("counts " + std::to_string(counts) + " for " + std::to_string(c.places));
+            if (!(device.getSampleCountsSupported(RenderFormat::D32_FLOAT) & 1)) fail("one sample");
+        }
+        device.sampleLocationProperties.sampleLocationSampleCounts = 15;
+        using Places = std::vector<std::pair<float, float>>;
+        static const auto read = [](const VkSampleLocationsInfoEXT &info) {
+            Places places;
+            for (uint32_t i = 0; i < info.sampleLocationsCount; i++) places.emplace_back(info.pSampleLocations[i].x, info.pSampleLocations[i].y);
+            if (info.sType != VK_STRUCTURE_TYPE_SAMPLE_LOCATIONS_INFO_EXT || unsigned(info.sampleLocationsPerPixel) != places.size()) places.clear();
+            return places;
+        };
+        static Places pipeline, pass, barrier;
+        static unsigned passes, barriers;
+        vkCreateGraphicsPipelines = [](auto... args) {
+            const VkGraphicsPipelineCreateInfo *info = std::get<3>(std::make_tuple(args...));
+            const auto *state = static_cast<const VkPipelineSampleLocationsStateCreateInfoEXT *>(info->pMultisampleState->pNext);
+            pipeline = state ? read(state->sampleLocationsInfo) : Places();
+            return fakeCreate("vkCreateGraphicsPipelines", args...);
+        };
+        vkCmdBeginRenderPass = [](VkCommandBuffer, const VkRenderPassBeginInfo *info, VkSubpassContents) {
+            const auto *state = static_cast<const VkRenderPassSampleLocationsBeginInfoEXT *>(info->pNext);
+            pass = state && state->postSubpassSampleLocationsCount == 1 && !state->pPostSubpassSampleLocations->subpassIndex
+                ? read(state->pPostSubpassSampleLocations->sampleLocationsInfo) : Places();
+            passes++;
+        };
+        vkCmdPipelineBarrier = [](VkCommandBuffer, VkPipelineStageFlags, VkPipelineStageFlags, VkDependencyFlags, uint32_t, const VkMemoryBarrier *,
+                                  uint32_t, const VkBufferMemoryBarrier *, uint32_t count, const VkImageMemoryBarrier *images) {
+            for (uint32_t i = 0; i < count; i++) {
+                const auto *state = static_cast<const VkSampleLocationsInfoEXT *>(images[i].pNext);
+                const bool depth = images[i].subresourceRange.aspectMask & VK_IMAGE_ASPECT_DEPTH_BIT;
+                if (depth) barrier = state ? read(*state) : Places(), barriers++;
+                else if (state) throw std::runtime_error("the places of the samples: a color barrier has them");
+            }
+        };
+        {
+            RenderWorker worker(&device, "places", RenderCommandListType::DIRECT);
+            const uint32_t code[1] = {};
+            const auto shader = device.createShader(code, sizeof(code), "main", RenderShaderFormat::SPIRV);
+            RenderPipelineLayoutBuilder builder;
+            builder.begin();
+            builder.end();
+            const auto layout = builder.create(&device);
+            for (unsigned count : {1u, 2u, 4u, 8u}) {
+                const auto samples = RasterShader::generateMultisamplingPattern(count, true);
+                const auto color = device.createTexture(RenderTextureDesc::ColorTarget(64, 64, RenderFormat::R8G8B8A8_UNORM, samples));
+                const auto depth = device.createTexture(RenderTextureDesc::DepthTarget(64, 64, RenderFormat::D32_FLOAT, samples));
+                const RenderTexture *colors[] = {color.get()};
+                RenderGraphicsPipelineDesc desc;
+                desc.pipelineLayout = layout.get();
+                desc.vertexShader = desc.pixelShader = shader.get();
+                desc.renderTargetFormat[0] = RenderFormat::R8G8B8A8_UNORM;
+                desc.renderTargetBlend[0] = RenderBlendDesc::Copy();
+                desc.renderTargetCount = 1;
+                desc.multisampling = samples;
+                const auto drawing = device.createGraphicsPipeline(desc);
+                if (pipeline.size() != (count > 1 ? count : 0)) fail("a pipeline of " + std::to_string(count));
+                for (const auto &target : {RenderFramebufferDesc(colors, 1), RenderFramebufferDesc(colors, 1, depth.get()),
+                                           RenderFramebufferDesc(colors, 1, depth.get(), true), RenderFramebufferDesc(nullptr, 0, depth.get())}) {
+                    const auto framebuffer = device.createFramebuffer(target);
+                    passes = barriers = 0;
+                    worker.commandList->begin();
+                    worker.commandList->barriers(RenderBarrierStage::GRAPHICS, {RenderTextureBarrier(depth.get(), RenderTextureLayout::DEPTH_WRITE),
+                        RenderTextureBarrier(color.get(), RenderTextureLayout::COLOR_WRITE)});
+                    worker.commandList->setFramebuffer(framebuffer.get());
+                    worker.commandList->setPipeline(drawing.get());
+                    worker.commandList->drawInstanced(3, 1, 0, 0);
+                    worker.commandList->end();
+                    if (passes != 1 || barriers != 1 || pass != pipeline || barrier != pipeline)
+                        fail(std::to_string(count) + " samples: " + std::to_string(pass.size()) + " in the pass, " + std::to_string(barrier.size()) + " in the barrier");
+                }
+            }
+        }
+        device.sampleLocationProperties = properties;
+        device.physicalDeviceProperties.limits = limits;
+        device.capabilities = capabilities;
+        fakeVulkan();
+    }
+
     inline void probeErrors() {
         using namespace plume;
         const Quiet quiet;
@@ -449,12 +644,12 @@ namespace RT64::Conker {
         const std::string computer = "the computer has no free memory (";
         // The call of plume that the reason names is not always the function of Vulkan that failed.
         auto fatal = [&](const std::string &name, const std::string &call, const std::function<void()> &body,
-                         const std::string &named = "") {
+                         const std::string &named = "", const std::string &refused = "") {
             const std::string end = (named.empty() ? call : named) + ")";
             check(name, call, VK_ERROR_DEVICE_LOST, lost + end, body);
             check(name, call, VK_ERROR_OUT_OF_DEVICE_MEMORY, card + end, body);
             check(name, call, VK_ERROR_OUT_OF_HOST_MEMORY, computer + end, body);
-            check(name, call, VK_ERROR_INITIALIZATION_FAILED, "", body);
+            check(name, call, VK_ERROR_INITIALIZATION_FAILED, refused, body);
         };
 
         VulkanCommandQueue queue(&device, RenderCommandListType::DIRECT);
@@ -519,10 +714,19 @@ namespace RT64::Conker {
         const RenderFramebufferDesc targetDesc(targets, 1);
         fatal("set layout", "vkCreateDescriptorSetLayout", [&] { device.createPipelineLayout(layoutDesc); });
         fatal("pipeline layout", "vkCreatePipelineLayout", [&] { device.createPipelineLayout(layoutDesc); });
-        fatal("shader", "vkCreateShaderModule", [&] { makeShader(); });
+        // Without a shader or its pipeline play cannot go on, so each error ends it.
+        auto needed = [&](const std::string &name, const std::string &call, const std::function<void()> &body) {
+            fatal(name, call, body, "", "the driver refuses the shader 4b95f515 of 4 bytes (" + call + " gives -3)");
+        };
+        needed("shader", "vkCreateShaderModule", [&] { makeShader(); });
         fatal("sampler", "vkCreateSampler", [&] { device.createSampler(RenderSamplerDesc()); });
-        fatal("compute pipeline", "vkCreateComputePipelines", [&] { device.createComputePipeline(computeDesc); });
-        fatal("draw pipeline", "vkCreateGraphicsPipelines", [&] { device.createGraphicsPipeline(drawDesc); });
+        needed("compute pipeline", "vkCreateComputePipelines", [&] { device.createComputePipeline(computeDesc); });
+        needed("draw pipeline", "vkCreateGraphicsPipelines", [&] { device.createGraphicsPipeline(drawDesc); });
+        probeMainShader(device);
+#ifndef _WIN32
+        probeRefusedThread(device);
+#endif
+        probeSamplePlaces(device);
         fatal("draw pipeline", "vkCreateRenderPass", [&] { device.createGraphicsPipeline(drawDesc); });
         fatal("descriptor set", "vkAllocateDescriptorSets", [&] { device.createDescriptorSet(setDesc); });
         fatal("descriptor set", "vkCreateDescriptorPool", [&] { device.createDescriptorSet(setDesc); });

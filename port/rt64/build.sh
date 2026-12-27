@@ -81,6 +81,8 @@ ln -sfn "$(basename "$work")/obj/libconker-gpu.so" "$out/libconker-gpu.so"
 # Only the explicit play build needs the GPU library. Compile the game with its own toolchain.
 port=$(cd "$here/.." && pwd)
 "$port/toolchain/run.sh" bash -eu -c '
+    # A card can refuse a shader that needs an extra feature.
+    python3 -B "$1/tools/spirvcheck.py" "$1/build/rt64/libconker-gpu.so"
     # The play probe is outside the strict build. Compile its STATE observer
     # with both versions of the game ABI as well as the Clang play build.
     gcc --version | head -1

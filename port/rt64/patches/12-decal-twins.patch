@@ -53,22 +53,21 @@ diff --git a/src/shaders/RasterPS.hlsl b/src/shaders/RasterPS.hlsl
  #if defined(DYNAMIC_RENDER_PARAMS) || defined(SPEC_CONSTANT_RENDER_PARAMS)
  void PSMain(
        in float4 vertexPosition : SV_POSITION
-@@ -317,6 +346,9 @@
+@@ -314,6 +343,9 @@
  #endif
- #ifdef RT64_PRIMITIVE_DEPTH_DELTA
-     , out uint deltaCode : SV_StencilRef
-+#ifdef MULTISAMPLING
-+    , out uint sampleMask : SV_Coverage
+ #if defined(DYNAMIC_RENDER_PARAMS)
+     , bool isFrontFace : SV_IsFrontFace
 +#endif
++#if defined(RT64_PRIMITIVE_DEPTH_DELTA) && defined(MULTISAMPLING)
++    , out uint sampleMask : SV_Coverage
  #endif
      , [[vk::location(0)]] [[vk::index(0)]] out float4 pixelColor : SV_TARGET0
      , [[vk::location(0)]] [[vk::index(1)]] out float4 pixelAlpha : SV_TARGET1
-@@ -335,6 +367,14 @@
-     OtherMode mode = { rp.omL, rp.omH };
-     const uint instanceIndex = instanceRenderIndices[gConstants.renderIndex].instanceIndex;
--    deltaCode = mode.zSource() == G_ZS_PRIM ? PrimitiveDeltaCode(instanceRDPParams[instanceIndex].primDepth.y) : gConstants.rawDeltaCode;
-+    // A decal with the primitive depth that writes depth keeps its twin tag (the high half) in the stencil too.
-+    deltaCode = mode.zSource() == G_ZS_PRIM ? (PrimitiveDeltaCode(instanceRDPParams[instanceIndex].primDepth.y) | (gConstants.rawDeltaCode & 0xf0u)) : gConstants.rawDeltaCode;
+@@ -328,6 +360,15 @@
+     float4 resultColor;
+     float4 resultAlpha;
+     RenderParams rp = getRenderParams();
++#ifdef RT64_PRIMITIVE_DEPTH_DELTA
 +    const uint twinMask = DecalTwinMask(rp, vertexPosition);
 +    if (twinMask == 0u) {
 +        discard;
@@ -76,6 +75,7 @@ diff --git a/src/shaders/RasterPS.hlsl b/src/shaders/RasterPS.hlsl
 +#ifdef MULTISAMPLING
 +    sampleMask = twinMask;
 +#endif
- #endif
++#endif
      if (!RasterPS(rp, vertexPosition, vertexUV, vertexSmoothColor, vertexFlatColor, isFrontFace, resultColor, resultAlpha)) {
          discard;
+     }

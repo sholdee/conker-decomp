@@ -20,6 +20,21 @@ namespace RT64::Conker {
         return (mode.zUpd() && mode.zSource() != G_ZS_PRIM) || testsDecal;
     }
 
+    // The depth delta code of a primitive depth (SetPrimDepth, as RDP::setPrimDepth stores it: dz / 65535). The RDP's
+    // encoder ORs the indices of all set bits, also for a dz that is no power of two.
+    inline uint32_t primitiveDeltaCode(float normalizedDelta) {
+        const uint32_t dz = uint32_t(normalizedDelta * 65535.0f + 0.5f);
+        return (uint32_t((dz & 0xff00) != 0) << 3) | (uint32_t((dz & 0xf0f0) != 0) << 2) |
+               (uint32_t((dz & 0xcccc) != 0) << 1) | uint32_t((dz & 0xaaaa) != 0);
+    }
+
+    // The byte that a draw writes to the stencil with its depth. The renderer sets it for each draw and no shader
+    // writes it: NVIDIA's drivers do not have VK_EXT_shader_stencil_export. A decal with the primitive depth keeps its
+    // twin tag (the high half) too.
+    inline uint32_t stencilByte(const interop::OtherMode &mode, uint32_t primitiveCode, uint32_t faceByte) {
+        return mode.zSource() == G_ZS_PRIM ? (primitiveCode | (faceByte & 0xf0u)) : faceByte;
+    }
+
     // The decal faces, since the start, that kept the console's test alone because all 15 twin tags were taken by
     // bases under their own (rt64_conker_screen.h).
     inline std::atomic<unsigned> &twinTagsUsedUp() {

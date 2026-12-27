@@ -976,6 +976,10 @@ namespace {
                                          getenv("VK_ICD_FILENAMES")))
                     throw std::runtime_error("no graphics card was found, only a software driver");
             }
+            // Other threads make the pipelines of the main shader. A driver that refuses one ends the process, and
+            // before the ready byte the launcher then starts N64 mode.
+            app.rasterShaderCache->shaderUber->waitForPipelineCreation();
+            std::cerr << "RT64 pipelines ready\n";
 #ifndef _WIN32
             const char *fd = getenv("CONKER_READY_FD");
             int launcher = fd ? atoi(fd) : -1;

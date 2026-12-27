@@ -204,7 +204,7 @@ editing the presenter. Patch or toolchain recipe changes select a fresh build di
 discard the downloaded sources and objects. Podman manages the separate toolchain image cache.
 
 To run the built executable on the host, use a graphical Linux session (X11 or Wayland) with GTK 3, a compatible C++
-runtime and a Vulkan loader and driver supporting the RT64 shaders including stencil export. The executable links
+runtime and a Vulkan loader and driver supporting the RT64 shaders. The executable links
 against the Ubuntu 24.04 runtime ABI.
 
 ## Source and notices
@@ -212,7 +212,7 @@ against the Ubuntu 24.04 runtime ABI.
 | Component | Identity | Use |
 | --- | --- | --- |
 | [RT64](https://github.com/rt64/rt64) | `d9817c68ffd7328cd0af383af124971489366e18` | The build applies `patches/*.patch` to the pinned upstream source (below). |
-| [Plume](https://github.com/renderbag/plume) | `d890ac899e505fb30040e037a4037cdeca68f033` | RT64's gitlink pins its Vulkan backend. The build applies `plume-stencil.patch` there: the stencil view, and the checks that end the game after a lost device or a failed allocation. |
+| [Plume](https://github.com/renderbag/plume) | `d890ac899e505fb30040e037a4037cdeca68f033` | RT64's gitlink pins its Vulkan backend. The build applies `plume-stencil.patch` there: the stencil view, the stencil value of a draw, the positions of the samples, the load of the depth in a pass that only reads it, the name of the card in the log, and the checks that end the game after a lost device, a failed allocation or a refused shader. |
 | [DXC](https://github.com/microsoft/DirectXShaderCompiler/releases/tag/v1.8.2403.2) | `linux_dxc_2024_03_29.x86_64.tar.gz`, SHA-256 `26051824ec198854b41a481e7040ad295200774616d45698019a05b9f9cf32df` | In place of RT64's `dxc-bin` submodule, `build.sh` extracts only `dxc`, `libdxcompiler.so` and the headers, the release's LLVM/NCSA files ([LICENSE.dxc](LICENSE.dxc)). DXC is a build-time tool here: it builds SPIR-V from the patched HLSL. Nothing from it ships in the executable, and `libdxil.so` is not extracted. |
 | [SDL 2](https://github.com/libsdl-org/SDL/releases/tag/release-2.32.10) | `SDL2-2.32.10.tar.gz`, SHA-256 `5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165` | The Containerfile builds it without HIDAPI. The executable links it statically. |
 
@@ -257,10 +257,11 @@ upstream notices under the generated RT64 source tree.
 | `13-edge-on-faces` | The decision about edge-on faces at the end of the picture |
 | `14-feedback` | The in-between pictures of the frame echo: the copies of the last two pictures, and the shader that mixes them |
 | `15-texpacks` | Texture packs: the checked reader, the waits when a pack changes, the memory limit, the smaller levels. Also the new letters and menu pictures of Sharper text |
-| `16-half-made` | Plume frees the parts of an object if the card has no memory for the rest |
+| `16-half-made` | Plume frees the parts of an object if the card has no memory for the rest. The threads that make the pipelines of the main shader start last, so a refused pipeline before them ends the start with its reason |
 | `17-sliding-textures` | The place of a sliding texture in an in-between picture |
 | `18-picture-area` | The scale of the picture for whole columns, and the part of it that the window shows |
 | `19-own-shaders` | Own random numbers, picture output and three-point texture filter, in place of shader code that RT64 took from other places |
+| `20-present-wait` | No wait for the display through VK_KHR_present_wait on NVIDIA cards under Windows, like RT64 under Linux |
 
 Put a change into the patch of its topic. Each later patch must still apply, and `build.sh` stops if one does not. For a
 new topic, add a patch with the next free number. A gap in the numbers is allowed.

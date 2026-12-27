@@ -27,7 +27,7 @@ The port has two ways to draw:
 | The EU version of the game | Not supported |
 
 The original game running on a reference emulator is the measure for the port. Recordings of it are replayed on the
-port, and the game's values must be equal in every logic frame (one step of the game). For version 1.1.3, these
+port, and the game's values must be equal in every logic frame (one step of the game). For version 1.1.4, these
 recordings were equal from the first to the last logic frame:
 
 - One playthrough of the story, from an empty save to the end credits, in 14 parts

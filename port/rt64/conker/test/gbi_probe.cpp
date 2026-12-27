@@ -21,6 +21,7 @@
 
 #include "hle/rt64_interpreter.h"
 #include "hle/rt64_game_frame.h"
+#include "conker/rt64_conker_decal.h"
 #include "conker/rt64_conker_sample.h"
 #include "session_cases.h"
 #include "error_cases.h"
@@ -470,6 +471,22 @@ namespace {
         puts("sample texture ages passed");
     }
 
+    // The stencil byte of a draw that writes depth. Each dz goes through the float of RDP::setPrimDepth. The RDP's
+    // encoder ORs the indices of all set bits.
+    void probeStencilByte() {
+        const interop::OtherMode primitive{1u << 2, 0}, face{0, 0}; // G_ZS_PRIM and G_ZS_PIXEL
+        for (uint32_t dz = 0; dz <= 0xffff; dz++) {
+            uint32_t code = 0;
+            for (uint32_t bit = 0; bit < 16; bit++) code |= dz >> bit & 1 ? bit : 0;
+            const uint32_t made = RT64::Conker::primitiveDeltaCode((dz & 0xffffU) * (1.0f / 65535.0f));
+            const uint8_t raw = uint8_t(dz * 37);
+            if (made != code || RT64::Conker::stencilByte(primitive, made, raw) != (code | (raw & 0xf0)) ||
+                RT64::Conker::stencilByte(face, made, raw) != raw)
+                throw std::runtime_error("the stencil byte of dz " + std::to_string(dz));
+        }
+        puts("stencil bytes passed");
+    }
+
     void probeGroupErrors(RT64::RSP &rsp) {
         ConkerMatrix m{};
         ConkerGroup g{};
@@ -859,6 +876,7 @@ int main(int argc, char **argv) try {
         Conker::probeLate();
         probeSideCopy();
         probeSampleAges();
+        probeStencilByte();
 #ifndef _WIN32
         probeStall();
 #endif

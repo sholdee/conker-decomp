@@ -261,7 +261,8 @@ class Changes(unittest.TestCase):
         self.assertEqual(rows, [("port_edits", 0, 0)])
 
     def test_the_root_texts_that_describe_the_port_may_change(self):
-        for name, passes in ("README.md", True), ("THIRD_PARTY.md", True), ("LICENSE", True), ("docs/README.md", False):
+        for name, passes in (("README.md", True), ("THIRD_PARTY.md", True), ("LICENSE", True), ("docs/decompilation.md", True),
+                             ("docs/README.md", False)):
             def edit(tmp):
                 (tmp / name).parent.mkdir(exist_ok=True)
                 (tmp / name).write_text("the port\n")

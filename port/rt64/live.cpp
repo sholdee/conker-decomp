@@ -12,6 +12,7 @@
 #include <vector>
 #include "live_gbi.h"
 #include "live_compare.h"
+#include "session.h"
 
 namespace {
 
@@ -36,17 +37,11 @@ namespace {
         return (hash ^ value) * 16777619u;
     }
 
-}
-
-int main() try {
+// Set up app and draw until the stream ends. The caller ends app, also after an error.
+void play(RT64::Application &app, PrivateCore &memory, SDL_Window *hidden) {
     using namespace RT64;
-    checkSDL(SDL_Init(SDL_INIT_VIDEO));
-    auto *hidden = SDL_CreateWindow("RT64 GPU", 0, 0, 64, 64, SDL_WINDOW_VULKAN | SDL_WINDOW_HIDDEN);
-    if (!hidden) throw std::runtime_error(SDL_GetError());
-    PrivateCore memory(hidden);
     auto &ram = memory.ram;
     auto &mi = memory.mi;
-    Application app(memory.core, configuration());
     app.threadsAvailable = 4;
     app.userConfig.resolution = UserConfiguration::Resolution::Manual;
     // The comparison uses a fixed scale and the hidden window.
@@ -77,9 +72,12 @@ int main() try {
         Viewport viewport(app, window);
         if (!compareDir) {
             if (const char *ready = getenv("CONKER_READY_FD")) {
+                // As in inproc.cpp: a driver that refuses a pipeline of the main shader ends the process before the ready byte.
+                app.rasterShaderCache->shaderUber->waitForPipelineCreation();
                 const int fd = atoi(ready);
                 if (write(fd, "1", 1) != 1) throw std::runtime_error("signaling RT64 startup");
                 close(fd);
+                unsetenv("CONKER_READY_FD"); // A later error (session.h) must not write to this number.
             }
         }
         std::vector<uint16_t> software;
@@ -186,12 +184,22 @@ int main() try {
         std::cerr << "RT64 complete tasks=" << task << " presentations=" << presentations << " field=" << field
                   << " feed=" << (feed == GBI1 ? "gbi" : "rdp") << " task_bytes=" << taskBytes << "\n";
     }
-    app.end();
-    if (window != hidden) SDL_DestroyWindow(window);
-    SDL_DestroyWindow(hidden);
-    SDL_Quit();
-    return 0;
-} catch (const std::exception &e) {
-    std::cerr << "RT64 preview: " << e.what() << "\n";
-    return 1;
+}
+
+}
+
+int main() {
+    RT64::Conker::reportThreadErrors();
+    try {
+        checkSDL(SDL_Init(SDL_INIT_VIDEO));
+        auto *hidden = SDL_CreateWindow("RT64 GPU", 0, 0, 64, 64, SDL_WINDOW_VULKAN | SDL_WINDOW_HIDDEN);
+        if (!hidden) throw std::runtime_error(SDL_GetError());
+        PrivateCore memory(hidden);
+        RT64::Application app(memory.core, configuration());
+        RT64::Conker::session(app, [&] { play(app, memory, hidden); });
+        SDL_Quit(); // It also destroys the windows.
+        return 0;
+    } catch (...) {
+        RT64::Conker::stopOnError();
+    }
 }

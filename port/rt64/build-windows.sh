@@ -82,6 +82,7 @@ flock "$port/build/wine.lock" toolchain/windows/run.sh bash -eu -o pipefail -c '
     cmake -S . -B "$game" "${args[@]}" -DPORT_64BIT=ON -DPORT_RT64_INPROC=ON
     cmake --build "$game" --target conker-play --parallel "$jobs"
     python3 -B tools/gpulayoutcheck.py "$game" "$work/obj"
+    python3 -B tools/spirvcheck.py "$work/obj/conker-gpu.dll"
 
     cd "$work/obj"
     # The DLL exports the interface of inproc.h only. It imports system DLLs of Windows 10 only.

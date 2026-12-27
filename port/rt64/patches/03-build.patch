@@ -39,7 +39,7 @@ index 55b5d671b7ccd44cb21012018a8599f58317296f..bb0780df2c33b0ea57b5b0d2065a6b55
  set (DXC_DXIL_OPTS "-Wno-ignored-attributes")
  set (DXC_SPV_OPTS "-spirv" "-fspv-target-env=vulkan1.0" "-fvk-use-dx-layout")
 +if (RT64_PRIMITIVE_DEPTH_DELTA)
-+    list(APPEND DXC_SPV_OPTS "-DRT64_PRIMITIVE_DEPTH_DELTA" "-fspv-extension=SPV_EXT_shader_stencil_export" "-fspv-extension=SPV_EXT_descriptor_indexing")
++    list(APPEND DXC_SPV_OPTS "-DRT64_PRIMITIVE_DEPTH_DELTA" "-fspv-extension=SPV_EXT_descriptor_indexing")
 +endif()
  set (DXC_LB_OPTS "${DXC_COMMON_OPTS}" "-D" "LIBRARY" "-T" "lib_6_3")
  set (DXC_PS_OPTS "${DXC_COMMON_OPTS}" "-E" "PSMain" "-T ps_6_3")
