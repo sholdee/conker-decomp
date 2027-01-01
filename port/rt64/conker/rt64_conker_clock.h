@@ -1,8 +1,11 @@
 #pragma once
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <numeric>
 #include <string_view>
 
 namespace RT64::Conker {
@@ -23,9 +26,10 @@ namespace RT64::Conker {
         unsigned hz = 0, span = 0, first = 0;
         const char *hold = nullptr;
         unsigned step = 60;
+        std::chrono::nanoseconds shift{}; // moves the pictures onto the refreshes of the display (Refreshes)
 
         Clock::time_point due(unsigned tick) const {
-            return start + std::chrono::nanoseconds(1'000'000'000LL * tick / (60 * hz));
+            return start + shift + std::chrono::nanoseconds(1'000'000'000LL * tick / (60 * hz));
         }
 
         // An expired tick never postpones another tick or the endpoint.
@@ -33,6 +37,34 @@ namespace RT64::Conker {
             while (tick < span && (now >= due(span) || now >= due(tick + step))) tick += step;
             return tick;
         }
+    };
+
+    // The measured refreshes of the display: number index was at the time at, and each one comes period ns after the one before
+    // it. Windows says 240 Hz for a display that runs at 239.893 Hz. With 240, the pictures move against the refreshes, and
+    // about every 9 s they meet. Then a burst of pictures is lost, because a small delay decides which refresh each one gets.
+    // So each picture is due at the same place between two refreshes. Only the moment when it shows moves, by a range that is
+    // one refresh wide. The time of the game and of the sound stays exact, so once in each 9 s one refresh has no new picture.
+    struct Refreshes {
+        Clock::time_point at{};
+        int64_t index = 0;
+        double period = 0;  // 0: not known. Then the clock counts with the whole number of Hz alone.
+        double lead = .5;   // a picture is due so many refreshes before the one that shows it
+
+        // The first picture after a latch needs this long. If it is due earlier, it comes late, and all others of the interval
+        // after it. Measured at 240 Hz: with 2 to 4 ms, one or two of eight pictures were lost for half of the time.
+        static constexpr double Start = 4.2e6;
+        // A Windows driver gave each image back 1.15 ms after a refresh (measured at 240 Hz). If a picture expires near this
+        // moment, a small delay loses it. At up to 217 Hz a picture is due just after a refresh, well before this moment.
+        // Above this rate that is too near, and it is due well after it. With a lower frame rate setting (ticks: refreshes for each
+        // picture) no picture expires there, so it gets the most time before its refresh. At 60, 120 and 180 Hz each interval has
+        // the same pictures, so the first one has a whole refresh of time. There the middle is enough, and pictures show earlier.
+        static double best(double period, unsigned ticks) {
+            if (ticks > 1) return .9;
+            if (period < 4.6e6) return .35;
+            return std::lround(1e9 / period) % 60 ? .9 : .5;
+        }
+
+        double due(int64_t i) const { return double(at.time_since_epoch().count()) + (double(i - index) - lead) * period; }
     };
 
     class DisplayClock {
@@ -44,9 +76,53 @@ namespace RT64::Conker {
         unsigned rate = 0, phase = 0;
         int width = 0, height = 0;
         bool valid = false;
+        Refreshes refreshes{};
+        int64_t next = 0;    // the refresh of the next picture
+        bool placed = false; // next is known
+        int64_t owed = 0;    // so many pictures must still be left out
+
+        // The range of the shift is one refresh wide. It changes only when it is outside by slack, or an error of the measured time
+        // could change it again and again. Beyond this slack no picture is due earlier than without a measurement, because a slow
+        // card needs that time: a display of exactly 60 Hz would keep a place that is too early for the whole session. And the
+        // first picture of each interval keeps the time Start.
+        void place(Interval &interval) {
+            constexpr double slack = .1;
+            const double least = std::gcd(2 * interval.hz, interval.step) / 60.; // the earliest first picture, in refreshes after the start
+            const double low = std::clamp(Refreshes::Start / refreshes.period - least, 0., 1.);
+            const double first = double(interval.due(interval.first).time_since_epoch().count());
+            const auto shift = [&] { return refreshes.due(next) - first; };
+            const double away = shift() / refreshes.period - low; // 0 to 1: inside
+            if (!placed || away < -slack || away > 1 + slack) {
+                const auto slip = int64_t(std::floor(away));
+                next -= slip;
+                // The drift passes the limit only by a little. Farther away, a game's picture came late or in time again. Then
+                // the intervals overlap, and pace() leaves out what expired.
+                if (placed && slip == 1 && away < 1 + 2 * slack) owed++;
+            }
+            placed = true;
+            // At a lower frame rate the line of the display gets free refreshes anyway. There a picture that is left out would only
+            // leave the one before it on the display for twice the time.
+            if (interval.step > 60) owed = 0;
+            interval.shift = std::chrono::nanoseconds((long long)shift());
+            // The display is slower than the pictures. The first one would get the refresh of the one before it. Then it and all
+            // later ones would wait in the line of the display. So it is left out, or one of the next interval if this one has no other.
+            if (owed && interval.first + interval.step <= interval.span) {
+                interval.first += interval.step, next += interval.step / 60;
+                owed--;
+            }
+            // The pictures at every k-th refresh up to the end, which can be the game's own one, belong to this interval.
+            if (interval.span >= interval.first) next += int64_t((interval.span - interval.first) / interval.step + 1) * (interval.step / 60);
+        }
 
     public:
         void reset() { valid = false; }
+        // What is known of the display from now on. Call it before latch.
+        void display(const Refreshes &measured) {
+            // At the start, pictures of the time before can still wait in the line of the display. Two free refreshes empty it.
+            if (!(measured.period > 0)) placed = false, owed = 0;
+            else if (!(refreshes.period > 0)) placed = false, owed = 2;
+            refreshes = measured;
+        }
 
         // Call only on a changed latch. A repeat is part of the gap. ticks
         // is k, the display ticks from one shown picture to the next. The
@@ -71,6 +147,7 @@ namespace RT64::Conker {
             if (!valid) cut = "empty drawable";
             if (cut) {
                 phase = 0;
+                placed = false;
                 end = now;
                 endField = index;
                 return {now, hz, 0, 0, cut, step};
@@ -106,6 +183,7 @@ namespace RT64::Conker {
             end = result.due(result.span);
             endField = index + overlap + gap;
             phase = (phase + result.span) % step;
+            if (refreshes.period > 0) place(result);
             return result;
         }
     };

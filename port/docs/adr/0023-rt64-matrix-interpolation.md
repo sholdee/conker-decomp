@@ -218,6 +218,11 @@ The game counts fields, and the display counts refreshes. The clock of the rende
   one. The picture of the game always stays complete for later reads, also when no refresh falls on it.
 - A resize, a new display rate, an unknown display rate or one out of range, or a long gap restarts the clock and shows
   the current picture.
+- The clock counts with a whole refresh rate, but a display of "240 Hz" can really run at 239.89 Hz. Then the two drift, and
+  pictures are lost in bursts. On Windows, RT64 measures the refreshes and moves the time of each in-between picture by less than one
+  refresh. The times of the game and of its sound do not change. So once in each round of the drift, one refresh shows a picture
+  twice or leaves one out. Without regular refreshes, for example with variable refresh, the whole rate counts as before. Linux has
+  no measurement, because only single pictures were lost there.
 
 ### The frame rate setting
 

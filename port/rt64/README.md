@@ -643,10 +643,56 @@ high-resolution timer. It ends about 1 ms late. The ordinary wait of Windows doe
 short system tick, as SDL does. Without the short tick, it ends about 14 ms late. If there is no such timer, the ordinary
 wait stays.
 
-For tests, two variables turn these parts off. The line `RT64 play options` of the play log shows what is on.
+Most displays do not run at a whole number of Hz, and Windows gives the rate only roughly. A display that Windows calls
+240 Hz ran at 239.893 Hz. If the port counts with 240, the pictures move slowly against the refreshes, and about every 9 s
+they meet. Then a small delay decides which refresh a picture gets. On Windows a burst of 8 to 45 pictures was lost each time.
+So on Windows a thread waits for each refresh with `IDXGIOutput::WaitForVBlank` and draws a line through the times
+(`conker/rt64_conker_refresh.h`). The display clock then moves the pictures of each interval onto the refreshes
+(`Refreshes` in `conker/rt64_conker_clock.h`), so each one is due at the same place between two refreshes. The game and the
+sound keep their exact time. So once in each 9 s at 239.893 Hz, one refresh has no new picture or one picture is left out.
+With a lower frame rate setting no picture is left out, because the display has free refreshes. Then one picture stays one
+refresh longer or shorter. No picture is due more than a tenth of a refresh earlier than without a
+measurement, because a slow card needs that time.
+
+Two measured facts decide this place (Radeon RX 9070 XT, 240 Hz, the gargoyle bridge):
+
+- The first picture after a latch needs about 4 ms. If it is due earlier, it is late, and then one or two of the eight
+  pictures are lost. So the first picture is due about 4.2 ms after its latch or later (a tenth of a refresh less is
+  possible, and above about 476 Hz it can be earlier). At 240 Hz, pictures are due about 3 ms later than with whole Hz. The
+  late look still takes the newest input.
+- The driver gives an image back 1.15 ms after a refresh. If pictures expire near this moment, a small delay loses them. So
+  above 217 Hz a picture is due 0.35 refreshes before its refresh. At up to 217 Hz, and with each lower frame rate setting, it
+  is due 0.9 refreshes before. At 60, 120 and 180 Hz with each refresh it is due 0.5 refreshes before. Only this one card gave
+  these values. At 360 Hz with a lower frame rate setting, 0.9 refreshes are 2.5 ms, and that can be too near for some drivers.
+
+In the model, the mean time from the moment of a picture to the screen changes like this, with a picture for each refresh:
+
+| Display | Whole Hz | Measured |
+| --- | --- | --- |
+| 59.9504 Hz | 32.2 ms | 18.4 ms |
+| 60 Hz | 10.0 ms | 16.7 ms |
+| 119.877 Hz | 18.5 ms | 9.2 ms |
+| 120 Hz | 5.0 ms | 8.3 ms |
+| 143.856 Hz | 10.7 ms | 13.3 ms |
+| 144 Hz | 5.6 ms | 12.5 ms |
+| 239.893 Hz | 8.9 ms | 8.2 ms |
+| 240 Hz | 3.3 ms | 7.5 ms |
+
+If the times are not even, the clock counts with a whole number of Hz, as on Linux. After a measurement this is the whole
+number nearest to it, for example 144 for a display that Windows calls 143 Hz. With a variable refresh rate the
+refreshes can follow the pictures, and then the measurement can start and fail a few times. After each failure it waits
+longer, from 10 seconds to 10 minutes. The
+line `RT64 display timing` of the play log shows the measured rate. `conker/test/refresh_model.sh` compares the two ways on a
+model of the display, and `probeRefreshes` tests the measurement.
+
+For tests, variables turn these parts off. The line `RT64 play options` of the play log shows the first two.
 
 - `CONKER_SHOW_LATE=0`: a late picture never shows, and none is left out for the line.
 - `CONKER_FINE_TIMER=0`: Windows uses the ordinary wait. Other systems have no other wait.
+- `CONKER_TRUE_REFRESH=0`: Windows does not measure the refreshes.
+- `CONKER_REFRESH_LEAD`: a picture is due so many refreshes before the one that shows it, for example `0.5`. With `scan`, the
+  value changes every 20 seconds. The lines `LATE refresh` of a log with `CONKER_LATE_LOG=1` show it. The lines `LATE place`
+  show when the first picture of each interval was due after its latch, and when its walk was done.
 
 [ADR 0023, answer 4](../docs/adr/0023-rt64-matrix-interpolation.md#answers-2026-12-16)
 uses the current picture for a hold. If task 418 reads an earlier picture,

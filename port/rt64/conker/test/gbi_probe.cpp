@@ -791,6 +791,7 @@ namespace {
 #include "depth_cases.h"
 #include "pace_cases.h"
 #include "wait_cases.h"
+#include "refresh_cases.h"
 #include "fps_cases.h"
 #include "late_cases.h"
 
@@ -864,6 +865,7 @@ int main(int argc, char **argv) try {
         probeClock();
         Conker::probePace();
         Conker::probeWait();
+        Conker::probeRefreshes();
         probeSamples(argv[2], *queue, ram);
         puts("sample cases passed");
         return 0;

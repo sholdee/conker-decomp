@@ -12,6 +12,7 @@
 #include "conker/rt64_conker_sample.h"
 #include "conker/rt64_conker_stall.h"
 #include "conker/rt64_conker_trim.h"
+#include "conker/rt64_conker_refresh.h"
 #include "conker/rt64_conker_wait.h"
 #include "hle/rt64_application.h"
 #include "common/rt64_tmem_hasher.h"
@@ -99,6 +100,7 @@ namespace {
     // The late look: the turn of the stick (conker_gpu_stick).
     std::mutex stickMutex;
     Conker::LateStick liveStick;
+    Conker::RefreshWatch refreshWatch; // its thread can run until the process ends
 
     // App is RT64's Application. conker/test/live_probe.cpp runs live() with a stand-in.
     template <class App>
@@ -118,6 +120,11 @@ namespace {
         Conker::SamplePair pair;
         Conker::DisplayClock clock;
         Conker::SlowScene slowScene;
+        // The rate of the display that Windows reports, the whole rate that was measured for it, and the exact one of the last
+        // log line. The measured one stays while the measurement starts again, because a new rate is a cut.
+        unsigned reportedHz = 0, measuredHz = 0;
+        double loggedHz = 0;
+        Clock::time_point refreshLogged{};
         const bool showLate = Conker::switchOn("CONKER_SHOW_LATE");
         const bool trace = getenv("CONKER_SAMPLE_LOG") && (graphics.interpolation || getenv("CONKER_SAMPLE_TEST"));
         std::vector<uint8_t> capture;
@@ -569,6 +576,33 @@ namespace {
             std::cerr << "RT64 fast camera response: " << (late > 0 ? "on" : "off") << "\n";
         }
 
+        // Gives the clock the measured refreshes, and returns the rate to count with: 144 for a display of 143.856 Hz that
+        // Windows calls 143 Hz.
+        unsigned measureRefresh(unsigned hz, Clock::time_point now) {
+            if (hz != reportedHz) reportedHz = hz, measuredHz = 0, loggedHz = 0;
+            const auto refreshes = refreshWatch.now(hz, refreshStep(measuredHz ? measuredHz : hz, unsigned(rate)), Clock::now());
+            clock.display(refreshes);
+            const double exact = refreshes.period > 0 ? 1e9 / refreshes.period : 0;
+            if (exact > 0) {
+                // A rate near the middle between two whole ones keeps its first whole rate.
+                if (!measuredHz || std::abs(exact - measuredHz) > .6) measuredHz = unsigned(std::lround(exact));
+                if (std::abs(exact - loggedHz) > .1) {
+                    loggedHz = exact;
+                    fprintf(stderr, "RT64 display timing: measured %.3f Hz, reported %u Hz\n", exact, hz);
+                }
+                if (lateLog && now - refreshLogged >= std::chrono::seconds(1)) {
+                    refreshLogged = now;
+                    fprintf(stderr, "LATE refresh at=%lld index=%lld period=%.1f lead=%.2f\n", (long long)refreshes.at.time_since_epoch().count(),
+                            (long long)refreshes.index, refreshes.period, refreshes.lead);
+                }
+            }
+            else if (loggedHz > 0) {
+                loggedHz = 0;
+                fprintf(stderr, "RT64 display timing: no measurement, the pictures follow %u Hz\n", measuredHz);
+            }
+            return measuredHz ? measuredHz : hz;
+        }
+
         Conker::Presentation interpolate(const VI &vi, const Word *h, const Task *current,
                                         bool cpu, Clock::time_point now) {
             Conker::Presentation endpoint{};
@@ -598,6 +632,7 @@ namespace {
                 std::lock_guard lock(shared.configurationMutex);
                 hz = shared.swapChainRate;
             }
+            hz = measureRefresh(hz, now);
             auto &queue = *app.presentQueue;
             auto &run = queue.conkerRun;
             takeLate();
@@ -606,6 +641,7 @@ namespace {
             lateSpan = {whole, &lateAhead.needs};
             unsigned lateIndex = 0;
             lateTurns.clear();
+            Clock::duration firstWalk{};
             if (late > 0) {
                 lateAhead.most = pair.workers();
                 pair.lead = lateAhead.lead;
@@ -652,6 +688,7 @@ namespace {
                     const auto walks = Clock::now();
                     if (!pair.submit(*app.state, vi, p, tick)) return pair.failure;
                     const auto walkEnd = Clock::now();
+                    if (firstWalk == Clock::duration{}) firstWalk = walkEnd - now;
                     Conker::stall(sampling, "video", "sample");
                     // One scratch target set. Its next writer waits for the
                     // present fence. The scheduler can enqueue more fields.
@@ -675,6 +712,12 @@ namespace {
                     clock.reset();
                     return "resize";
                 }, whole ? &lateSpan : nullptr, showLate ? &slowScene : nullptr);
+            if (lateLog && !paced.cut) {
+                // ms after the latch: the time when the first picture is due, and the time when its work on the processor was done.
+                const auto ms = [](Clock::duration d) { return std::chrono::duration<double, std::milli>(d).count(); };
+                fprintf(stderr, "LATE place task=%u at=%lld shift=%.2f due=%.2f walked=%.2f\n", task, (long long)now.time_since_epoch().count(),
+                        ms(paced.interval.shift), ms(paced.interval.due(paced.interval.first) - now), ms(firstWalk));
+            }
             // Every k-th display tick for the frame rate setting (ADR 0023). A new display rate cuts. The
             // line names the step that pace used, so each play log shows the k of the run.
             if (int64_t(hz) != rateHz) {
@@ -992,6 +1035,9 @@ namespace {
             if (graphics.widescreen) started.append(reinterpret_cast<const char *>(aspect), 2 * sizeof(int));
             publishReady(launcher, started);
             bool closing = false;
+#ifdef _WIN32
+            if (graphics.interpolation && !(flags & SDL_WINDOW_HIDDEN)) refreshWatch.start(renderWindow(window));
+#endif
             LiveMouse mouse(window);
             renderer.mouse = &mouse;
             LiveMenu menu(app, window);

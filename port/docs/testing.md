@@ -17,7 +17,7 @@ own play](../oracle/README.md#record-a-controller-movie-on-linux), from your ROM
 replay](#a-strict-software-replay). Only the maintainers have the recordings of the whole game: one playthrough in 14
 parts (segments).
 
-Version 1.1.4 passed 61 of the 62 entries of the game's chapter list. The replay of the other entry (chapter 2, row 1)
+Version 1.1.5 passed 61 of the 62 entries of the game's chapter list. The replay of the other entry (chapter 2, row 1)
 stops at STATE 6,561 of 7,530, because of a known limit of the replay format. On the original, a sound ended between a
 test of the game code and the action after it. The recording does not hold this order. In a debugger, the port ran with
 the order of the original, and all 7,530 STATE records were equal. So the game code is right there.

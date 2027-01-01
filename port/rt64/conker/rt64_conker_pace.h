@@ -85,7 +85,7 @@ namespace RT64::Conker {
         const Interval &interval = result.interval;
         if (slow) slow->next(interval.hold);
         if ((result.cut = interval.hold)) return result;
-        if (late) late->start = interval.start, late->length = interval.due(interval.span) - interval.start;
+        if (late) late->start = interval.due(0), late->length = interval.due(interval.span) - late->start;
         unsigned tick = interval.next(interval.first, time());
         // The last picture of the late look needs the pair too, also when a stall left no other picture.
         const unsigned paired = late && late->on ? std::min(tick, interval.span - 1) : tick;

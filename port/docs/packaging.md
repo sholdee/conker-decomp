@@ -19,7 +19,7 @@ port/launcher/sdl/build.sh --windows
 port/toolchain/windows/run.sh port/package/maps.sh
 port/package/windows.py --rom baserom.us.z64 --extracted assets
 flock port/build/wine.lock port/toolchain/windows/run.sh port/package/wine_test.py \
-  port/build/package/Sloprano64-1.1.4.exe
+  port/build/package/Sloprano64-1.1.5.exe
 ```
 
 `windows.py` builds the two game programs itself, as [release
@@ -50,7 +50,7 @@ both.
 
 | | Release | Test package |
 |---|---|---|
-| Name | `Sloprano64-1.1.4.exe` | `Sloprano64-1.1.4-test.COMMIT.exe` |
+| Name | `Sloprano64-1.1.5.exe` | `Sloprano64-1.1.5-test.COMMIT.exe` |
 | Source of the programs | The public tag `vVERSION` | The commit in `version.txt` |
 | Changes in the checkout | Not allowed | Allowed |
 | Rows of the [allow-list](#the-allow-list) | Only `owner` | `owner` and `test` |
