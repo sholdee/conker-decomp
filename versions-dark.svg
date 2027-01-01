@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="196" viewBox="0 0 860 196" role="img" aria-label="US: code matched 100%, data in source 99.78%, linked, shift test passes; EU: code matched 100%, data in source 99.78%, linked, shift test passes; Debug (Oct 2000): code matched 100%, data in source 99.77%, linked, shift test passes; ECTS (Aug 2000): code matched 26.14%, data in source 3.21%, not linked yet, in progress" font-family="Verdana,DejaVu Sans,sans-serif">
+<title>US: code matched 100%, data in source 99.78%, linked, shift test passes; EU: code matched 100%, data in source 99.78%, linked, shift test passes; Debug (Oct 2000): code matched 100%, data in source 99.77%, linked, shift test passes; ECTS (Aug 2000): code matched 26.14%, data in source 3.21%, not linked yet, in progress</title>
+<text x="16" y="21" font-size="12" fill="#9198a1">Version</text>
+<text x="184" y="21" font-size="12" fill="#9198a1">Code matched</text>
+<text x="404" y="21" font-size="12" fill="#9198a1">Data in source</text>
+<text x="624" y="21" font-size="12" fill="#9198a1">Linked / shift test</text>
+<rect x="0" y="33" width="860" height="1" fill="#30363d"/>
+<text x="16" y="59.0" font-size="13" font-weight="bold" fill="#e6edf3">US</text>
+<rect x="184" y="51.0" width="130" height="6" rx="3" fill="#262c36"/>
+<rect x="184" y="51.0" width="130.0" height="6" rx="3" fill="#3fb950"/>
+<text x="324" y="59.0" font-size="13" fill="#e6edf3"><title>2,250,852 of 2,250,852 bytes</title>100%</text>
+<rect x="404" y="51.0" width="130" height="6" rx="3" fill="#262c36"/>
+<rect x="404" y="51.0" width="129.7" height="6" rx="3" fill="#3fb950"/>
+<text x="544" y="59.0" font-size="13" fill="#e6edf3"><title>518,136 of 519,304 bytes</title>99.78%</text>
+<circle cx="631" cy="54.0" r="7" fill="#3fb950"/><path d="M627.5 54.2 l2.4 2.4 l4.6 -4.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="644" y="59.0" font-size="13" fill="#e6edf3">Linked, shift test passes</text>
+<rect x="0" y="74" width="860" height="1" fill="#30363d" opacity="0.6"/>
+<text x="16" y="99.0" font-size="13" font-weight="bold" fill="#e6edf3">EU</text>
+<rect x="184" y="91.0" width="130" height="6" rx="3" fill="#262c36"/>
+<rect x="184" y="91.0" width="130.0" height="6" rx="3" fill="#3fb950"/>
+<text x="324" y="99.0" font-size="13" fill="#e6edf3"><title>2,253,700 of 2,253,700 bytes</title>100%</text>
+<rect x="404" y="91.0" width="130" height="6" rx="3" fill="#262c36"/>
+<rect x="404" y="91.0" width="129.7" height="6" rx="3" fill="#3fb950"/>
+<text x="544" y="99.0" font-size="13" fill="#e6edf3"><title>518,392 of 519,560 bytes</title>99.78%</text>
+<circle cx="631" cy="94.0" r="7" fill="#3fb950"/><path d="M627.5 94.2 l2.4 2.4 l4.6 -4.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="644" y="99.0" font-size="13" fill="#e6edf3">Linked, shift test passes</text>
+<rect x="0" y="114" width="860" height="1" fill="#30363d" opacity="0.6"/>
+<text x="16" y="139.0" font-size="13" font-weight="bold" fill="#e6edf3">Debug (Oct 2000)</text>
+<rect x="184" y="131.0" width="130" height="6" rx="3" fill="#262c36"/>
+<rect x="184" y="131.0" width="130.0" height="6" rx="3" fill="#3fb950"/>
+<text x="324" y="139.0" font-size="13" fill="#e6edf3"><title>2,226,996 of 2,226,996 bytes</title>100%</text>
+<rect x="404" y="131.0" width="130" height="6" rx="3" fill="#262c36"/>
+<rect x="404" y="131.0" width="129.7" height="6" rx="3" fill="#3fb950"/>
+<text x="544" y="139.0" font-size="13" fill="#e6edf3"><title>533,100 of 534,316 bytes</title>99.77%</text>
+<circle cx="631" cy="134.0" r="7" fill="#3fb950"/><path d="M627.5 134.2 l2.4 2.4 l4.6 -4.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="644" y="139.0" font-size="13" fill="#e6edf3">Linked, shift test passes</text>
+<rect x="0" y="154" width="860" height="1" fill="#30363d" opacity="0.6"/>
+<text x="16" y="179.0" font-size="13" font-weight="bold" fill="#e6edf3">ECTS (Aug 2000)</text>
+<rect x="184" y="171.0" width="130" height="6" rx="3" fill="#262c36"/>
+<rect x="184" y="171.0" width="34.0" height="6" rx="3" fill="#a371f7"/>
+<text x="324" y="179.0" font-size="13" fill="#e6edf3"><title>545,700 of 2,087,952 bytes</title>26.14%</text>
+<rect x="404" y="171.0" width="130" height="6" rx="3" fill="#262c36"/>
+<rect x="404" y="171.0" width="6.0" height="6" rx="3" fill="#a371f7"/>
+<text x="544" y="179.0" font-size="13" fill="#e6edf3"><title>17,624 of 548,544 bytes</title>3.21%</text>
+<circle cx="631" cy="174.0" r="6" fill="none" stroke="#9198a1" stroke-width="1.5"/>
+<text x="644" y="179.0" font-size="13" fill="#9198a1">Not linked yet</text>
+</svg>
