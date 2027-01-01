@@ -9,6 +9,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <functional>
 #include <stdexcept>
 #include <string>
 #include <tuple>
@@ -144,12 +145,17 @@ namespace RT64::Conker {
     // one N - 1 before it shows. look: the late look is on, without worker threads.
     struct SlowPlay {
         struct Cost { double walk, card; }; // ms, for picture 0 the game's own one
-        struct Seen { Clock::time_point at, of; int interval; };
+        struct Seen { Clock::time_point at, of; int interval; Clock::time_point moment; };
         unsigned images = 3;
         double phase = 0;                   // the time of the display's refreshes, 0 to 1
         bool after = false;                 // the wait for the image comes after the present call before it, not before its own
         double wake = 0;                    // the present thread wakes so many ms after the start, for the first picture of interval 12
-        std::vector<Seen> display;          // the refresh of each picture, and the moment that it shows
+        double real = 0;                    // the display's true rate in Hz if it is not the hz of the clock (refresh_model.cpp)
+        double deadline = 0;                // a picture must come so many ms before the refresh that shows it
+        double release = 0;                 // the display gives an image back so many ms after a refresh
+        double oversleep = 0;               // the present thread wakes up to so many ms after the time that a picture is due
+        std::function<void(DisplayClock &, Clock::time_point)> tell; // before each latch, what the port knows of the display (refresh_model.cpp)
+        std::vector<Seen> display;          // the refresh of each picture, the time when it is due, and the moment of the game that it shows
         std::vector<int> shown;             // the in-between pictures of each interval
         std::string starts;                 // the ticks that started, with the result of each: + in time, ~ late, - not shown
         bool out = false;                   // a picture came after the end of its interval, or before the one before it, or the end tick is wrong
@@ -159,15 +165,20 @@ namespace RT64::Conker {
         template <class CostOf> void play(unsigned hz, unsigned rate, int latches, const CostOf &cost, SlowScene *slow, LateAhead *look = nullptr) {
             DisplayClock clock;
             Clock::time_point now{}, busy{}, last{};
-            const double refresh = 1e9 / hz;
-            const auto image = [&](Clock::time_point t) {
-                return display.size() + 1 < images ? t : std::max(t, display[display.size() + 1 - images].at);
+            const double refresh = 1e9 / (real ? real : hz);
+            uint32_t dice = 1;
+            const auto late = [&] { // 0 to oversleep, the same row of numbers in each run
+                dice = dice * 1664525u + 1013904223u;
+                return ms(oversleep * (dice >> 8) / 0x1p24);
             };
-            const auto present = [&](Clock::time_point t, Clock::time_point of, int i) {
+            const auto image = [&](Clock::time_point t) {
+                return display.size() + 1 < images ? t : std::max(t, display[display.size() + 1 - images].at + ms(release));
+            };
+            const auto present = [&](Clock::time_point t, Clock::time_point of, int i, double weight) {
                 auto at = Clock::time_point(std::chrono::nanoseconds(
-                    (long long)((std::floor(t.time_since_epoch().count() / refresh - phase) + 1 + phase) * refresh)));
+                    (long long)((std::floor((t.time_since_epoch().count() + deadline * 1e6) / refresh - phase) + 1 + phase) * refresh)));
                 if (!display.empty()) at = std::max(at, display.back().at + std::chrono::nanoseconds((long long)refresh));
-                display.push_back({at, of, i});
+                display.push_back({at, of, i, Clock::time_point(std::chrono::nanoseconds(1'000'000'000LL * (2 * i + 60) / 60)) + ms(weight * 100 / 3)});
                 if (after) now = std::max(now, image(t));
             };
             for (int i = 0; i < latches; ++i) {
@@ -177,8 +188,9 @@ namespace RT64::Conker {
                 now += ms(cost(i, 0).walk);
                 SampleRun run;
                 int picture = 0, all = 0;
-                const auto step = std::chrono::nanoseconds(1'000'000'000LL * refreshStep(hz, rate) / hz);
+                const auto step = std::chrono::nanoseconds(look ? 1'000'000'000LL * refreshStep(hz, rate) / hz : 0);
                 LateSpan span{true, look ? &look->needs : nullptr};
+                if (tell) tell(clock, latched);
                 const auto paced = pace(clock, uint32_t(1 + 2 * i), hz, rate, 876, 648, latched, nullptr, 7, false,
                     [&] { return now; }, [](unsigned, unsigned) -> const char * { return nullptr; },
                     [](unsigned, unsigned, unsigned) {}, [&](const Presentation &p, unsigned tick) -> const char * {
@@ -190,12 +202,12 @@ namespace RT64::Conker {
                         const auto walked = now;
                         if (!p.expired(now)) now = busy = std::max(now, busy) + ms(c.card);
                         if (run.accept(p, false, now)) {
-                            now = std::max(image(now), p.due);
+                            now = std::max(image(now), p.due + late());
                             if (i == 12 && picture == 1) now = std::max(now, latched + ms(wake));
                             if ((run.shown = run.accept(p, false, now))) {
                                 out |= now >= p.expires || now < last;
                                 last = now;
-                                present(now, p.due, i);
+                                present(now, p.due, i, p.weight);
                             }
                         }
                         const bool seen = run.shown;
@@ -211,7 +223,7 @@ namespace RT64::Conker {
                 out |= !hold && paced.tick >= paced.interval.span + paced.interval.step; // the end tick is the first one at the end or after it
                 const auto end = hold ? latched : paced.interval.due(paced.interval.span);
                 const bool skip = look && paced.tick == paced.interval.span ? run.shown : run.skipEndpoint(paced.tick, paced.interval.span);
-                if (hold || !skip) present(std::max(image(std::max(now, busy)), end), end, i);
+                if (hold || !skip) present(std::max(image(std::max(now, busy)), end + late()), end, i, hold ? 0 : 1);
                 shown.push_back(all);
                 starts += "; ";
             }
